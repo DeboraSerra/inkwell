@@ -2,9 +2,9 @@
 
 import { BookCardMenu } from "@/components/common/BookCardMenu";
 import { BookCover } from "@/components/common/BookCover";
-import { Button } from "@/components/ui/button";
 import { FORMAT_LABELS } from "@/components/common/formats";
 import { TopicsProvider } from "@/components/common/topics-context";
+import { Button } from "@/components/ui/button";
 import { LengthCategory, UserBookSource } from "@/generated/prisma/enums";
 import { formatAudioLength } from "@/server/library/audio-length.rules";
 import { formatPartialDate } from "@/server/library/read-label.rules";
@@ -13,7 +13,6 @@ import { LIST_NAMES } from "@/server/library/status.rules";
 import type { BookDetails } from "@/types/books.type";
 import type { TopicLists } from "@/types/shelf.type";
 import { ChevronLeft, Pencil } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { useBooksContext } from "../../context";
@@ -60,10 +59,18 @@ function detailRows(book: BookDetails): [string, ReactNode][] {
     ["ISBN", book.isbn13],
     ["Genre", book.genre],
     ["Trope", book.trope],
-    ["Tags", book.tags.length > 0 ? book.tags.map(capitalize).join(", ") : undefined],
+    [
+      "Tags",
+      book.tags.length > 0 ? book.tags.map(capitalize).join(", ") : undefined,
+    ],
     ["Acquired", book.acquired && formatPartialDate(book.acquired)],
     // When it entered Inkwell, shown only when the acquired date is unknown.
-    ["Added", book.acquired ? undefined : formatPartialDate({ date: book.addedAt, precision: "DAY" })],
+    [
+      "Added",
+      book.acquired
+        ? undefined
+        : formatPartialDate({ date: book.addedAt, precision: "DAY" }),
+    ],
     ["Source", SOURCE_LABELS[book.source]],
   ];
   return rows.filter(
@@ -72,8 +79,6 @@ function detailRows(book: BookDetails): [string, ReactNode][] {
   );
 }
 
-
-
 // A book's page (9.0): everything about it, with the card's actions. The
 // cover, title and actions come first, so a phone shows them above the fold.
 export function BookDetailsPage({
@@ -81,20 +86,22 @@ export function BookDetailsPage({
   topics,
 }: Readonly<{ book: BookDetails; topics: TopicLists }>) {
   const router = useRouter();
-  const { filters, refresh } = useBooksContext();
+  const { filters, refresh, canGoBack } = useBooksContext();
+  // Back to the page that opened the book; with none in this tab (a new tab,
+  // a bookmark), to the last shelf as it was left.
+  const goBack = () => (canGoBack ? router.back() : router.push(shelfPath(filters.shelf)));
   const [editingReads, setEditingReads] = useState(false);
-  // The shelf as it was left: the context keeps its filters, order and page.
-  const back = shelfPath(filters.shelf);
 
   return (
     <TopicsProvider topics={topics}>
       <article className='flex max-w-3xl flex-col gap-6'>
-        <Link
-          href={back}
+        <Button
+          variant='link'
+          onClick={goBack}
           className='flex w-fit items-center gap-1 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-ring'
         >
-          <ChevronLeft size={16} aria-hidden /> Back to shelves
-        </Link>
+          <ChevronLeft size={16} aria-hidden /> Back
+        </Button>
 
         <header className='flex grow justify-between gap-4'>
           <BookCover
@@ -123,7 +130,7 @@ export function BookDetailsPage({
             book={book}
             onPage={{
               onChanged: () => router.refresh(),
-              onRemoved: () => router.push(back),
+              onRemoved: goBack,
             }}
           />
         </header>
@@ -134,14 +141,19 @@ export function BookDetailsPage({
           aria-labelledby='book-details-heading'
           className='flex flex-col gap-2'
         >
-          <h2 id='book-details-heading' className='text-lg font-semibold border-b pb-2'>
+          <h2
+            id='book-details-heading'
+            className='text-lg font-semibold border-b pb-2'
+          >
             Details
           </h2>
           <dl className='grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm'>
             {detailRows(book).map(([term, value]) => (
               <div key={term} className='contents'>
                 <dt className=''>{term}</dt>
-                <dd className='text-muted-foreground wrap-break-word'>{value}</dd>
+                <dd className='text-muted-foreground wrap-break-word'>
+                  {value}
+                </dd>
               </div>
             ))}
           </dl>
@@ -156,7 +168,12 @@ export function BookDetailsPage({
               Reads
             </h2>
             {book.reads.length > 0 && (
-              <Button variant='link' className='h-auto px-0' aria-label='Edit read dates' onClick={() => setEditingReads(true)}>
+              <Button
+                variant='link'
+                className='h-auto px-0'
+                aria-label='Edit read dates'
+                onClick={() => setEditingReads(true)}
+              >
                 <Pencil aria-hidden /> Edit
               </Button>
             )}

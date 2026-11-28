@@ -21,7 +21,7 @@ const openBookPage = async (page: Page) => {
   // By the card's address: a click on the card itself could land on a pill.
   const href = await page.locator("[data-shelf-card] a").first().getAttribute("href");
   await page.goto(href ?? "/");
-  await expect(page.getByRole("link", { name: "Back to shelves" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Back", exact: true })).toBeVisible();
 };
 
 const waitForPage = async (page: Page, path: string) => {

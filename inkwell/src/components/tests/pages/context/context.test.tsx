@@ -172,6 +172,21 @@ describe("BooksContext", () => {
     expect(toast.add).toHaveBeenCalledWith({ description: "Your books couldn't be loaded. Try again.", type: "error" });
   });
 
+  it("has nothing to go back to until the reader moves to another page", async () => {
+    url.path = "/books/ub-1";
+    url.query = "";
+    const { result, rerender } = mount();
+    expect(result.current.canGoBack).toBe(false);
+    url.path = "/";
+    rerender();
+    expect(result.current.canGoBack).toBe(true);
+    // Coming back to the first page still leaves an earlier one behind it.
+    url.path = "/books/ub-1";
+    rerender();
+    expect(result.current.canGoBack).toBe(true);
+    await waitFor(() => expect(load).toHaveBeenCalled());
+  });
+
   it("renders its children", async () => {
     render(<BooksContext user={user}>Shelf page</BooksContext>);
     expect(screen.getByText("Shelf page")).toBeTruthy();

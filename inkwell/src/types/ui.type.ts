@@ -26,6 +26,8 @@ export type BooksContextProps = {
   showShelf: (view: ShelfView) => void;
   // Sets the view a link to the shelf's address will open on, without navigating.
   prepareShelf: (view: ShelfView) => void;
+  // Whether an earlier Inkwell page is in this tab's history, for Back buttons.
+  canGoBack: boolean;
 };
 
 export type ChangedBook = NonNullable<BookChangeResult["book"]>;

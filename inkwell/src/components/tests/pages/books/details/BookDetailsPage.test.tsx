@@ -1,15 +1,16 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BookDetailsPage } from "@/components/pages/books/details";
-import { parseShelfFilters } from "@/server/library/shelf-filters";
+import userEvent from "@testing-library/user-event";
 import type { BookDetails } from "@/types/books.type";
 import { expectAccessible } from "../../../a11y";
 import { bookWith } from "../shelves/shelf-fixtures";
 
-const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
+const router = vi.hoisted(() => ({ refresh: vi.fn(), back: vi.fn(), push: vi.fn() }));
+const history = vi.hoisted(() => ({ canGoBack: true }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/components/pages/context", () => ({
-  useBooksContext: () => ({ filters: parseShelfFilters({ shelf: "finished" }), refresh: vi.fn() }),
+  useBooksContext: () => ({ filters: { shelf: "finished" }, refresh: vi.fn(), canGoBack: history.canGoBack }),
 }));
 vi.mock("@/components/common/BookCover", () => ({ BookCover: () => null }));
 vi.mock("@/components/pages/books/details/EditReadsDialog", () => ({
@@ -66,6 +67,7 @@ const details = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  history.canGoBack = true;
 });
 
 describe("BookDetailsPage", () => {
@@ -131,17 +133,27 @@ describe("BookDetailsPage", () => {
     expect(within(screen.getByRole("region", { name: "Synopsis" })).getByText("A desert planet.")).toBeTruthy();
   });
 
-  it("goes back to the shelf as it was left", () => {
+  it("goes back to the page it was opened from", async () => {
     show(full);
-    expect(screen.getByRole("link", { name: "Back to shelves" }).getAttribute("href")).toBe("/books/shelves?shelf=finished");
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(router.back).toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("shows the book again after a change, and goes back to the shelf after a delete", () => {
+  it("goes to the last shelf when there's no earlier page, as in a new tab", async () => {
+    history.canGoBack = false;
+    show(full);
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=finished");
+  });
+
+  it("shows the book again after a change, and goes back after a delete", () => {
     show(full);
     const { onPage } = menu.props as { onPage: { onChanged: () => void; onRemoved: () => void } };
     onPage.onChanged();
     expect(router.refresh).toHaveBeenCalled();
     onPage.onRemoved();
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=finished");
+    expect(router.back).toHaveBeenCalled();
   });
 });

@@ -48,7 +48,14 @@ export const useLoadedShelf = () => {
 
 export const BooksContext = ({ user, children }: Readonly<{ user: UserType; children: ReactNode }>) => {
   const router = useRouter();
-  const onShelves = usePathname() === SHELVES_PATH;
+  const pathname = usePathname();
+  const onShelves = pathname === SHELVES_PATH;
+  // Whether the reader has moved to another page in the app since it loaded,
+  // so Back has an Inkwell page to return to. A page opened in a new tab, from
+  // a bookmark or by a reload has none.
+  const [firstPath] = useState(pathname);
+  const [canGoBack, setCanGoBack] = useState(false);
+  if (!canGoBack && pathname !== firstPath) setCanGoBack(true);
   // Anything else in an old link (?q=, ?sort=) is ignored.
   const linkedShelf = parseShelfFilters({ shelf: useSearchParams().get("shelf") ?? undefined }).shelf;
   const [view, setView] = useState<ShelfViewState>({ shelf: linkedShelf, params: {} });
@@ -103,8 +110,8 @@ export const BooksContext = ({ user, children }: Readonly<{ user: UserType; chil
   }, [shelfKey, version]);
 
   const value = useMemo(
-    () => ({ user, filters, shelf, isLoading, refresh, showShelf, prepareShelf }),
-    [user, filters, shelf, isLoading, refresh, showShelf, prepareShelf],
+    () => ({ user, filters, shelf, isLoading, refresh, showShelf, prepareShelf, canGoBack }),
+    [user, filters, shelf, isLoading, refresh, showShelf, prepareShelf, canGoBack],
   );
   return <booksContext.Provider value={value}>{children}</booksContext.Provider>;
 };

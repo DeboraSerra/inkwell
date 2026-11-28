@@ -83,7 +83,7 @@ test.describe("signed in", () => {
     const href = await page.locator("[data-shelf-card] a").first().getAttribute("href");
     expect(href).toMatch(/^\/books\/[0-9a-f-]{36}$/);
     await page.goto(href ?? "/");
-    await expect(page.getByRole("link", { name: "Back to shelves" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Back", exact: true })).toBeVisible();
     await expectAccessible(page);
   });
 
