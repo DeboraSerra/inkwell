@@ -66,7 +66,7 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 ## 9a — Currently reading
 
 1. Books with status `READING`, newest started read first (the latest `ReadThrough.startedAt`, then `addedAt`).
-2. Cover, title and authors (changed by the user on 2026-11-28: no formats or start date); each links to the book's page. Reading progress is added with the journal (Phase 11).
+2. Cover, title and authors (changed by the user on 2026-11-28: no formats or start date); each links to the book's page. Reading progress is the next step (9a1).
 3. Show up to 6, with "See all" linking to `/books/shelves?shelf=reading`.
 4. Empty state: a link to the TBR shelf.
 
@@ -78,6 +78,16 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 - `components/pages/dashboard/CurrentlyReading.tsx`: a Server Component, rendered by `Dashboard` inside `<Suspense>` (`ReadingNowSkeleton` meanwhile). `Dashboard` is a Server Component too (changed with the user, 2026-11-28): it reads the name from `requireUser()` and the guide's cookie itself, so `/` just renders it. Each book links to its page (`/books/<id>`); "See all" (with the count when more than 6) opens the Reading shelf; with none, a link to TBR.
 - Deviation: "newest started" uses the current read's start (the open read, else the latest by its dates), not the latest start of any read, so an earlier read restarted without a date doesn't jump ahead.
 - Tests: the rule, the service (order, reader's details, the limit), the model's `userId` scoping, and the component (each detail, empty state, axe).
+
+## 9a1 — Reading progress
+
+⏳ Planned, the next step. Asked by the user on 2026-11-28: each book in "Currently reading" shows how far into it the reader is.
+
+1. **Progress per book** on the current read (the open `ReadThrough`), so a reread starts again from zero.
+2. **Shown on the dashboard** under the authors: a bar and a label ("120 of 320 pages", "45%", "3 h 10 min of 9 h"), and nothing when no progress has been logged.
+3. **Set from the book's page** (and the dashboard, see open question 9): a small form through a controller, validated with zod (not above the book's length, not negative).
+4. **Data:** stored per user and per read, never on `Book`; a new migration with row-level security on any new table. Computed percentages are never stored.
+5. **Tests:** the rule that turns progress into a label and a percentage, the service (only this reader's open read), the model's `userId` scoping, the schema, and the component (with and without progress, axe).
 
 ## 9b — Books read by year (chart)
 
@@ -139,3 +149,6 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 4. **Which shelves count in "added"?** Every book, or only owned ones (leaving the wishlist out)?
 5. **Extension card:** Decided on 2026-11-28: dismissible, remembered in a cookie, back from a link in settings.
 6. **Chart ranges:** every year since the first read, or the last N years (and how many)?
+7. **Progress (9a1): what's measured?** Pages, a percentage (Kindle shows one), or either, chosen per book? Audiobooks by time listened? Recommended: pages when the book has a page count, otherwise a percentage; time for audiobooks.
+8. **Progress (9a1): where is it kept?** A column on `ReadThrough` (the latest value only), or the start of Phase 11's reading sessions now (each update a dated row, progress being the latest)? Recommended: Phase 11's session table, so the history isn't lost and the journal builds on it rather than migrating.
+9. **Progress (9a1): where is it updated?** On the book's page only, or also straight from the dashboard card (a quick "update progress")?
