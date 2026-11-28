@@ -123,7 +123,7 @@ export const BooksShelves = ({
             onlyMyTopics={onlyMyTopics}
           />
           <TabsContent
-            className='rounded-md focus-ring'
+            className='rounded-md focus-ring-soft'
             value={filters.shelf}
             // Focus comes back here from a removed card (shelf-focus.ts).
             data-shelf-panel=''

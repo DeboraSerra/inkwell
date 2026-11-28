@@ -69,16 +69,15 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
           className='mt-1'
           id={book.id}
         />
-        <BookCover
-          src={book.coverUrl}
-          lazy
-          className='h-24 w-16'
-          width={64}
-          height={96}
-        />
-        <div className='flex min-w-0 flex-col gap-3 w-full'>
-          <div className='flex min-w-0 gap-3 items-start'>
-            <BookTitle title={book.title} authors={book.authors} />
+        <div className='flex shrink-0 flex-col items-center gap-2'>
+          <BookCover
+            src={book.coverUrl}
+            lazy
+            className='h-24 w-16'
+            width={64}
+            height={96}
+          />
+          <div className='flex w-full gap-1 items-start'>
             {book.formats.length > 0 && (
               <span className='flex shrink-0 gap-1'>
                 {book.formats.map((format) => (
@@ -92,6 +91,11 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
                 ))}
               </span>
             )}
+          </div>
+        </div>
+        <div className='flex min-w-0 flex-col gap-3 w-full'>
+          <div className='flex min-w-0 gap-3 items-start'>
+            <BookTitle title={book.title} authors={book.authors} />
           </div>
           {book.pageCount !== null && (
             <span className='text-xs text-muted-foreground'>
@@ -116,7 +120,9 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
           )}
           {genreTrope && (
             <div>
-              <span className='text-xs [word-spacing:-0.3em]'>Genre (trope): </span>
+              <span className='text-xs [word-spacing:-0.3em]'>
+                Genre (trope):{" "}
+              </span>
               <CardPill
                 text={genreTrope}
                 action='Show books like this'
@@ -125,9 +131,9 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
             </div>
           )}
           {book.tags.length > 0 && (
-          <div className='flex gap-1 flex-wrap'>
-            <span className="text-xs">Tags: </span>
-            {book.tags.map((tag, i, arr) => {
+            <div className='flex gap-1 flex-wrap'>
+              <span className='text-xs'>Tags: </span>
+              {book.tags.map((tag, i, arr) => {
                 const moreThanMax = arr.length > MAX_TAGS_TO_SHOW;
                 if (moreThanMax && i === MAX_TAGS_TO_SHOW) {
                   return (
@@ -159,7 +165,7 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
                   />
                 );
               })}
-          </div>
+            </div>
           )}
         </div>
       </FieldLabel>

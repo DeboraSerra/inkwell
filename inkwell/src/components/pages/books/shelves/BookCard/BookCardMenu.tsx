@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -10,8 +11,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
 import { useBookActions } from "@/hooks/useBookActions";
-import type { ShelfBook } from "@/types/books.type";
 import { moveTargets } from "@/server/library/shelf-filters";
+import type { ShelfBook } from "@/types/books.type";
 import { Edit, EllipsisVertical, Trash } from "lucide-react";
 import { useState } from "react";
 import { BookDialog } from "../BookDialogs";
@@ -43,8 +44,14 @@ export const BookCardMenu = ({ book }: Readonly<{ book: ShelfBook }>) => {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          className='cursor-pointer w-6 h-6 flex items-center justify-center'
           aria-label={`Actions for ${book.title}`}
+          render={
+            <Button
+              variant='ghost'
+              size='icon'
+              className='cursor-pointer flex items-center justify-center'
+            />
+          }
         >
           <EllipsisVertical size={20} />
         </DropdownMenuTrigger>
