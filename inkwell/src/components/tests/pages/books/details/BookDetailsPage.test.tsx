@@ -78,6 +78,12 @@ describe("BookDetailsPage", () => {
     await expectAccessible();
   });
 
+  it("shows the added date only when the acquired date isn't known", () => {
+    show({ ...full, acquired: undefined });
+    expect(details()).toMatchObject({ Added: "2 Jan 25" });
+    expect(details()).not.toHaveProperty("Acquired");
+  });
+
   it("shows every detail", () => {
     show(full);
     expect(details()).toEqual({
@@ -91,7 +97,6 @@ describe("BookDetailsPage", () => {
       Trope: "Chosen One",
       Tags: "Desert, Politics",
       Acquired: "Mar 19",
-      Added: "2 Jan 25",
       Source: "Imported from Amazon",
     });
   });

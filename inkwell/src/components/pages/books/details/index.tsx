@@ -62,7 +62,8 @@ function detailRows(book: BookDetails): [string, ReactNode][] {
     ["Trope", book.trope],
     ["Tags", book.tags.length > 0 ? book.tags.map(capitalize).join(", ") : undefined],
     ["Acquired", book.acquired && formatPartialDate(book.acquired)],
-    ["Added", formatPartialDate({ date: book.addedAt, precision: "DAY" })],
+    // When it entered Inkwell, shown only when the acquired date is unknown.
+    ["Added", book.acquired ? undefined : formatPartialDate({ date: book.addedAt, precision: "DAY" })],
     ["Source", SOURCE_LABELS[book.source]],
   ];
   return rows.filter(
