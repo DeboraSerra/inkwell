@@ -13,6 +13,7 @@ import { canTransition, changeFormats, initialState, notStartedStatusFor, readCh
 import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.rules";
 import type { EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, SearchResult, ShelfBook, ShelfRead } from "@/types/books.type";
 import { shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
+import { sortByLength } from "./length-order.rules";
 import { sortByLastFinished, sortReads } from "./read-order.rules";
 import { parsePageSize } from "./shelf-filters";
 import type { ManualBookDetails } from "@/types/books.type";
@@ -386,15 +387,30 @@ function toArray<T extends string>(value: T | T[] | undefined): T[] | undefined 
 // "acquired-asc" → by purchase date, oldest first.
 const toSortOrder = (sort?: ShelfSort) => {
   if (!sort) return undefined;
-  const [by, direction] = sort.split("-") as ["added" | "acquired" | "title" | "read", "asc" | "desc"];
+  const [by, direction] = sort.split("-") as ["added" | "acquired" | "title" | "read" | "length", "asc" | "desc"];
   return { by, direction };
 };
 
-// The orders the database runs itself; ordering by read dates is done here.
+// The orders the database runs itself; ordering by read dates or length is
+// done here.
 const databaseOrder = (sort?: ShelfSort) => {
   const order = toSortOrder(sort);
-  return order && order.by !== "read" ? { by: order.by, direction: order.direction } : undefined;
+  return order && order.by !== "read" && order.by !== "length"
+    ? { by: order.by, direction: order.direction }
+    : undefined;
 };
+
+// Every matching book in order, for the orders the database can't run.
+async function orderInMemory(userId: string, filters: UserBookFilters, sort?: ShelfSort) {
+  const order = toSortOrder(sort);
+  if (order?.by === "read") {
+    return sortByLastFinished(await libraryModel.listUserBookReadDates(userId, toUserBookFilter(filters)), order.direction);
+  }
+  if (order?.by === "length") {
+    return sortByLength(await libraryModel.listUserBookLengths(userId, toUserBookFilter(filters)), order.direction);
+  }
+  return undefined;
+}
 
 const toUserBookFilter = (filters: UserBookFilters) => {
   const text = filters.search?.trim();
@@ -509,19 +525,15 @@ export async function listShelfPage(
   requestedSize: number = DEFAULT_SHELF_PAGE_SIZE,
 ) {
   const pageSize = parsePageSize(requestedSize) ?? DEFAULT_SHELF_PAGE_SIZE;
-  const order = toSortOrder(filters.sort);
-  // By read dates, every matching book is ordered here and only the page's
-  // books are loaded in full; otherwise the database orders and pages.
-  const byRead =
-    order?.by === "read"
-      ? sortByLastFinished(await libraryModel.listUserBookReadDates(userId, toUserBookFilter(filters)), order.direction)
-      : undefined;
-  const total = byRead ? byRead.length : await libraryModel.countUserBooks(userId, toUserBookFilter(filters));
+  // By read dates or length, every matching book is ordered here and only the
+  // page's books are loaded in full; otherwise the database orders and pages.
+  const ordered = await orderInMemory(userId, filters, filters.sort);
+  const total = ordered ? ordered.length : await libraryModel.countUserBooks(userId, toUserBookFilter(filters));
   const pageCount = Math.max(Math.ceil(total / pageSize), 1);
   const page = Math.min(Math.max(requestedPage, 1), pageCount);
   const skip = (page - 1) * pageSize;
-  const rows = byRead
-    ? await findInOrder(userId, byRead.slice(skip, skip + pageSize).map(({ id }) => id))
+  const rows = ordered
+    ? await findInOrder(userId, ordered.slice(skip, skip + pageSize).map(({ id }) => id))
     : await listUserBooks(userId, { ...filters, take: pageSize, skip });
   const books: ShelfBook[] = rows.map((row) => {
     const { id, status, formats, pageCount, audioMinutes, authors, coverUrl, readThroughs, book } = row;

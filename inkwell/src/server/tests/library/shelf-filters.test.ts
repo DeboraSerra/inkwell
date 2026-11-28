@@ -200,7 +200,7 @@ describe("page size", () => {
 });
 
 describe("sort", () => {
-  it.each(["added-desc", "added-asc", "acquired-asc", "title-asc", "title-desc"])("reads sort=%s", (sort) => {
+  it.each(["added-desc", "added-asc", "acquired-asc", "title-asc", "title-desc", "length-asc", "length-desc"])("reads sort=%s", (sort) => {
     expect(parseShelfFilters({ sort }).sort).toBe(sort);
   });
 

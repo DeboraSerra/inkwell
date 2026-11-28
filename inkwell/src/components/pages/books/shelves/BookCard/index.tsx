@@ -92,6 +92,11 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
               </span>
             )}
           </div>
+          {book.pageCount !== null && (
+            <span className='text-xs text-muted-foreground'>
+              {book.pageCount === 1 ? "1 page" : `${book.pageCount} pages`}
+            </span>
+          )}
           {readDates && (
             <div className='flex gap-1 items-center flex-wrap'>
               <span className='text-xs [word-spacing:-0.3em]'>Read at: </span>

@@ -22,6 +22,8 @@ const SORTS: { label: string; value: ShelfSort }[] = [
   { label: "Purchase: oldest first", value: "acquired-asc" },
   { label: "Title: A to Z", value: "title-asc" },
   { label: "Title: Z to A", value: "title-desc" },
+  { label: "Length: shortest first", value: "length-asc" },
+  { label: "Length: longest first", value: "length-desc" },
 ];
 
 // Only finished books have a finish date to sort by.

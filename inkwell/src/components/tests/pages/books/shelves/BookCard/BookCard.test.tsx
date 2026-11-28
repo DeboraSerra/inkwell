@@ -131,6 +131,16 @@ describe("BookCard pills", () => {
     expect(screen.getByText(", 1 earlier read")).toBeTruthy();
   });
 
+  it("shows the book's page count", () => {
+    show({ pageCount: 320 });
+    expect(screen.getByText("320 pages")).toBeTruthy();
+  });
+
+  it("shows no page count when there isn't one", () => {
+    show();
+    expect(screen.queryByText(/pages?$/)).toBeNull();
+  });
+
   it("shows no date pill without a read", () => {
     show({ latestRead: null, earlierReads: 0, genre: null, trope: null, tags: [] });
     expect(document.querySelectorAll("small")).toHaveLength(0);

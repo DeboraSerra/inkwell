@@ -13,7 +13,16 @@
 - **Mobile-first:** one column on phones, a two-column grid from `md`.
 - Tests in `src/server/tests/stats/`: rules directly, the service with the model mocked, the model with the recording fake asserting `userId` scoping.
 
-## 9.0 — Book details (page or dialog, to decide)
+## Before 9.0 — Pages on cards and sort by length
+
+✅ Built on 2026-11-28, asked by the user before starting 9.0.
+
+**Outcome**
+
+- Shelf cards show the page count ("320 pages"), the reader's over the catalog's, and nothing when unknown.
+- Two new orders on every shelf: "Length: shortest first" and "Length: longest first" (`?sort=length-asc|length-desc`). By pages only; books with no page count go last either way, newest added first. Ordered in memory like the read-date orders (`library/length-order.rules.ts`, `library.model.listUserBookLengths`), since the database can't order by the reader's count over the catalog's.
+
+## 9.0 — Book details (a page)
 
 Asked by the user on 2026-11-22, as the first step of this phase, so the dashboard's books (9a) can open one. Numbered 9.0 so the later steps keep their letters.
 
@@ -72,7 +81,7 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 
 ## Open questions
 
-0. **Book details (9.0): a page or a dialog?** A page (`/books/[id]`) can be linked to, bookmarked and opened from anywhere, including the dashboard, and has room for the read history; a dialog keeps the shelf in place behind it. Recommended: a page, with the shelf's position kept on the way back. Also: what it shows first on a phone, and whether the synopsis is shown in full or folded.
+0. **Book details (9.0): a page or a dialog?** Decided on 2026-11-28: a page. Still open: what it shows first on a phone, and whether the synopsis is folded.
 
 1. **Chart library.** None is installed. Recommended: shadcn's `chart` component (`npx shadcn add chart`), which brings `recharts` as a dependency and uses the theme tokens. The alternative is hand-written SVG bars with no new dependency. Which one?
 2. **"Added per year": which date?** `acquiredAt` (when you got the book, Amazon's purchase date) with `addedAt` as fallback, or `addedAt` alone (when it entered Inkwell, which puts the whole Kindle import in one year)? Recommended: `acquiredAt`, falling back to `addedAt`.

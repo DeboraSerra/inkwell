@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 
 describe("ShelfOrderControls", () => {
-  it("offers the added, purchase and title orders", async () => {
+  it("offers the added, purchase, title and length orders", async () => {
     expect(await open("shelf=tbr")).toEqual([
       "Added: newest first",
       "Added: oldest first",
@@ -30,6 +30,8 @@ describe("ShelfOrderControls", () => {
       "Purchase: oldest first",
       "Title: A to Z",
       "Title: Z to A",
+      "Length: shortest first",
+      "Length: longest first",
     ]);
     await expectAccessible();
   });

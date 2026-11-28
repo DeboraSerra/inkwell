@@ -46,6 +46,7 @@ describe("every model function is scoped by userId", () => {
     ["listUserBooks", () => model.listUserBooks(USER, { take: 10, formats: [BookFormat.EBOOK] })],
     ["countUserBooks", () => model.countUserBooks(USER, { formats: [BookFormat.EBOOK] })],
     ["listUserBookReadDates", () => model.listUserBookReadDates(USER, { formats: [BookFormat.EBOOK] })],
+    ["listUserBookLengths", () => model.listUserBookLengths(USER, { formats: [BookFormat.EBOOK] })],
     ["findUserBooksWithCatalog", () => model.findUserBooksWithCatalog(USER, ["ub"])],
     ["listLibraryTopics", () => model.listLibraryTopics(USER)],
     ["updateUserBookState", () => model.updateUserBookState(USER, "ub", state)],

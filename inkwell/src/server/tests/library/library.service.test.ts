@@ -742,6 +742,27 @@ describe("listShelfPage", () => {
     expect(model.listUserBooks).not.toHaveBeenCalled();
   });
 
+  it("orders by pages, the reader's over the catalog's, with unknown lengths last", async () => {
+    const withPages = (id: string, own: number | null, catalog: number | null) => ({
+      id,
+      addedAt: new Date("2024-01-01T00:00:00Z"),
+      pageCount: own,
+      book: { pageCount: catalog },
+    });
+    model.listUserBookLengths.mockResolvedValue([
+      withPages("long", null, 600),
+      withPages("none", null, null),
+      withPages("edited", 120, 900),
+      withPages("mid", null, 300),
+    ] as never);
+    model.findUserBooksWithCatalog.mockResolvedValue([] as never);
+
+    const shelf = await service.listShelfPage(USER, { status: TO_READ, sort: "length-asc" }, 1, 10);
+    expect(model.findUserBooksWithCatalog).toHaveBeenCalledWith(USER, ["edited", "mid", "long", "none"]);
+    expect(shelf).toMatchObject({ total: 4 });
+    expect(model.listUserBooks).not.toHaveBeenCalled();
+  });
+
   it("pages through books ordered by read dates", async () => {
     model.listUserBookReadDates.mockResolvedValue(
       Array.from({ length: 12 }, (_, index) => ({

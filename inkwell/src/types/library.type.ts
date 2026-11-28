@@ -82,6 +82,14 @@ export type OrderedRead = {
   createdAt: Date;
 };
 
+// What ordering by length needs: the reader's page count over the catalog's.
+export type LengthOrdered = {
+  id: string;
+  addedAt: Date;
+  pageCount: number | null;
+  book: { pageCount: number | null };
+};
+
 export type UserBookFilter = {
   status?: ReadingStatus[];
   // Owned in any of these formats.
