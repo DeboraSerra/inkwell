@@ -12,15 +12,12 @@ export function createReads(reads: NewRead[], db: Db = prisma) {
   return db.readThrough.createMany({ data: reads });
 }
 
-// Open reads (no outcome) and DNF reads, newest first, which is all a status
-// change needs to look at. Finished reads are never touched.
+// Open reads (no outcome), newest first, which is all a status change needs
+// to look at: it only ever closes the current read. Finished and DNF reads are
+// never touched.
 export function findChangeableReads(userId: string, userBookIds: string[], db: Db = prisma) {
   return db.readThrough.findMany({
-    where: {
-      userBookId: { in: userBookIds },
-      userBook: { userId },
-      OR: [{ outcome: null }, { outcome: "DNF" }],
-    },
+    where: { userBookId: { in: userBookIds }, userBook: { userId }, outcome: null },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
 }
@@ -35,13 +32,6 @@ export function closeReads(
   return db.readThrough.updateMany({
     where: { id: { in: readIds }, userBook: { userId } },
     data: { outcome, endedAt },
-  });
-}
-
-export function reopenReads(userId: string, readIds: string[], db: Db = prisma) {
-  return db.readThrough.updateMany({
-    where: { id: { in: readIds }, userBook: { userId } },
-    data: { outcome: null, endedAt: null, endedAtPrecision: "DAY" },
   });
 }
 

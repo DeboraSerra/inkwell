@@ -124,7 +124,6 @@ export type ReadingState = {
 export type ReadChange =
   | "none"
   | "open"
-  | "reopen"
   | "closeFinished"
   | "closeDnf"
   | "addFinished"

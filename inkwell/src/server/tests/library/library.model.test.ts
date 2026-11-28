@@ -53,7 +53,6 @@ describe("every model function is scoped by userId", () => {
     ["updateUserBookStatuses", () => model.updateUserBookStatuses(USER, ["ub"], ReadingStatus.FINISHED)],
     ["findChangeableReads", () => reads.findChangeableReads(USER, ["ub"])],
     ["closeReads", () => reads.closeReads(USER, ["r"], "DNF", null)],
-    ["reopenReads", () => reads.reopenReads(USER, ["r"])],
     ["deleteOpenReads", () => reads.deleteOpenReads(USER, ["ub"])],
   ])("%s", async (_name, run) => {
     await run();
@@ -242,9 +241,9 @@ describe("read history safety", () => {
     expect(calls[0].args.where).toMatchObject({ outcome: null });
   });
 
-  it("never loads finished reads to change them", async () => {
+  it("never loads finished or DNF reads to change them", async () => {
     await reads.findChangeableReads(USER, ["ub"]);
-    expect(calls[0].args.where).toMatchObject({ OR: [{ outcome: null }, { outcome: "DNF" }] });
+    expect(calls[0].args.where).toMatchObject({ outcome: null });
   });
 });
 

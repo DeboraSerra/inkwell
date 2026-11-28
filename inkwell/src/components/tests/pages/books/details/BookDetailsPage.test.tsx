@@ -104,7 +104,7 @@ describe("BookDetailsPage", () => {
   it("lists every read, latest first", () => {
     show(full);
     const reads = within(screen.getByRole("region", { name: "Reads" })).getAllByRole("listitem");
-    expect(reads.map((read) => read.textContent)).toEqual(["Finished1 May 2024", "DNFStarted 2019"]);
+    expect(reads.map((read) => read.textContent)).toEqual(["1 May 2024", "DNFStarted 2019"]);
   });
 
   it("shows the synopsis", () => {

@@ -348,16 +348,12 @@ describe("updateStatus: the read history table", () => {
     expect(reads.deleteOpenReads).not.toHaveBeenCalled();
   });
 
-  it("DNF → Reading reopens the latest DNF read", async () => {
-    reads.findChangeableReads.mockResolvedValue([read("newer", "DNF"), read("older", "DNF")]);
-    await change(DNF, READING);
-    expect(reads.reopenReads).toHaveBeenCalledWith(USER, ["newer"], "tx");
-    expect(reads.createReads).not.toHaveBeenCalled();
-  });
-
-  it("DNF → Reading with no DNF read opens a new one", async () => {
+  it("DNF → Reading opens a new read and keeps the DNF one, with its date", async () => {
     await change(DNF, READING);
     expect(reads.createReads).toHaveBeenCalledWith([{ userBookId: "ub-1", startedAt: AT }], "tx");
+    expect(reads.findChangeableReads).not.toHaveBeenCalled();
+    expect(reads.closeReads).not.toHaveBeenCalled();
+    expect(reads.deleteOpenReads).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -420,7 +416,6 @@ describe("updateStatus: the read history table", () => {
     await change(from, TO_READ);
     expect(reads.createReads).not.toHaveBeenCalled();
     expect(reads.closeReads).not.toHaveBeenCalled();
-    expect(reads.reopenReads).not.toHaveBeenCalled();
     expect(reads.deleteOpenReads).not.toHaveBeenCalled();
     expect(model.updateUserBookState).toHaveBeenCalledWith(USER, "ub-1", { status: TO_READ, formats: [PHYSICAL] }, "tx");
   });

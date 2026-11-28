@@ -35,7 +35,6 @@ describe("every query is scoped by the book's userId", () => {
   it.each([
     ["findChangeableReads", () => reads.findChangeableReads(USER, ["ub"])],
     ["closeReads", () => reads.closeReads(USER, ["r"], "FINISHED", null)],
-    ["reopenReads", () => reads.reopenReads(USER, ["r"])],
     ["deleteOpenReads", () => reads.deleteOpenReads(USER, ["ub"])],
     ["findNewestRead", () => reads.findNewestRead(USER, "ub")],
     ["findBookReads", () => reads.findBookReads(USER, "ub")],
@@ -49,13 +48,12 @@ describe("every query is scoped by the book's userId", () => {
   });
 
   it("writes with updateMany and deleteMany, so another user's row is never touched", async () => {
-    results.updateMany = [{ count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }];
+    results.updateMany = [{ count: 0 }, { count: 0 }, { count: 0 }];
     await reads.closeReads(USER, ["r"], "DNF", null);
-    await reads.reopenReads(USER, ["r"]);
     await reads.updateBookReadDates(USER, "ub", "r", dates);
     await reads.updateReadDates(USER, "r", dates);
     await reads.deleteOpenReads(USER, ["ub"]);
-    expect(calls.map((call) => call.method)).toEqual(["updateMany", "updateMany", "updateMany", "updateMany", "deleteMany"]);
+    expect(calls.map((call) => call.method)).toEqual(["updateMany", "updateMany", "updateMany", "deleteMany"]);
   });
 });
 
@@ -68,25 +66,20 @@ describe("createReads", () => {
 });
 
 describe("findChangeableReads", () => {
-  it("only returns open and DNF reads of the given books, newest first", async () => {
+  it("only returns open reads of the given books, newest first", async () => {
     await reads.findChangeableReads(USER, ["ub1", "ub2"]);
     expect(calls[0].args).toEqual({
-      where: { userBookId: { in: ["ub1", "ub2"] }, userBook: { userId: USER }, OR: [{ outcome: null }, { outcome: "DNF" }] },
+      where: { userBookId: { in: ["ub1", "ub2"] }, userBook: { userId: USER }, outcome: null },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
   });
 });
 
-describe("closing and reopening", () => {
+describe("closing and discarding", () => {
   it("closes with the outcome and end date", async () => {
     const endedAt = new Date("2026-11-01");
     await reads.closeReads(USER, ["r1"], "FINISHED", endedAt);
     expect(calls[0].args).toEqual({ where: { id: { in: ["r1"] }, userBook: { userId: USER } }, data: { outcome: "FINISHED", endedAt } });
-  });
-
-  it("reopens by clearing the outcome and end date", async () => {
-    await reads.reopenReads(USER, ["r1"]);
-    expect(calls[0].args.data).toEqual({ outcome: null, endedAt: null, endedAtPrecision: "DAY" });
   });
 
   it("deletes only open reads, never finished ones", async () => {

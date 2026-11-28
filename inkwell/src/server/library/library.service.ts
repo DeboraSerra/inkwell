@@ -55,32 +55,19 @@ async function applyReadChanges(
     changes.filter(({ change }) => kinds.includes(change)).map(({ userBookId }) => userBookId);
 
   const toClose = idsFor("closeFinished", "closeDnf");
-  const toReopen = idsFor("reopen");
-  const existing =
-    toClose.length || toReopen.length
-      ? await readModel.findChangeableReads(userId, [...toClose, ...toReopen], tx)
-      : [];
+  const existing = toClose.length ? await readModel.findChangeableReads(userId, toClose, tx) : [];
   // Newest first, so a later read of the same book never replaces the first match.
-  const latest = (userBookId: string, outcome: "DNF" | null) =>
-    existing.find((read) => read.userBookId === userBookId && read.outcome === outcome);
-
-  const reopened = toReopen.flatMap((id) => latest(id, "DNF")?.id ?? []);
-  const reopenMissing = toReopen.filter((id) => !latest(id, "DNF"));
-
-  for (const id of toReopen) {
-    const read = latest(id, "DNF");
-    if (read) actedOn.set(id, read.id);
-  }
+  const latest = (userBookId: string) => existing.find((read) => read.userBookId === userBookId);
 
   const closeAs = async (ids: string[], outcome: "FINISHED" | "DNF") => {
     for (const id of ids) {
-      const open = latest(id, null);
+      const open = latest(id);
       if (open) actedOn.set(id, open.id);
     }
-    const readIds = ids.flatMap((id) => latest(id, null)?.id ?? []);
+    const readIds = ids.flatMap((id) => latest(id)?.id ?? []);
     if (readIds.length) await readModel.closeReads(userId, readIds, outcome, at, tx);
     return ids
-      .filter((id) => !latest(id, null))
+      .filter((id) => !latest(id))
       .map((userBookId) => ({ userBookId, endedAt: at, outcome }));
   };
   const closedWithoutOpenRead = [
@@ -88,14 +75,13 @@ async function applyReadChanges(
     ...(await closeAs(idsFor("closeDnf"), "DNF")),
   ];
 
-  if (reopened.length) await readModel.reopenReads(userId, reopened, tx);
 
   const discard = idsFor("discardOpen");
   if (discard.length) await readModel.deleteOpenReads(userId, discard, tx);
 
   const known = toReadFields(dates);
   const newReads = [
-    ...[...idsFor("open"), ...reopenMissing].map((userBookId) => ({ userBookId, startedAt: at, ...known })),
+    ...idsFor("open").map((userBookId) => ({ userBookId, startedAt: at, ...known })),
     ...idsFor("addFinished").map((userBookId) => ({ userBookId, endedAt: at, outcome: "FINISHED" as const, ...known })),
     ...idsFor("addDnf").map((userBookId) => ({ userBookId, endedAt: at, outcome: "DNF" as const, ...known })),
     ...closedWithoutOpenRead,
@@ -653,8 +639,8 @@ async function findLatestRead(userId: string, userBookId: string, tx: Tx) {
 }
 
 // Saves the dates the form showed for the latest read. After a status change
-// they go to the read that change acted on: the one it closed or reopened, or
-// the one it added. Without a change, to the latest read by date, which is the
+// they go to the read that change acted on: the one it closed, or the one it
+// added. Without a change, to the latest read by date, which is the
 // one the form showed.
 async function saveLatestReadDates(
   userId: string,
