@@ -1,6 +1,9 @@
 import { revokeApiToken } from "@/server/auth/auth.controller";
 import { requireUser } from "@/server/auth/auth.guard";
 import { listApiTokens } from "@/server/auth/auth.service";
+import { showExtensionGuide } from "@/server/dashboard/dashboard.controller";
+import { EXTENSION_GUIDE_COOKIE, showsExtensionGuide } from "@/server/dashboard/extension-guide.rules";
+import { cookies } from "next/headers";
 import { Button } from "../../ui/button";
 import CreateTokenForm from "./CreateTokenForm";
 
@@ -9,7 +12,8 @@ const formatDate = (date: Date) =>
 
 export const Tokens = async () => {
   const user = await requireUser();
-  const tokens = await listApiTokens(user.id);
+  const [tokens, store] = await Promise.all([listApiTokens(user.id), cookies()]);
+  const guideHidden = !showsExtensionGuide(store.get(EXTENSION_GUIDE_COOKIE)?.value);
   return (
     <div className='space-y-8'>
       <section className='space-y-4'>
@@ -49,6 +53,14 @@ export const Tokens = async () => {
           </ul>
         )}
       </section>
+
+      {guideHidden && (
+        <form action={showExtensionGuide}>
+          <Button type='submit' variant='link' className='h-auto p-0'>
+            Show the extension guide on the dashboard
+          </Button>
+        </form>
+      )}
     </div>
   );
 };

@@ -3,3 +3,5 @@
 # Extension store builds (extension/build.mjs)
 extension/dist/
 docs/pull-requests
+# Private API reference: the repo is public, so it stays local
+docs/api-reference.html

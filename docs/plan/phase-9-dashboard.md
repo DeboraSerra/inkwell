@@ -89,6 +89,16 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 3. **Token link:** `/settings?tab=tokens`. The settings tabs don't read the URL yet, so `components/pages/settings/index.tsx` gets a `defaultValue` from `searchParams.tab` (`profile` or `tokens`, anything else falls back to `profile`).
 4. The card can be dismissed, and comes back from a link in settings (see open question 5).
 
+✅ Built on 2026-11-28 (to check signed in).
+
+**Outcome**
+
+- `components/pages/dashboard/ExtensionGuide.tsx`, in the dashboard's first slot: what the extension does and three steps (install, or load unpacked while `NEXT_PUBLIC_EXTENSION_URL` is empty or not `https://`; "Create a token" → `/settings?tab=tokens`; Amazon's Manage Your Content and Devices page, on amazon.com).
+- Dismiss: the card's ✕ calls `dashboard/dashboard.controller.hideExtensionGuide` (httpOnly `extensionGuide=hidden` cookie, a year), with a toast saying where to bring it back. When hidden, Settings → Extension tokens shows "Show the extension guide on the dashboard" (`showExtensionGuide`: clears the cookie, opens `/`). Cookie name and parsing in `dashboard/extension-guide.rules.ts`; `/` reads the cookie and the store address and passes them to `Dashboard`.
+- Deviation: a small `src/server/dashboard/` module (rules and controller) holds the cookie, since `stats` has no mutations.
+- Settings opens on `?tab=` (`profile` or `tokens`, anything else Profile).
+- Tests: the rules, the controller, the card (steps, unpacked vs store, dismiss, axe), the settings tab, and the Tokens link.
+
 ## 9e — Books added per year, by type (chart)
 
 1. A stacked bar per year, one segment per format (ebook, physical, audiobook, and "not owned" for the wishlist). A book owned in two formats counts once in each (see open question 3).
@@ -116,5 +126,5 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 2. **"Added per year": which date?** `acquiredAt` (when you got the book, Amazon's purchase date) with `addedAt` as fallback, or `addedAt` alone (when it entered Inkwell, which puts the whole Kindle import in one year)? Recommended: `acquiredAt`, falling back to `addedAt`.
 3. **"Per type": format or source?** Format (ebook / physical / audiobook / not owned) or how it was added (Amazon import, search, ISBN, manual)? And should a book in two formats count in both? Recommended: format, counting in each.
 4. **Which shelves count in "added"?** Every book, or only owned ones (leaving the wishlist out)?
-5. **Extension card:** always shown, dismissible (remembered in a cookie), or shown only until the first import?
+5. **Extension card:** Decided on 2026-11-28: dismissible, remembered in a cookie, back from a link in settings.
 6. **Chart ranges:** every year since the first read, or the last N years (and how many)?

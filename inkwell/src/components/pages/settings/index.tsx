@@ -15,11 +15,14 @@ const PAGES = [
   },
 ];
 
-export const Settings = () => {
+// The tab a link opens on (`?tab=tokens`); anything else opens Profile.
+const openingTab = (tab?: string) => PAGES.find((it) => it.slug === tab)?.slug ?? PAGES[0].slug;
+
+export const Settings = ({ tab }: Readonly<{ tab?: string }>) => {
   return (
     <div className='flex flex-col gap-4'>
       <h1 className='text-2xl font-semibold'>Settings</h1>
-      <Tabs>
+      <Tabs defaultValue={openingTab(tab)}>
         <TabsList
           aria-label='Settings'
           variant='line'
