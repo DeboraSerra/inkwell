@@ -62,11 +62,21 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 - Tests: the service (reader's details over the catalog's, reads latest first, blanks left out, not found), `readHistoryLabel`, the page component (each detail, empty ones left out, axe), `Synopsis`, the menu's two forms, the title link; `e2e/a11y.spec.ts` ("book page") and `e2e/keyboard.spec.ts` (Tab through, Escape on Actions, 320px). **The e2e specs weren't run here** (they need the emulator and the server).
 
 
+## 9a — Currently reading
 
 1. Books with status `READING`, newest started read first (the latest `ReadThrough.startedAt`, then `addedAt`).
-2. Cover, title, authors, formats, and the start date when there is one; each links to the book on its shelf.
+2. Cover, title and authors (changed by the user on 2026-11-28: no formats or start date); each links to the book's page. Reading progress is added with the journal (Phase 11).
 3. Show up to 6, with "See all" linking to `/books/shelves?shelf=reading`.
 4. Empty state: a link to the TBR shelf.
+
+✅ Built on 2026-11-28 (to check signed in).
+
+**Outcome**
+
+- `src/server/stats/`: `stats.model.listReadingBooks` (by `userId`, status `READING`), `stats.rules.sortByLatestStart`, `stats.service.listCurrentlyReading` (up to 6, with the total; the reader's authors and cover over the catalog's). Types in `src/types/stats.type.ts`.
+- `components/pages/dashboard/CurrentlyReading.tsx`: a Server Component, rendered by `Dashboard` inside `<Suspense>` (`ReadingNowSkeleton` meanwhile). `Dashboard` is a Server Component too (changed with the user, 2026-11-28): it reads the name from `requireUser()` and the guide's cookie itself, so `/` just renders it. Each book links to its page (`/books/<id>`); "See all" (with the count when more than 6) opens the Reading shelf; with none, a link to TBR.
+- Deviation: "newest started" uses the current read's start (the open read, else the latest by its dates), not the latest start of any read, so an earlier read restarted without a date doesn't jump ahead.
+- Tests: the rule, the service (order, reader's details, the limit), the model's `userId` scoping, and the component (each detail, empty state, axe).
 
 ## 9b — Books read by year (chart)
 
@@ -94,7 +104,7 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 **Outcome**
 
 - `components/pages/dashboard/ExtensionGuide.tsx`, in the dashboard's first slot: what the extension does and three steps (install, or load unpacked while `NEXT_PUBLIC_EXTENSION_URL` is empty or not `https://`; "Create a token" → `/settings?tab=tokens`; Amazon's Manage Your Content and Devices page, on amazon.com).
-- Dismiss: the card's ✕ calls `dashboard/dashboard.controller.hideExtensionGuide` (httpOnly `extensionGuide=hidden` cookie, a year), with a toast saying where to bring it back. When hidden, Settings → Extension tokens shows "Show the extension guide on the dashboard" (`showExtensionGuide`: clears the cookie, opens `/`). Cookie name and parsing in `dashboard/extension-guide.rules.ts`; `/` reads the cookie and the store address and passes them to `Dashboard`.
+- Dismiss: the card's ✕ calls `dashboard/dashboard.controller.hideExtensionGuide` (httpOnly `extensionGuide=hidden` cookie, a year), with a toast saying where to bring it back. When hidden, Settings → Extension tokens shows "Show the extension guide on the dashboard" (`showExtensionGuide`: clears the cookie, opens `/`). Cookie name and parsing in `dashboard/extension-guide.rules.ts`; `Dashboard` reads the cookie and the store address.
 - Deviation: a small `src/server/dashboard/` module (rules and controller) holds the cookie, since `stats` has no mutations.
 - Settings opens on `?tab=` (`profile` or `tokens`, anything else Profile).
 - Tests: the rules, the controller, the card (steps, unpacked vs store, dismiss, axe), the settings tab, and the Tokens link.
