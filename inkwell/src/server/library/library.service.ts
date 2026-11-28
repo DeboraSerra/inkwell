@@ -14,7 +14,7 @@ import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.r
 import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, SearchResult, ShelfBook, ShelfRead } from "@/types/books.type";
 import { shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
 import { sortByLength } from "./length-order.rules";
-import { sortByLastFinished, sortReads } from "./read-order.rules";
+import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rules";
 import { parsePageSize } from "./shelf-filters";
 import type { ManualBookDetails } from "@/types/books.type";
 import type { PartialDate, ReadDates } from "@/types/dates.type";
@@ -554,7 +554,7 @@ function toShelfBook(row: NonNullable<Awaited<ReturnType<typeof libraryModel.fin
 
 // Everything about one book in the reader's library, for its page (9.0):
 // what the shelf card has, plus the synopsis, every read (rereads included,
-// latest first) and where it came from. Another reader's book, or an unknown
+// newest first by when it happened) and where it came from. Another reader's book, or an unknown
 // id, is not found.
 export async function getBookDetails(userId: string, userBookId: string): Promise<BookDetails> {
   const row = await libraryModel.findUserBookWithCatalog(userId, userBookId);
@@ -568,7 +568,7 @@ export async function getBookDetails(userId: string, userBookId: string): Promis
     source: row.source,
     addedAt: row.addedAt,
     acquired: row.acquiredAt ? { date: row.acquiredAt, precision: row.acquiredAtPrecision } : undefined,
-    reads: sortReads(row.readThroughs).map((read) => ({ id: read.id, outcome: read.outcome, ...toShelfRead(read) })),
+    reads: sortReadsByTime(row.readThroughs).map((read) => ({ id: read.id, outcome: read.outcome, ...toShelfRead(read) })),
   };
 }
 
