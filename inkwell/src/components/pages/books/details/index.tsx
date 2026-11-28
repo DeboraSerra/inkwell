@@ -2,6 +2,7 @@
 
 import { BookCardMenu } from "@/components/common/BookCardMenu";
 import { BookCover } from "@/components/common/BookCover";
+import { Button } from "@/components/ui/button";
 import { FORMAT_LABELS } from "@/components/common/formats";
 import { TopicsProvider } from "@/components/common/topics-context";
 import { LengthCategory, UserBookSource } from "@/generated/prisma/enums";
@@ -11,11 +12,12 @@ import { shelfPath } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
 import type { BookDetails } from "@/types/books.type";
 import type { TopicLists } from "@/types/shelf.type";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useBooksContext } from "../../context";
+import { EditReadsDialog } from "./EditReadsDialog";
 import { ReadsTimeline } from "./ReadsTimeline";
 import { Synopsis } from "./Synopsis";
 
@@ -78,7 +80,8 @@ export function BookDetailsPage({
   topics,
 }: Readonly<{ book: BookDetails; topics: TopicLists }>) {
   const router = useRouter();
-  const { filters } = useBooksContext();
+  const { filters, refresh } = useBooksContext();
+  const [editingReads, setEditingReads] = useState(false);
   // The shelf as it was left: the context keeps its filters, order and page.
   const back = shelfPath(filters.shelf);
 
@@ -147,14 +150,30 @@ export function BookDetailsPage({
           aria-labelledby='book-reads-heading'
           className='flex flex-col gap-2'
         >
-          <h2 id='book-reads-heading' className='text-lg font-semibold border-b pb-2'>
-            Reads
-          </h2>
+          <div className='flex items-baseline justify-between gap-2 border-b pb-2'>
+            <h2 id='book-reads-heading' className='text-lg font-semibold'>
+              Reads
+            </h2>
+            {book.reads.length > 0 && (
+              <Button variant='link' className='h-auto px-0' aria-label='Edit read dates' onClick={() => setEditingReads(true)}>
+                <Pencil aria-hidden /> Edit
+              </Button>
+            )}
+          </div>
           {book.reads.length > 0 ? (
             <ReadsTimeline reads={book.reads} />
           ) : (
             <p className='text-sm text-muted-foreground'>Not read yet.</p>
           )}
+          <EditReadsDialog
+            book={book}
+            open={editingReads}
+            onOpenChange={setEditingReads}
+            onSaved={() => {
+              refresh();
+              router.refresh();
+            }}
+          />
         </section>
       </article>
     </TopicsProvider>

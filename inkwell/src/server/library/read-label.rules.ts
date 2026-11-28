@@ -76,7 +76,7 @@ export function readTimelineEntry({ outcome, started, ended }: ShelfRead & { out
   } else if (started) {
     dates = `Started ${formatLongDate(started)}`;
   } else if (ended) {
-    dates = formatLongDate(ended);
+    dates = outcome === ReadOutcome.DNF ? `Stopped ${formatLongDate(ended)}` : formatLongDate(ended);
   }
   let duration: string | undefined;
   if (started?.precision === DatePrecision.DAY && ended?.precision === DatePrecision.DAY) {

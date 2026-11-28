@@ -85,6 +85,7 @@ describe("readTimelineEntry", () => {
     ["a read known by year", { outcome: "FINISHED" as const, started: on("2019-01-01", DatePrecision.YEAR), ended: on("2019-01-01", DatePrecision.YEAR) }, { badge: "Finished", dates: "2019" }],
     ["a read with only its end", { outcome: "FINISHED" as const, ended: on("2019-01-01", DatePrecision.YEAR) }, { badge: "Finished", dates: "2019" }],
     ["a read given up", { outcome: "DNF" as const, started: on("2024-03-01", DatePrecision.MONTH) }, { badge: "DNF", dates: "Started March 2024" }],
+    ["a read given up on a known day", { outcome: "DNF" as const, ended: on("2026-11-20") }, { badge: "DNF", dates: "Stopped 20 November 2026" }],
     ["a read finished the day it started", { outcome: "FINISHED" as const, started: on("2025-06-01"), ended: on("2025-06-01") }, { badge: "Finished", dates: "1 June → 1 June 2025", duration: "1 day" }],
     ["a read with no dates", { outcome: "FINISHED" as const }, { badge: "Finished" }],
   ])("shows %s", (_name, read, entry) => {

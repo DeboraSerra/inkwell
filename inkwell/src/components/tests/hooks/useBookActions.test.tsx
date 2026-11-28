@@ -58,7 +58,8 @@ describe("useBookActions", () => {
     actions.changeBookStatus.mockResolvedValue({ book: { id: "ub-1", status: "FINISHED", formats: [] } });
     const result = setup();
     await act(async () => result.current.actions.move("FINISHED"));
-    expect(actions.changeBookStatus).toHaveBeenCalledWith("ub-1", "FINISHED");
+    // With the reader's calendar day, which a move to DNF records.
+    expect(actions.changeBookStatus).toHaveBeenCalledWith("ub-1", "FINISHED", expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
     expect(context.refresh).toHaveBeenCalled();
     expect(result.current.selection.selected).toEqual(["ub-2"]);
     expect(toast.add).toHaveBeenCalledWith({ description: "Moved to Finished." });

@@ -18,7 +18,7 @@ import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rul
 import { parsePageSize } from "./shelf-filters";
 import type { ManualBookDetails } from "@/types/books.type";
 import type { PartialDate, ReadDates } from "@/types/dates.type";
-import type { ActedOn, AddBookInput, CatalogTopics, JustAddedBook, ReaderTopics, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, PastRead, ReadChange, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookFilters } from "@/types/library.type";
+import type { ActedOn, AddBookInput, CatalogTopics, JustAddedBook, ReadEdit, ReaderTopics, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, PastRead, ReadChange, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookFilters } from "@/types/library.type";
 import type { BookMetadata } from "@/types/metadata.type";
 import type { Tx } from "@/types/server.type";
 import type { PageSize, ShelfSort } from "@/types/shelf.type";
@@ -574,19 +574,23 @@ export async function getBookDetails(userId: string, userBookId: string): Promis
 
 // Throws InvalidTransitionError for a change that isn't allowed. Records no
 // date unless `at` is given: the moment of the move isn't when a book was
-// finished or given up, so it's never saved as if it were.
+// finished, so it's never saved as if it were. Giving up is different: the
+// day a book goes to DNF is the day it was given up, so `today` (the reader's
+// calendar day) is recorded as the DNF read's end.
 export function updateStatus(
   userId: string,
   userBookId: string,
   status: ReadingStatus,
   at: Date | null = null,
+  today?: Date,
 ) {
   return transaction(async (tx) => {
     const current = await libraryModel.findUserBook(userId, userBookId, tx);
     if (!current) throw new NotFoundError(NOT_IN_LIBRARY);
     const change = readChangeFor(current, status);
     if (current.status === status) return current;
-    await applyReadChanges(userId, [{ userBookId, change }], at, tx);
+    const when = at ?? (status === ReadingStatus.DNF ? (today ?? null) : null);
+    await applyReadChanges(userId, [{ userBookId, change }], when, tx);
     return libraryModel.updateUserBookState(userId, userBookId, { status, formats: current.formats }, tx);
   });
 }
@@ -756,4 +760,39 @@ export function removeUserBooks(userId: string, userBookIds: string[]) {
 // shelf filter. The same on every shelf.
 export async function listLibraryTopics(userId: string) {
   return topicsInUse(await libraryModel.listLibraryTopics(userId));
+}
+
+// Changes the dates of this book's reads, from the "Edit reads" dialog on its
+// page. Each read must be this reader's read of this book. A date left blank
+// clears it; the current read (no outcome) has no end date to set, and
+// can't be deleted. An edit with no id is an earlier finished read the reader
+// added, as the edit dialog's + adds one.
+export function editReadDates(userId: string, userBookId: string, edits: ReadEdit[]) {
+  return transaction(async (tx) => {
+    const book = await libraryModel.findUserBook(userId, userBookId, tx);
+    if (!book) throw new NotFoundError(NOT_IN_LIBRARY);
+    const reads = new Map((await readModel.findBookReads(userId, userBookId, tx)).map((read) => [read.id, read]));
+    const added = edits.filter((edit) => !edit.id);
+    if (added.length) {
+      await readModel.createReads(
+        added.map(({ dates }) => ({ userBookId, outcome: ReadOutcome.FINISHED, ...toReadFields(dates) })),
+        tx,
+      );
+    }
+    const toDelete: string[] = [];
+    for (const { id, dates, remove } of edits) {
+      if (!id) continue;
+      const read = reads.get(id);
+      if (!read) throw new NotFoundError("That read isn't on this book any more. Reload the page.");
+      if (remove) {
+        // Keeps the book's list true: the current read ends by moving the book.
+        if (read.outcome === null) throw new ValidationError("The current read can't be deleted. Move the book instead.");
+        toDelete.push(id);
+        continue;
+      }
+      await readModel.updateReadDates(userId, id, toEditedReadFields(dates, read.outcome !== null), tx);
+    }
+    if (toDelete.length) await readModel.deleteBookReads(userId, userBookId, toDelete, tx);
+    return book;
+  });
 }

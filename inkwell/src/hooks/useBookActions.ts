@@ -14,6 +14,14 @@ import { useBooksContext } from "../components/pages/context";
 import type { BookChangeResult } from "@/types/library.type";
 import type { BookActionsOptions, ChangedBook } from "@/types/ui.type";
 
+// The reader's calendar day, which a move to DNF records as the day it was
+// given up.
+const localToday = () => {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
+
 const showError = (description: string) =>
   toast.add({ description, type: "error" });
 
@@ -43,7 +51,7 @@ export function useBookActions(book: ShelfBook, { onChanged, onRemoved }: BookAc
 
   const move = (status: ReadingStatus) =>
     startTransition(async () => {
-      handle(await changeBookStatus(book.id, status));
+      handle(await changeBookStatus(book.id, status, localToday()));
     });
 
   const setFormats = (formats: BookFormat[]) =>

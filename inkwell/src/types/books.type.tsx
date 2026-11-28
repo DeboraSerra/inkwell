@@ -41,7 +41,7 @@ export type ShelfBook = {
 
 // One read on a book's page: the dates that are known, and how it ended (null
 // while it's the current read).
-type BookDetailsRead = ShelfRead & { id: string; outcome: ReadOutcome | null };
+export type BookDetailsRead = ShelfRead & { id: string; outcome: ReadOutcome | null };
 
 // Everything a book's page shows: the shelf card's book plus the catalog's
 // synopsis and year, every read (latest first) and where it came from.

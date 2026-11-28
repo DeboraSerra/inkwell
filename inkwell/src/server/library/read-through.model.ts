@@ -50,6 +50,14 @@ export function findNewestRead(userId: string, userBookId: string, db: Db = pris
   });
 }
 
+// Only finished and DNF reads of this book, belonging to this user, are
+// deleted; never the current read.
+export function deleteBookReads(userId: string, userBookId: string, readIds: string[], db: Db = prisma) {
+  return db.readThrough.deleteMany({
+    where: { id: { in: readIds }, userBookId, userBook: { userId }, outcome: { not: null } },
+  });
+}
+
 export function findBookReads(userId: string, userBookId: string, db: Db = prisma) {
   return db.readThrough.findMany({ where: { userBookId, userBook: { userId } } });
 }

@@ -24,7 +24,7 @@ vi.mock("@/server/auth/auth.guard");
 vi.mock("@/server/library/library.service");
 vi.mock("@/server/rate-limit/rate-limit.service");
 
-const { addBookByIsbn, addManualBook, addSearchBook, previewSearchResult, changeBookFormats, loadShelf, lookUpIsbn, rememberShelfPageSize, rememberTopicScope, changeBookStatus, editBook, moveBooks, moveBookWithDates, removeBook, removeBooks } = await import(
+const { addBookByIsbn, addManualBook, addSearchBook, previewSearchResult, changeBookFormats, loadShelf, lookUpIsbn, rememberShelfPageSize, rememberTopicScope, changeBookStatus, editBook, editBookReads, moveBooks, moveBookWithDates, removeBook, removeBooks } = await import(
   "@/server/library/library.controller"
 );
 const service = vi.mocked(libraryService);
@@ -141,7 +141,19 @@ describe("shelf actions", () => {
   it("changes a status for the signed-in user", async () => {
     service.updateStatus.mockResolvedValue(row as never);
     await expect(changeBookStatus("ub-1", "FINISHED")).resolves.toEqual({ book: row });
-    expect(service.updateStatus).toHaveBeenCalledWith("user-1", "ub-1", "FINISHED");
+    expect(service.updateStatus).toHaveBeenCalledWith("user-1", "ub-1", "FINISHED", null, undefined);
+  });
+
+  it("passes the reader's day on, for a move to DNF to record", async () => {
+    service.updateStatus.mockResolvedValue(row as never);
+    await changeBookStatus("ub-1", "DNF", "2026-11-28");
+    expect(service.updateStatus).toHaveBeenCalledWith("user-1", "ub-1", "DNF", null, new Date("2026-11-28T00:00:00Z"));
+  });
+
+  it.each(["not a date", "2999-01-01", "2026-02-30"])("drops a day that isn't valid (%s)", async (today) => {
+    service.updateStatus.mockResolvedValue(row as never);
+    await changeBookStatus("ub-1", "DNF", today);
+    expect(service.updateStatus).toHaveBeenCalledWith("user-1", "ub-1", "DNF", null, undefined);
   });
 
   it("changes formats for the signed-in user", async () => {
@@ -620,5 +632,55 @@ describe("adding a book that's already in the library", () => {
     service.addBookByIsbn.mockResolvedValue(added(ReadingStatus.READING, false));
     const state = await addBookByIsbn({}, form({ isbn: "0441013597" }));
     expect(state.message).toBe("“The Hobbit” is already in your library, on Reading. Any new formats were added.");
+  });
+});
+
+describe("editBookReads", () => {
+  it("saves every read's dates for the signed-in user", async () => {
+    service.editReadDates.mockResolvedValue({} as never);
+    const data = form({ read1Id: "r1", read1StartedYear: "2024", read1StartedMonth: "03", read2Id: "r2", read2EndedYear: "2019" });
+    await expect(editBookReads("ub-1", data)).resolves.toEqual({});
+    expect(service.editReadDates).toHaveBeenCalledWith("user-1", "ub-1", [
+      { id: "r1", dates: { started: { date: new Date("2024-03-01T00:00:00Z"), precision: "MONTH" }, ended: undefined } },
+      { id: "r2", dates: { started: undefined, ended: { date: new Date("2019-01-01T00:00:00Z"), precision: "YEAR" } } },
+    ]);
+  });
+
+  it("says what's wrong with a date, without calling the service", async () => {
+    const data = form({ read1Id: "r1", read1StartedDay: "31", read1StartedMonth: "02", read1StartedYear: "2024" });
+    await expect(editBookReads("ub-1", data)).resolves.toEqual({ error: "Read 1, start date: that day isn't in that month." });
+    expect(service.editReadDates).not.toHaveBeenCalled();
+  });
+
+  it("sends an added read without an id, and skips one left empty", async () => {
+    service.editReadDates.mockResolvedValue({} as never);
+    await editBookReads("ub-1", form({ read1Id: "r1", read2EndedYear: "2015", read3StartedYear: "" }));
+    expect(service.editReadDates).toHaveBeenCalledWith("user-1", "ub-1", [
+      { id: "r1", dates: { started: undefined, ended: undefined } },
+      { dates: { started: undefined, ended: { date: new Date("2015-01-01T00:00:00Z"), precision: "YEAR" } } },
+    ]);
+  });
+
+  it("sends a deleted read without checking its dates", async () => {
+    service.editReadDates.mockResolvedValue({} as never);
+    await editBookReads("ub-1", form({ read1Id: "r1", read1Delete: "1", read1StartedMonth: "13", read1StartedYear: "2024" }));
+    expect(service.editReadDates).toHaveBeenCalledWith("user-1", "ub-1", [{ id: "r1", dates: {}, remove: true }]);
+  });
+
+  it("rejects a start after the end", async () => {
+    const data = form({ read1Id: "r1", read1StartedYear: "2025", read1EndedYear: "2024" });
+    await expect(editBookReads("ub-1", data)).resolves.toEqual({ error: "Read 1: the start date can't be after the end date." });
+  });
+
+  it("rejects a missing book id", async () => {
+    await expect(editBookReads("", form({}))).resolves.toEqual({ error: "That request isn't valid." });
+    expect(service.editReadDates).not.toHaveBeenCalled();
+  });
+
+  it("shows the service's message for a read that isn't this book's", async () => {
+    service.editReadDates.mockRejectedValue(new NotFoundError("That read isn't on this book any more. Reload the page."));
+    await expect(editBookReads("ub-1", form({ read1Id: "someone-elses" }))).resolves.toEqual({
+      error: "That read isn't on this book any more. Reload the page.",
+    });
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BookDetailsPage } from "@/components/pages/books/details";
 import { parseShelfFilters } from "@/server/library/shelf-filters";
@@ -9,9 +9,12 @@ import { bookWith } from "../shelves/shelf-fixtures";
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/components/pages/context", () => ({
-  useBooksContext: () => ({ filters: parseShelfFilters({ shelf: "finished" }) }),
+  useBooksContext: () => ({ filters: parseShelfFilters({ shelf: "finished" }), refresh: vi.fn() }),
 }));
 vi.mock("@/components/common/BookCover", () => ({ BookCover: () => null }));
+vi.mock("@/components/pages/books/details/EditReadsDialog", () => ({
+  EditReadsDialog: ({ open }: { open: boolean }) => (open ? <p>Edit reads dialog</p> : null),
+}));
 // The menu is tested on its own; here only what it's given matters.
 const menu = vi.hoisted(() => ({ props: undefined as unknown }));
 vi.mock("@/components/common/BookCardMenu", () => ({
@@ -105,6 +108,17 @@ describe("BookDetailsPage", () => {
     show(full);
     const reads = within(screen.getByRole("region", { name: "Reads" })).getAllByRole("listitem");
     expect(reads.map((read) => read.textContent)).toEqual(["1 May 2024", "DNFStarted 2019"]);
+  });
+
+  it("edits the read dates from the Reads section", () => {
+    show(full);
+    fireEvent.click(screen.getByRole("button", { name: "Edit read dates" }));
+    expect(screen.getByText("Edit reads dialog")).toBeTruthy();
+  });
+
+  it("offers no edit when there are no reads", () => {
+    show(empty);
+    expect(screen.queryByRole("button", { name: "Edit read dates" })).toBeNull();
   });
 
   it("shows the synopsis", () => {

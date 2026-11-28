@@ -36,6 +36,7 @@ describe("every query is scoped by the book's userId", () => {
     ["findChangeableReads", () => reads.findChangeableReads(USER, ["ub"])],
     ["closeReads", () => reads.closeReads(USER, ["r"], "FINISHED", null)],
     ["deleteOpenReads", () => reads.deleteOpenReads(USER, ["ub"])],
+    ["deleteBookReads", () => reads.deleteBookReads(USER, "ub", ["r"])],
     ["findNewestRead", () => reads.findNewestRead(USER, "ub")],
     ["findBookReads", () => reads.findBookReads(USER, "ub")],
     ["updateBookReadDates", () => reads.updateBookReadDates(USER, "ub", "r", dates)],
@@ -80,6 +81,12 @@ describe("closing and discarding", () => {
     const endedAt = new Date("2026-11-01");
     await reads.closeReads(USER, ["r1"], "FINISHED", endedAt);
     expect(calls[0].args).toEqual({ where: { id: { in: ["r1"] }, userBook: { userId: USER } }, data: { outcome: "FINISHED", endedAt } });
+  });
+
+  it("deletes only this book's ended reads, never the current one", async () => {
+    await reads.deleteBookReads(USER, "ub", ["r1"]);
+    expect(calls[0]).toMatchObject({ method: "deleteMany" });
+    expect(calls[0].args.where).toEqual({ id: { in: ["r1"] }, userBookId: "ub", userBook: { userId: USER }, outcome: { not: null } });
   });
 
   it("deletes only open reads, never finished ones", async () => {

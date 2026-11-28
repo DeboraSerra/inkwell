@@ -267,3 +267,7 @@ export type LibraryTopicRow = {
   trope: { name: string } | null;
   book: { genres: { genre: { name: string } }[]; tropes: { trope: { name: string } }[] };
 };
+
+// One read from the book page's "Edit read dates" dialog: its new dates, or
+// `remove` to delete it. No id is a read the reader added there.
+export type ReadEdit = { id?: string; dates: ReadDates; remove?: boolean };
