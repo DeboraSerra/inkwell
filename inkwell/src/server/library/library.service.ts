@@ -11,13 +11,14 @@ import * as libraryModel from "./library.model";
 import * as readModel from "./read-through.model";
 import { canTransition, changeFormats, initialState, notStartedStatusFor, readChangeFor } from "./status.rules";
 import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.rules";
-import type { EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, SearchResult, ShelfBook, ShelfRead } from "@/types/books.type";
+import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, SearchResult, ShelfBook, ShelfRead } from "@/types/books.type";
 import { shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
-import { sortByLastFinished, sortReads } from "./read-order.rules";
+import { sortByLength } from "./length-order.rules";
+import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rules";
 import { parsePageSize } from "./shelf-filters";
 import type { ManualBookDetails } from "@/types/books.type";
 import type { PartialDate, ReadDates } from "@/types/dates.type";
-import type { ActedOn, AddBookInput, CatalogTopics, JustAddedBook, ReaderTopics, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, PastRead, ReadChange, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookFilters } from "@/types/library.type";
+import type { ActedOn, AddBookInput, CatalogTopics, JustAddedBook, ReadEdit, ReaderTopics, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, PastRead, ReadChange, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookFilters } from "@/types/library.type";
 import type { BookMetadata } from "@/types/metadata.type";
 import type { Tx } from "@/types/server.type";
 import type { PageSize, ShelfSort } from "@/types/shelf.type";
@@ -54,32 +55,19 @@ async function applyReadChanges(
     changes.filter(({ change }) => kinds.includes(change)).map(({ userBookId }) => userBookId);
 
   const toClose = idsFor("closeFinished", "closeDnf");
-  const toReopen = idsFor("reopen");
-  const existing =
-    toClose.length || toReopen.length
-      ? await readModel.findChangeableReads(userId, [...toClose, ...toReopen], tx)
-      : [];
+  const existing = toClose.length ? await readModel.findChangeableReads(userId, toClose, tx) : [];
   // Newest first, so a later read of the same book never replaces the first match.
-  const latest = (userBookId: string, outcome: "DNF" | null) =>
-    existing.find((read) => read.userBookId === userBookId && read.outcome === outcome);
-
-  const reopened = toReopen.flatMap((id) => latest(id, "DNF")?.id ?? []);
-  const reopenMissing = toReopen.filter((id) => !latest(id, "DNF"));
-
-  for (const id of toReopen) {
-    const read = latest(id, "DNF");
-    if (read) actedOn.set(id, read.id);
-  }
+  const latest = (userBookId: string) => existing.find((read) => read.userBookId === userBookId);
 
   const closeAs = async (ids: string[], outcome: "FINISHED" | "DNF") => {
     for (const id of ids) {
-      const open = latest(id, null);
+      const open = latest(id);
       if (open) actedOn.set(id, open.id);
     }
-    const readIds = ids.flatMap((id) => latest(id, null)?.id ?? []);
+    const readIds = ids.flatMap((id) => latest(id)?.id ?? []);
     if (readIds.length) await readModel.closeReads(userId, readIds, outcome, at, tx);
     return ids
-      .filter((id) => !latest(id, null))
+      .filter((id) => !latest(id))
       .map((userBookId) => ({ userBookId, endedAt: at, outcome }));
   };
   const closedWithoutOpenRead = [
@@ -87,14 +75,13 @@ async function applyReadChanges(
     ...(await closeAs(idsFor("closeDnf"), "DNF")),
   ];
 
-  if (reopened.length) await readModel.reopenReads(userId, reopened, tx);
 
   const discard = idsFor("discardOpen");
   if (discard.length) await readModel.deleteOpenReads(userId, discard, tx);
 
   const known = toReadFields(dates);
   const newReads = [
-    ...[...idsFor("open"), ...reopenMissing].map((userBookId) => ({ userBookId, startedAt: at, ...known })),
+    ...idsFor("open").map((userBookId) => ({ userBookId, startedAt: at, ...known })),
     ...idsFor("addFinished").map((userBookId) => ({ userBookId, endedAt: at, outcome: "FINISHED" as const, ...known })),
     ...idsFor("addDnf").map((userBookId) => ({ userBookId, endedAt: at, outcome: "DNF" as const, ...known })),
     ...closedWithoutOpenRead,
@@ -386,15 +373,30 @@ function toArray<T extends string>(value: T | T[] | undefined): T[] | undefined 
 // "acquired-asc" → by purchase date, oldest first.
 const toSortOrder = (sort?: ShelfSort) => {
   if (!sort) return undefined;
-  const [by, direction] = sort.split("-") as ["added" | "acquired" | "title" | "read", "asc" | "desc"];
+  const [by, direction] = sort.split("-") as ["added" | "acquired" | "title" | "read" | "length", "asc" | "desc"];
   return { by, direction };
 };
 
-// The orders the database runs itself; ordering by read dates is done here.
+// The orders the database runs itself; ordering by read dates or length is
+// done here.
 const databaseOrder = (sort?: ShelfSort) => {
   const order = toSortOrder(sort);
-  return order && order.by !== "read" ? { by: order.by, direction: order.direction } : undefined;
+  return order && order.by !== "read" && order.by !== "length"
+    ? { by: order.by, direction: order.direction }
+    : undefined;
 };
+
+// Every matching book in order, for the orders the database can't run.
+async function orderInMemory(userId: string, filters: UserBookFilters, sort?: ShelfSort) {
+  const order = toSortOrder(sort);
+  if (order?.by === "read") {
+    return sortByLastFinished(await libraryModel.listUserBookReadDates(userId, toUserBookFilter(filters)), order.direction);
+  }
+  if (order?.by === "length") {
+    return sortByLength(await libraryModel.listUserBookLengths(userId, toUserBookFilter(filters)), order.direction);
+  }
+  return undefined;
+}
 
 const toUserBookFilter = (filters: UserBookFilters) => {
   const text = filters.search?.trim();
@@ -509,63 +511,86 @@ export async function listShelfPage(
   requestedSize: number = DEFAULT_SHELF_PAGE_SIZE,
 ) {
   const pageSize = parsePageSize(requestedSize) ?? DEFAULT_SHELF_PAGE_SIZE;
-  const order = toSortOrder(filters.sort);
-  // By read dates, every matching book is ordered here and only the page's
-  // books are loaded in full; otherwise the database orders and pages.
-  const byRead =
-    order?.by === "read"
-      ? sortByLastFinished(await libraryModel.listUserBookReadDates(userId, toUserBookFilter(filters)), order.direction)
-      : undefined;
-  const total = byRead ? byRead.length : await libraryModel.countUserBooks(userId, toUserBookFilter(filters));
+  // By read dates or length, every matching book is ordered here and only the
+  // page's books are loaded in full; otherwise the database orders and pages.
+  const ordered = await orderInMemory(userId, filters, filters.sort);
+  const total = ordered ? ordered.length : await libraryModel.countUserBooks(userId, toUserBookFilter(filters));
   const pageCount = Math.max(Math.ceil(total / pageSize), 1);
   const page = Math.min(Math.max(requestedPage, 1), pageCount);
   const skip = (page - 1) * pageSize;
-  const rows = byRead
-    ? await findInOrder(userId, byRead.slice(skip, skip + pageSize).map(({ id }) => id))
+  const rows = ordered
+    ? await findInOrder(userId, ordered.slice(skip, skip + pageSize).map(({ id }) => id))
     : await listUserBooks(userId, { ...filters, take: pageSize, skip });
-  const books: ShelfBook[] = rows.map((row) => {
-    const { id, status, formats, pageCount, audioMinutes, authors, coverUrl, readThroughs, book } = row;
-    // The latest read is the most recent by date, not the most recently entered.
-    const [latest, ...earlier] = sortReads(readThroughs);
-    return {
-      id,
-      status,
-      formats,
-      pageCount: pageCount ?? book.pageCount,
-      audioMinutes,
-      readDates: latestReadValues(latest),
-      latestRead: toShelfRead(latest),
-      earlierReads: earlier.length,
-      pastReads: earlier
-        .filter((read) => read.outcome === ReadOutcome.FINISHED)
-        .map((read) => ({ id: read.id, values: latestReadValues(read) })),
-      acquiredValues: toDateValues("acquired", row.acquiredAt, row.acquiredAtPrecision),
-      title: book.title,
-      subtitle: book.subtitle ?? undefined,
-      isbn13: book.isbn13 ?? undefined,
-      authors: authors.length ? authors : book.authors,
-      coverUrl: coverUrl ?? book.coverUrl,
-      ...shownTopics(readerTopics(row), catalogTopics(book)),
-    };
-  });
-  return { books, page, pageCount, pageSize, total, firstIndex: skip + 1 };
+  return { books: rows.map(toShelfBook), page, pageCount, pageSize, total, firstIndex: skip + 1 };
+}
+
+// A library book in the plain shape the shelf and the book's page share: the
+// reader's own details over the catalog's.
+function toShelfBook(row: NonNullable<Awaited<ReturnType<typeof libraryModel.findUserBookWithCatalog>>>): ShelfBook {
+  const { id, status, formats, pageCount, audioMinutes, authors, coverUrl, readThroughs, book } = row;
+  // The latest read is the most recent by date, not the most recently entered.
+  const [latest, ...earlier] = sortReads(readThroughs);
+  return {
+    id,
+    status,
+    formats,
+    pageCount: pageCount ?? book.pageCount,
+    audioMinutes,
+    readDates: latestReadValues(latest),
+    latestRead: toShelfRead(latest),
+    earlierReads: earlier.length,
+    pastReads: earlier
+      .filter((read) => read.outcome === ReadOutcome.FINISHED)
+      .map((read) => ({ id: read.id, values: latestReadValues(read) })),
+    acquiredValues: toDateValues("acquired", row.acquiredAt, row.acquiredAtPrecision),
+    title: book.title,
+    subtitle: book.subtitle ?? undefined,
+    isbn13: book.isbn13 ?? undefined,
+    authors: authors.length ? authors : book.authors,
+    coverUrl: coverUrl ?? book.coverUrl,
+    ...shownTopics(readerTopics(row), catalogTopics(book)),
+  };
+}
+
+// Everything about one book in the reader's library, for its page (9.0):
+// what the shelf card has, plus the synopsis, every read (rereads included,
+// newest first by when it happened) and where it came from. Another reader's book, or an unknown
+// id, is not found.
+export async function getBookDetails(userId: string, userBookId: string): Promise<BookDetails> {
+  const row = await libraryModel.findUserBookWithCatalog(userId, userBookId);
+  if (!row) throw new NotFoundError("Book not found");
+  const { book } = row;
+  return {
+    ...toShelfBook(row),
+    description: book.description ?? undefined,
+    publishedYear: book.publishedYear ?? undefined,
+    lengthCategory: book.lengthCategory ?? undefined,
+    source: row.source,
+    addedAt: row.addedAt,
+    acquired: row.acquiredAt ? { date: row.acquiredAt, precision: row.acquiredAtPrecision } : undefined,
+    reads: sortReadsByTime(row.readThroughs).map((read) => ({ id: read.id, outcome: read.outcome, ...toShelfRead(read) })),
+  };
 }
 
 // Throws InvalidTransitionError for a change that isn't allowed. Records no
 // date unless `at` is given: the moment of the move isn't when a book was
-// finished or given up, so it's never saved as if it were.
+// finished, so it's never saved as if it were. Giving up is different: the
+// day a book goes to DNF is the day it was given up, so `today` (the reader's
+// calendar day) is recorded as the DNF read's end.
 export function updateStatus(
   userId: string,
   userBookId: string,
   status: ReadingStatus,
   at: Date | null = null,
+  today?: Date,
 ) {
   return transaction(async (tx) => {
     const current = await libraryModel.findUserBook(userId, userBookId, tx);
     if (!current) throw new NotFoundError(NOT_IN_LIBRARY);
     const change = readChangeFor(current, status);
     if (current.status === status) return current;
-    await applyReadChanges(userId, [{ userBookId, change }], at, tx);
+    const when = at ?? (status === ReadingStatus.DNF ? (today ?? null) : null);
+    await applyReadChanges(userId, [{ userBookId, change }], when, tx);
     return libraryModel.updateUserBookState(userId, userBookId, { status, formats: current.formats }, tx);
   });
 }
@@ -618,8 +643,8 @@ async function findLatestRead(userId: string, userBookId: string, tx: Tx) {
 }
 
 // Saves the dates the form showed for the latest read. After a status change
-// they go to the read that change acted on: the one it closed or reopened, or
-// the one it added. Without a change, to the latest read by date, which is the
+// they go to the read that change acted on: the one it closed, or the one it
+// added. Without a change, to the latest read by date, which is the
 // one the form showed.
 async function saveLatestReadDates(
   userId: string,
@@ -735,4 +760,39 @@ export function removeUserBooks(userId: string, userBookIds: string[]) {
 // shelf filter. The same on every shelf.
 export async function listLibraryTopics(userId: string) {
   return topicsInUse(await libraryModel.listLibraryTopics(userId));
+}
+
+// Changes the dates of this book's reads, from the "Edit reads" dialog on its
+// page. Each read must be this reader's read of this book. A date left blank
+// clears it; the current read (no outcome) has no end date to set, and
+// can't be deleted. An edit with no id is an earlier finished read the reader
+// added, as the edit dialog's + adds one.
+export function editReadDates(userId: string, userBookId: string, edits: ReadEdit[]) {
+  return transaction(async (tx) => {
+    const book = await libraryModel.findUserBook(userId, userBookId, tx);
+    if (!book) throw new NotFoundError(NOT_IN_LIBRARY);
+    const reads = new Map((await readModel.findBookReads(userId, userBookId, tx)).map((read) => [read.id, read]));
+    const added = edits.filter((edit) => !edit.id);
+    if (added.length) {
+      await readModel.createReads(
+        added.map(({ dates }) => ({ userBookId, outcome: ReadOutcome.FINISHED, ...toReadFields(dates) })),
+        tx,
+      );
+    }
+    const toDelete: string[] = [];
+    for (const { id, dates, remove } of edits) {
+      if (!id) continue;
+      const read = reads.get(id);
+      if (!read) throw new NotFoundError("That read isn't on this book any more. Reload the page.");
+      if (remove) {
+        // Keeps the book's list true: the current read ends by moving the book.
+        if (read.outcome === null) throw new ValidationError("The current read can't be deleted. Move the book instead.");
+        toDelete.push(id);
+        continue;
+      }
+      await readModel.updateReadDates(userId, id, toEditedReadFields(dates, read.outcome !== null), tx);
+    }
+    if (toDelete.length) await readModel.deleteBookReads(userId, userBookId, toDelete, tx);
+    return book;
+  });
 }

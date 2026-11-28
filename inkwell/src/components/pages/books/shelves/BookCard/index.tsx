@@ -1,22 +1,20 @@
 "use client";
 
+import { BookCardMenu } from "@/components/common/BookCardMenu";
 import { BookCover } from "@/components/common/BookCover";
+import { FORMAT_LABELS } from "@/components/common/formats";
 import { TapTooltip } from "@/components/common/TapTooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { readDatesLabel } from "@/server/library/read-label.rules";
-import { shelfHref } from "@/server/library/shelf-filters";
 import type { ShelfBook } from "@/types/books.type";
 import { cn } from "cn";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { FieldLabel } from "../../../../ui/field";
+import Link from "next/link";
+import { useLayoutEffect, useRef } from "react";
 import { useBooksContext } from "../../../context";
 import { useShelfSelection } from "../BookShelf/ShelfSelection";
-import { FORMAT_LABELS } from "../formats";
 import { refocusShelfIfLost } from "../shelf-focus";
-import { BookCardMenu } from "./BookCardMenu";
 import { BookTitle } from "./BookTitle";
-import { capitalizeFirstLetter, CardPill } from "./CardPill";
+import { ABOVE_CARD_LINK, capitalizeFirstLetter, CardPill, keepOffCardLink } from "./CardPill";
 
 const MAX_TAGS_TO_SHOW = 3;
 
@@ -31,53 +29,59 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
     book.genre && book.trope
       ? `${book.genre} (${book.trope})`
       : (book.genre ?? book.trope);
-  const router = useRouter();
-  const { filters } = useBooksContext();
+  const { filters, showShelf } = useBooksContext();
   const unique = (list: string[], name: string | null) =>
     name ? [...new Set([...list, name])] : list;
   // Adds the book's genre and trope to the shelf's filters, or searches its tag.
   const filterByTopics = () =>
-    router.push(
-      shelfHref({
-        ...filters,
-        genres: unique(filters.genres, book.genre),
-        tropes: unique(filters.tropes, book.trope),
-      }),
-    );
-  const searchTag = (tag: string) =>
-    router.push(shelfHref({ ...filters, search: tag }));
-  // A card that leaves the shelf (moved or deleted) takes focus with it.
-  useEffect(() => refocusShelfIfLost, []);
+    showShelf({
+      ...filters,
+      genres: unique(filters.genres, book.genre),
+      tropes: unique(filters.tropes, book.trope),
+    });
+  const searchTag = (tag: string) => showShelf({ ...filters, search: tag });
+  // A card that leaves the shelf (moved or deleted) hands focus to a neighbor.
+  const item = useRef<HTMLLIElement>(null);
+  useLayoutEffect(() => {
+    const card = item.current;
+    return () => refocusShelfIfLost(card);
+  }, []);
 
   return (
     <li
+      ref={item}
+      // Where focus goes from a removed neighbor (shelf-focus.ts).
+      data-shelf-card=''
+      // The card is a link to the book's page, so a click anywhere opens it;
+      // the checkbox and pills keep their clicks off it (keepOffCardLink), and
+      // a tap on a cut-off title shows it in full (BookTitle's TapTooltip).
       className={cn(
-        "flex min-w-0 items-start gap-2 rounded-lg border p-3",
+        "relative flex min-w-0 items-start gap-2 rounded-lg border p-3 hover:bg-primary/15",
         selected && "border-primary/50 bg-primary/10",
       )}
     >
-      <FieldLabel
-        htmlFor={book.id}
-        className='min-w-0 flex-1 items-start gap-3 has-data-checked:border-transparent has-data-checked:bg-transparent dark:has-data-checked:bg-transparent'
+      <Link
+        href={`/books/${book.id}`}
+        className='flex min-w-0 flex-1 items-start gap-3'
       >
         <Checkbox
           aria-label={`Select ${book.title}`}
           checked={selected}
           disabled={atLimit && !selected}
           onCheckedChange={(checked) => toggle(book.id, checked)}
-          className='mt-1'
+          onClick={keepOffCardLink}
+          className={cn("mt-1", ABOVE_CARD_LINK)}
           id={book.id}
         />
-        <BookCover
-          src={book.coverUrl}
-          lazy
-          className='h-24 w-16'
-          width={64}
-          height={96}
-        />
-        <div className='flex min-w-0 flex-col gap-3 w-full'>
-          <div className='flex min-w-0 gap-3 items-start'>
-            <BookTitle title={book.title} authors={book.authors} />
+        <div className='flex shrink-0 flex-col items-center gap-2'>
+          <BookCover
+            src={book.coverUrl}
+            lazy
+            className='h-24 w-16'
+            width={64}
+            height={96}
+          />
+          <div className='flex w-full gap-1 items-start'>
             {book.formats.length > 0 && (
               <span className='flex shrink-0 gap-1'>
                 {book.formats.map((format) => (
@@ -92,6 +96,16 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
               </span>
             )}
           </div>
+        </div>
+        <div className='flex min-w-0 flex-col gap-3 w-full'>
+          <div className='flex min-w-0 gap-3 items-start'>
+            <BookTitle title={book.title} authors={book.authors} />
+          </div>
+          {book.pageCount !== null && (
+            <span className='text-xs text-muted-foreground'>
+              {book.pageCount === 1 ? "1 page" : `${book.pageCount} pages`}
+            </span>
+          )}
           {readDates && (
             <div className='flex gap-1 items-center flex-wrap'>
               <span className='text-xs [word-spacing:-0.3em]'>Read at: </span>
@@ -110,7 +124,9 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
           )}
           {genreTrope && (
             <div>
-              <span className='text-xs [word-spacing:-0.3em]'>Genre (trope): </span>
+              <span className='text-xs [word-spacing:-0.3em]'>
+                Genre (trope):{" "}
+              </span>
               <CardPill
                 text={genreTrope}
                 action='Show books like this'
@@ -119,14 +135,15 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
             </div>
           )}
           {book.tags.length > 0 && (
-          <div className='flex gap-1 flex-wrap'>
-            <span className="text-xs">Tags: </span>
-            {book.tags.map((tag, i, arr) => {
+            <div className='flex gap-1 flex-wrap'>
+              <span className='text-xs'>Tags: </span>
+              {book.tags.map((tag, i, arr) => {
                 const moreThanMax = arr.length > MAX_TAGS_TO_SHOW;
                 if (moreThanMax && i === MAX_TAGS_TO_SHOW) {
                   return (
                     <TapTooltip
                       key='more-tags'
+                      className={ABOVE_CARD_LINK}
                       content={
                         <p className='max-w-xs'>
                           {book.tags.map(capitalizeFirstLetter).join(", ")}
@@ -153,10 +170,10 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
                   />
                 );
               })}
-          </div>
+            </div>
           )}
         </div>
-      </FieldLabel>
+      </Link>
       <BookCardMenu book={book} />
     </li>
   );

@@ -1,10 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { actionSubmit, PreviewHeader, previewBook, previewHidden } from "@/components/pages/books/new/BookPreview";
 import type { IsbnPreview } from "@/types/books.type";
 import { expectAccessible } from "../../../a11y";
 
 vi.mock("next/link", () => ({ default: (props: Record<string, unknown>) => <a {...props} /> }));
+const context = vi.hoisted(() => ({ prepareShelf: vi.fn() }));
+vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
 
 const preview: IsbnPreview = {
   isbn13: "9780441013593",
@@ -21,8 +23,12 @@ describe("PreviewHeader", () => {
   it("says which list a book already in the library is on, with a link to it", async () => {
     render(<PreviewHeader preview={{ ...preview, inLibrary: { status: "FINISHED", formats: [] } }} />);
     expect(screen.getByText(/Already in your library, on Finished/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "View the shelf" }).getAttribute("href")).toBe("/books/shelves?shelf=finished");
+    const link = screen.getByRole("link", { name: "View the shelf" });
+    expect(link.getAttribute("href")).toBe("/books/shelves?shelf=finished");
     await expectAccessible();
+    // It opens the shelf clear of any search or filters left on it.
+    fireEvent.click(link);
+    expect(context.prepareShelf).toHaveBeenCalledWith({ shelf: "finished", formats: [], search: "" });
   });
 
   it("says nothing for a new book", () => {

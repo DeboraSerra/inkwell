@@ -348,16 +348,12 @@ describe("updateStatus: the read history table", () => {
     expect(reads.deleteOpenReads).not.toHaveBeenCalled();
   });
 
-  it("DNF → Reading reopens the latest DNF read", async () => {
-    reads.findChangeableReads.mockResolvedValue([read("newer", "DNF"), read("older", "DNF")]);
-    await change(DNF, READING);
-    expect(reads.reopenReads).toHaveBeenCalledWith(USER, ["newer"], "tx");
-    expect(reads.createReads).not.toHaveBeenCalled();
-  });
-
-  it("DNF → Reading with no DNF read opens a new one", async () => {
+  it("DNF → Reading opens a new read and keeps the DNF one, with its date", async () => {
     await change(DNF, READING);
     expect(reads.createReads).toHaveBeenCalledWith([{ userBookId: "ub-1", startedAt: AT }], "tx");
+    expect(reads.findChangeableReads).not.toHaveBeenCalled();
+    expect(reads.closeReads).not.toHaveBeenCalled();
+    expect(reads.deleteOpenReads).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -420,7 +416,6 @@ describe("updateStatus: the read history table", () => {
     await change(from, TO_READ);
     expect(reads.createReads).not.toHaveBeenCalled();
     expect(reads.closeReads).not.toHaveBeenCalled();
-    expect(reads.reopenReads).not.toHaveBeenCalled();
     expect(reads.deleteOpenReads).not.toHaveBeenCalled();
     expect(model.updateUserBookState).toHaveBeenCalledWith(USER, "ub-1", { status: TO_READ, formats: [PHYSICAL] }, "tx");
   });
@@ -739,6 +734,27 @@ describe("listShelfPage", () => {
     expect(shelf.books.map(({ id }) => id)).toEqual(["c-2024", "d-2022"]);
     expect(shelf).toMatchObject({ total: 4, pageCount: 1 });
     expect(model.countUserBooks).not.toHaveBeenCalled();
+    expect(model.listUserBooks).not.toHaveBeenCalled();
+  });
+
+  it("orders by pages, the reader's over the catalog's, with unknown lengths last", async () => {
+    const withPages = (id: string, own: number | null, catalog: number | null) => ({
+      id,
+      addedAt: new Date("2024-01-01T00:00:00Z"),
+      pageCount: own,
+      book: { pageCount: catalog },
+    });
+    model.listUserBookLengths.mockResolvedValue([
+      withPages("long", null, 600),
+      withPages("none", null, null),
+      withPages("edited", 120, 900),
+      withPages("mid", null, 300),
+    ] as never);
+    model.findUserBooksWithCatalog.mockResolvedValue([] as never);
+
+    const shelf = await service.listShelfPage(USER, { status: TO_READ, sort: "length-asc" }, 1, 10);
+    expect(model.findUserBooksWithCatalog).toHaveBeenCalledWith(USER, ["edited", "mid", "long", "none"]);
+    expect(shelf).toMatchObject({ total: 4 });
     expect(model.listUserBooks).not.toHaveBeenCalled();
   });
 
@@ -1451,5 +1467,181 @@ describe("listLibraryTopics", () => {
     ]);
     await expect(service.listLibraryTopics(USER)).resolves.toEqual({ genres: ["Fantasy"], tropes: ["Found Family"] });
     expect(model.listLibraryTopics).toHaveBeenCalledWith(USER);
+  });
+});
+
+describe("getBookDetails", () => {
+  const read = (id: string, outcome: "FINISHED" | "DNF" | null, ended: string | null, created: string) => ({
+    id,
+    outcome,
+    startedAt: null,
+    startedAtPrecision: "DAY" as const,
+    endedAt: ended ? new Date(`${ended}T00:00:00Z`) : null,
+    endedAtPrecision: "DAY" as const,
+    createdAt: new Date(`${created}T00:00:00Z`),
+  });
+  const detailsRow = {
+    ...book(FINISHED, [EBOOK]),
+    source: UserBookSource.AMAZON_IMPORT,
+    addedAt: new Date("2025-01-02T10:00:00Z"),
+    acquiredAt: new Date("2019-03-01T00:00:00Z"),
+    acquiredAtPrecision: "MONTH" as const,
+    pageCount: 320,
+    authors: ["Reader's Author"],
+    coverUrl: null,
+    genre: null,
+    genreEdited: false,
+    trope: null,
+    tropeEdited: false,
+    tags: [],
+    tagsEdited: false,
+    // Entered out of date order: the 2024 reread was typed in first.
+    readThroughs: [read("r-2024", "FINISHED", "2024-05-01", "2024-05-01"), read("r-2019", "FINISHED", "2019-01-01", "2026-11-14")],
+    book: {
+      title: "Dune",
+      subtitle: null,
+      isbn13: "9780441013593",
+      authors: ["Frank Herbert"],
+      coverUrl: "https://covers.openlibrary.org/b/id/1-M.jpg",
+      pageCount: 896,
+      publishedYear: 1965,
+      description: "A desert planet.",
+      lengthCategory: "LONG",
+      genres: [],
+      tropes: [],
+      tags: ["spice"],
+    },
+  };
+
+  it("returns the reader's details over the catalog's, every read latest first, and where it came from", async () => {
+    model.findUserBookWithCatalog.mockResolvedValue(detailsRow as never);
+    const details = await service.getBookDetails(USER, "ub-1");
+    expect(model.findUserBookWithCatalog).toHaveBeenCalledWith(USER, "ub-1");
+    expect(details).toMatchObject({
+      id: "ub-1",
+      title: "Dune",
+      authors: ["Reader's Author"],
+      coverUrl: "https://covers.openlibrary.org/b/id/1-M.jpg",
+      pageCount: 320,
+      description: "A desert planet.",
+      publishedYear: 1965,
+      lengthCategory: "LONG",
+      isbn13: "9780441013593",
+      tags: ["spice"],
+      source: UserBookSource.AMAZON_IMPORT,
+      addedAt: new Date("2025-01-02T10:00:00Z"),
+      acquired: { date: new Date("2019-03-01T00:00:00Z"), precision: "MONTH" },
+    });
+    expect(details.reads.map(({ id }) => id)).toEqual(["r-2024", "r-2019"]);
+    expect(details.reads[0]).toEqual({
+      id: "r-2024",
+      outcome: "FINISHED",
+      ended: { date: new Date("2024-05-01T00:00:00Z"), precision: "DAY" },
+    });
+  });
+
+  it("leaves out what the catalog doesn't have", async () => {
+    model.findUserBookWithCatalog.mockResolvedValue({
+      ...detailsRow,
+      acquiredAt: null,
+      readThroughs: [],
+      book: { ...detailsRow.book, description: null, publishedYear: null, lengthCategory: null },
+    } as never);
+    const details = await service.getBookDetails(USER, "ub-1");
+    expect(details).toMatchObject({ description: undefined, publishedYear: undefined, lengthCategory: undefined, acquired: undefined, reads: [] });
+  });
+
+  it("is not found for another reader's book or an unknown id", async () => {
+    model.findUserBookWithCatalog.mockResolvedValue(null);
+    await expect(service.getBookDetails(USER, "someone-elses")).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe("updateStatus to DNF", () => {
+  const today = new Date("2026-11-28T00:00:00Z");
+  const from = (status: ReadingStatus) => {
+    model.findUserBook.mockResolvedValue(book(status) as never);
+    model.updateUserBookState.mockResolvedValue(book(DNF) as never);
+  };
+
+  it("records the reader's day as the end of the read given up", async () => {
+    from(READING);
+    reads.findChangeableReads.mockResolvedValue([{ id: "open", userBookId: "ub-1", outcome: null }] as never);
+    await service.updateStatus(USER, "ub-1", DNF, null, today);
+    expect(reads.closeReads).toHaveBeenCalledWith(USER, ["open"], "DNF", today, "tx");
+  });
+
+  it("records it on a DNF read added for a book never started", async () => {
+    from(TO_READ);
+    await service.updateStatus(USER, "ub-1", DNF, null, today);
+    expect(reads.createReads).toHaveBeenCalledWith([{ userBookId: "ub-1", endedAt: today, outcome: "DNF" }], "tx");
+  });
+
+  it("records no day for other moves", async () => {
+    from(READING);
+    reads.findChangeableReads.mockResolvedValue([{ id: "open", userBookId: "ub-1", outcome: null }] as never);
+    model.updateUserBookState.mockResolvedValue(book(FINISHED) as never);
+    await service.updateStatus(USER, "ub-1", FINISHED, null, today);
+    expect(reads.closeReads).toHaveBeenCalledWith(USER, ["open"], "FINISHED", null, "tx");
+  });
+});
+
+describe("editReadDates", () => {
+  const march = { date: new Date("2024-03-01T00:00:00Z"), precision: "MONTH" as const };
+  const may = { date: new Date("2024-05-01T00:00:00Z"), precision: "DAY" as const };
+
+  beforeEach(() => {
+    model.findUserBook.mockResolvedValue(book(DNF) as never);
+    reads.findBookReads.mockResolvedValue([
+      { id: "dnf", outcome: "DNF" },
+      { id: "open", outcome: null },
+    ] as never);
+  });
+
+  it("saves each read's dates, clearing the blank ones, scoped to this reader's book", async () => {
+    await service.editReadDates(USER, "ub-1", [{ id: "dnf", dates: { started: march } }]);
+    expect(reads.findBookReads).toHaveBeenCalledWith(USER, "ub-1", "tx");
+    expect(reads.updateReadDates).toHaveBeenCalledWith(
+      USER,
+      "dnf",
+      { startedAt: march.date, startedAtPrecision: "MONTH", endedAt: null, endedAtPrecision: "DAY" },
+      "tx",
+    );
+  });
+
+  it("never gives the current read an end date", async () => {
+    await service.editReadDates(USER, "ub-1", [{ id: "open", dates: { started: march, ended: may } }]);
+    expect(reads.updateReadDates).toHaveBeenCalledWith(USER, "open", { startedAt: march.date, startedAtPrecision: "MONTH" }, "tx");
+  });
+
+  it("adds a read with no id as an earlier finished one", async () => {
+    await service.editReadDates(USER, "ub-1", [{ dates: { ended: may } }]);
+    expect(reads.createReads).toHaveBeenCalledWith(
+      [{ userBookId: "ub-1", outcome: "FINISHED", endedAt: may.date, endedAtPrecision: "DAY" }],
+      "tx",
+    );
+    expect(reads.updateReadDates).not.toHaveBeenCalled();
+  });
+
+  it("deletes a DNF or finished read of this book", async () => {
+    await service.editReadDates(USER, "ub-1", [{ id: "dnf", dates: {}, remove: true }]);
+    expect(reads.deleteBookReads).toHaveBeenCalledWith(USER, "ub-1", ["dnf"], "tx");
+    expect(reads.updateReadDates).not.toHaveBeenCalled();
+  });
+
+  it("never deletes the current read", async () => {
+    await expect(service.editReadDates(USER, "ub-1", [{ id: "open", dates: {}, remove: true }])).rejects.toBeInstanceOf(ValidationError);
+    expect(reads.deleteBookReads).not.toHaveBeenCalled();
+  });
+
+  it("is not found for another reader's book", async () => {
+    model.findUserBook.mockResolvedValue(null);
+    await expect(service.editReadDates(USER, "ub-1", [{ dates: { ended: may } }])).rejects.toBeInstanceOf(NotFoundError);
+    expect(reads.createReads).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing for a read that isn't this book's", async () => {
+    await expect(service.editReadDates(USER, "ub-1", [{ id: "elsewhere", dates: {} }])).rejects.toBeInstanceOf(NotFoundError);
+    expect(reads.updateReadDates).not.toHaveBeenCalled();
   });
 });

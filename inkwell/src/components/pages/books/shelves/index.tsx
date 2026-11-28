@@ -2,7 +2,7 @@
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { hasFilters, SHELF_TABS, shelfHref } from "@/server/library/shelf-filters";
+import { hasFilters, SHELF_TABS, shelfHref, shelfPath } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
 import type { ShelfFilters } from "@/types/shelf.type";
 import type { ShelfType } from "@/types";
@@ -12,7 +12,7 @@ import { useBooksContext } from "../../context";
 import { BooksShelf } from "./BookShelf";
 import { ShelfFilterBar } from "./BookShelf/ShelfFilterBar";
 import type { TopicLists, TopicNames } from "@/types/shelf.type";
-import { TopicsProvider } from "./topics-context";
+import { TopicsProvider } from "@/components/common/topics-context";
 
 const PLACEHOLDERS = ["one", "two", "three", "four", "five", "six"];
 
@@ -87,7 +87,6 @@ export const BooksShelves = ({
   onlyMyTopics,
 }: Readonly<{ topics: TopicLists; libraryTopics: TopicNames; onlyMyTopics: boolean }>) => {
   const { filters, shelf } = useBooksContext();
-  const { formats, genres, tropes, search } = filters;
 
   return (
     <TopicsProvider topics={topics}>
@@ -107,15 +106,9 @@ export const BooksShelves = ({
                 nativeButton={false}
                 render={
                   <Link
-                    href={shelfHref({
-                      shelf: it.slug,
-                      formats,
-                      genres,
-                      tropes,
-                      search,
-                      perPage: filters.perPage,
-                      // No sort: each shelf opens on its own default order.
-                    })}
+                    // The context carries the search and filters over, and
+                    // each shelf opens on its own default order.
+                    href={shelfPath(it.slug)}
                   />
                 }
               >
@@ -130,7 +123,7 @@ export const BooksShelves = ({
             onlyMyTopics={onlyMyTopics}
           />
           <TabsContent
-            className='rounded-md focus-ring'
+            className='rounded-md focus-ring-soft'
             value={filters.shelf}
             // Focus comes back here from a removed card (shelf-focus.ts).
             data-shelf-panel=''

@@ -1,9 +1,9 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MoveBookDialog } from "@/components/pages/books/shelves/BookDialogs/MoveBookDialog";
-import { bookWith } from "../shelf-fixtures";
-import { expectAccessible } from "../../../../a11y";
+import { MoveBookDialog } from "@/components/common/BookDialogs/MoveBookDialog";
+import { bookWith } from "../../pages/books/shelves/shelf-fixtures";
+import { expectAccessible } from "../../a11y";
 
 const dates = (legend: string) => {
   const group = within(screen.getByRole("group", { name: legend }));

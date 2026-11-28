@@ -11,7 +11,7 @@ vi.mock("@/server/auth/auth.controller", () => ({ createApiToken: vi.fn() }));
 
 const create = async (name: string) => {
   render(<CreateTokenForm />);
-  await userEvent.type(screen.getByLabelText("Token name"), name);
+  await userEvent.type(screen.getByRole("textbox", { name: /^Token name/ }), name);
   await userEvent.click(screen.getByRole("button", { name: "Create token" }));
 };
 const writeText = vi.fn();
@@ -28,6 +28,16 @@ afterEach(() => {
 });
 
 describe("CreateTokenForm", () => {
+  it("explains the name and keeps password managers off it", async () => {
+    render(<CreateTokenForm />);
+    const input = screen.getByRole("textbox", { name: /^Token name/ });
+    expect(input.getAttribute("data-1p-ignore")).not.toBeNull();
+    expect(input.getAttribute("autocomplete")).toBe("off");
+    await userEvent.click(screen.getByRole("button", { name: "About token name" }));
+    expect(await screen.findByText(/helps you recognize where the token is used/)).toBeTruthy();
+    await expectAccessible();
+  });
+
   it("creates a token with the typed name and shows it once", async () => {
     await create("Laptop");
     expect(await screen.findByText("ink_secret")).toBeTruthy();

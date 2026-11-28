@@ -19,6 +19,9 @@ export const useShelfSelection = () => {
   return context;
 };
 
+// Null outside a shelf (a book's own page), where nothing can be selected.
+export const useOptionalShelfSelection = () => useContext(shelfSelection);
+
 export const ShelfSelectionProvider = ({ children }: Readonly<{ children: ReactNode }>) => {
   const [selected, setSelected] = useState<string[]>([]);
 

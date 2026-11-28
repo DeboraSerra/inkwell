@@ -77,6 +77,16 @@ test.describe("signed in", () => {
     await expectAccessible(page);
   });
 
+  test("book page", async ({ page }) => {
+    await openShelf(page, "tbr");
+    // By the card's address: a click on the card itself could land on a pill.
+    const href = await page.locator("[data-shelf-card] a").first().getAttribute("href");
+    expect(href).toMatch(/^\/books\/[0-9a-f-]{36}$/);
+    await page.goto(href ?? "/");
+    await expect(page.getByRole("button", { name: "Back", exact: true })).toBeVisible();
+    await expectAccessible(page);
+  });
+
   test("add a book", async ({ page }) => {
     await page.goto("/books/new");
     await expect(page.getByRole("heading", { name: "Add a book" })).toBeVisible();

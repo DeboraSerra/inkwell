@@ -3,7 +3,7 @@
 import type { ShelfBook } from "@/types/books.type";
 import { useId, useState } from "react";
 import { BookDialog } from ".";
-import AddBookForm from "../../new/AddBookForm";
+import AddBookForm from "@/components/pages/books/new/AddBookForm";
 import { useTopics } from "../topics-context";
 
 // The shared book form, filled from the shelf book. The title, subtitle and

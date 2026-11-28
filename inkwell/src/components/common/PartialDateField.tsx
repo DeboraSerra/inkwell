@@ -23,10 +23,12 @@ export function PartialDateField({
   name,
   legend,
   values,
+  labelClassName,
 }: Readonly<{
   name: string;
   legend: string;
   values?: Record<string, string | string[] | undefined>;
+  labelClassName?: string;
 }>) {
   // Unique per form: the add page keeps several forms mounted at once.
   const uid = useId();
@@ -91,7 +93,7 @@ export function PartialDateField({
 
   return (
     <FieldSet>
-      <FieldLegend variant='label'>{legend}</FieldLegend>
+      <FieldLegend variant='label' className={labelClassName}>{legend}</FieldLegend>
       <div className='flex gap-2'>
         {PARTS.map(({ part, suffix, label, placeholder, width }) => {
           const field = `${name}${suffix}`;

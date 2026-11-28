@@ -64,9 +64,9 @@ export const pageHolding = (position: number, size: number) =>
   Math.floor((Math.max(position, 1) - 1) / size) + 1;
 
 // The shelf's order: by when a book was added to Inkwell, when it was bought,
-// its title, or (on Finished only) when it was last read, each either way
-// round. Each shelf has its own default (defaultSortFor). Books with no
-// purchase or finish date go last in those orders.
+// its title, its page count, or (on Finished only) when it was last read, each
+// either way round. Each shelf has its own default (defaultSortFor). Books with
+// no purchase date, page count or finish date go last in those orders.
 export const SHELF_SORTS = [
   "added-desc",
   "added-asc",
@@ -74,6 +74,8 @@ export const SHELF_SORTS = [
   "acquired-asc",
   "title-asc",
   "title-desc",
+  "length-asc",
+  "length-desc",
   "read-desc",
   "read-asc",
 ] as const;
@@ -167,6 +169,12 @@ export function moveDateValues(
 export const hasFilters = ({ search, formats, genres, tropes }: ShelfFilters) =>
   Boolean(search) || formats.length > 0 || genres.length > 0 || tropes.length > 0;
 
+// The shelf's address: only the shelf is in the URL, so a reload starts clear
+// of search, filters, order and page (they live in BooksContext).
+export const shelfPath = (shelf: string) => `/books/shelves?${new URLSearchParams({ shelf })}`;
+
+// A view of the shelf as a query string: what BooksContext keeps and sends to
+// loadShelf, and a key for comparing views. Never put in the address bar.
 // Leaving out `page` goes back to the first page, as a change of filters should.
 export function shelfHref({
   shelf,

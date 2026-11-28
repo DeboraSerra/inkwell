@@ -9,6 +9,8 @@ import type { TopicLists } from "@/types/shelf.type";
 import { expectAccessible } from "../../../a11y";
 
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
+// The "View the shelf" link of a book already in the library.
+vi.mock("@/components/pages/context", () => ({ useBooksContext: () => ({ prepareShelf: vi.fn() }) }));
 vi.mock("@/server/library/library.controller", () => ({
   addBookByIsbn: vi.fn(),
   addManualBook: vi.fn(),

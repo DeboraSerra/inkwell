@@ -10,6 +10,11 @@ import { expectAccessible } from "../../a11y";
 vi.mock("@/server/auth/auth.controller", () => ({ revokeApiToken: vi.fn() }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/auth/auth.service", () => ({ listApiTokens: vi.fn() }));
+vi.mock("@/server/dashboard/dashboard.controller", () => ({ showExtensionGuide: vi.fn() }));
+const guideCookie = vi.hoisted(() => ({ value: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => (guideCookie.value === undefined ? undefined : { value: guideCookie.value }) }),
+}));
 vi.mock("@/components/pages/settings/CreateTokenForm", () => ({ default: () => <p>Create form</p> }));
 
 // A Server Component: awaited, then rendered.
@@ -18,6 +23,7 @@ const show = async () => render(await Tokens());
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
+  guideCookie.value = undefined;
 });
 
 describe("Tokens", () => {
@@ -50,5 +56,15 @@ describe("Tokens", () => {
     vi.mocked(listApiTokens).mockResolvedValue([]);
     await show();
     expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("offers the dashboard's extension guide back only once it's hidden", async () => {
+    vi.mocked(listApiTokens).mockResolvedValue([]);
+    const { unmount } = await show();
+    expect(screen.queryByRole("button", { name: "Show the extension guide on the dashboard" })).toBeNull();
+    unmount();
+    guideCookie.value = "hidden";
+    await show();
+    expect(screen.getByRole("button", { name: "Show the extension guide on the dashboard" })).toBeTruthy();
   });
 });

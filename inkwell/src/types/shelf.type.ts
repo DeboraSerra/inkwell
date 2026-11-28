@@ -1,5 +1,5 @@
 import type { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
-import type { PAGE_SIZES, SHELF_SORTS } from "@/server/library/shelf-filters";
+import type { PAGE_SIZES, SHELF_SORTS, shelfHref } from "@/server/library/shelf-filters";
 
 export type PageSize = (typeof PAGE_SIZES)[number];
 
@@ -23,6 +23,12 @@ export type ShelfFilters = {
 };
 
 export type ShelfParams = Record<string, string | string[] | undefined>;
+
+// What a component asks the shelf to show: a shelf and its filters.
+export type ShelfView = Parameters<typeof shelfHref>[0];
+
+// The search, filters, order and page kept for the shelf they were set on.
+export type ShelfViewState = { shelf: string; params: ShelfParams };
 
 // The curated genres and tropes for the shelf's filter, each trope with the
 // genres it belongs to.

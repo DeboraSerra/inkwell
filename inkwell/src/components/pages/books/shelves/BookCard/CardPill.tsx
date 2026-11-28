@@ -1,9 +1,19 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 export function capitalizeFirstLetter(text: string): string {
   if (!text) return text;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+// Lifts a card's own controls above the title's link, which covers the card.
+export const ABOVE_CARD_LINK = "relative z-10";
+
+// The card is one link to the book's page, so a control inside it (the
+// checkbox, a pill) stops its click from also following the link.
+export const keepOffCardLink = (event: MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
 
 const PILL =
   "text-xs font-normal text-muted-foreground flex flex-wrap gap-0.5 items-center border w-fit max-w-full rounded-full px-1 py-0.5";
@@ -45,8 +55,11 @@ export function CardPill({
     <button
       type='button'
       title={action}
-      onClick={onClick}
-      className={`${PILL} cursor-pointer text-left hover:border-chip-selected/60 hover:bg-chip-selected/20 hover:text-foreground focus-ring`}
+      onClick={(event) => {
+        keepOffCardLink(event);
+        onClick();
+      }}
+      className={`${PILL} ${ABOVE_CARD_LINK} cursor-pointer text-left hover:border-chip-selected/60 hover:bg-chip-selected/20 hover:text-foreground focus-ring`}
     >
       {content}
       {action && <span className='sr-only'>, {action}</span>}

@@ -37,9 +37,10 @@ const TRANSITIONS: Record<ReadingStatus, Partial<Record<ReadingStatus, ReadChang
   TO_READ: { READING: "open", FINISHED: "addFinished", DNF: "addDnf" },
   READING: { FINISHED: "closeFinished", DNF: "closeDnf", WISHLIST: "discardOpen", TO_READ: "discardOpen" },
   // A reread opens a new read, and a reread given up on adds a DNF read; the
-  // finished one stays in the history either way.
+  // finished one stays in the history either way. Picking a DNF book up
+  // again opens a new read too, so the DNF (and its date) stays.
   FINISHED: { READING: "open", DNF: "addDnf", WISHLIST: "none", TO_READ: "none" },
-  DNF: { READING: "reopen", WISHLIST: "none", TO_READ: "none" },
+  DNF: { READING: "open", WISHLIST: "none", TO_READ: "none" },
 };
 
 export function canTransition(state: ReadingState, to: ReadingStatus) {

@@ -1,18 +1,18 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BookCardMenu } from "@/components/pages/books/shelves/BookCard/BookCardMenu";
+import { BookCardMenu } from "@/components/common/BookCardMenu";
 import { useBookActions } from "@/hooks/useBookActions";
 import type { ShelfBook } from "@/types/books.type";
-import { bookWith } from "../shelf-fixtures";
-import { expectAccessible } from "../../../../a11y";
+import { bookWith } from "../pages/books/shelves/shelf-fixtures";
+import { expectAccessible } from "../a11y";
 
 vi.mock("@/hooks/useBookActions");
 // The dialogs are tested on their own; here only which one opens matters.
-vi.mock("@/components/pages/books/shelves/BookDialogs/MoveBookDialog", () => ({
+vi.mock("@/components/common/BookDialogs/MoveBookDialog", () => ({
   MoveBookDialog: ({ status }: { status: string }) => <p>Move dialog: {status}</p>,
 }));
-vi.mock("@/components/pages/books/shelves/BookDialogs/EditBookDialog", () => ({
+vi.mock("@/components/common/BookDialogs/EditBookDialog", () => ({
   EditBookDialog: ({ open }: { open: boolean }) => (open ? <p>Edit dialog</p> : null),
 }));
 
@@ -40,6 +40,13 @@ beforeEach(() => {
 });
 
 describe("BookCardMenu", () => {
+  it("passes the book page's callbacks to its actions", () => {
+    const onPage = { onChanged: vi.fn(), onRemoved: vi.fn() };
+    const book = bookWith("a", { status: "TO_READ" });
+    render(<BookCardMenu book={book} onPage={onPage} />);
+    expect(useBookActions).toHaveBeenCalledWith(book, onPage);
+  });
+
   it("offers the lists an owned TBR book can move to", async () => {
     await openMenu(bookWith("a", { status: "TO_READ", formats: ["EBOOK"] }));
     await openSub("Mark as");

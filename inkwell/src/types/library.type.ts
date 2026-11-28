@@ -82,6 +82,14 @@ export type OrderedRead = {
   createdAt: Date;
 };
 
+// What ordering by length needs: the reader's page count over the catalog's.
+export type LengthOrdered = {
+  id: string;
+  addedAt: Date;
+  pageCount: number | null;
+  book: { pageCount: number | null };
+};
+
 export type UserBookFilter = {
   status?: ReadingStatus[];
   // Owned in any of these formats.
@@ -116,7 +124,6 @@ export type ReadingState = {
 export type ReadChange =
   | "none"
   | "open"
-  | "reopen"
   | "closeFinished"
   | "closeDnf"
   | "addFinished"
@@ -260,3 +267,7 @@ export type LibraryTopicRow = {
   trope: { name: string } | null;
   book: { genres: { genre: { name: string } }[]; tropes: { trope: { name: string } }[] };
 };
+
+// One read from the book page's "Edit read dates" dialog: its new dates, or
+// `remove` to delete it. No id is a read the reader added there.
+export type ReadEdit = { id?: string; dates: ReadDates; remove?: boolean };

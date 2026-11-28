@@ -19,4 +19,12 @@ describe("Settings", () => {
     expect(screen.getByText("Profile page")).toBeTruthy();
     await expectAccessible();
   });
+
+  it("opens on the tab a link names, and on Profile for anything else", () => {
+    const { unmount } = render(<Settings tab='tokens' />);
+    expect(screen.getByRole("tab", { name: "Extension tokens", selected: true })).toBeTruthy();
+    unmount();
+    render(<Settings tab='nope' />);
+    expect(screen.getByRole("tab", { name: "Profile", selected: true })).toBeTruthy();
+  });
 });

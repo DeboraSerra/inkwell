@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { EditBookDialog } from "@/components/pages/books/shelves/BookDialogs/EditBookDialog";
-import { TopicsProvider } from "@/components/pages/books/shelves/topics-context";
-import { bookWith } from "../shelf-fixtures";
-import { expectAccessible } from "../../../../a11y";
+import { EditBookDialog } from "@/components/common/BookDialogs/EditBookDialog";
+import { TopicsProvider } from "@/components/common/topics-context";
+import { bookWith } from "../../pages/books/shelves/shelf-fixtures";
+import { expectAccessible } from "../../a11y";
 
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 vi.mock("@/server/library/library.controller", () => ({

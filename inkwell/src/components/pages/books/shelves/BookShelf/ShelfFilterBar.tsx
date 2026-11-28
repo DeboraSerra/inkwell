@@ -4,10 +4,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { BookFormat } from "@/generated/prisma/enums";
-import { shelfHref } from "@/server/library/shelf-filters";
 import type { ShelfFilters, TopicLists, TopicNames } from "@/types/shelf.type";
 import { X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import {
   type ChangeEvent,
   type SubmitEvent,
@@ -15,7 +13,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { FORMAT_LABELS } from "../formats";
+import { useBooksContext } from "../../../context";
+import { FORMAT_LABELS } from "@/components/common/formats";
 import { ShelfOrderControls } from "./ShelfOrderControls";
 import { TopicFilter } from "./TopicFilter";
 
@@ -33,7 +32,7 @@ export function ShelfFilterBar({
   libraryTopics: TopicNames;
   onlyMyTopics: boolean;
 }>) {
-  const router = useRouter();
+  const { showShelf } = useBooksContext();
   const { shelf, formats, genres, tropes, search } = filters;
   const [text, setText] = useState(search);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -47,35 +46,31 @@ export function ShelfFilterBar({
       : formats.filter((item) => item !== format);
     // Includes what's typed but not searched yet.
     requested.current = text.trim();
-    router.push(
-      shelfHref({
-        shelf,
-        formats: next,
-        genres,
-        tropes,
-        search: requested.current,
-        perPage: filters.perPage,
-        sort: filters.sort,
-      }),
-    );
+    showShelf({
+      shelf,
+      formats: next,
+      genres,
+      tropes,
+      search: requested.current,
+      perPage: filters.perPage,
+      sort: filters.sort,
+    });
   };
 
   const changeTopics = (nextGenres: string[], nextTropes: string[]) => {
     requested.current = text.trim();
-    router.push(
-      shelfHref({
-        shelf,
-        formats,
-        genres: nextGenres,
-        tropes: nextTropes,
-        search: requested.current,
-        perPage: filters.perPage,
-        sort: filters.sort,
-      }),
-    );
+    showShelf({
+      shelf,
+      formats,
+      genres: nextGenres,
+      tropes: nextTropes,
+      search: requested.current,
+      perPage: filters.perPage,
+      sort: filters.sort,
+    });
   };
 
-  // A search changed from outside (back and forward, a link) shows in the box.
+  // A search changed from outside (a tag on a card, clearing the filters) shows in the box.
   useEffect(() => {
     if (search !== requested.current) {
       requested.current = search;
@@ -106,13 +101,12 @@ export function ShelfFilterBar({
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // Replaces the history entry, so Back doesn't step through every pause in typing.
   const runSearch = (value: string) => {
     clearTimeout(timer.current);
     const next = value.trim();
     if (next === requested.current) return;
     requested.current = next;
-    router.replace(shelfHref({ ...current.current, search: next }));
+    showShelf({ ...current.current, search: next });
   };
 
   // Emptying the box in any way (its ✕, Escape, deleting the text) shows the
@@ -133,8 +127,8 @@ export function ShelfFilterBar({
     input.current?.focus();
   };
 
-  // Enter searches without waiting. The form also works without JavaScript,
-  // through its hidden fields; this stops that native submission.
+  // Enter searches without waiting. The search lives in BooksContext, not the
+  // URL, so the form never submits.
   const submitSearch = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     runSearch(text);
@@ -143,28 +137,12 @@ export function ShelfFilterBar({
   return (
     <div className='flex flex-col gap-3'>
       <search>
-        <form
-          action='/books/shelves'
-          method='get'
-          onSubmit={submitSearch}
-          className='flex gap-2 sm:w-80'
-        >
-          <input type='hidden' name='shelf' value={shelf} />
-          {formats.map((format) => (
-            <input key={format} type='hidden' name='format' value={format} />
-          ))}
-          {genres.map((genre) => (
-            <input key={genre} type='hidden' name='genre' value={genre} />
-          ))}
-          {tropes.map((trope) => (
-            <input key={trope} type='hidden' name='trope' value={trope} />
-          ))}
+        <form onSubmit={submitSearch} className='flex gap-2 sm:w-80'>
           {/* Its own ✕, since mobile browsers don't show the native one; the
               native one is hidden so desktop doesn't show two. */}
           <InputGroup>
             <InputGroupInput
               ref={input}
-              name='q'
               type='search'
               aria-label='Search by title, author, genre, trope or tag'
               placeholder='Search by title, author, genre or tag'

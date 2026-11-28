@@ -179,6 +179,15 @@ export function listUserBookReadDates(userId: string, query: UserBookFilter, db:
   });
 }
 
+// Every matching book with only its page counts, for ordering by length: the
+// reader's count over the catalog's, which the database can't order by.
+export function listUserBookLengths(userId: string, query: UserBookFilter, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: userBookWhere(userId, query),
+    select: { id: true, addedAt: true, pageCount: true, book: { select: { pageCount: true } } },
+  });
+}
+
 // These books with their catalog details, in no particular order.
 export function findUserBooksWithCatalog(userId: string, userBookIds: string[], db: Db = prisma) {
   return db.userBook.findMany({ where: { id: { in: userBookIds }, userId }, include: withCatalog });

@@ -1,6 +1,6 @@
 "use client";
 
-import { hasFilters, shelfHref } from "@/server/library/shelf-filters";
+import { hasFilters } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
 import Link from "next/link";
 import { Button } from "../../../../ui/button";
@@ -20,19 +20,21 @@ const SelectionBar = () => {
 export const BooksShelf = () => {
   const {
     filters,
+    showShelf,
     shelf: { books, pageCount, total, firstIndex },
   } = useLoadedShelf();
 
   if (books.length === 0) {
     const label = filters.status ? LIST_NAMES[filters.status] : undefined;
     // Clearing keeps the shelf, its order and the page size.
-    const cleared = shelfHref({
-      shelf: filters.shelf,
-      formats: [],
-      search: "",
-      perPage: filters.perPage,
-      sort: filters.sort,
-    });
+    const clear = () =>
+      showShelf({
+        shelf: filters.shelf,
+        formats: [],
+        search: "",
+        perPage: filters.perPage,
+        sort: filters.sort,
+      });
     return hasFilters(filters) ? (
       <div className='flex flex-col items-center gap-3 py-10 text-muted-foreground'>
         <p>
@@ -40,11 +42,7 @@ export const BooksShelf = () => {
             ? `No books on ${label} match these filters.`
             : "No owned books match these filters."}
         </p>
-        <Button
-          render={<Link href={cleared} />}
-          nativeButton={false}
-          variant='outline'
-        >
+        <Button onClick={clear} variant='outline'>
           Clear filters
         </Button>
       </div>

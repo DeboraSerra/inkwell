@@ -9,9 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ReadingStatus } from "@/generated/prisma/enums";
-import { shelfHref } from "@/server/library/shelf-filters";
 import { ArrowDownNarrowWide } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useBooksContext } from "../../../context";
 import type { ShelfSort } from "@/types/shelf.type";
 
@@ -22,6 +20,8 @@ const SORTS: { label: string; value: ShelfSort }[] = [
   { label: "Purchase: oldest first", value: "acquired-asc" },
   { label: "Title: A to Z", value: "title-asc" },
   { label: "Title: Z to A", value: "title-desc" },
+  { label: "Length: shortest first", value: "length-asc" },
+  { label: "Length: longest first", value: "length-desc" },
 ];
 
 // Only finished books have a finish date to sort by.
@@ -33,12 +33,11 @@ const READ_SORTS: { label: string; value: ShelfSort }[] = [
 // The shelf's order, kept in the URL. A change goes back to page 1, as the
 // filters do. The current order is checked in the menu.
 export const ShelfOrderControls = () => {
-  const router = useRouter();
-  const { filters } = useBooksContext();
+  const { filters, showShelf } = useBooksContext();
   const sorts = filters.status === ReadingStatus.FINISHED ? [...SORTS, ...READ_SORTS] : SORTS;
 
   const choose = (sort: ShelfSort) => {
-    if (sort !== filters.sort) router.push(shelfHref({ ...filters, sort, page: 1 }));
+    if (sort !== filters.sort) showShelf({ ...filters, sort, page: 1 });
   };
 
   return (

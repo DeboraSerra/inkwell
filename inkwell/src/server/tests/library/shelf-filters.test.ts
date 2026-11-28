@@ -104,8 +104,11 @@ describe("moveDateValues", () => {
     expect(moveDateValues(at(ReadingStatus.READING), ReadingStatus.FINISHED, today)).toEqual(readDates);
   });
 
-  it("keeps the dates when a DNF read is picked up again", () => {
-    expect(moveDateValues(at(ReadingStatus.DNF), ReadingStatus.READING, today)).toEqual(readDates);
+  it("starts a new read today when a DNF book is picked up again", () => {
+    expect(moveDateValues(at(ReadingStatus.DNF), ReadingStatus.READING, today)).toEqual(
+      moveDateValues(at(ReadingStatus.FINISHED), ReadingStatus.READING, today),
+    );
+    expect(moveDateValues(at(ReadingStatus.DNF), ReadingStatus.READING, today)).not.toEqual(readDates);
   });
 
   it("leaves both dates empty when a book goes straight to Finished", () => {
@@ -200,7 +203,7 @@ describe("page size", () => {
 });
 
 describe("sort", () => {
-  it.each(["added-desc", "added-asc", "acquired-asc", "title-asc", "title-desc"])("reads sort=%s", (sort) => {
+  it.each(["added-desc", "added-asc", "acquired-asc", "title-asc", "title-desc", "length-asc", "length-desc"])("reads sort=%s", (sort) => {
     expect(parseShelfFilters({ sort }).sort).toBe(sort);
   });
 

@@ -23,6 +23,21 @@ export function compareReads(a: OrderedRead, b: OrderedRead) {
 
 export const sortReads = <T extends OrderedRead>(reads: readonly T[]) => [...reads].sort(compareReads);
 
+// When a read happened, for a book's timeline: its start, or its end when the
+// start isn't known.
+const happenedAt = (read: OrderedRead) => read.startedAt ?? read.endedAt;
+
+// A book's reads in time order, newest first, whatever their outcome: unlike
+// sortReads, the current read isn't put first just for being open. Reads with
+// no dates go last, newest entered first.
+export const sortReadsByTime = <T extends OrderedRead>(reads: readonly T[]) =>
+  [...reads].sort(
+    (a, b) =>
+      newestFirst(happenedAt(a), happenedAt(b)) ||
+      newestFirst(a.endedAt, b.endedAt) ||
+      b.createdAt.getTime() - a.createdAt.getTime(),
+  );
+
 // When a book was last finished: the end date of its latest read, or null.
 export const lastFinishedAt = (reads: readonly OrderedRead[]) => sortReads(reads).at(0)?.endedAt ?? null;
 
