@@ -1,11 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BooksPagination } from "@/components/pages/books/shelves/BookShelf/BooksPagination";
-import { filtersFor, shelfOf, testContext } from "../shelf-fixtures";
+import { filtersFor, shelfOf, testContext, shownViews } from "../shelf-fixtures";
 import { expectAccessible } from "../../../../a11y";
 
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const context = vi.hoisted(() => ({ current: {} as ReturnType<typeof testContext> }));
 vi.mock("@/components/pages/context", () => ({ useLoadedShelf: () => context.current }));
 
@@ -45,16 +43,16 @@ describe("BooksPagination", () => {
     expect(pageLinks()).toEqual(["Go to previous page", "1", "4", "5", "6", "9", "Go to next page"]);
   });
 
-  it("uses real links that keep the shelf's filters", () => {
+  it("links to the shelf alone, keeping the filters and page out of the URL", () => {
     show(1, 3);
-    expect(link("3").getAttribute("href")).toBe("/books/shelves?shelf=tbr&q=dune&page=3");
-    expect(link("1").getAttribute("href")).toBe("/books/shelves?shelf=tbr&q=dune");
+    expect(link("3").getAttribute("href")).toBe("/books/shelves?shelf=tbr");
+    expect(link("1").getAttribute("href")).toBe("/books/shelves?shelf=tbr");
   });
 
-  it("navigates in the app on a click", () => {
+  it("shows the page in the app on a click, keeping the filters", () => {
     show(1, 3);
     const event = fireEvent.click(link("Go to next page"));
     expect(event).toBe(false);
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=tbr&q=dune&page=2");
+    expect(shownViews(context.current)).toContain("/books/shelves?shelf=tbr&q=dune&page=2");
   });
 });

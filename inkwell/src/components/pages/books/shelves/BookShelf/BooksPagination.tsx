@@ -7,24 +7,23 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { pageLinks, shelfHref } from "@/server/library/shelf-filters";
-import { useRouter } from "next/navigation";
+import { pageLinks, shelfPath } from "@/server/library/shelf-filters";
 import type { MouseEvent } from "react";
 import { useLoadedShelf } from "../../../context";
 
 export const BooksPagination = () => {
   const {
     filters,
+    showShelf,
     shelf: { page, pageCount },
   } = useLoadedShelf();
-  const router = useRouter();
 
-  const hrefFor = (target: number) => shelfHref({ ...filters, page: target });
-
-  // A real link, so opening a page in a new tab still works.
+  // The page isn't in the address, so every link opens the shelf itself (in a
+  // new tab, its first page); a click shows the page here.
+  const href = shelfPath(filters.shelf);
   const goTo = (target: number) => (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    router.push(hrefFor(target));
+    showShelf({ ...filters, page: target });
   };
 
   return (
@@ -35,7 +34,7 @@ export const BooksPagination = () => {
           {page > 1 && (
             <PaginationItem>
               <PaginationPrevious
-                href={hrefFor(page - 1)}
+                href={href}
                 onClick={goTo(page - 1)}
               />
             </PaginationItem>
@@ -48,7 +47,7 @@ export const BooksPagination = () => {
                 <PaginationEllipsis />
               ) : (
                 <PaginationLink
-                  href={hrefFor(link)}
+                  href={href}
                   onClick={goTo(link)}
                   isActive={link === page}
                 >
@@ -60,7 +59,7 @@ export const BooksPagination = () => {
           {page < pageCount && (
             <PaginationItem>
               <PaginationNext
-                href={hrefFor(page + 1)}
+                href={href}
                 onClick={goTo(page + 1)}
               />
             </PaginationItem>

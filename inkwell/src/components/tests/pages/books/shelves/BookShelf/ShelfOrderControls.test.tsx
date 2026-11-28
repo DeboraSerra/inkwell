@@ -2,11 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ShelfOrderControls } from "@/components/pages/books/shelves/BookShelf/ShelfOrderControls";
-import { filtersFor, testContext } from "../shelf-fixtures";
+import { filtersFor, testContext, shownViews } from "../shelf-fixtures";
 import { expectAccessible } from "../../../../a11y";
 
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const context = vi.hoisted(() => ({ current: {} as ReturnType<typeof testContext> }));
 vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context.current }));
 
@@ -49,12 +47,12 @@ describe("ShelfOrderControls", () => {
   it("changes the order and goes back to page 1, keeping the filters", async () => {
     await open("shelf=tbr&format=EBOOK&page=3");
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Title: Z to A" }));
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=tbr&format=EBOOK&sort=title-desc");
+    expect(shownViews(context.current)).toContain("/books/shelves?shelf=tbr&format=EBOOK&sort=title-desc");
   });
 
   it("does nothing for the order already showing", async () => {
     await open("shelf=tbr&sort=title-asc");
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Title: A to Z" }));
-    expect(router.push).not.toHaveBeenCalled();
+    expect(context.current.showShelf).not.toHaveBeenCalled();
   });
 });

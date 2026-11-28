@@ -1,5 +1,5 @@
 import type { AddIsbnBookState, BookChangeResult } from "./library.type";
-import type { ShelfFilters } from "./shelf.type";
+import type { ShelfFilters, ShelfView } from "./shelf.type";
 import type { ShelfType, UserType } from "./index";
 import type { SearchResult } from "./books.type";
 
@@ -20,8 +20,12 @@ export type BooksContextProps = {
   // stays, so the page doesn't flash empty.
   shelf: ShelfType | null;
   isLoading: boolean;
-  // Loads the shelf again, after a change the URL doesn't show (a move, an edit).
+  // Loads the shelf again, after a change the view doesn't show (a move, an edit).
   refresh: () => void;
+  // Shows this view, going to its shelf's address when the shelf changes.
+  showShelf: (view: ShelfView) => void;
+  // Sets the view a link to the shelf's address will open on, without navigating.
+  prepareShelf: (view: ShelfView) => void;
 };
 
 export type ChangedBook = NonNullable<BookChangeResult["book"]>;

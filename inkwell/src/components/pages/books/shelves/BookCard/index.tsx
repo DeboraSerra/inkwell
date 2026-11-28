@@ -4,10 +4,8 @@ import { BookCover } from "@/components/common/BookCover";
 import { TapTooltip } from "@/components/common/TapTooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { readDatesLabel } from "@/server/library/read-label.rules";
-import { shelfHref } from "@/server/library/shelf-filters";
 import type { ShelfBook } from "@/types/books.type";
 import { cn } from "cn";
-import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
 import { FieldLabel } from "../../../../ui/field";
 import { useBooksContext } from "../../../context";
@@ -31,21 +29,17 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
     book.genre && book.trope
       ? `${book.genre} (${book.trope})`
       : (book.genre ?? book.trope);
-  const router = useRouter();
-  const { filters } = useBooksContext();
+  const { filters, showShelf } = useBooksContext();
   const unique = (list: string[], name: string | null) =>
     name ? [...new Set([...list, name])] : list;
   // Adds the book's genre and trope to the shelf's filters, or searches its tag.
   const filterByTopics = () =>
-    router.push(
-      shelfHref({
-        ...filters,
-        genres: unique(filters.genres, book.genre),
-        tropes: unique(filters.tropes, book.trope),
-      }),
-    );
-  const searchTag = (tag: string) =>
-    router.push(shelfHref({ ...filters, search: tag }));
+    showShelf({
+      ...filters,
+      genres: unique(filters.genres, book.genre),
+      tropes: unique(filters.tropes, book.trope),
+    });
+  const searchTag = (tag: string) => showShelf({ ...filters, search: tag });
   // A card that leaves the shelf (moved or deleted) hands focus to a neighbor.
   const item = useRef<HTMLLIElement>(null);
   useLayoutEffect(() => {

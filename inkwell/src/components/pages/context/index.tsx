@@ -2,15 +2,30 @@
 
 // The signed-in user and the current shelf, for any page or component in the
 // app. The (app) layout passes the user in; the books are loaded here, through
-// a server action, whenever the shelf filters in the URL change. A layout can't
-// load them on the server, since it never sees the query string.
+// a server action, whenever the view changes. Only the shelf is in the URL
+// (?shelf=); its search, filters, order and page are kept here, so a reload
+// starts clear while moving around the app and back keeps them, as the layout
+// stays mounted. A layout can't load the books on the server, since it never
+// sees the query string.
 import { toast } from "@/components/ui/toast";
 import { loadShelf } from "@/server/library/library.controller";
-import { parseShelfFilters, searchParamsRecord, shelfHref } from "@/server/library/shelf-filters";
+import { parseShelfFilters, searchParamsRecord, shelfHref, shelfPath } from "@/server/library/shelf-filters";
 import type { ShelfType, UserType } from "@/types";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { ShelfParams, ShelfView, ShelfViewState } from "@/types/shelf.type";
 import type { BooksContextProps } from "@/types/ui.type";
+
+const viewParams = (view: ShelfView): ShelfParams =>
+  searchParamsRecord(new URL(shelfHref(view), "http://local").searchParams);
+
+// Another shelf keeps the search, filters and page size, but opens on its own
+// default order and its first page, as its tab always has.
+const carriedTo = (shelf: string, { shelf: from, params }: ShelfViewState): ShelfParams => {
+  if (from === shelf) return { ...params, shelf };
+  const { sort: _sort, page: _page, ...kept } = params;
+  return { ...kept, shelf };
+};
 
 const booksContext = createContext<BooksContextProps | null>(null);
 
@@ -30,11 +45,22 @@ export const useLoadedShelf = () => {
 };
 
 export const BooksContext = ({ user, children }: Readonly<{ user: UserType; children: ReactNode }>) => {
-  const searchParams = useSearchParams();
-  const query = searchParams.toString();
-  const filters = useMemo(() => parseShelfFilters(searchParamsRecord(new URLSearchParams(query))), [query]);
+  const router = useRouter();
+  // Anything else in an old link (?q=, ?sort=) is ignored.
+  const urlShelf = parseShelfFilters({ shelf: useSearchParams().get("shelf") ?? undefined }).shelf;
+  const [view, setView] = useState<ShelfViewState>({ shelf: urlShelf, params: {} });
+  const filters = useMemo(() => parseShelfFilters(carriedTo(urlShelf, view)), [urlShelf, view]);
   // Only the shelf's own filters, so another page's query string doesn't reload it.
   const shelfKey = shelfHref(filters);
+
+  const prepareShelf = useCallback((next: ShelfView) => setView({ shelf: next.shelf, params: viewParams(next) }), []);
+  const showShelf = useCallback(
+    (next: ShelfView) => {
+      prepareShelf(next);
+      if (next.shelf !== urlShelf) router.push(shelfPath(next.shelf));
+    },
+    [prepareShelf, router, urlShelf],
+  );
 
   const [shelf, setShelf] = useState<ShelfType | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -66,8 +92,8 @@ export const BooksContext = ({ user, children }: Readonly<{ user: UserType; chil
   }, [shelfKey, version]);
 
   const value = useMemo(
-    () => ({ user, filters, shelf, isLoading, refresh }),
-    [user, filters, shelf, isLoading, refresh],
+    () => ({ user, filters, shelf, isLoading, refresh, showShelf, prepareShelf }),
+    [user, filters, shelf, isLoading, refresh, showShelf, prepareShelf],
   );
   return <booksContext.Provider value={value}>{children}</booksContext.Provider>;
 };

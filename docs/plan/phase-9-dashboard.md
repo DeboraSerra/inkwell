@@ -22,6 +22,17 @@
 - Shelf cards show the page count ("320 pages"), the reader's over the catalog's, and nothing when unknown.
 - Two new orders on every shelf: "Length: shortest first" and "Length: longest first" (`?sort=length-asc|length-desc`). By pages only; books with no page count go last either way, newest added first. Ordered in memory like the read-date orders (`library/length-order.rules.ts`, `library.model.listUserBookLengths`), since the database can't order by the reader's count over the catalog's.
 
+## Before 9.0 — Shelf filters out of the URL
+
+✅ Built on 2026-11-28, asked by the user: a reload of the shelves page starts clear of search and filters.
+
+**Outcome**
+
+- Only `?shelf=` is in the address. Search, formats, genres, tropes, sort, page and page size live in `BooksContext` (`showShelf`, `prepareShelf`), so a reload clears them, while moving around the app and back (the layout stays mounted) keeps them. Old links with `?q=`, `?sort=` and so on are ignored.
+- Switching shelf keeps the search, filters and page size, and opens on that shelf's default order and first page, as the tabs did. "View the shelf" after a lookup opens it clear.
+- Deviations: Back no longer undoes a filter or search, since they make no history entries. No `sessionStorage` was needed, since the context outlives page changes. Pagination links all point at the shelf itself (a new tab opens page 1). The search form's no-JavaScript fallback (hidden fields, `GET`) is gone, since the URL no longer carries the search.
+- Books per page is still remembered in the `shelfPerPage` cookie.
+
 ## 9.0 — Book details (a page)
 
 Asked by the user on 2026-11-22, as the first step of this phase, so the dashboard's books (9a) can open one. Numbered 9.0 so the later steps keep their letters.

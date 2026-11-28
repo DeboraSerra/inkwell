@@ -1,8 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BooksShelf } from "@/components/pages/books/shelves/BookShelf";
-import { bookWith, filtersFor, shelfOf, testContext } from "../shelf-fixtures";
+import { bookWith, filtersFor, shelfOf, testContext, shownViews } from "../shelf-fixtures";
 import { expectAccessible } from "../../../../a11y";
 
 const context = vi.hoisted(() => ({ current: {} as ReturnType<typeof testContext> }));
@@ -87,8 +87,7 @@ describe("BooksShelf", () => {
 
   it("clears every filter but keeps the shelf, the sort and the page size", () => {
     show("shelf=finished&q=dune&format=AUDIO&genre=Fantasy&trope=Chosen+One&per=20&sort=title-asc");
-    expect(screen.getByRole("button", { name: "Clear filters" }).getAttribute("href")).toBe(
-      "/books/shelves?shelf=finished&per=20&sort=title-asc",
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(shownViews(context.current)).toEqual(["/books/shelves?shelf=finished&per=20&sort=title-asc"]);
   });
 });

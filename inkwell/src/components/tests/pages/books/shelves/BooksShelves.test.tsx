@@ -49,11 +49,10 @@ describe("BooksShelves", () => {
     expect(screen.getByRole("tabpanel").hasAttribute("data-shelf-panel")).toBe(true);
   });
 
-  it("keeps the filters and page size on the tabs, but not the sort or page", () => {
+  // The context carries the filters over to the new shelf.
+  it("links each tab to its shelf alone, keeping the filters out of the URL", () => {
     show("shelf=tbr&format=EBOOK&genre=Fantasy&q=dune&per=20&sort=title-asc&page=3");
-    expect(screen.getByRole("tab", { name: "DNF" }).getAttribute("href")).toBe(
-      "/books/shelves?shelf=dnf&format=EBOOK&genre=Fantasy&q=dune&per=20",
-    );
+    expect(screen.getByRole("tab", { name: "DNF" }).getAttribute("href")).toBe("/books/shelves?shelf=dnf");
   });
 
   it("shows placeholders until the first load", async () => {

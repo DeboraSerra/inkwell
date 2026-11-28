@@ -9,7 +9,8 @@ import type { ShelfType, UserType } from "@/types";
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 vi.mock("@/server/library/library.controller", () => ({ loadShelf: vi.fn() }));
 const url = vi.hoisted(() => ({ query: "" }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(url.query) }));
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(url.query), useRouter: () => router }));
 
 const user = { id: "user-1", email: "reader@example.com" } as UserType;
 const shelf = (title: string) => ({ books: [{ id: title }] }) as unknown as ShelfType;
@@ -26,20 +27,65 @@ const mount = () => renderHook(() => useBooksContext(), { wrapper });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  url.query = "shelf=tbr&format=EBOOK&q=dune";
+  url.query = "shelf=tbr";
   load.mockResolvedValue({ shelf: shelf("a") });
 });
 
 describe("BooksContext", () => {
-  it("loads the shelf from the URL's filters and exposes the user", async () => {
+  it("loads the URL's shelf and exposes the user", async () => {
     const { result } = mount();
     expect(result.current.isLoading).toBe(true);
     expect(result.current.shelf).toBeNull();
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.shelf).toEqual(shelf("a"));
     expect(result.current.user).toBe(user);
-    expect(result.current.filters).toMatchObject({ shelf: "tbr", formats: ["EBOOK"], search: "dune" });
-    expect(load).toHaveBeenCalledWith({ shelf: "tbr", format: "EBOOK", q: "dune" });
+    expect(result.current.filters).toMatchObject({ shelf: "tbr", formats: [], search: "" });
+    expect(load).toHaveBeenCalledWith({ shelf: "tbr" });
+  });
+
+  it("ignores filters in the URL, so a reload starts clear", async () => {
+    url.query = "shelf=finished&format=EBOOK&q=dune&sort=title-asc&page=2&per=20";
+    const { result } = mount();
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+    expect(load).toHaveBeenCalledWith({ shelf: "finished" });
+    expect(result.current.filters).toMatchObject({ shelf: "finished", formats: [], search: "", page: 1 });
+  });
+
+  it("shows a view of the same shelf without navigating", async () => {
+    const { result } = mount();
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+    act(() => result.current.showShelf({ shelf: "tbr", formats: ["EBOOK"], search: "dune", page: 2 }));
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    expect(load).toHaveBeenLastCalledWith({ shelf: "tbr", format: "EBOOK", q: "dune", page: "2" });
+    expect(result.current.filters).toMatchObject({ formats: ["EBOOK"], search: "dune", page: 2 });
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("goes to another shelf's address, with only the shelf in it", async () => {
+    const { result } = mount();
+    act(() => result.current.showShelf({ shelf: "finished", formats: [], search: "dune" }));
+    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=finished");
+  });
+
+  it("carries the search, filters and page size to another shelf, but not the order or page", async () => {
+    const { result, rerender } = mount();
+    act(() =>
+      result.current.showShelf({ shelf: "tbr", formats: ["EBOOK"], search: "dune", perPage: 20, sort: "title-asc", page: 3 }),
+    );
+    url.query = "shelf=dnf";
+    rerender();
+    expect(result.current.filters).toMatchObject({ shelf: "dnf", formats: ["EBOOK"], search: "dune", perPage: 20, page: 1 });
+    expect(result.current.filters.sort).toBe("added-desc");
+  });
+
+  it("opens a link's shelf on the view prepared for it", async () => {
+    const { result, rerender } = mount();
+    act(() => result.current.showShelf({ shelf: "tbr", formats: ["EBOOK"], search: "dune" }));
+    act(() => result.current.prepareShelf({ shelf: "finished", formats: [], search: "" }));
+    url.query = "shelf=finished";
+    rerender();
+    expect(result.current.filters).toMatchObject({ shelf: "finished", formats: [], search: "" });
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("only sends the shelf's own filters", async () => {

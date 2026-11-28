@@ -3,13 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BookCard } from "@/components/pages/books/shelves/BookCard";
 import { ShelfSelectionProvider } from "@/components/pages/books/shelves/BookShelf/ShelfSelection";
-import { parseShelfFilters } from "@/server/library/shelf-filters";
+import { parseShelfFilters, shelfHref } from "@/server/library/shelf-filters";
 import type { ShelfBook } from "@/types/books.type";
 import { expectAccessible } from "../../../../a11y";
 
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
-const context = vi.hoisted(() => ({ filters: {} as ReturnType<typeof parseShelfFilters> }));
+const context = vi.hoisted(() => ({ filters: {} as ReturnType<typeof parseShelfFilters>, showShelf: vi.fn() }));
+const shown = () => context.showShelf.mock.calls.map(([view]) => shelfHref(view));
 vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
 // The menu's actions are useBookActions', tested on their own.
 vi.mock("@/components/pages/books/shelves/BookCard/BookCardMenu", () => ({ BookCardMenu: () => null }));
@@ -72,7 +71,7 @@ describe("BookCard pills", () => {
     const genre = pill("Genre and trope", "Fantasy (Enemies to Lovers)");
     expect(genre.getAttribute("title")).toBe("Show books like this");
     await userEvent.click(genre);
-    expect(router.push).toHaveBeenCalledWith(
+    expect(shown()).toContain(
       "/books/shelves?shelf=finished&genre=Romance&genre=Fantasy&trope=Enemies+to+Lovers",
     );
   });
@@ -81,7 +80,7 @@ describe("BookCard pills", () => {
     context.filters = parseShelfFilters({ shelf: "finished", genre: "Fantasy" });
     show({ trope: null });
     await userEvent.click(pill("Genre and trope", "Fantasy"));
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=finished&genre=Fantasy");
+    expect(shown()).toContain("/books/shelves?shelf=finished&genre=Fantasy");
   });
 
   it.each([
@@ -101,7 +100,7 @@ describe("BookCard pills", () => {
     show();
     expect(pill("Tag", "War College").getAttribute("title")).toBe("Search this tag");
     await userEvent.click(pill("Tag", "War College"));
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=finished&genre=Romance&q=war+college");
+    expect(shown()).toContain("/books/shelves?shelf=finished&genre=Romance&q=war+college");
   });
 
   it("shows three tags and the rest behind +N", async () => {

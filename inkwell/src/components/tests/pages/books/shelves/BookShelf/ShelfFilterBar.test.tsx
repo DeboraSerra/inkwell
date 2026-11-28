@@ -1,12 +1,14 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShelfFilterBar } from "@/components/pages/books/shelves/BookShelf/ShelfFilterBar";
-import { parseShelfFilters, searchParamsRecord } from "@/server/library/shelf-filters";
+import { parseShelfFilters, searchParamsRecord, shelfHref } from "@/server/library/shelf-filters";
 import type { ShelfFilters, TopicLists } from "@/types/shelf.type";
 import { expectAccessible } from "../../../../a11y";
 
-const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const context = vi.hoisted(() => ({ showShelf: vi.fn() }));
+vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
+// Each view the bar asked the shelf for, as its query string.
+const shown = () => context.showShelf.mock.calls.map(([view]) => shelfHref(view));
 // The sort menu reads the shelf from the context; it isn't what's tested here.
 vi.mock("@/server/library/library.controller", () => ({ rememberTopicScope: vi.fn() }));
 vi.mock("@/components/pages/books/shelves/BookShelf/ShelfOrderControls", () => ({ ShelfOrderControls: () => null }));
@@ -32,37 +34,37 @@ afterEach(() => {
 });
 
 describe("ShelfFilterBar search", () => {
-  it("searches once typing pauses, replacing the history entry", () => {
+  it("searches once typing pauses", () => {
     mount(filtersFor("shelf=tbr"));
     type("dune");
     wait(499);
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(shown()).toEqual([]);
     wait(1);
-    expect(router.replace).toHaveBeenCalledTimes(1);
-    expect(router.replace).toHaveBeenCalledWith("/books/shelves?shelf=tbr&q=dune");
+    expect(shown()).toHaveLength(1);
+    expect(shown()).toContain("/books/shelves?shelf=tbr&q=dune");
   });
 
   it("searches straight away on Enter", () => {
     mount(filtersFor("shelf=tbr"));
     type("dune");
     enter();
-    expect(router.replace).toHaveBeenCalledWith("/books/shelves?shelf=tbr&q=dune");
+    expect(shown()).toContain("/books/shelves?shelf=tbr&q=dune");
     wait(500);
-    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(shown()).toHaveLength(1);
   });
 
   it("keeps the shelf's formats and topics in the search", () => {
     mount(filtersFor("shelf=finished&format=EBOOK&genre=Fantasy"));
     type("dune");
     enter();
-    expect(router.replace).toHaveBeenCalledWith("/books/shelves?shelf=finished&format=EBOOK&genre=Fantasy&q=dune");
+    expect(shown()).toContain("/books/shelves?shelf=finished&format=EBOOK&genre=Fantasy&q=dune");
   });
 
   it("shows the whole shelf at once when the ✕ clears the box", () => {
     mount(filtersFor("shelf=tbr&q=dune"));
     expect(searchBox().value).toBe("dune");
     fireEvent.click(screen.getByRole("button", { name: "Clear the search" }));
-    expect(router.replace).toHaveBeenCalledWith("/books/shelves?shelf=tbr");
+    expect(shown()).toContain("/books/shelves?shelf=tbr");
     expect(searchBox().value).toBe("");
     expect(document.activeElement).toBe(searchBox());
     expect(screen.queryByRole("button", { name: "Clear the search" })).toBeNull();
@@ -71,7 +73,7 @@ describe("ShelfFilterBar search", () => {
   it("shows the whole shelf at once when the text is deleted", () => {
     mount(filtersFor("shelf=tbr&q=dune"));
     type("");
-    expect(router.replace).toHaveBeenCalledWith("/books/shelves?shelf=tbr");
+    expect(shown()).toContain("/books/shelves?shelf=tbr");
   });
 
   it("doesn't search again for the search already showing", () => {
@@ -79,7 +81,7 @@ describe("ShelfFilterBar search", () => {
     type("dune ");
     enter();
     wait(500);
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(shown()).toEqual([]);
   });
 
   it("shows a search changed from outside", () => {
@@ -93,18 +95,14 @@ describe("ShelfFilterBar search", () => {
     type("dune");
     rerender(<ShelfFilterBar filters={filtersFor("shelf=tbr&format=AUDIO")} topics={topics} libraryTopics={{ genres: [], tropes: [] }} onlyMyTopics={false} />);
     wait(500);
-    expect(router.replace).toHaveBeenCalledWith("/books/shelves?shelf=tbr&format=AUDIO&q=dune");
+    expect(shown()).toContain("/books/shelves?shelf=tbr&format=AUDIO&q=dune");
   });
 
-  it("works without JavaScript through hidden fields", () => {
-    mount(filtersFor("shelf=finished&format=EBOOK&format=AUDIO&genre=Fantasy&trope=Chosen+One"));
+  it("keeps the search out of the URL: no action, no named fields", () => {
+    mount(filtersFor("shelf=finished&format=EBOOK&genre=Fantasy"));
     const form = searchBox().form as HTMLFormElement;
-    expect(form.getAttribute("action")).toBe("/books/shelves");
-    expect(form.getAttribute("method")).toBe("get");
-    const hidden = [...form.querySelectorAll<HTMLInputElement>("input[type=hidden]")].map(
-      ({ name, value }) => `${name}=${value}`,
-    );
-    expect(hidden).toEqual(["shelf=finished", "format=EBOOK", "format=AUDIO", "genre=Fantasy", "trope=Chosen One"]);
+    expect(form.getAttribute("action")).toBeNull();
+    expect(form.querySelectorAll("input[name]")).toHaveLength(0);
   });
 });
 
@@ -113,16 +111,16 @@ describe("ShelfFilterBar formats and topics", () => {
     mount(filtersFor("shelf=tbr&format=EBOOK"));
     type("dune");
     fireEvent.click(screen.getByRole("checkbox", { name: "Physical" }));
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=tbr&format=EBOOK&format=PHYSICAL&q=dune");
+    expect(shown()).toContain("/books/shelves?shelf=tbr&format=EBOOK&format=PHYSICAL&q=dune");
     // The typed search went with it, so the timer doesn't search again.
     wait(500);
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(shown()).toHaveLength(1);
   });
 
   it("removes an unticked format", () => {
     mount(filtersFor("shelf=tbr&format=EBOOK&format=AUDIO"));
     fireEvent.click(screen.getByRole("checkbox", { name: "Ebook" }));
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=tbr&format=AUDIO");
+    expect(shown()).toContain("/books/shelves?shelf=tbr&format=AUDIO");
   });
 
   it("changes the genres and tropes through the topic filter", async () => {
@@ -131,7 +129,7 @@ describe("ShelfFilterBar formats and topics", () => {
     mount(filtersFor("shelf=tbr&per=20"));
     fireEvent.click(screen.getByRole("button", { name: "Filter books" }));
     fireEvent.click(await screen.findByRole("button", { name: "Fantasy" }));
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=tbr&genre=Fantasy&per=20");
+    expect(shown()).toContain("/books/shelves?shelf=tbr&genre=Fantasy&per=20");
     await expectAccessible();
   });
 });

@@ -3,11 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BooksPerPageSelect } from "@/components/pages/books/shelves/BookShelf/BooksPerPageSelect";
 import { rememberShelfPageSize } from "@/server/library/library.controller";
-import { filtersFor, shelfOf, testContext } from "../shelf-fixtures";
+import { filtersFor, shelfOf, testContext, shownViews } from "../shelf-fixtures";
 import { expectAccessible } from "../../../../a11y";
 
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/server/library/library.controller", () => ({ rememberShelfPageSize: vi.fn() }));
 const context = vi.hoisted(() => ({ current: {} as ReturnType<typeof testContext> }));
 vi.mock("@/components/pages/context", () => ({ useLoadedShelf: () => context.current }));
@@ -38,7 +36,7 @@ describe("BooksPerPageSelect", () => {
     render(<BooksPerPageSelect />);
     await choose("20");
     // Book 21 is on page 2 at 20 a page.
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=tbr&format=EBOOK&per=20&page=2");
+    expect(shownViews(context.current)).toContain("/books/shelves?shelf=tbr&format=EBOOK&per=20&page=2");
     expect(rememberShelfPageSize).toHaveBeenCalledWith(20);
   });
 
@@ -46,13 +44,13 @@ describe("BooksPerPageSelect", () => {
     vi.mocked(rememberShelfPageSize).mockRejectedValue(new Error("offline"));
     render(<BooksPerPageSelect />);
     await choose("50");
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=tbr&format=EBOOK&per=50");
+    expect(shownViews(context.current)).toContain("/books/shelves?shelf=tbr&format=EBOOK&per=50");
   });
 
   it("does nothing when the same size is picked", async () => {
     render(<BooksPerPageSelect />);
     await choose("10");
-    expect(router.push).not.toHaveBeenCalled();
+    expect(context.current.showShelf).not.toHaveBeenCalled();
     expect(rememberShelfPageSize).not.toHaveBeenCalled();
   });
 });

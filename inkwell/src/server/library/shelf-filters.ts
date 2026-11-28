@@ -169,6 +169,12 @@ export function moveDateValues(
 export const hasFilters = ({ search, formats, genres, tropes }: ShelfFilters) =>
   Boolean(search) || formats.length > 0 || genres.length > 0 || tropes.length > 0;
 
+// The shelf's address: only the shelf is in the URL, so a reload starts clear
+// of search, filters, order and page (they live in BooksContext).
+export const shelfPath = (shelf: string) => `/books/shelves?${new URLSearchParams({ shelf })}`;
+
+// A view of the shelf as a query string: what BooksContext keeps and sends to
+// loadShelf, and a key for comparing views. Never put in the address bar.
 // Leaving out `page` goes back to the first page, as a change of filters should.
 export function shelfHref({
   shelf,
