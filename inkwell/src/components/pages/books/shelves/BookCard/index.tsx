@@ -8,7 +8,7 @@ import { shelfHref } from "@/server/library/shelf-filters";
 import type { ShelfBook } from "@/types/books.type";
 import { cn } from "cn";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { FieldLabel } from "../../../../ui/field";
 import { useBooksContext } from "../../../context";
 import { useShelfSelection } from "../BookShelf/ShelfSelection";
@@ -46,11 +46,18 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
     );
   const searchTag = (tag: string) =>
     router.push(shelfHref({ ...filters, search: tag }));
-  // A card that leaves the shelf (moved or deleted) takes focus with it.
-  useEffect(() => refocusShelfIfLost, []);
+  // A card that leaves the shelf (moved or deleted) hands focus to a neighbor.
+  const item = useRef<HTMLLIElement>(null);
+  useLayoutEffect(() => {
+    const card = item.current;
+    return () => refocusShelfIfLost(card);
+  }, []);
 
   return (
     <li
+      ref={item}
+      // Where focus goes from a removed neighbor (shelf-focus.ts).
+      data-shelf-card=''
       className={cn(
         "flex min-w-0 items-start gap-2 rounded-lg border p-3",
         selected && "border-primary/50 bg-primary/10",

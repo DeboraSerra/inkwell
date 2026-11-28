@@ -11,7 +11,7 @@ import { moveBooks, removeBooks } from "@/server/library/library.controller";
 import { SHELVES } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
 import { Trash } from "lucide-react";
-import { useEffect, useState, useTransition } from "react";
+import { useLayoutEffect, useState, useTransition } from "react";
 import { useBooksContext, useLoadedShelf } from "../../../context";
 import { BookDialog } from "../BookDialogs";
 import { refocusShelfIfLost } from "../shelf-focus";
@@ -33,7 +33,7 @@ export const SelectedBooksBar = () => {
   const [isPending, startTransition] = useTransition();
   const [deletingSelected, setDeletingSelected] = useState(false);
   // The bar goes once nothing is selected, taking focus with it.
-  useEffect(() => refocusShelfIfLost, []);
+  useLayoutEffect(() => () => refocusShelfIfLost(), []);
 
   const moveSelected = (status: ReadingStatus) =>
     startTransition(async () => {
