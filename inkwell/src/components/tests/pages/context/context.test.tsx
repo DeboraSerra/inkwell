@@ -8,9 +8,13 @@ import type { ShelfType, UserType } from "@/types";
 
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 vi.mock("@/server/library/library.controller", () => ({ loadShelf: vi.fn() }));
-const url = vi.hoisted(() => ({ query: "" }));
+const url = vi.hoisted(() => ({ query: "", path: "/books/shelves" }));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(url.query), useRouter: () => router }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(url.query),
+  usePathname: () => url.path,
+  useRouter: () => router,
+}));
 
 const user = { id: "user-1", email: "reader@example.com" } as UserType;
 const shelf = (title: string) => ({ books: [{ id: title }] }) as unknown as ShelfType;
@@ -28,6 +32,7 @@ const mount = () => renderHook(() => useBooksContext(), { wrapper });
 beforeEach(() => {
   vi.clearAllMocks();
   url.query = "shelf=tbr";
+  url.path = "/books/shelves";
   load.mockResolvedValue({ shelf: shelf("a") });
 });
 
@@ -76,6 +81,40 @@ describe("BooksContext", () => {
     rerender();
     expect(result.current.filters).toMatchObject({ shelf: "dnf", formats: ["EBOOK"], search: "dune", perPage: 20, page: 1 });
     expect(result.current.filters.sort).toBe("added-desc");
+  });
+
+  it("keeps the last shelf and its view on another page, such as a book's", async () => {
+    url.query = "shelf=finished";
+    const { result, rerender } = mount();
+    act(() => result.current.showShelf({ shelf: "finished", formats: [], search: "dune", page: 2 }));
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    url.path = "/books/ub-1";
+    url.query = "";
+    rerender();
+    expect(result.current.filters).toMatchObject({ shelf: "finished", search: "dune", page: 2 });
+    // Nothing new to load for the book's page.
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a shelf opened by its tab when a book is opened from it", async () => {
+    const { result, rerender } = mount();
+    act(() => result.current.showShelf({ shelf: "tbr", formats: [], search: "dune" }));
+    // The Finished tab is a plain link: only the address changes.
+    url.query = "shelf=finished";
+    rerender();
+    expect(result.current.filters).toMatchObject({ shelf: "finished", search: "dune" });
+    url.path = "/books/ub-1";
+    url.query = "";
+    rerender();
+    expect(result.current.filters).toMatchObject({ shelf: "finished", search: "dune" });
+  });
+
+  it("goes to the shelves page from another page, even for the shelf already kept", async () => {
+    url.path = "/books/ub-1";
+    url.query = "";
+    const { result } = mount();
+    act(() => result.current.showShelf({ shelf: "tbr", formats: [], search: "" }));
+    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=tbr");
   });
 
   it("opens a link's shelf on the view prepared for it", async () => {

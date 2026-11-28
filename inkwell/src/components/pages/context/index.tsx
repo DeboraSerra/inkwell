@@ -11,10 +11,12 @@ import { toast } from "@/components/ui/toast";
 import { loadShelf } from "@/server/library/library.controller";
 import { parseShelfFilters, searchParamsRecord, shelfHref, shelfPath } from "@/server/library/shelf-filters";
 import type { ShelfType, UserType } from "@/types";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ShelfParams, ShelfView, ShelfViewState } from "@/types/shelf.type";
 import type { BooksContextProps } from "@/types/ui.type";
+
+const SHELVES_PATH = "/books/shelves";
 
 const viewParams = (view: ShelfView): ShelfParams =>
   searchParamsRecord(new URL(shelfHref(view), "http://local").searchParams);
@@ -46,9 +48,18 @@ export const useLoadedShelf = () => {
 
 export const BooksContext = ({ user, children }: Readonly<{ user: UserType; children: ReactNode }>) => {
   const router = useRouter();
+  const onShelves = usePathname() === SHELVES_PATH;
   // Anything else in an old link (?q=, ?sort=) is ignored.
-  const urlShelf = parseShelfFilters({ shelf: useSearchParams().get("shelf") ?? undefined }).shelf;
-  const [view, setView] = useState<ShelfViewState>({ shelf: urlShelf, params: {} });
+  const linkedShelf = parseShelfFilters({ shelf: useSearchParams().get("shelf") ?? undefined }).shelf;
+  const [view, setView] = useState<ShelfViewState>({ shelf: linkedShelf, params: {} });
+  // Only the shelves page's address names the shelf. A shelf reached by its
+  // address (a tab, Back) becomes the view's shelf, carrying its filters over,
+  // so elsewhere (a book's page) the last shelf shown stays and "Back to
+  // shelves" returns to it as it was.
+  if (onShelves && linkedShelf !== view.shelf) {
+    setView({ shelf: linkedShelf, params: carriedTo(linkedShelf, view) });
+  }
+  const urlShelf = onShelves ? linkedShelf : view.shelf;
   const filters = useMemo(() => parseShelfFilters(carriedTo(urlShelf, view)), [urlShelf, view]);
   // Only the shelf's own filters, so another page's query string doesn't reload it.
   const shelfKey = shelfHref(filters);
@@ -57,9 +68,9 @@ export const BooksContext = ({ user, children }: Readonly<{ user: UserType; chil
   const showShelf = useCallback(
     (next: ShelfView) => {
       prepareShelf(next);
-      if (next.shelf !== urlShelf) router.push(shelfPath(next.shelf));
+      if (!onShelves || next.shelf !== urlShelf) router.push(shelfPath(next.shelf));
     },
-    [prepareShelf, router, urlShelf],
+    [prepareShelf, router, urlShelf, onShelves],
   );
 
   const [shelf, setShelf] = useState<ShelfType | null>(null);
