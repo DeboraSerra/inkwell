@@ -13,7 +13,17 @@
 - **Mobile-first:** one column on phones, a two-column grid from `md`.
 - Tests in `src/server/tests/stats/`: rules directly, the service with the model mocked, the model with the recording fake asserting `userId` scoping.
 
-## 9a — Currently reading
+## 9.0 — Book details (page or dialog, to decide)
+
+Asked by the user on 2026-11-22, as the first step of this phase, so the dashboard's books (9a) can open one. Numbered 9.0 so the later steps keep their letters.
+
+1. **One place to see everything about a book in the library:** cover, title, subtitle, authors, synopsis, pages or audiobook length, ISBN, genre, trope and tags, formats, status, read history (every `ReadThrough`, rereads included), the acquired and added dates, and where it came from.
+2. **Opened from** a shelf card (its title, and the card menu) and from the dashboard; its actions are the card's (mark as, formats, edit, delete), reusing `useBookActions`, `BookCardMenu`'s dialogs and `AddBookForm` for editing.
+3. **Data:** a service read by `userId` and `UserBook` id (`library.service`), returning the reader's values over the catalog's as the cards do; another user's book or an unknown id is "not found".
+4. **Accessibility from the start:** a page has its own title and `<h1>`; a dialog is named by the book's title, and focus returns to what opened it. The axe checks (component test and `e2e/a11y.spec.ts`) and the keyboard spec cover it.
+5. **Tests:** the service and model (scoped by `userId`, not found), the component (each detail, empty ones left out), and a test of each way in.
+
+
 
 1. Books with status `READING`, newest started read first (the latest `ReadThrough.startedAt`, then `addedAt`).
 2. Cover, title, authors, formats, and the start date when there is one; each links to the book on its shelf.
@@ -55,11 +65,14 @@
 
 **Done when**
 
+- A book's details open from a shelf card and from the dashboard, with its actions, and pass the axe and keyboard checks.
 - `/` shows the five sections with real data and sensible empty states.
 - The stats tests pass, including rereads, undated reads, year-only dates, reader-edited genres and multi-format books.
 - `npx tsc --noEmit`, `npm run lint`, `npm test` and `npm run build` pass.
 
 ## Open questions
+
+0. **Book details (9.0): a page or a dialog?** A page (`/books/[id]`) can be linked to, bookmarked and opened from anywhere, including the dashboard, and has room for the read history; a dialog keeps the shelf in place behind it. Recommended: a page, with the shelf's position kept on the way back. Also: what it shows first on a phone, and whether the synopsis is shown in full or folded.
 
 1. **Chart library.** None is installed. Recommended: shadcn's `chart` component (`npx shadcn add chart`), which brings `recharts` as a dependency and uses the theme tokens. The alternative is hand-written SVG bars with no new dependency. Which one?
 2. **"Added per year": which date?** `acquiredAt` (when you got the book, Amazon's purchase date) with `addedAt` as fallback, or `addedAt` alone (when it entered Inkwell, which puts the whole Kindle import in one year)? Recommended: `acquiredAt`, falling back to `addedAt`.
