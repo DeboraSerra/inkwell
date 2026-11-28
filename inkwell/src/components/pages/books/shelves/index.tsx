@@ -12,7 +12,7 @@ import { useBooksContext } from "../../context";
 import { BooksShelf } from "./BookShelf";
 import { ShelfFilterBar } from "./BookShelf/ShelfFilterBar";
 import type { TopicLists, TopicNames } from "@/types/shelf.type";
-import { TopicsProvider } from "./topics-context";
+import { TopicsProvider } from "@/components/common/topics-context";
 
 const PLACEHOLDERS = ["one", "two", "three", "four", "five", "six"];
 

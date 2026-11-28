@@ -13,7 +13,7 @@ import { LIST_NAMES } from "@/server/library/status.rules";
 import { Trash } from "lucide-react";
 import { useLayoutEffect, useState, useTransition } from "react";
 import { useBooksContext, useLoadedShelf } from "../../../context";
-import { BookDialog } from "../BookDialogs";
+import { BookDialog } from "@/components/common/BookDialogs";
 import { refocusShelfIfLost } from "../shelf-focus";
 import { MAX_SELECTED, useShelfSelection } from "./ShelfSelection";
 

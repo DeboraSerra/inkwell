@@ -1,20 +1,20 @@
 "use client";
 
+import { BookCardMenu } from "@/components/common/BookCardMenu";
 import { BookCover } from "@/components/common/BookCover";
+import { FORMAT_LABELS } from "@/components/common/formats";
 import { TapTooltip } from "@/components/common/TapTooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { readDatesLabel } from "@/server/library/read-label.rules";
 import type { ShelfBook } from "@/types/books.type";
 import { cn } from "cn";
+import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
-import { FieldLabel } from "../../../../ui/field";
 import { useBooksContext } from "../../../context";
 import { useShelfSelection } from "../BookShelf/ShelfSelection";
-import { FORMAT_LABELS } from "../formats";
 import { refocusShelfIfLost } from "../shelf-focus";
-import { BookCardMenu } from "./BookCardMenu";
 import { BookTitle } from "./BookTitle";
-import { capitalizeFirstLetter, CardPill } from "./CardPill";
+import { ABOVE_CARD_LINK, capitalizeFirstLetter, CardPill, keepOffCardLink } from "./CardPill";
 
 const MAX_TAGS_TO_SHOW = 3;
 
@@ -52,21 +52,25 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
       ref={item}
       // Where focus goes from a removed neighbor (shelf-focus.ts).
       data-shelf-card=''
+      // The card is a link to the book's page, so a click anywhere opens it;
+      // the checkbox and pills keep their clicks off it (keepOffCardLink), and
+      // a tap on a cut-off title shows it in full (BookTitle's TapTooltip).
       className={cn(
-        "flex min-w-0 items-start gap-2 rounded-lg border p-3",
+        "relative flex min-w-0 items-start gap-2 rounded-lg border p-3 hover:bg-primary/15",
         selected && "border-primary/50 bg-primary/10",
       )}
     >
-      <FieldLabel
-        htmlFor={book.id}
-        className='min-w-0 flex-1 items-start gap-3 has-data-checked:border-transparent has-data-checked:bg-transparent dark:has-data-checked:bg-transparent'
+      <Link
+        href={`/books/${book.id}`}
+        className='flex min-w-0 flex-1 items-start gap-3'
       >
         <Checkbox
           aria-label={`Select ${book.title}`}
           checked={selected}
           disabled={atLimit && !selected}
           onCheckedChange={(checked) => toggle(book.id, checked)}
-          className='mt-1'
+          onClick={keepOffCardLink}
+          className={cn("mt-1", ABOVE_CARD_LINK)}
           id={book.id}
         />
         <div className='flex shrink-0 flex-col items-center gap-2'>
@@ -139,6 +143,7 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
                   return (
                     <TapTooltip
                       key='more-tags'
+                      className={ABOVE_CARD_LINK}
                       content={
                         <p className='max-w-xs'>
                           {book.tags.map(capitalizeFirstLetter).join(", ")}
@@ -168,7 +173,7 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
             </div>
           )}
         </div>
-      </FieldLabel>
+      </Link>
       <BookCardMenu book={book} />
     </li>
   );

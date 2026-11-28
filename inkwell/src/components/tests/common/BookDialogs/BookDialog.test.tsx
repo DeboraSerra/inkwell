@@ -1,8 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { BookDialog } from "@/components/pages/books/shelves/BookDialogs";
-import { expectAccessible } from "../../../../a11y";
+import { BookDialog } from "@/components/common/BookDialogs";
+import { expectAccessible } from "../../a11y";
 
 describe("BookDialog", () => {
   it("shows nothing while closed", async () => {

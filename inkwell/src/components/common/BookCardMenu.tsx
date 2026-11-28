@@ -13,19 +13,26 @@ import { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
 import { useBookActions } from "@/hooks/useBookActions";
 import { moveTargets } from "@/server/library/shelf-filters";
 import type { ShelfBook } from "@/types/books.type";
+import type { BookActionsOptions } from "@/types/ui.type";
 import { Edit, EllipsisVertical, Trash } from "lucide-react";
 import { useState } from "react";
-import { BookDialog } from "../BookDialogs";
-import { EditBookDialog } from "../BookDialogs/EditBookDialog";
-import { MoveBookDialog } from "../BookDialogs/MoveBookDialog";
-import { FORMAT_LABELS } from "../formats";
+import { BookDialog } from "./BookDialogs";
+import { EditBookDialog } from "./BookDialogs/EditBookDialog";
+import { MoveBookDialog } from "./BookDialogs/MoveBookDialog";
+import { FORMAT_LABELS } from "./formats";
 
-export const BookCardMenu = ({ book }: Readonly<{ book: ShelfBook }>) => {
+// A book's actions: on a shelf card (an icon, with a link to the book's page),
+// or on the book's own page (`onPage`: a labelled button, and what to do after
+// a change or a removal).
+export const BookCardMenu = ({
+  book,
+  onPage,
+}: Readonly<{ book: ShelfBook; onPage?: BookActionsOptions }>) => {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [movingTo, setMovingTo] = useState<ReadingStatus | null>(null);
   const { busy, move, setFormats, moveWithDates, edit, remove } =
-    useBookActions(book);
+    useBookActions(book, onPage);
   const chooseTarget = (status: ReadingStatus) => {
     if (status === ReadingStatus.READING || status === ReadingStatus.FINISHED)
       setMovingTo(status);
@@ -49,12 +56,14 @@ export const BookCardMenu = ({ book }: Readonly<{ book: ShelfBook }>) => {
             <Button
               variant='ghost'
               size='icon'
-              className='cursor-pointer flex items-center justify-center'
+              // Above the card's link, which covers the card.
+              className='relative z-10 cursor-pointer flex items-center justify-center'
             />
           }
         >
           <EllipsisVertical size={20} />
         </DropdownMenuTrigger>
+
         <DropdownMenuContent>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={busy}>

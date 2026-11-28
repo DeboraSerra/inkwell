@@ -14,7 +14,7 @@ import {
   useState,
 } from "react";
 import { useBooksContext } from "../../../context";
-import { FORMAT_LABELS } from "../formats";
+import { FORMAT_LABELS } from "@/components/common/formats";
 import { ShelfOrderControls } from "./ShelfOrderControls";
 import { TopicFilter } from "./TopicFilter";
 

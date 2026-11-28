@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BookCard } from "@/components/pages/books/shelves/BookCard";
 import { ShelfSelectionProvider } from "@/components/pages/books/shelves/BookShelf/ShelfSelection";
 import { parseShelfFilters, shelfHref } from "@/server/library/shelf-filters";
@@ -11,8 +11,9 @@ const context = vi.hoisted(() => ({ filters: {} as ReturnType<typeof parseShelfF
 const shown = () => context.showShelf.mock.calls.map(([view]) => shelfHref(view));
 vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
 // The menu's actions are useBookActions', tested on their own.
-vi.mock("@/components/pages/books/shelves/BookCard/BookCardMenu", () => ({ BookCardMenu: () => null }));
+vi.mock("@/components/common/BookCardMenu", () => ({ BookCardMenu: () => null }));
 vi.mock("@/components/common/BookCover", () => ({ BookCover: () => null }));
+vi.mock("next/link", () => ({ default: (props: Record<string, unknown>) => <a {...props} /> }));
 
 const book: ShelfBook = {
   id: "ub-1",
@@ -164,5 +165,56 @@ describe("BookCard pills", () => {
     show();
     await userEvent.click(pill("Tag", "Dragons"));
     expect(screen.getByRole("checkbox", { name: "Select Fourth Wing" }).getAttribute("aria-checked")).toBe("false");
+  });
+});
+
+describe("BookCard opening and selecting", () => {
+  const checkbox = () => screen.getByRole("checkbox", { name: "Select Fourth Wing" });
+  // jsdom has no layout, so a cut-off title is faked by its heights.
+  const clampTitle = () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(40);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(20);
+  };
+  // fireEvent.click is false when the click's default (following the link) was stopped.
+  const followsLink = (element: Element) => fireEvent.click(element);
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("is a link to the book's page", () => {
+    show();
+    const link = screen.getByText("Rebecca Yarros").closest("a");
+    expect(link?.getAttribute("href")).toBe("/books/ub-1");
+    expect(followsLink(screen.getByText("Rebecca Yarros"))).toBe(true);
+  });
+
+  it("selects only through the checkbox, which doesn't open the page", () => {
+    show();
+    expect(followsLink(checkbox())).toBe(false);
+    expect(checkbox().getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("filters by a pill without opening the page", () => {
+    show();
+    expect(followsLink(pill("Tag", "Dragons"))).toBe(false);
+    expect(shown()).toContain("/books/shelves?shelf=finished&genre=Romance&q=dragons");
+  });
+
+  it("shows a cut-off title in full on a tap, without opening the page", async () => {
+    clampTitle();
+    show();
+    const title = screen.getByText("Fourth Wing").closest("p") as HTMLElement;
+    fireEvent.pointerDown(title, { pointerType: "touch" });
+    expect(followsLink(title)).toBe(false);
+    expect(await screen.findAllByText("Fourth Wing")).toHaveLength(2);
+  });
+
+  it("opens the page on a mouse click on the title", () => {
+    clampTitle();
+    show();
+    const title = screen.getByText("Fourth Wing").closest("p") as HTMLElement;
+    fireEvent.pointerDown(title, { pointerType: "mouse" });
+    expect(followsLink(title)).toBe(true);
   });
 });
