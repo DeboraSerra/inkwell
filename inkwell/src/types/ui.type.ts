@@ -54,3 +54,6 @@ export type BarcodeReader = { detect(image: HTMLCanvasElement): Promise<{ rawVal
 
 // How the ISBN lookup's last book was scanned: from a photo, or the live camera.
 export type ScanMethod = "photo" | "live";
+
+// What a book's own page does after useBookActions changes or removes the book.
+export type BookActionsOptions = { onChanged?: () => void; onRemoved?: () => void };

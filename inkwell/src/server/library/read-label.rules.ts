@@ -1,6 +1,6 @@
 // The read dates a shelf card shows, at the precision that's known. Pure, so
 // it's unit-tested without a browser, and shared with client components.
-import { DatePrecision, ReadingStatus } from "@/generated/prisma/enums";
+import { DatePrecision, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import type { ShelfRead } from "@/types/books.type";
 import type { PartialDate } from "@/types/dates.type";
 
@@ -37,4 +37,51 @@ export function readDatesLabel(status: ReadingStatus, read: ShelfRead | null) {
     return parts.length ? parts.join(" · ") : undefined;
   }
   return undefined;
+}
+
+const LONG_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const DAY_MS = 86_400_000;
+
+// "20 November 2026", "March 2024" or "2019": written out, for a book's page,
+// never with a day or month that isn't known. `withYear: false` leaves the
+// year off, for the start of a span ending the same year.
+export function formatLongDate({ date, precision }: PartialDate, withYear = true) {
+  const year = String(date.getUTCFullYear());
+  if (precision === DatePrecision.YEAR) return year;
+  const month = LONG_MONTHS[date.getUTCMonth()];
+  const day = precision === DatePrecision.DAY ? `${date.getUTCDate()} ` : "";
+  return withYear ? `${day}${month} ${year}` : `${day}${month}`;
+}
+
+const BADGES: Record<ReadOutcome, string> = {
+  [ReadOutcome.FINISHED]: "Finished",
+  [ReadOutcome.DNF]: "DNF",
+};
+
+// One read on a book's timeline: its badge, its dates ("5 October → 2
+// November 2025", "Started March 2024", "2019") and, when both days are
+// known, how long it took. Dates and length are left out when unknown.
+export function readTimelineEntry({ outcome, started, ended }: ShelfRead & { outcome: ReadOutcome | null }) {
+  const badge = outcome ? BADGES[outcome] : "Reading";
+  let dates: string | undefined;
+  if (started && ended) {
+    const sameYear = started.date.getUTCFullYear() === ended.date.getUTCFullYear();
+    const bothYears = started.precision === DatePrecision.YEAR && ended.precision === DatePrecision.YEAR;
+    dates = sameYear && bothYears
+      ? formatLongDate(ended)
+      : `${formatLongDate(started, !sameYear || started.precision === DatePrecision.YEAR)} → ${formatLongDate(ended)}`;
+  } else if (started) {
+    dates = `Started ${formatLongDate(started)}`;
+  } else if (ended) {
+    dates = formatLongDate(ended);
+  }
+  let duration: string | undefined;
+  if (started?.precision === DatePrecision.DAY && ended?.precision === DatePrecision.DAY) {
+    const days = Math.max(Math.round((ended.date.getTime() - started.date.getTime()) / DAY_MS), 1);
+    duration = days === 1 ? "1 day" : `${days} days`;
+  }
+  return { badge, dates, duration };
 }

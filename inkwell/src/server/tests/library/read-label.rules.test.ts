@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DatePrecision, ReadingStatus } from "@/generated/prisma/enums";
-import { formatPartialDate, readDatesLabel } from "@/server/library/read-label.rules";
+import { formatLongDate, formatPartialDate, readDatesLabel, readTimelineEntry } from "@/server/library/read-label.rules";
 
 const { DAY, MONTH, YEAR } = DatePrecision;
 const { WISHLIST, TO_READ, READING, FINISHED, DNF } = ReadingStatus;
@@ -55,5 +55,39 @@ describe("readDatesLabel", () => {
 
   it("says nothing without a read", () => {
     expect(readDatesLabel(FINISHED, null)).toBeUndefined();
+  });
+});
+
+describe("formatLongDate", () => {
+  const on = (iso: string, precision: DatePrecision) => ({ date: new Date(`${iso}T00:00:00Z`), precision });
+
+  it.each([
+    [on("2026-11-20", DatePrecision.DAY), "20 November 2026"],
+    [on("2024-03-01", DatePrecision.MONTH), "March 2024"],
+    [on("2019-01-01", DatePrecision.YEAR), "2019"],
+  ])("writes %o out at its precision", (date, label) => {
+    expect(formatLongDate(date)).toBe(label);
+  });
+
+  it("can leave the year off", () => {
+    expect(formatLongDate(on("2025-10-05", DatePrecision.DAY), false)).toBe("5 October");
+  });
+});
+
+describe("readTimelineEntry", () => {
+  const on = (iso: string, precision: DatePrecision = DatePrecision.DAY) => ({ date: new Date(`${iso}T00:00:00Z`), precision });
+
+  it.each([
+    ["the current read", { outcome: null, started: on("2026-11-20") }, { badge: "Reading", dates: "Started 20 November 2026" }],
+    ["a read in one year", { outcome: "FINISHED" as const, started: on("2025-10-05"), ended: on("2025-11-02") }, { badge: "Finished", dates: "5 October → 2 November 2025", duration: "28 days" }],
+    ["a read across years", { outcome: "FINISHED" as const, started: on("2024-12-20"), ended: on("2025-01-03") }, { badge: "Finished", dates: "20 December 2024 → 3 January 2025", duration: "14 days" }],
+    ["a read known by month", { outcome: "FINISHED" as const, started: on("2025-03-01", DatePrecision.MONTH), ended: on("2025-04-01", DatePrecision.MONTH) }, { badge: "Finished", dates: "March → April 2025" }],
+    ["a read known by year", { outcome: "FINISHED" as const, started: on("2019-01-01", DatePrecision.YEAR), ended: on("2019-01-01", DatePrecision.YEAR) }, { badge: "Finished", dates: "2019" }],
+    ["a read with only its end", { outcome: "FINISHED" as const, ended: on("2019-01-01", DatePrecision.YEAR) }, { badge: "Finished", dates: "2019" }],
+    ["a read given up", { outcome: "DNF" as const, started: on("2024-03-01", DatePrecision.MONTH) }, { badge: "DNF", dates: "Started March 2024" }],
+    ["a read finished the day it started", { outcome: "FINISHED" as const, started: on("2025-06-01"), ended: on("2025-06-01") }, { badge: "Finished", dates: "1 June → 1 June 2025", duration: "1 day" }],
+    ["a read with no dates", { outcome: "FINISHED" as const }, { badge: "Finished" }],
+  ])("shows %s", (_name, read, entry) => {
+    expect(readTimelineEntry(read)).toEqual({ dates: undefined, duration: undefined, ...entry });
   });
 });

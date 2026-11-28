@@ -21,9 +21,8 @@ import { EditBookDialog } from "./BookDialogs/EditBookDialog";
 import { MoveBookDialog } from "./BookDialogs/MoveBookDialog";
 import { FORMAT_LABELS } from "./formats";
 
-// A book's actions: on a shelf card (an icon, with a link to the book's page),
-// or on the book's own page (`onPage`: a labelled button, and what to do after
-// a change or a removal).
+// A book's actions, on a shelf card or on the book's own page (`onPage`: what
+// to do after a change or a removal).
 export const BookCardMenu = ({
   book,
   onPage,

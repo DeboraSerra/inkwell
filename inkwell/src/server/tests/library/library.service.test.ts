@@ -1474,3 +1474,90 @@ describe("listLibraryTopics", () => {
     expect(model.listLibraryTopics).toHaveBeenCalledWith(USER);
   });
 });
+
+describe("getBookDetails", () => {
+  const read = (id: string, outcome: "FINISHED" | "DNF" | null, ended: string | null, created: string) => ({
+    id,
+    outcome,
+    startedAt: null,
+    startedAtPrecision: "DAY" as const,
+    endedAt: ended ? new Date(`${ended}T00:00:00Z`) : null,
+    endedAtPrecision: "DAY" as const,
+    createdAt: new Date(`${created}T00:00:00Z`),
+  });
+  const detailsRow = {
+    ...book(FINISHED, [EBOOK]),
+    source: UserBookSource.AMAZON_IMPORT,
+    addedAt: new Date("2025-01-02T10:00:00Z"),
+    acquiredAt: new Date("2019-03-01T00:00:00Z"),
+    acquiredAtPrecision: "MONTH" as const,
+    pageCount: 320,
+    authors: ["Reader's Author"],
+    coverUrl: null,
+    genre: null,
+    genreEdited: false,
+    trope: null,
+    tropeEdited: false,
+    tags: [],
+    tagsEdited: false,
+    // Entered out of date order: the 2024 reread was typed in first.
+    readThroughs: [read("r-2024", "FINISHED", "2024-05-01", "2024-05-01"), read("r-2019", "FINISHED", "2019-01-01", "2026-11-14")],
+    book: {
+      title: "Dune",
+      subtitle: null,
+      isbn13: "9780441013593",
+      authors: ["Frank Herbert"],
+      coverUrl: "https://covers.openlibrary.org/b/id/1-M.jpg",
+      pageCount: 896,
+      publishedYear: 1965,
+      description: "A desert planet.",
+      lengthCategory: "LONG",
+      genres: [],
+      tropes: [],
+      tags: ["spice"],
+    },
+  };
+
+  it("returns the reader's details over the catalog's, every read latest first, and where it came from", async () => {
+    model.findUserBookWithCatalog.mockResolvedValue(detailsRow as never);
+    const details = await service.getBookDetails(USER, "ub-1");
+    expect(model.findUserBookWithCatalog).toHaveBeenCalledWith(USER, "ub-1");
+    expect(details).toMatchObject({
+      id: "ub-1",
+      title: "Dune",
+      authors: ["Reader's Author"],
+      coverUrl: "https://covers.openlibrary.org/b/id/1-M.jpg",
+      pageCount: 320,
+      description: "A desert planet.",
+      publishedYear: 1965,
+      lengthCategory: "LONG",
+      isbn13: "9780441013593",
+      tags: ["spice"],
+      source: UserBookSource.AMAZON_IMPORT,
+      addedAt: new Date("2025-01-02T10:00:00Z"),
+      acquired: { date: new Date("2019-03-01T00:00:00Z"), precision: "MONTH" },
+    });
+    expect(details.reads.map(({ id }) => id)).toEqual(["r-2024", "r-2019"]);
+    expect(details.reads[0]).toEqual({
+      id: "r-2024",
+      outcome: "FINISHED",
+      ended: { date: new Date("2024-05-01T00:00:00Z"), precision: "DAY" },
+    });
+  });
+
+  it("leaves out what the catalog doesn't have", async () => {
+    model.findUserBookWithCatalog.mockResolvedValue({
+      ...detailsRow,
+      acquiredAt: null,
+      readThroughs: [],
+      book: { ...detailsRow.book, description: null, publishedYear: null, lengthCategory: null },
+    } as never);
+    const details = await service.getBookDetails(USER, "ub-1");
+    expect(details).toMatchObject({ description: undefined, publishedYear: undefined, lengthCategory: undefined, acquired: undefined, reads: [] });
+  });
+
+  it("is not found for another reader's book or an unknown id", async () => {
+    model.findUserBookWithCatalog.mockResolvedValue(null);
+    await expect(service.getBookDetails(USER, "someone-elses")).rejects.toBeInstanceOf(NotFoundError);
+  });
+});

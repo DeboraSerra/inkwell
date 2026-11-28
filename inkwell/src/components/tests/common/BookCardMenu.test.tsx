@@ -40,21 +40,11 @@ beforeEach(() => {
 });
 
 describe("BookCardMenu", () => {
-  it("links a card's book to its page", async () => {
-    await openMenu(bookWith("a", { status: "TO_READ" }));
-    const details = await screen.findByRole("menuitem", { name: "Details" });
-    expect(details.getAttribute("href")).toBe("/books/a");
-  });
-
-  it("is a labelled button on the book's own page, with no link to it, passing what to do after a change", async () => {
+  it("passes the book page's callbacks to its actions", () => {
     const onPage = { onChanged: vi.fn(), onRemoved: vi.fn() };
     const book = bookWith("a", { status: "TO_READ" });
     render(<BookCardMenu book={book} onPage={onPage} />);
-    await userEvent.click(screen.getByRole("button", { name: "Actions" }));
-    await screen.findByRole("menuitem", { name: "Edit" });
-    expect(screen.queryByRole("menuitem", { name: "Details" })).toBeNull();
     expect(useBookActions).toHaveBeenCalledWith(book, onPage);
-    await expectAccessible();
   });
 
   it("offers the lists an owned TBR book can move to", async () => {

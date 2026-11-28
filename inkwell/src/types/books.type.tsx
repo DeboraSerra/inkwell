@@ -1,6 +1,6 @@
 // The book types: the shared catalog, a shelf, a lookup, a search and the
 // book form. Plain data only.
-import type { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
+import type { BookFormat, LengthCategory, ReadingStatus, ReadOutcome, UserBookSource } from "@/generated/prisma/enums";
 import type { PartialDate } from "./dates.type";
 import type { MetadataSourceName } from "./metadata.type";
 
@@ -37,6 +37,22 @@ export type ShelfBook = {
   genre: string | null;
   trope: string | null;
   tags: string[];
+};
+
+// One read on a book's page: the dates that are known, and how it ended (null
+// while it's the current read).
+type BookDetailsRead = ShelfRead & { id: string; outcome: ReadOutcome | null };
+
+// Everything a book's page shows: the shelf card's book plus the catalog's
+// synopsis and year, every read (latest first) and where it came from.
+export type BookDetails = ShelfBook & {
+  description?: string;
+  publishedYear?: number;
+  lengthCategory?: LengthCategory;
+  source: UserBookSource;
+  addedAt: Date;
+  acquired?: PartialDate;
+  reads: BookDetailsRead[];
 };
 
 // Looking a book up

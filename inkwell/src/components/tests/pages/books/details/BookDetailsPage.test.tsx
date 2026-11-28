@@ -1,0 +1,128 @@
+import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BookDetailsPage } from "@/components/pages/books/details";
+import { parseShelfFilters } from "@/server/library/shelf-filters";
+import type { BookDetails } from "@/types/books.type";
+import { expectAccessible } from "../../../a11y";
+import { bookWith } from "../shelves/shelf-fixtures";
+
+const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/components/pages/context", () => ({
+  useBooksContext: () => ({ filters: parseShelfFilters({ shelf: "finished" }) }),
+}));
+vi.mock("@/components/common/BookCover", () => ({ BookCover: () => null }));
+// The menu is tested on its own; here only what it's given matters.
+const menu = vi.hoisted(() => ({ props: undefined as unknown }));
+vi.mock("@/components/common/BookCardMenu", () => ({
+  BookCardMenu: (props: unknown) => {
+    menu.props = props;
+    return <button type='button'>Actions</button>;
+  },
+}));
+
+const full: BookDetails = {
+  ...bookWith("ub-1", {
+    title: "Dune",
+    subtitle: "Book One",
+    authors: ["Frank Herbert"],
+    status: "FINISHED",
+    formats: ["EBOOK", "AUDIO"],
+    pageCount: 896,
+    audioMinutes: 1260,
+    isbn13: "9780441013593",
+    genre: "Science Fiction",
+    trope: "Chosen One",
+    tags: ["desert", "politics"],
+  }),
+  description: "A desert planet.",
+  publishedYear: 1965,
+  lengthCategory: "LONG",
+  source: "AMAZON_IMPORT",
+  addedAt: new Date("2025-01-02T10:00:00Z"),
+  acquired: { date: new Date("2019-03-01T00:00:00Z"), precision: "MONTH" },
+  reads: [
+    { id: "r2", outcome: "FINISHED", ended: { date: new Date("2024-05-01T00:00:00Z"), precision: "DAY" } },
+    { id: "r1", outcome: "DNF", started: { date: new Date("2019-01-01T00:00:00Z"), precision: "YEAR" } },
+  ],
+};
+const empty: BookDetails = {
+  ...bookWith("ub-2", { title: "Untitled draft", authors: [], status: "WISHLIST", formats: [], pageCount: null }),
+  source: "MANUAL",
+  addedAt: new Date("2026-11-28T10:00:00Z"),
+  reads: [],
+};
+
+const show = (book: BookDetails) => render(<BookDetailsPage book={book} topics={{ genres: [], tropes: [] }} />);
+const details = () =>
+  Object.fromEntries(
+    within(screen.getByRole("region", { name: "Details" }))
+      .getAllByRole("term")
+      .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("BookDetailsPage", () => {
+  it("shows the title as the page's heading, with the subtitle, authors and list", async () => {
+    show(full);
+    expect(screen.getByRole("heading", { level: 1, name: "Dune" })).toBeTruthy();
+    expect(screen.getByText("Book One")).toBeTruthy();
+    expect(screen.getByText("Frank Herbert")).toBeTruthy();
+    expect(screen.getByText("On Finished")).toBeTruthy();
+    await expectAccessible();
+  });
+
+  it("shows every detail", () => {
+    show(full);
+    expect(details()).toEqual({
+      "Formats owned": "Ebook, Audiobook",
+      Pages: "896 pages",
+      "Audiobook length": "21 h",
+      Length: "Long",
+      Published: "1965",
+      ISBN: "9780441013593",
+      Genre: "Science Fiction",
+      Trope: "Chosen One",
+      Tags: "Desert, Politics",
+      Acquired: "Mar 19",
+      Added: "2 Jan 25",
+      Source: "Imported from Amazon",
+    });
+  });
+
+  it("leaves out the details a book doesn't have", async () => {
+    show(empty);
+    expect(details()).toEqual({ "Formats owned": "Not owned", Added: "28 Nov 26", Source: "Added by hand" });
+    expect(screen.queryByRole("region", { name: "Synopsis" })).toBeNull();
+    expect(screen.getByText("Not read yet.")).toBeTruthy();
+    await expectAccessible();
+  });
+
+  it("lists every read, latest first", () => {
+    show(full);
+    const reads = within(screen.getByRole("region", { name: "Reads" })).getAllByRole("listitem");
+    expect(reads.map((read) => read.textContent)).toEqual(["Finished1 May 2024", "DNFStarted 2019"]);
+  });
+
+  it("shows the synopsis", () => {
+    show(full);
+    expect(within(screen.getByRole("region", { name: "Synopsis" })).getByText("A desert planet.")).toBeTruthy();
+  });
+
+  it("goes back to the shelf as it was left", () => {
+    show(full);
+    expect(screen.getByRole("link", { name: "Back to shelves" }).getAttribute("href")).toBe("/books/shelves?shelf=finished");
+  });
+
+  it("shows the book again after a change, and goes back to the shelf after a delete", () => {
+    show(full);
+    const { onPage } = menu.props as { onPage: { onChanged: () => void; onRemoved: () => void } };
+    onPage.onChanged();
+    expect(router.refresh).toHaveBeenCalled();
+    onPage.onRemoved();
+    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=finished");
+  });
+});

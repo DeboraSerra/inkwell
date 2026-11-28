@@ -19,7 +19,7 @@ const context = vi.hoisted(() => ({ refresh: vi.fn(), filters: { status: "TO_REA
 vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
 
 const actions = vi.mocked(controller);
-const book = { id: "ub-1", title: "Dune" } as ShelfBook;
+const book = { id: "ub-1", title: "Dune", status: "TO_READ" } as ShelfBook;
 
 // The hook with the card already selected, so deselecting it shows.
 const setup = () => {
@@ -33,6 +33,24 @@ const setup = () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+describe("useBookActions on a book's own page", () => {
+  it("works without a shelf selection, and calls back after a change and a removal", async () => {
+    const onChanged = vi.fn();
+    const onRemoved = vi.fn();
+    const { result } = renderHook(() => useBookActions({ ...book, status: "FINISHED" }, { onChanged, onRemoved }));
+    actions.editBook.mockResolvedValue({ book: { id: "ub-1", status: "FINISHED", formats: [] } });
+    await act(async () => {
+      await result.current.edit(new FormData());
+    });
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    // Not "Moved to Finished": the shelf showing (TBR) isn't the book's list.
+    expect(toast.add).toHaveBeenCalledWith({ description: "Changes saved." });
+    actions.removeBook.mockResolvedValue({});
+    await act(async () => result.current.remove());
+    expect(onRemoved).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("useBookActions", () => {

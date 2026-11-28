@@ -1,0 +1,162 @@
+"use client";
+
+import { BookCardMenu } from "@/components/common/BookCardMenu";
+import { BookCover } from "@/components/common/BookCover";
+import { FORMAT_LABELS } from "@/components/common/formats";
+import { TopicsProvider } from "@/components/common/topics-context";
+import { LengthCategory, UserBookSource } from "@/generated/prisma/enums";
+import { formatAudioLength } from "@/server/library/audio-length.rules";
+import { formatPartialDate } from "@/server/library/read-label.rules";
+import { shelfPath } from "@/server/library/shelf-filters";
+import { LIST_NAMES } from "@/server/library/status.rules";
+import type { BookDetails } from "@/types/books.type";
+import type { TopicLists } from "@/types/shelf.type";
+import { ChevronLeft } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+import { useBooksContext } from "../../context";
+import { ReadsTimeline } from "./ReadsTimeline";
+import { Synopsis } from "./Synopsis";
+
+const LENGTH_LABELS: Record<LengthCategory, string> = {
+  [LengthCategory.NOVELLA]: "Novella",
+  [LengthCategory.SHORT]: "Short",
+  [LengthCategory.MEDIUM]: "Medium",
+  [LengthCategory.LONG]: "Long",
+};
+
+const SOURCE_LABELS: Record<UserBookSource, string> = {
+  [UserBookSource.AMAZON_IMPORT]: "Imported from Amazon",
+  [UserBookSource.SEARCH]: "Added by search",
+  [UserBookSource.ISBN]: "Added by ISBN",
+  [UserBookSource.MANUAL]: "Added by hand",
+};
+
+const pagesLabel = (count: number) =>
+  count === 1 ? "1 page" : `${count} pages`;
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Every detail the book has, in order; an empty one is left out.
+function detailRows(book: BookDetails): [string, ReactNode][] {
+  const rows: [string, ReactNode | undefined][] = [
+    [
+      "Formats owned",
+      book.formats.map((format) => FORMAT_LABELS[format].title).join(", ") ||
+        "Not owned",
+    ],
+    ["Pages", book.pageCount === null ? undefined : pagesLabel(book.pageCount)],
+    [
+      "Audiobook length",
+      book.audioMinutes === null
+        ? undefined
+        : formatAudioLength(book.audioMinutes),
+    ],
+    ["Length", book.lengthCategory && LENGTH_LABELS[book.lengthCategory]],
+    ["Published", book.publishedYear],
+    ["ISBN", book.isbn13],
+    ["Genre", book.genre],
+    ["Trope", book.trope],
+    ["Tags", book.tags.length > 0 ? book.tags.map(capitalize).join(", ") : undefined],
+    ["Acquired", book.acquired && formatPartialDate(book.acquired)],
+    ["Added", formatPartialDate({ date: book.addedAt, precision: "DAY" })],
+    ["Source", SOURCE_LABELS[book.source]],
+  ];
+  return rows.filter(
+    (row): row is [string, ReactNode] =>
+      row[1] !== undefined && row[1] !== null && row[1] !== "",
+  );
+}
+
+
+
+// A book's page (9.0): everything about it, with the card's actions. The
+// cover, title and actions come first, so a phone shows them above the fold.
+export function BookDetailsPage({
+  book,
+  topics,
+}: Readonly<{ book: BookDetails; topics: TopicLists }>) {
+  const router = useRouter();
+  const { filters } = useBooksContext();
+  // The shelf as it was left: the context keeps its filters, order and page.
+  const back = shelfPath(filters.shelf);
+
+  return (
+    <TopicsProvider topics={topics}>
+      <article className='flex max-w-3xl flex-col gap-6'>
+        <Link
+          href={back}
+          className='flex w-fit items-center gap-1 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-ring'
+        >
+          <ChevronLeft size={16} aria-hidden /> Back to shelves
+        </Link>
+
+        <header className='flex grow justify-between gap-4'>
+          <BookCover
+            src={book.coverUrl}
+            className='h-36 w-24 shrink-0 md:h-48 md:w-32'
+            width={128}
+            height={192}
+          />
+          <div className='flex min-w-0 flex-col gap-2 grow'>
+            <h1 className='text-2xl font-semibold wrap-break-word'>
+              {book.title}
+            </h1>
+            {book.subtitle && (
+              <p className='text-muted-foreground wrap-break-word'>
+                {book.subtitle}
+              </p>
+            )}
+            {book.authors.length > 0 && (
+              <p className='wrap-break-word'>{book.authors.join("; ")}</p>
+            )}
+            <p className='text-sm text-muted-foreground'>
+              On {LIST_NAMES[book.status]}
+            </p>
+          </div>
+          <BookCardMenu
+            book={book}
+            onPage={{
+              onChanged: () => router.refresh(),
+              onRemoved: () => router.push(back),
+            }}
+          />
+        </header>
+
+        {book.description && <Synopsis text={book.description} />}
+
+        <section
+          aria-labelledby='book-details-heading'
+          className='flex flex-col gap-2'
+        >
+          <h2 id='book-details-heading' className='text-lg font-semibold border-b pb-2'>
+            Details
+          </h2>
+          <dl className='grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm'>
+            {detailRows(book).map(([term, value]) => (
+              <div key={term} className='contents'>
+                <dt className=''>{term}</dt>
+                <dd className='text-muted-foreground wrap-break-word'>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section
+          aria-labelledby='book-reads-heading'
+          className='flex flex-col gap-2'
+        >
+          <h2 id='book-reads-heading' className='text-lg font-semibold border-b pb-2'>
+            Reads
+          </h2>
+          {book.reads.length > 0 ? (
+            <ReadsTimeline reads={book.reads} />
+          ) : (
+            <p className='text-sm text-muted-foreground'>Not read yet.</p>
+          )}
+        </section>
+      </article>
+    </TopicsProvider>
+  );
+}

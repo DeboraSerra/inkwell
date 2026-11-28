@@ -11,7 +11,7 @@ import * as libraryModel from "./library.model";
 import * as readModel from "./read-through.model";
 import { canTransition, changeFormats, initialState, notStartedStatusFor, readChangeFor } from "./status.rules";
 import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.rules";
-import type { EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, SearchResult, ShelfBook, ShelfRead } from "@/types/books.type";
+import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, SearchResult, ShelfBook, ShelfRead } from "@/types/books.type";
 import { shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
 import { sortByLength } from "./length-order.rules";
 import { sortByLastFinished, sortReads } from "./read-order.rules";
@@ -535,32 +535,55 @@ export async function listShelfPage(
   const rows = ordered
     ? await findInOrder(userId, ordered.slice(skip, skip + pageSize).map(({ id }) => id))
     : await listUserBooks(userId, { ...filters, take: pageSize, skip });
-  const books: ShelfBook[] = rows.map((row) => {
-    const { id, status, formats, pageCount, audioMinutes, authors, coverUrl, readThroughs, book } = row;
-    // The latest read is the most recent by date, not the most recently entered.
-    const [latest, ...earlier] = sortReads(readThroughs);
-    return {
-      id,
-      status,
-      formats,
-      pageCount: pageCount ?? book.pageCount,
-      audioMinutes,
-      readDates: latestReadValues(latest),
-      latestRead: toShelfRead(latest),
-      earlierReads: earlier.length,
-      pastReads: earlier
-        .filter((read) => read.outcome === ReadOutcome.FINISHED)
-        .map((read) => ({ id: read.id, values: latestReadValues(read) })),
-      acquiredValues: toDateValues("acquired", row.acquiredAt, row.acquiredAtPrecision),
-      title: book.title,
-      subtitle: book.subtitle ?? undefined,
-      isbn13: book.isbn13 ?? undefined,
-      authors: authors.length ? authors : book.authors,
-      coverUrl: coverUrl ?? book.coverUrl,
-      ...shownTopics(readerTopics(row), catalogTopics(book)),
-    };
-  });
-  return { books, page, pageCount, pageSize, total, firstIndex: skip + 1 };
+  return { books: rows.map(toShelfBook), page, pageCount, pageSize, total, firstIndex: skip + 1 };
+}
+
+// A library book in the plain shape the shelf and the book's page share: the
+// reader's own details over the catalog's.
+function toShelfBook(row: NonNullable<Awaited<ReturnType<typeof libraryModel.findUserBookWithCatalog>>>): ShelfBook {
+  const { id, status, formats, pageCount, audioMinutes, authors, coverUrl, readThroughs, book } = row;
+  // The latest read is the most recent by date, not the most recently entered.
+  const [latest, ...earlier] = sortReads(readThroughs);
+  return {
+    id,
+    status,
+    formats,
+    pageCount: pageCount ?? book.pageCount,
+    audioMinutes,
+    readDates: latestReadValues(latest),
+    latestRead: toShelfRead(latest),
+    earlierReads: earlier.length,
+    pastReads: earlier
+      .filter((read) => read.outcome === ReadOutcome.FINISHED)
+      .map((read) => ({ id: read.id, values: latestReadValues(read) })),
+    acquiredValues: toDateValues("acquired", row.acquiredAt, row.acquiredAtPrecision),
+    title: book.title,
+    subtitle: book.subtitle ?? undefined,
+    isbn13: book.isbn13 ?? undefined,
+    authors: authors.length ? authors : book.authors,
+    coverUrl: coverUrl ?? book.coverUrl,
+    ...shownTopics(readerTopics(row), catalogTopics(book)),
+  };
+}
+
+// Everything about one book in the reader's library, for its page (9.0):
+// what the shelf card has, plus the synopsis, every read (rereads included,
+// latest first) and where it came from. Another reader's book, or an unknown
+// id, is not found.
+export async function getBookDetails(userId: string, userBookId: string): Promise<BookDetails> {
+  const row = await libraryModel.findUserBookWithCatalog(userId, userBookId);
+  if (!row) throw new NotFoundError("Book not found");
+  const { book } = row;
+  return {
+    ...toShelfBook(row),
+    description: book.description ?? undefined,
+    publishedYear: book.publishedYear ?? undefined,
+    lengthCategory: book.lengthCategory ?? undefined,
+    source: row.source,
+    addedAt: row.addedAt,
+    acquired: row.acquiredAt ? { date: row.acquiredAt, precision: row.acquiredAtPrecision } : undefined,
+    reads: sortReads(row.readThroughs).map((read) => ({ id: read.id, outcome: read.outcome, ...toShelfRead(read) })),
+  };
 }
 
 // Throws InvalidTransitionError for a change that isn't allowed. Records no

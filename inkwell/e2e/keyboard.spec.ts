@@ -15,6 +15,15 @@ const openShelf = async (page: Page) => {
   await expect(page.getByRole("button", { name: /^Actions for / }).first()).toBeVisible();
 };
 
+// A book's page, the first card's.
+const openBookPage = async (page: Page) => {
+  await openShelf(page);
+  // By the card's address: a click on the card itself could land on a pill.
+  const href = await page.locator("[data-shelf-card] a").first().getAttribute("href");
+  await page.goto(href ?? "/");
+  await expect(page.getByRole("link", { name: "Back to shelves" })).toBeVisible();
+};
+
 const waitForPage = async (page: Page, path: string) => {
   if (path.startsWith("/books/shelves")) await expect(page.getByRole("button", { name: /^Actions for / }).first()).toBeVisible();
   else await expect(page.getByRole("heading").first()).toBeVisible();
@@ -109,6 +118,22 @@ test.describe("keyboard, signed in", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(actions).toBeFocused();
+  });
+
+  test("Tab through a book's page", async ({ page }) => {
+    await openBookPage(page);
+    expect(await tabThrough(page)).toEqual([]);
+  });
+
+  test("Escape closes a book page's actions and gives focus back", async ({ page }) => {
+    await openBookPage(page);
+    await expectEscapeCloses(page, page.getByRole("button", { name: /^Actions for / }), page.getByRole("menu"));
+  });
+
+  test("a book's page doesn't scroll sideways at 320px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openBookPage(page);
+    await expectNoSidewaysScroll(page);
   });
 
   test("Escape closes the scan menu on the add page", async ({ page }) => {

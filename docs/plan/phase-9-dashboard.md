@@ -43,6 +43,20 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 4. **Accessibility from the start:** a page has its own title and `<h1>`; a dialog is named by the book's title, and focus returns to what opened it. The axe checks (component test and `e2e/a11y.spec.ts`) and the keyboard spec cover it.
 5. **Tests:** the service and model (scoped by `userId`, not found), the component (each detail, empty ones left out), and a test of each way in.
 
+✅ Built on 2026-11-28 (checks below still to do signed in).
+
+**Decided:** a page at `/books/<UserBook id>` (the id alone, no slug: titles aren't unique and slugs garble punctuation and accents). On a phone the cover, title and actions come first; the synopsis is folded to four lines with "Show more".
+
+**Outcome**
+
+- `app/(app)/books/[book]/page.tsx`: checks the id's shape, then `library.service.getBookDetails` (by `userId` and id; another reader's book or an unknown id is Next's 404). The title is the book's (`generateMetadata`, read once per request with React `cache`).
+- `components/pages/books/details/`: `index.tsx` (header, Synopsis, a Details list that leaves empty ones out, every read latest first, "Back to shelves") and `Synopsis.tsx`. Reads show as a timeline (`ReadsTimeline.tsx`): a badge (Reading, Finished, DNF), the dates written out (`read-label.rules.readTimelineEntry`, `formatLongDate`) and the days it took when both days are known.
+- Ways in: the whole card is a link to the page (the user's choice), with the checkbox and pills keeping their clicks off it (`CardPill.keepOffCardLink`) and a tap on a cut-off title still showing it in full; only the checkbox selects. The dashboard's link waits for 9a.
+- Actions: the card's `BookCardMenu`, with `onPage`; `useBookActions` takes `onChanged` (the page calls `router.refresh()`) and `onRemoved` (back to the shelf), and works without a shelf selection. "Moved to …" now compares with the book's own list rather than the shelf showing, so the page (and Owned) say "Changes saved." for an edit that doesn't move the book.
+- Moved to `components/common/`, since two pages use them: `BookCardMenu.tsx`, `BookDialogs/`, `formats.tsx` and `topics-context.tsx` (tests moved to `components/tests/common/`).
+- `listShelfPage` and `getBookDetails` share `toShelfBook`.
+- Tests: the service (reader's details over the catalog's, reads latest first, blanks left out, not found), `readHistoryLabel`, the page component (each detail, empty ones left out, axe), `Synopsis`, the menu's two forms, the title link; `e2e/a11y.spec.ts` ("book page") and `e2e/keyboard.spec.ts` (Tab through, Escape on Actions, 320px). **The e2e specs weren't run here** (they need the emulator and the server).
+
 
 
 1. Books with status `READING`, newest started read first (the latest `ReadThrough.startedAt`, then `addedAt`).
@@ -92,7 +106,7 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 
 ## Open questions
 
-0. **Book details (9.0): a page or a dialog?** Decided on 2026-11-28: a page. Still open: what it shows first on a phone, and whether the synopsis is folded.
+0. **Book details (9.0): a page or a dialog?** Decided on 2026-11-28: a page at `/books/<id>`, cover, title and actions first on a phone, the synopsis folded.
 
 1. **Chart library.** None is installed. Recommended: shadcn's `chart` component (`npx shadcn add chart`), which brings `recharts` as a dependency and uses the theme tokens. The alternative is hand-written SVG bars with no new dependency. Which one?
 2. **"Added per year": which date?** `acquiredAt` (when you got the book, Amazon's purchase date) with `addedAt` as fallback, or `addedAt` alone (when it entered Inkwell, which puts the whole Kindle import in one year)? Recommended: `acquiredAt`, falling back to `addedAt`.
