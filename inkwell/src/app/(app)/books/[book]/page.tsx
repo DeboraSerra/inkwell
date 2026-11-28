@@ -23,14 +23,16 @@ const loadBook = cache(async (userBookId: string) => {
   }
 });
 
-export async function generateMetadata(props: PageProps<"/books/[book]">): Promise<Metadata> {
+// Typed by hand rather than with Next's global PageProps, which only exists
+// once `next build` or `next typegen` has run, so CI's type check (run first) fails.
+export async function generateMetadata(props: Readonly<{ params: Promise<{ book: string }> }>): Promise<Metadata> {
   const { book } = await props.params;
   const details = await loadBook(book);
   return { title: `${details.title} · Inkwell` };
 }
 
 // The genre and trope lists are for the edit dialog's fields.
-export default async function BookPage(props: PageProps<"/books/[book]">) {
+export default async function BookPage(props: Readonly<{ params: Promise<{ book: string }> }>) {
   const { book } = await props.params;
   const [details, topics] = await Promise.all([loadBook(book), listTopics()]);
   return <BookDetailsPage book={details} topics={topics} />;
