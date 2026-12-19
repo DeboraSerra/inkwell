@@ -48,6 +48,7 @@ export type BookDetailsRead = ShelfRead & { id: string; outcome: ReadOutcome | n
 export type BookDetails = ShelfBook & {
   description?: string;
   publishedYear?: number;
+  publisher?: string;
   lengthCategory?: LengthCategory;
   source: UserBookSource;
   addedAt: Date;
@@ -70,6 +71,7 @@ export type IsbnPreview = {
   coverUrl?: string;
   pageCount?: number;
   publishedYear?: number;
+  publisher?: string;
   // Where the details shown come from.
   from: "CATALOG" | "OPEN_LIBRARY" | "GOOGLE_BOOKS";
   // The reader's copy, when the book is already in their library.
@@ -101,6 +103,8 @@ export type BookFormBook = {
   coverUrl?: string | null;
   pageCount?: number | null;
   isbn13?: string;
+  // Shown locked, never sent: the catalog's alone (8.2c).
+  publisher?: string;
   formats?: string[];
   status?: ReadingStatus;
   audioMinutes?: number | null;
@@ -166,6 +170,7 @@ export type CatalogDetails = {
   coverUrl: string | null;
   pageCount: number | null;
   publishedYear: number | null;
+  publisher: string | null;
   openLibraryId: string | null;
   googleBooksId: string | null;
 };
@@ -179,6 +184,7 @@ export type CatalogBlanks = {
   coverUrl?: string;
   pageCount?: number;
   publishedYear?: number;
+  publisher?: string;
   openLibraryId?: string;
   googleBooksId?: string;
 };

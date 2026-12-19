@@ -17,6 +17,8 @@ export type BookMetadata = {
   coverUrl?: string;
   pageCount?: number;
   publishedYear?: number;
+  // The edition's publisher; a search result with no matched edition has none.
+  publisher?: string;
   description?: string;
 };
 

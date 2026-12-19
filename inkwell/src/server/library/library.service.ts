@@ -219,6 +219,7 @@ async function previewLookup(userId: string, lookup: FoundLookup): Promise<IsbnP
         coverUrl: catalog.coverUrl || metadata?.coverUrl,
         pageCount: catalog.pageCount ?? metadata?.pageCount,
         publishedYear: catalog.publishedYear ?? metadata?.publishedYear,
+        publisher: catalog.publisher || metadata?.publisher,
       }
     : // A catalog lookup always has a shared book, so only a provider's gets here.
       (metadata as BookMetadata);
@@ -231,6 +232,7 @@ async function previewLookup(userId: string, lookup: FoundLookup): Promise<IsbnP
     coverUrl: userBook?.coverUrl ?? details.coverUrl,
     pageCount: userBook?.pageCount ?? details.pageCount,
     publishedYear: details.publishedYear,
+    publisher: details.publisher,
     from: catalog ? "CATALOG" : (metadata?.source ?? "CATALOG"),
     inLibrary: userBook ? { status: userBook.status, formats: userBook.formats } : undefined,
   };
@@ -564,6 +566,7 @@ export async function getBookDetails(userId: string, userBookId: string): Promis
     ...toShelfBook(row),
     description: book.description ?? undefined,
     publishedYear: book.publishedYear ?? undefined,
+    publisher: book.publisher ?? undefined,
     lengthCategory: book.lengthCategory ?? undefined,
     source: row.source,
     addedAt: row.addedAt,

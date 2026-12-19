@@ -103,6 +103,8 @@ model Book {
   pageCount      Int?
   lengthCategory LengthCategory?
   publishedYear  Int?
+  // The publisher of the edition a provider record described (Phase 8.2c).
+  publisher      String?
   description    String?
   // When a synopsis was last looked for and not found, so it isn't retried.
   descriptionCheckedAt DateTime?

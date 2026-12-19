@@ -30,6 +30,7 @@ const volume = z.object({
     subtitle: field,
     authors: field,
     publishedDate: field,
+    publisher: field,
     description: field,
     pageCount: field,
     industryIdentifiers: z.array(z.object({ type: field, identifier: field })).catch([]),
@@ -65,6 +66,7 @@ function toMetadata(item: unknown): BookMetadata | null {
     coverUrl: cleanCoverUrl(info.imageLinks.thumbnail ?? info.imageLinks.smallThumbnail),
     pageCount: cleanPageCount(info.pageCount),
     publishedYear: cleanYear(info.publishedDate),
+    publisher: cleanText(info.publisher, LIMITS.publisher),
     description: cleanDescription(info.description),
   };
 }

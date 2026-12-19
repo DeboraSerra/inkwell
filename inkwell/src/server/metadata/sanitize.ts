@@ -7,6 +7,7 @@ import { decodeEntities } from "@/server/books/text";
 export const LIMITS = {
   title: 500,
   author: 200,
+  publisher: 200,
   authors: 25,
   description: 5000,
   maxPages: 100_000,

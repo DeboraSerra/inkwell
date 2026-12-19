@@ -237,6 +237,14 @@ describe("AddBookForm: lookups", () => {
     expect(field(/^Title/).disabled).toBe(true);
     expect(field(/^ISBN/).disabled).toBe(true);
     expect(field(/^Authors/).disabled).toBe(false);
+    // No publisher known, so none is shown.
+    expect(screen.queryByLabelText("Publisher")).toBeNull();
+  });
+
+  it("shows the edition's publisher locked, and never sends it", async () => {
+    await lookUp({ ...preview, publisher: "Ace" });
+    expect(field("Publisher").value).toBe("Ace");
+    expect(field("Publisher").disabled).toBe(true);
   });
 
   it("adds a looked-up book by its ISBN", async () => {

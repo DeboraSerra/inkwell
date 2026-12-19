@@ -385,6 +385,16 @@ export default function AddBookForm({
             </div>
           }
         />
+        {formBook?.publisher && (
+          // The catalog's alone: shown for a found book, locked, never sent.
+          <TextField
+            name='publisher'
+            id={`${uid}-publisher`}
+            label='Publisher'
+            defaultValue={formBook.publisher}
+            disabled
+          />
+        )}
         <TextField
           name='authors'
           id={`${uid}-authors`}

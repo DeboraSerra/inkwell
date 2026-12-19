@@ -1169,6 +1169,14 @@ describe("add by ISBN", () => {
       expect(result).toMatchObject({ found: true, preview: { from: "CATALOG", pageCount: 600, isbn13: ISBN } });
     });
 
+    it("shows the catalog's publisher, or the record's when the catalog has none", async () => {
+      lookup.mockResolvedValue({ found: "provider", metadata: { ...metadata, publisher: "Ace" } });
+      vi.mocked(findExistingBook).mockResolvedValue(catalogBook({ publisher: "Chilton" }));
+      await expect(service.previewIsbn(USER, ISBN)).resolves.toMatchObject({ preview: { publisher: "Chilton" } });
+      vi.mocked(findExistingBook).mockResolvedValue(catalogBook({ publisher: null }));
+      await expect(service.previewIsbn(USER, ISBN)).resolves.toMatchObject({ preview: { publisher: "Ace" } });
+    });
+
     it("ignores another user's private book as a match", async () => {
       lookup.mockResolvedValue({ found: "provider", metadata });
       vi.mocked(findExistingBook).mockResolvedValue(catalogBook({ ownerId: "someone-else" }));
@@ -1505,6 +1513,7 @@ describe("getBookDetails", () => {
       coverUrl: "https://covers.openlibrary.org/b/id/1-M.jpg",
       pageCount: 896,
       publishedYear: 1965,
+      publisher: "Chilton",
       description: "A desert planet.",
       lengthCategory: "LONG",
       genres: [],
@@ -1525,6 +1534,7 @@ describe("getBookDetails", () => {
       pageCount: 320,
       description: "A desert planet.",
       publishedYear: 1965,
+      publisher: "Chilton",
       lengthCategory: "LONG",
       isbn13: "9780441013593",
       tags: ["spice"],
@@ -1545,10 +1555,10 @@ describe("getBookDetails", () => {
       ...detailsRow,
       acquiredAt: null,
       readThroughs: [],
-      book: { ...detailsRow.book, description: null, publishedYear: null, lengthCategory: null },
+      book: { ...detailsRow.book, description: null, publishedYear: null, publisher: null, lengthCategory: null },
     } as never);
     const details = await service.getBookDetails(USER, "ub-1");
-    expect(details).toMatchObject({ description: undefined, publishedYear: undefined, lengthCategory: undefined, acquired: undefined, reads: [] });
+    expect(details).toMatchObject({ description: undefined, publishedYear: undefined, publisher: undefined, lengthCategory: undefined, acquired: undefined, reads: [] });
   });
 
   it("is not found for another reader's book or an unknown id", async () => {

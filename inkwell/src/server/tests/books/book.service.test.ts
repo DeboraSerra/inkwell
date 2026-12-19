@@ -337,6 +337,7 @@ describe("fillMissingDetails", () => {
     coverUrl: null,
     pageCount: null,
     publishedYear: null,
+    publisher: null,
     openLibraryId: "OL62430938M",
     googleBooksId: null,
   };

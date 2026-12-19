@@ -56,6 +56,7 @@ function detailRows(book: BookDetails): [string, ReactNode][] {
     ],
     ["Length", book.lengthCategory && LENGTH_LABELS[book.lengthCategory]],
     ["Published", book.publishedYear],
+    ["Publisher", book.publisher],
     ["ISBN", book.isbn13],
     ["Genre", book.genre],
     ["Trope", book.trope],

@@ -46,6 +46,16 @@ No publisher is stored today.
 2. Store it on the catalog `Book` (new nullable `publisher` column, additive migration). It follows the catalog-blanks rule: it fills a blank, never overwrites (`books/catalog-blanks.rules.ts`).
 3. Show it in the add form and on the book's page (answered 2026-12-19). Catalog only: the reader can't edit it.
 
+✅ Built (2026-12-19). The user must apply the migration: `npx prisma migrate dev` locally, `npx prisma migrate deploy` on Supabase.
+
+**Outcome (8.2c)**
+
+- `Book.publisher` (nullable), migration `20261219120000_add_book_publisher` (a column, so no RLS change).
+- Open Library: `publishers[0].name` on an ISBN lookup, and the matched edition's `editions.publisher[0]` on a search; a work with no matched edition gets none, since its list mixes every edition. Google Books: `volumeInfo.publisher`. Cleaned and capped at 200 characters (`LIMITS.publisher`).
+- A new catalog book gets it from its record; a matched one only fills a blank (`catalog-blanks.rules.ts`, `STILL_BLANK` in `book.model.ts`).
+- Shown locked in `AddBookForm` for a found book with a publisher (disabled, so never sent), and as "Publisher" on the book's page.
+- Books already in the catalog have none until a later add by ISBN or search fills it.
+
 ## 8.2d — Confirm button first in dialogs (fix)
 
 `BookDialogs/index.tsx` puts the confirm button first in the markup, but shadcn's `DialogFooter` (`flex-col-reverse sm:flex-row sm:justify-end`) shows Cancel first on phones and confirm last on desktop.
