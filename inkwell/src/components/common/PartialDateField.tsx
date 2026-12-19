@@ -1,10 +1,29 @@
 "use client";
 
-import { type ChangeEvent, type ClipboardEvent, type KeyboardEvent, useId, useRef } from "react";
-import { cleanPart, DATE_PARTS, isPartComplete, isSeparator, nextPart, PART_LENGTH, previousPart, splitPastedDate } from "./date-input";
+import { CalendarDays } from "lucide-react";
+import { type ChangeEvent, type ClipboardEvent, type KeyboardEvent, useId, useRef, useState } from "react";
+import {
+  cleanPart,
+  DATE_PARTS,
+  dateOfParts,
+  isPartComplete,
+  isSeparator,
+  nextPart,
+  PART_LENGTH,
+  partsOfDate,
+  previousPart,
+  splitPastedDate,
+} from "./date-input";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { DatePart } from "@/types/dates.type";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { DateParts, DatePart } from "@/types/dates.type";
+
+// How far back the calendar's month and year menus go. Every date here (a
+// read, a purchase) is in the past, so the calendar ends today.
+const CALENDAR_FIRST_YEAR = 1900;
 
 const PARTS: { part: DatePart; suffix: string; label: string; placeholder: string; width: string }[] = [
   { part: "day", suffix: "Day", label: "Day", placeholder: "DD", width: "w-12" },
@@ -18,7 +37,8 @@ const PARTS: { part: DatePart; suffix: string; label: string; placeholder: strin
 // all three. Tab works as usual, so a year alone can still be entered.
 // Password managers (1Password, LastPass, Bitwarden) are told to leave these
 // short number fields alone, since they can mistake them for card or
-// one-time-code inputs.
+// one-time-code inputs. The calendar button (8.2g) fills all three parts at
+// once; a month or year alone is still typed.
 export function PartialDateField({
   name,
   legend,
@@ -37,6 +57,33 @@ export function PartialDateField({
   // character at the end apart from editing the middle or replacing a
   // selection.
   const previous = useRef<Partial<Record<DatePart, string>>>({});
+
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  // The typed date, if it's a full one, so the calendar opens on it.
+  const [picked, setPicked] = useState<Date | undefined>();
+
+  // Fills the parts as a pasted date does; the inputs keep their own value.
+  const fillParts = (parts: DateParts) => {
+    for (const part of DATE_PARTS) {
+      const input = inputs.current[part];
+      if (input) input.value = parts[part] ?? "";
+      previous.current[part] = parts[part] ?? "";
+    }
+  };
+
+  const openCalendar = (open: boolean) => {
+    if (open) {
+      const typed = Object.fromEntries(DATE_PARTS.map((part) => [part, inputs.current[part]?.value ?? ""]));
+      setPicked(dateOfParts(typed));
+    }
+    setCalendarOpen(open);
+  };
+
+  const pickDate = (date: Date | undefined) => {
+    if (!date) return;
+    fillParts(partsOfDate(date));
+    setCalendarOpen(false);
+  };
 
   const focusPart = (part: DatePart | undefined, select: boolean) => {
     const input = part && inputs.current[part];
@@ -83,18 +130,14 @@ export function PartialDateField({
     const parts = splitPastedDate(event.clipboardData.getData("text"));
     if (!parts) return;
     event.preventDefault();
-    for (const part of DATE_PARTS) {
-      const input = inputs.current[part];
-      if (input) input.value = parts[part] ?? "";
-      previous.current[part] = parts[part] ?? "";
-    }
+    fillParts(parts);
     focusPart("year", false);
   };
 
   return (
     <FieldSet>
       <FieldLegend variant='label' className={labelClassName}>{legend}</FieldLegend>
-      <div className='flex gap-2'>
+      <div className='flex items-end gap-2'>
         {PARTS.map(({ part, suffix, label, placeholder, width }) => {
           const field = `${name}${suffix}`;
           const id = `${uid}-${field}`;
@@ -126,6 +169,27 @@ export function PartialDateField({
             </Field>
           );
         })}
+        <Popover open={calendarOpen} onOpenChange={openCalendar}>
+          <PopoverTrigger
+            render={
+              <Button type='button' variant='outline' size='icon' className='size-8' aria-label={`Pick ${legend.toLowerCase()} from a calendar`} />
+            }
+          >
+            <CalendarDays aria-hidden='true' />
+          </PopoverTrigger>
+          <PopoverContent align='end' className='w-auto p-0'>
+            <Calendar
+              mode='single'
+              selected={picked}
+              defaultMonth={picked}
+              onSelect={pickDate}
+              captionLayout='dropdown'
+              startMonth={new Date(CALENDAR_FIRST_YEAR, 0)}
+              endMonth={new Date()}
+              disabled={{ after: new Date() }}
+            />
+          </PopoverContent>
+        </Popover>
       </div>
     </FieldSet>
   );

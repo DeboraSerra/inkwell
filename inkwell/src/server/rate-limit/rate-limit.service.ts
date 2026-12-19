@@ -11,6 +11,8 @@ export const RATE_LIMITS = {
   // Claude API calls for books just added one at a time; imports go through
   // Message Batches instead. Keeps one reader from running up the bill.
   AI_ENRICH: 10,
+  // Views of a reader's public wishlist (8.2f), counted against its owner.
+  WISHLIST_VIEW: 120,
 } as const;
 
 const RATE_LIMIT_WINDOW_SECONDS = 60;

@@ -47,6 +47,7 @@ describe("every model function is scoped by userId", () => {
     ["countUserBooks", () => model.countUserBooks(USER, { formats: [BookFormat.EBOOK] })],
     ["listUserBookReadDates", () => model.listUserBookReadDates(USER, { formats: [BookFormat.EBOOK] })],
     ["listUserBookLengths", () => model.listUserBookLengths(USER, { formats: [BookFormat.EBOOK] })],
+    ["listUserBookAcquiredDates", () => model.listUserBookAcquiredDates(USER, { formats: [BookFormat.EBOOK] })],
     ["findUserBooksWithCatalog", () => model.findUserBooksWithCatalog(USER, ["ub"])],
     ["listLibraryTopics", () => model.listLibraryTopics(USER)],
     ["updateUserBookState", () => model.updateUserBookState(USER, "ub", state)],
@@ -103,13 +104,11 @@ describe("listUserBooks", () => {
   });
 
   it.each([
-    [{ by: "acquired", direction: "desc" }, [{ acquiredAt: { sort: "desc", nulls: "last" } }, { addedAt: "desc" }, { id: "asc" }]],
-    [{ by: "acquired", direction: "asc" }, [{ acquiredAt: { sort: "asc", nulls: "last" } }, { addedAt: "desc" }, { id: "asc" }]],
     [{ by: "added", direction: "asc" }, [{ addedAt: "asc" }, { id: "asc" }]],
     [{ by: "title", direction: "asc" }, [{ book: { title: "asc" } }, { id: "asc" }]],
     [{ by: "title", direction: "desc" }, [{ book: { title: "desc" } }, { id: "asc" }]],
     [undefined, [{ addedAt: "desc" }, { id: "asc" }]],
-  ] as const)("orders by %j, with undated purchases last", async (sort, orderBy) => {
+  ] as const)("orders by %j", async (sort, orderBy) => {
     await model.listUserBooks(USER, { take: 10, sort });
     expect((calls[0].args as unknown as { orderBy: unknown }).orderBy).toEqual(orderBy);
   });

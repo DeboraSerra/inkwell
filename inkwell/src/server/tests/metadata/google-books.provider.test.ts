@@ -26,6 +26,7 @@ describe("parseIsbnResponse", () => {
         "https://books.google.com/books/content?id=B1hSG45JCX4C&printsec=frontcover&img=1&zoom=1&source=gbs_api",
       pageCount: 528,
       publishedYear: 2005,
+      publisher: "Ace",
       description: "Set on the desert planet Arrakis , a story of politics & ecology. Second paragraph.",
     });
   });

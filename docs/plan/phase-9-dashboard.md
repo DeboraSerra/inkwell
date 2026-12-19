@@ -126,6 +126,18 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 2. The year comes from `acquiredAt`, falling back to `addedAt` when it's unknown (see open question 2). The two dates stay separate in the data; this is only how the chart picks one.
 3. A total per year above each bar.
 
+## 9g — Book suggestions
+
+⏳ Planned, open questions 10–14 pending. Asked by the user on 2026-12-19: the dashboard suggests books.
+
+1. **A "Suggested for you" section** on the dashboard: a few books, each with its cover, title, authors and a short reason ("You finished 4 enemies-to-lovers fantasies this year").
+2. **Where they come from** (open question 10): the reader's own TBR, books outside the library, or both.
+3. **Based on** what the reader finished and rated well, their genres, tropes and tags, and what they gave up on (DNF), never another reader's data.
+4. **Acting on one:** open its book page (for a TBR book), or add it to the wishlist or a list (for a new book), through the existing controllers.
+5. **Cost and speed:** if Claude is used, suggestions are worked out once and cached per reader (refreshed daily or on request), never on every page load, and rate-limited.
+6. **Data:** per user, never on `Book`; a migration with row-level security on any new table. `/privacy` is updated if reading data goes to Anthropic.
+7. **Tests:** the rules that pick and rank, the service (only this reader's data), the model's `userId` scoping, and the component (with suggestions, empty state, axe).
+
 ## 9f — Closing
 
 1. `/privacy` doesn't change (nothing new is collected or sent).
@@ -152,3 +164,8 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 7. **Progress (9a1): what's measured?** Pages, a percentage (Kindle shows one), or either, chosen per book? Audiobooks by time listened? Recommended: pages when the book has a page count, otherwise a percentage; time for audiobooks.
 8. **Progress (9a1): where is it kept?** A column on `ReadThrough` (the latest value only), or the start of Phase 11's reading sessions now (each update a dated row, progress being the latest)? Recommended: Phase 11's session table, so the history isn't lost and the journal builds on it rather than migrating.
 9. **Progress (9a1): where is it updated?** On the book's page only, or also straight from the dashboard card (a quick "update progress")?
+10. **Suggestions (9g): from where?** Only books already on the TBR ("what to read next"), new books to discover, or both in two rows?
+11. **Suggestions (9g): how are they picked?** Plain rules on genres, tropes and tags (free, instant), Claude (better reasons, a cost per refresh), or rules first with Claude writing the reasons? Recommended: rules for the TBR; Claude only for new books.
+12. **Suggestions (9g): new books from where?** Open Library and Google Books searches by the reader's genres and authors, or Claude's own knowledge checked against them so only real books are shown?
+13. **Suggestions (9g): dismiss and refresh?** Can the reader hide a suggestion ("not interested") so it never comes back, and ask for new ones?
+14. **Suggestions (9g) and the AI librarian (Phase 16):** keep them separate, or let the librarian explain or extend the dashboard's suggestions later?

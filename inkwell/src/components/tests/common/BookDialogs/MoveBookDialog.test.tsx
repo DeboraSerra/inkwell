@@ -28,11 +28,11 @@ describe("MoveBookDialog", () => {
     await expectAccessible();
   });
 
-  it("asks for a finish date too when moving to Finished, empty", async () => {
+  it("asks for a finish date too when moving to Finished, starting at today", async () => {
     const reading = bookWith("a", { status: "READING", readDates: { startedDay: "1", startedMonth: "10", startedYear: "2026" } });
     render(<MoveBookDialog book={reading} status='FINISHED' onClose={vi.fn()} onSave={vi.fn()} />);
     expect(dates("Started")).toEqual(["1", "10", "2026"]);
-    expect(dates("Finished")).toEqual(["", "", ""]);
+    expect(dates("Finished")).toEqual(["21", "11", "2026"]);
     await expectAccessible();
   });
 
@@ -41,12 +41,17 @@ describe("MoveBookDialog", () => {
     const onClose = vi.fn();
     const onSave = vi.fn(async (_formData: FormData) => true);
     render(<MoveBookDialog book={bookWith("a")} status='FINISHED' onClose={onClose} onSave={onSave} />);
-    const year = within(screen.getByRole("group", { name: "Finished" })).getByLabelText("Year");
+    const finished = within(screen.getByRole("group", { name: "Finished" }));
+    await userEvent.clear(finished.getByLabelText("Day"));
+    await userEvent.clear(finished.getByLabelText("Month"));
+    const year = finished.getByLabelText("Year");
+    await userEvent.clear(year);
     await userEvent.type(year, "2025");
     await userEvent.click(screen.getByRole("button", { name: "Move" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const data = onSave.mock.calls[0][0];
     expect(data.get("endedYear")).toBe("2025");
+    expect(data.get("endedDay")).toBe("");
   });
 
   it("stays open with what was typed when the save is refused", async () => {

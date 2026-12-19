@@ -9,3 +9,8 @@ export const enrichmentReplySchema = z.object({
   tags: z.array(z.string()).min(1).max(50),
   lengthCategory: z.enum(LengthCategory).optional(),
 });
+
+// A reader's request to enrich books in their library (8.2e, 8.2l): the ids
+// of their library entries, checked against their library by the service.
+export const enrichBookSchema = z.object({ userBookId: z.string().min(1).max(64) });
+export const enrichBooksSchema = z.object({ userBookIds: z.array(z.string().min(1).max(64)).min(1).max(200) });

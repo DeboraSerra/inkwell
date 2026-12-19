@@ -18,7 +18,7 @@ vi.mock("@/components/pages/books/shelves/BookShelf", () => ({
 }));
 
 const topics = { genres: ["Fantasy", "Romance"], tropes: [] };
-const shelves = () => <BooksShelves topics={topics} libraryTopics={{ genres: [], tropes: [] }} onlyMyTopics />;
+const shelves = () => <BooksShelves topics={topics} libraryTopics={{ genres: [], tropes: [] }} onlyMyTopics wishlistPublic={false} />;
 const show = (query: string, shelf: ShelfType | null = shelfOf()) => {
   context.current = { ...testContext(), filters: filtersFor(query), shelf };
   return render(shelves());

@@ -27,7 +27,7 @@ const BASE = "https://openlibrary.org";
 // which can be any language.
 const SEARCH_FIELDS = [
   "key,title,subtitle,author_name,isbn,cover_i,number_of_pages_median,first_publish_year,edition_key",
-  "editions,editions.key,editions.title,editions.subtitle,editions.isbn,editions.cover_i",
+  "editions,editions.key,editions.title,editions.subtitle,editions.isbn,editions.cover_i,editions.publisher",
 ].join(",");
 // A work can list hundreds of ISBNs; only the first few are looked at.
 const MAX_ISBNS_SCANNED = 50;
@@ -44,6 +44,7 @@ const edition = z.object({
   authors: z.array(z.object({ name: field })).catch([]),
   number_of_pages: field,
   publish_date: field,
+  publishers: z.array(z.object({ name: field })).catch([]),
   identifiers: z
     .object({ isbn_13: z.array(z.unknown()).catch([]), isbn_10: z.array(z.unknown()).catch([]) })
     .partial()
@@ -57,6 +58,7 @@ const matchedEdition = z.object({
   subtitle: field,
   isbn: z.array(z.unknown()).catch([]),
   cover_i: field,
+  publisher: z.array(z.unknown()).catch([]),
 });
 
 const searchResponse = z.object({
@@ -116,6 +118,7 @@ export function parseIsbnResponse(json: unknown, isbn13: string): BookMetadata |
     coverUrl: cleanCoverUrl(book.cover.medium),
     pageCount: cleanPageCount(book.number_of_pages),
     publishedYear: cleanYear(book.publish_date),
+    publisher: cleanText(book.publishers.at(0)?.name, LIMITS.publisher),
   };
 }
 
@@ -157,6 +160,8 @@ export function parseSearchResponse(json: unknown, limit: number): BookMetadata[
       coverUrl: coverOf(edition?.cover_i) ?? coverOf(doc.cover_i),
       pageCount: cleanPageCount(doc.number_of_pages_median),
       publishedYear: cleanYear(doc.first_publish_year),
+      // The edition's own; a work's publisher list mixes every edition.
+      publisher: cleanText(edition?.publisher.at(0), LIMITS.publisher),
     });
     if (results.length === limit) break;
   }

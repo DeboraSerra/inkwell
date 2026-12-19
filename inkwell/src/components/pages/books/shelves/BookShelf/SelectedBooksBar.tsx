@@ -7,13 +7,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
 import type { ReadingStatus } from "@/generated/prisma/enums";
+import { enrichAllLibraryBooks, enrichLibraryBooks } from "@/server/enrichment/enrichment.controller";
 import { moveBooks, removeBooks } from "@/server/library/library.controller";
 import { SHELVES } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
-import { Trash } from "lucide-react";
+import { Sparkles, Trash } from "lucide-react";
 import { useLayoutEffect, useState, useTransition } from "react";
 import { useBooksContext, useLoadedShelf } from "../../../context";
 import { BookDialog } from "@/components/common/BookDialogs";
+import { EnrichBooksDialog } from "@/components/common/BookDialogs/EnrichBooksDialog";
 import { refocusShelfIfLost } from "../shelf-focus";
 import { MAX_SELECTED, useShelfSelection } from "./ShelfSelection";
 
@@ -32,6 +34,9 @@ export const SelectedBooksBar = () => {
   const { refresh } = useBooksContext();
   const [isPending, startTransition] = useTransition();
   const [deletingSelected, setDeletingSelected] = useState(false);
+  const [enrichingSelected, setEnrichingSelected] = useState(false);
+  // Selected books not enriched yet (8.2l); the server checks again.
+  const waiting = books.filter(({ id, canEnrich }) => canEnrich && selected.includes(id));
   // The bar goes once nothing is selected, taking focus with it.
   useLayoutEffect(() => () => refocusShelfIfLost(), []);
 
@@ -71,6 +76,19 @@ export const SelectedBooksBar = () => {
       });
     });
 
+  const enrichSelected = (all: boolean) =>
+    startTransition(async () => {
+      const { error, message } = all
+        ? await enrichAllLibraryBooks()
+        : await enrichLibraryBooks(waiting.map(({ id }) => id));
+      if (error) {
+        showError(error);
+        return;
+      }
+      clear();
+      if (message) toast.add({ description: message });
+    });
+
   return (
     <div className='sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-2'>
       <div className='flex items-center flex-wrap gap-2'>
@@ -92,6 +110,25 @@ export const SelectedBooksBar = () => {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        {waiting.length > 0 && (
+          <>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={isPending}
+              onClick={() => setEnrichingSelected(true)}
+            >
+              <Sparkles /> Enrich with AI
+            </Button>
+            <EnrichBooksDialog
+              selected={waiting.length}
+              selectedLabel={`The ${waiting.length === 1 ? "1 book" : `${waiting.length} books`} selected`}
+              open={enrichingSelected}
+              onOpenChange={setEnrichingSelected}
+              onConfirm={enrichSelected}
+            />
+          </>
+        )}
         <Button
           size='sm'
           variant='destructive'

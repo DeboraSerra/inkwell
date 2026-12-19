@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  dateOfParts,
+  partsOfDate,
+  todayValues,
   cleanPart,
   isPartComplete,
   isSeparator,
@@ -91,5 +94,39 @@ describe("splitPastedDate", () => {
     const start = performance.now();
     expect(splitPastedDate("/-".repeat(100_000))).toBeUndefined();
     expect(performance.now() - start).toBeLessThan(50);
+  });
+});
+
+describe("partsOfDate", () => {
+  it("pads the day and month as they're typed", () => {
+    expect(partsOfDate(new Date(2026, 2, 5))).toEqual({ day: "05", month: "03", year: "2026" });
+    expect(partsOfDate(new Date(1999, 11, 31))).toEqual({ day: "31", month: "12", year: "1999" });
+  });
+});
+
+describe("dateOfParts", () => {
+  it("is the full date the parts name", () => {
+    expect(dateOfParts({ day: "5", month: "03", year: "2026" })).toEqual(new Date(2026, 2, 5));
+  });
+
+  it.each([
+    [{ month: "03", year: "2026" }],
+    [{ day: "5", year: "2026" }],
+    [{ day: "5", month: "3", year: "26" }],
+    [{ day: "31", month: "02", year: "2026" }],
+    [{ day: "0", month: "13", year: "2026" }],
+    [{}],
+  ])("is undefined for %j", (parts) => {
+    expect(dateOfParts(parts)).toBeUndefined();
+  });
+});
+
+describe("todayValues", () => {
+  it("names the reader's calendar day as the form's fields", () => {
+    expect(todayValues("acquired", new Date(2026, 11, 5, 23, 30))).toEqual({
+      acquiredDay: "05",
+      acquiredMonth: "12",
+      acquiredYear: "2026",
+    });
   });
 });

@@ -79,8 +79,10 @@ describe("readTimelineEntry", () => {
 
   it.each([
     ["the current read", { outcome: null, started: on("2026-11-20") }, { badge: "Reading", dates: "Started 20 November 2026" }],
-    ["a read in one year", { outcome: "FINISHED" as const, started: on("2025-10-05"), ended: on("2025-11-02") }, { badge: "Finished", dates: "5 October → 2 November 2025", duration: "28 days" }],
-    ["a read across years", { outcome: "FINISHED" as const, started: on("2024-12-20"), ended: on("2025-01-03") }, { badge: "Finished", dates: "20 December 2024 → 3 January 2025", duration: "14 days" }],
+    ["a read in one year", { outcome: "FINISHED" as const, started: on("2025-10-05"), ended: on("2025-11-02") }, { badge: "Finished", dates: "5 October → 2 November 2025", duration: "29 days" }],
+    ["a read on consecutive days", { outcome: "FINISHED" as const, started: on("2025-12-13"), ended: on("2025-12-16") }, { badge: "Finished", dates: "13 December → 16 December 2025", duration: "4 days" }],
+    ["a read across a month", { outcome: "FINISHED" as const, started: on("2025-02-28"), ended: on("2025-03-01") }, { badge: "Finished", dates: "28 February → 1 March 2025", duration: "2 days" }],
+    ["a read across years", { outcome: "FINISHED" as const, started: on("2024-12-20"), ended: on("2025-01-03") }, { badge: "Finished", dates: "20 December 2024 → 3 January 2025", duration: "15 days" }],
     ["a read known by month", { outcome: "FINISHED" as const, started: on("2025-03-01", DatePrecision.MONTH), ended: on("2025-04-01", DatePrecision.MONTH) }, { badge: "Finished", dates: "March → April 2025" }],
     ["a read known by year", { outcome: "FINISHED" as const, started: on("2019-01-01", DatePrecision.YEAR), ended: on("2019-01-01", DatePrecision.YEAR) }, { badge: "Finished", dates: "2019" }],
     ["a read with only its end", { outcome: "FINISHED" as const, ended: on("2019-01-01", DatePrecision.YEAR) }, { badge: "Finished", dates: "2019" }],

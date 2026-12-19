@@ -143,14 +143,11 @@ const userBookWhere = (userId: string, query: UserBookFilter) => {
   } satisfies Prisma.UserBookWhereInput;
 };
 
-// Books with no purchase date go last whichever way purchase dates run; the id
-// keeps pages stable when dates tie.
+// The id keeps pages stable when dates tie. Purchase dates are ordered in the
+// service, since a book without one sorts by its added date (8.2i).
 const userBookOrder = (
   sort: UserBookQuery["sort"] = { by: "added", direction: "desc" },
 ): Prisma.UserBookOrderByWithRelationInput[] => {
-  if (sort.by === "acquired") {
-    return [{ acquiredAt: { sort: sort.direction, nulls: "last" } }, { addedAt: "desc" }, { id: "asc" }];
-  }
   // The title is the catalog's; a reader can't change it.
   if (sort.by === "title") return [{ book: { title: sort.direction } }, { id: "asc" }];
   return [{ addedAt: sort.direction }, { id: "asc" }];
@@ -185,6 +182,14 @@ export function listUserBookLengths(userId: string, query: UserBookFilter, db: D
   return db.userBook.findMany({
     where: userBookWhere(userId, query),
     select: { id: true, addedAt: true, pageCount: true, book: { select: { pageCount: true } } },
+  });
+}
+
+// Every matching book with only what ordering by purchase date needs.
+export function listUserBookAcquiredDates(userId: string, query: UserBookFilter, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: userBookWhere(userId, query),
+    select: { id: true, addedAt: true, acquiredAt: true },
   });
 }
 

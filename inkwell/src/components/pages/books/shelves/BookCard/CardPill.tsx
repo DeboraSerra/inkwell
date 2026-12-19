@@ -51,6 +51,7 @@ export function CardPill({
     </>
   );
   if (!onClick) return <span className={PILL}>{content}</span>;
+  // As a button it's at least 24px tall, the smallest touch target axe accepts.
   return (
     <button
       type='button'
@@ -59,7 +60,7 @@ export function CardPill({
         keepOffCardLink(event);
         onClick();
       }}
-      className={`${PILL} ${ABOVE_CARD_LINK} cursor-pointer text-left hover:border-chip-selected/60 hover:bg-chip-selected/20 hover:text-foreground focus-ring`}
+      className={`${PILL} ${ABOVE_CARD_LINK} min-h-6 cursor-pointer text-left hover:border-chip-selected/60 hover:bg-chip-selected/20 hover:text-foreground focus-ring`}
     >
       {content}
       {action && <span className='sr-only'>, {action}</span>}

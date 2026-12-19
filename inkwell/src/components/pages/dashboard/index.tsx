@@ -1,5 +1,9 @@
 import { requireUser } from "@/server/auth/auth.guard";
-import { EXTENSION_GUIDE_COOKIE, extensionStoreUrl, showsExtensionGuide } from "@/server/dashboard/extension-guide.rules";
+import {
+  EXTENSION_GUIDE_COOKIE,
+  extensionStoreUrl,
+  showsExtensionGuide,
+} from "@/server/dashboard/extension-guide.rules";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { CurrentlyReading, ReadingNowSkeleton } from "./CurrentlyReading";
@@ -9,32 +13,32 @@ import { ExtensionGuide } from "./ExtensionGuide";
 // inside Suspense, so a slow query doesn't hold up the rest.
 export const Dashboard = async () => {
   const [user, store] = await Promise.all([requireUser(), cookies()]);
-  const showExtensionGuide = showsExtensionGuide(store.get(EXTENSION_GUIDE_COOKIE)?.value);
+  const showExtensionGuide = showsExtensionGuide(
+    store.get(EXTENSION_GUIDE_COOKIE)?.value,
+  );
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className='flex flex-col gap-4 p-4'>
       <h1 className='text-2xl font-semibold'>
         Welcome{user.name ? `, ${user.name}` : ""}
       </h1>
-      <div className="grid grid-cols-12 gap-4 overflow-y-auto">
+      <div className='grid grid-cols-12 gap-4 overflow-y-auto'>
         {showExtensionGuide && (
-          <div className="col-span-12">
-            <ExtensionGuide extensionUrl={extensionStoreUrl(process.env.NEXT_PUBLIC_EXTENSION_URL)} />
+          <div className='col-span-12'>
+            <ExtensionGuide
+              extensionUrl={extensionStoreUrl(
+                process.env.NEXT_PUBLIC_EXTENSION_URL,
+              )}
+            />
           </div>
         )}
-        <div className="col-span-12 min-h-50">
+        <div className='col-span-12 min-h-50'>
           <Suspense fallback={<ReadingNowSkeleton />}>
             <CurrentlyReading />
           </Suspense>
         </div>
-        <div className="col-span-4 border rounded min-h-50">
-          chart 1
-        </div>
-        <div className="col-span-4 border rounded min-h-50">
-          chart 2
-        </div>
-        <div className="col-span-4 border rounded min-h-50">
-          chart 3
-        </div>
+        <div className='col-span-4 border rounded min-h-50'>chart 1</div>
+        <div className='col-span-4 border rounded min-h-50'>chart 2</div>
+        <div className='col-span-4 border rounded min-h-50'>chart 3</div>
       </div>
     </div>
   );

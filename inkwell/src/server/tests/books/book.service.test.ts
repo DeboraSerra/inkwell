@@ -337,6 +337,7 @@ describe("fillMissingDetails", () => {
     coverUrl: null,
     pageCount: null,
     publishedYear: null,
+    publisher: null,
     openLibraryId: "OL62430938M",
     googleBooksId: null,
   };
@@ -362,7 +363,7 @@ describe("fillMissingDetails", () => {
   });
 });
 
-describe("findTopicIds", () => {
+describe("findTopicIds, outside a transaction", () => {
   const topics = vi.mocked(topicModel);
 
   it("finds the curated genre and trope, and keeps none as null", async () => {

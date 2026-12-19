@@ -1,18 +1,24 @@
 "use client";
 
+import { ScrollingTabsList } from "@/components/common/ScrollingTabsList";
+import { TopicsProvider } from "@/components/common/topics-context";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { hasFilters, SHELF_TABS, shelfHref, shelfPath } from "@/server/library/shelf-filters";
+import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
+import {
+  hasFilters,
+  SHELF_TABS,
+  shelfHref,
+  shelfPath,
+} from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
-import type { ShelfFilters } from "@/types/shelf.type";
 import type { ShelfType } from "@/types";
-import { useEffect, useRef, useState } from "react";
+import type { ShelfFilters, TopicLists, TopicNames } from "@/types/shelf.type";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { useBooksContext } from "../../context";
 import { BooksShelf } from "./BookShelf";
 import { ShelfFilterBar } from "./BookShelf/ShelfFilterBar";
-import type { TopicLists, TopicNames } from "@/types/shelf.type";
-import { TopicsProvider } from "@/components/common/topics-context";
+import { WishlistShare } from "./WishlistShare";
 
 const PLACEHOLDERS = ["one", "two", "three", "four", "five", "six"];
 
@@ -85,20 +91,25 @@ export const BooksShelves = ({
   topics,
   libraryTopics,
   onlyMyTopics,
-}: Readonly<{ topics: TopicLists; libraryTopics: TopicNames; onlyMyTopics: boolean }>) => {
+  wishlistPublic,
+}: Readonly<{
+  topics: TopicLists;
+  libraryTopics: TopicNames;
+  onlyMyTopics: boolean;
+  wishlistPublic: boolean;
+}>) => {
   const { filters, shelf } = useBooksContext();
 
   return (
     <TopicsProvider topics={topics}>
       <div className='flex flex-col gap-4'>
-        <h1 className='text-2xl font-semibold'>Shelves</h1>
+        <div className='flex justify-between items-center gap-4'>
+          <h1 className='text-2xl font-semibold'>Shelves</h1>
+          {filters.shelf === "wishlist" && <WishlistShare isPublic={wishlistPublic} />}
+        </div>
         <ShelfAnnouncer />
         <Tabs value={filters.shelf} className='gap-5'>
-          <TabsList
-            aria-label='Shelves'
-            variant='line'
-            className='h-auto! max-w-full flex-wrap justify-start'
-          >
+          <ScrollingTabsList aria-label='Shelves' active={filters.shelf}>
             {SHELF_TABS.map((it) => (
               <TabsTrigger
                 key={it.slug}
@@ -115,7 +126,7 @@ export const BooksShelves = ({
                 {it.label}
               </TabsTrigger>
             ))}
-          </TabsList>
+          </ScrollingTabsList>
           <ShelfFilterBar
             filters={filters}
             topics={topics}

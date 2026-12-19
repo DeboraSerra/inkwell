@@ -18,11 +18,13 @@ import { lookupById, lookupIsbn, searchBooks } from "@/server/metadata/metadata.
 import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
 import type { BookMetadata } from "@/types/metadata.type";
 
+import { findPendingBookIds } from "@/server/enrichment/enrichment.model";
 vi.mock("@/server/books/book.service");
 vi.mock("@/server/library/library.model");
 vi.mock("@/server/library/read-through.model");
 vi.mock("@/server/metadata/metadata.service");
 vi.mock("@/server/enrichment/enrichment.service");
+vi.mock("@/server/enrichment/enrichment.model");
 vi.mock("@/server/rate-limit/rate-limit.service");
 // Run "transactions" inline; the fake tx is passed through to the mocked models.
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
@@ -582,7 +584,7 @@ describe("listShelfPage", () => {
     authors: [],
     coverUrl: null,
     readThroughs: [],
-    book: { title: `T${id}`, authors: ["A"], coverUrl: null, pageCount: 200, genres: [], tropes: [], tags: null },
+    book: { ownerId: null, aiEnrichedAt: null, title: `T${id}`, authors: ["A"], coverUrl: null, pageCount: 200, genres: [], tropes: [], tags: null },
   });
 
   const showing = (total: number) => {
@@ -610,6 +612,7 @@ describe("listShelfPage", () => {
       genre: null,
       trope: null,
       tags: [],
+      canEnrich: true,
     });
     expect([page, pageCount]).toEqual([2, 3]);
     expect(model.listUserBooks).toHaveBeenCalledWith(
@@ -620,7 +623,7 @@ describe("listShelfPage", () => {
 
   it("lists and counts the Owned shelf with no status and owned books only", async () => {
     showing(1);
-    await service.listShelfPage(USER, { owned: true, formats: [], sort: "acquired-desc" });
+    await service.listShelfPage(USER, { owned: true, formats: [], sort: "added-desc" });
     const filter = { status: undefined, formats: undefined, owned: true };
     expect(model.countUserBooks).toHaveBeenCalledWith(USER, expect.objectContaining(filter));
     expect(model.listUserBooks).toHaveBeenCalledWith(USER, expect.objectContaining(filter));
@@ -704,7 +707,6 @@ describe("listShelfPage", () => {
   });
 
   it.each([
-    ["acquired-asc", { by: "acquired", direction: "asc" }],
     ["added-asc", { by: "added", direction: "asc" }],
     ["title-asc", { by: "title", direction: "asc" }],
     ["title-desc", { by: "title", direction: "desc" }],
@@ -755,6 +757,23 @@ describe("listShelfPage", () => {
     const shelf = await service.listShelfPage(USER, { status: TO_READ, sort: "length-asc" }, 1, 10);
     expect(model.findUserBooksWithCatalog).toHaveBeenCalledWith(USER, ["edited", "mid", "long", "none"]);
     expect(shelf).toMatchObject({ total: 4 });
+    expect(model.listUserBooks).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["acquired-desc", ["bought-new", "added-mid", "bought-old"]],
+    ["acquired-asc", ["bought-old", "added-mid", "bought-new"]],
+  ] as const)("orders %s by the acquired date, else the added date", async (sort, order) => {
+    const at = (iso: string) => new Date(`${iso}T00:00:00Z`);
+    model.listUserBookAcquiredDates.mockResolvedValue([
+      { id: "bought-old", addedAt: at("2026-06-01"), acquiredAt: at("2019-01-01") },
+      { id: "added-mid", addedAt: at("2022-01-01"), acquiredAt: null },
+      { id: "bought-new", addedAt: at("2020-01-01"), acquiredAt: at("2025-01-01") },
+    ] as never);
+    model.findUserBooksWithCatalog.mockResolvedValue([] as never);
+    await service.listShelfPage(USER, { status: TO_READ, sort }, 1, 10);
+    expect(model.findUserBooksWithCatalog).toHaveBeenCalledWith(USER, order);
+    expect(model.listUserBookAcquiredDates).toHaveBeenCalledWith(USER, expect.objectContaining({ status: [TO_READ] }));
     expect(model.listUserBooks).not.toHaveBeenCalled();
   });
 
@@ -1169,6 +1188,14 @@ describe("add by ISBN", () => {
       expect(result).toMatchObject({ found: true, preview: { from: "CATALOG", pageCount: 600, isbn13: ISBN } });
     });
 
+    it("shows the catalog's publisher, or the record's when the catalog has none", async () => {
+      lookup.mockResolvedValue({ found: "provider", metadata: { ...metadata, publisher: "Ace" } });
+      vi.mocked(findExistingBook).mockResolvedValue(catalogBook({ publisher: "Chilton" }));
+      await expect(service.previewIsbn(USER, ISBN)).resolves.toMatchObject({ preview: { publisher: "Chilton" } });
+      vi.mocked(findExistingBook).mockResolvedValue(catalogBook({ publisher: null }));
+      await expect(service.previewIsbn(USER, ISBN)).resolves.toMatchObject({ preview: { publisher: "Ace" } });
+    });
+
     it("ignores another user's private book as a match", async () => {
       lookup.mockResolvedValue({ found: "provider", metadata });
       vi.mocked(findExistingBook).mockResolvedValue(catalogBook({ ownerId: "someone-else" }));
@@ -1184,6 +1211,8 @@ describe("add by ISBN", () => {
         coverUrl: "https://example.com/mine.jpg",
         authors: ["F. Herbert"],
         pageCount: 412,
+        acquiredAt: new Date("2021-03-01T00:00:00Z"),
+        acquiredAtPrecision: "MONTH",
       });
       const result = await service.previewIsbn(USER, ISBN);
       expect(model.findUserBookByBookId).toHaveBeenCalledWith(USER, "book-1");
@@ -1192,7 +1221,7 @@ describe("add by ISBN", () => {
           coverUrl: "https://example.com/mine.jpg",
           authors: ["F. Herbert"],
           pageCount: 412,
-          inLibrary: { status: TO_READ, formats: [PHYSICAL] },
+          inLibrary: { status: TO_READ, formats: [PHYSICAL], acquiredValues: { acquiredYear: "2021", acquiredMonth: "03" } },
         },
       });
     });
@@ -1498,6 +1527,8 @@ describe("getBookDetails", () => {
     // Entered out of date order: the 2024 reread was typed in first.
     readThroughs: [read("r-2024", "FINISHED", "2024-05-01", "2024-05-01"), read("r-2019", "FINISHED", "2019-01-01", "2026-11-14")],
     book: {
+      ownerId: null,
+      aiEnrichedAt: null,
       title: "Dune",
       subtitle: null,
       isbn13: "9780441013593",
@@ -1505,6 +1536,7 @@ describe("getBookDetails", () => {
       coverUrl: "https://covers.openlibrary.org/b/id/1-M.jpg",
       pageCount: 896,
       publishedYear: 1965,
+      publisher: "Chilton",
       description: "A desert planet.",
       lengthCategory: "LONG",
       genres: [],
@@ -1525,6 +1557,7 @@ describe("getBookDetails", () => {
       pageCount: 320,
       description: "A desert planet.",
       publishedYear: 1965,
+      publisher: "Chilton",
       lengthCategory: "LONG",
       isbn13: "9780441013593",
       tags: ["spice"],
@@ -1540,15 +1573,40 @@ describe("getBookDetails", () => {
     });
   });
 
+  it("offers AI enrichment for any book not enriched yet, shared or a document (8.2e, 8.2l)", async () => {
+    const withBook = (book: Record<string, unknown>) =>
+      model.findUserBookWithCatalog.mockResolvedValue({ ...detailsRow, book: { ...detailsRow.book, ...book } } as never);
+    withBook({});
+    expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(true);
+    withBook({ aiEnrichedAt: new Date() });
+    expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(false);
+    withBook({ ownerId: USER });
+    expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(true);
+    withBook({ ownerId: USER, aiEnrichedAt: new Date() });
+    expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(false);
+  });
+
+  it("doesn't offer it again for a book already in a pending batch", async () => {
+    model.findUserBookWithCatalog.mockResolvedValue({ ...detailsRow, book: { ...detailsRow.book, id: "d1", ownerId: USER } } as never);
+    vi.mocked(findPendingBookIds).mockResolvedValue(["d1"]);
+    expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(false);
+  });
+
+  it("only looks for pending batches when a waiting book is shown", async () => {
+    model.findUserBookWithCatalog.mockResolvedValue({ ...detailsRow, book: { ...detailsRow.book, aiEnrichedAt: new Date() } } as never);
+    await service.getBookDetails(USER, "ub-1");
+    expect(findPendingBookIds).not.toHaveBeenCalled();
+  });
+
   it("leaves out what the catalog doesn't have", async () => {
     model.findUserBookWithCatalog.mockResolvedValue({
       ...detailsRow,
       acquiredAt: null,
       readThroughs: [],
-      book: { ...detailsRow.book, description: null, publishedYear: null, lengthCategory: null },
+      book: { ...detailsRow.book, description: null, publishedYear: null, publisher: null, lengthCategory: null },
     } as never);
     const details = await service.getBookDetails(USER, "ub-1");
-    expect(details).toMatchObject({ description: undefined, publishedYear: undefined, lengthCategory: undefined, acquired: undefined, reads: [] });
+    expect(details).toMatchObject({ description: undefined, publishedYear: undefined, publisher: undefined, lengthCategory: undefined, acquired: undefined, reads: [] });
   });
 
   it("is not found for another reader's book or an unknown id", async () => {

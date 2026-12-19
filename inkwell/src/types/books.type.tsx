@@ -37,6 +37,9 @@ export type ShelfBook = {
   genre: string | null;
   trope: string | null;
   tags: string[];
+  // A private document not enriched yet, which its owner may send to the AI
+  // (8.2e).
+  canEnrich?: boolean;
 };
 
 // One read on a book's page: the dates that are known, and how it ended (null
@@ -48,6 +51,7 @@ export type BookDetailsRead = ShelfRead & { id: string; outcome: ReadOutcome | n
 export type BookDetails = ShelfBook & {
   description?: string;
   publishedYear?: number;
+  publisher?: string;
   lengthCategory?: LengthCategory;
   source: UserBookSource;
   addedAt: Date;
@@ -70,10 +74,13 @@ export type IsbnPreview = {
   coverUrl?: string;
   pageCount?: number;
   publishedYear?: number;
+  publisher?: string;
   // Where the details shown come from.
   from: "CATALOG" | "OPEN_LIBRARY" | "GOOGLE_BOOKS";
   // The reader's copy, when the book is already in their library.
-  inLibrary?: { status: ReadingStatus; formats: BookFormat[] };
+  // Already in the reader's library: its list, formats and stored acquired
+  // date (empty when none), which the form shows instead of today (8.2h).
+  inLibrary?: { status: ReadingStatus; formats: BookFormat[]; acquiredValues: Record<string, string> };
 };
 
 export type IsbnPreviewResult = { found: true; preview: IsbnPreview } | { found: false; isbn13: string };
@@ -101,6 +108,8 @@ export type BookFormBook = {
   coverUrl?: string | null;
   pageCount?: number | null;
   isbn13?: string;
+  // Shown locked, never sent: the catalog's alone (8.2c).
+  publisher?: string;
   formats?: string[];
   status?: ReadingStatus;
   audioMinutes?: number | null;
@@ -166,6 +175,7 @@ export type CatalogDetails = {
   coverUrl: string | null;
   pageCount: number | null;
   publishedYear: number | null;
+  publisher: string | null;
   openLibraryId: string | null;
   googleBooksId: string | null;
 };
@@ -179,6 +189,7 @@ export type CatalogBlanks = {
   coverUrl?: string;
   pageCount?: number;
   publishedYear?: number;
+  publisher?: string;
   openLibraryId?: string;
   googleBooksId?: string;
 };

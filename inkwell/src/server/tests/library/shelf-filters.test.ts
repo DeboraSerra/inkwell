@@ -100,8 +100,18 @@ describe("moveDateValues", () => {
     expect(moveDateValues(at(ReadingStatus.FINISHED), ReadingStatus.READING, today)).toEqual(todayAs("started"));
   });
 
-  it("keeps the start date when finishing the current read, and leaves the finish empty", () => {
-    expect(moveDateValues(at(ReadingStatus.READING), ReadingStatus.FINISHED, today)).toEqual(readDates);
+  it("keeps the start date when finishing the current read, and finishes it today", () => {
+    expect(moveDateValues(at(ReadingStatus.READING), ReadingStatus.FINISHED, today)).toEqual({
+      ...readDates,
+      ...todayAs("ended"),
+    });
+  });
+
+  it("keeps a finish date the read already has", () => {
+    const ended = { ...readDates, endedYear: "2025" };
+    expect(moveDateValues({ ...at(ReadingStatus.READING), readDates: ended }, ReadingStatus.FINISHED, today)).toEqual(
+      ended,
+    );
   });
 
   it("starts a new read today when a DNF book is picked up again", () => {
@@ -111,8 +121,10 @@ describe("moveDateValues", () => {
     expect(moveDateValues(at(ReadingStatus.DNF), ReadingStatus.READING, today)).not.toEqual(readDates);
   });
 
-  it("leaves both dates empty when a book goes straight to Finished", () => {
-    expect(moveDateValues({ ...at(ReadingStatus.WISHLIST), readDates: {} }, ReadingStatus.FINISHED, today)).toEqual({});
+  it("finishes a book that goes straight to Finished today, with no start date", () => {
+    expect(moveDateValues({ ...at(ReadingStatus.WISHLIST), readDates: {} }, ReadingStatus.FINISHED, today)).toEqual(
+      todayAs("ended"),
+    );
   });
 });
 
