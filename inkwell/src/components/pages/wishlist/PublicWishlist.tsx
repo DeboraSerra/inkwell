@@ -1,0 +1,54 @@
+import { BookCover } from "@/components/common/BookCover";
+import type { PublicWishlistBook } from "@/types/wishlist.type";
+import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+
+// A Google search for the book, so a visitor can find where to get it.
+const searchUrl = ({ title, authors }: PublicWishlistBook) =>
+  `https://www.google.com/search?${new URLSearchParams({ q: [title, ...authors].join(" ") })}`;
+
+// A reader's wishlist as anyone with its link sees it (8.2f): whose it is, and
+// each book's cover, title and authors. `owner` and `books` are null past the
+// rate limit.
+export const PublicWishlist = ({
+  owner,
+  books,
+}: Readonly<{ owner: string | null; books: PublicWishlistBook[] | null }>) => (
+  <main className='mx-auto w-full max-w-7xl space-y-6 px-4 py-10'>
+    <h1 className='text-3xl font-semibold'>
+      {owner ? `${owner}’s wishlist` : "Wishlist"}
+    </h1>
+    {books === null && <p>Too many visits right now. Try again in a minute.</p>}
+    {books?.length === 0 && (
+      <p className='text-muted-foreground'>This wishlist is empty.</p>
+    )}
+    {books && books.length > 0 && (
+      <ul className='grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4'>
+        {books.map((book) => (
+          <li key={book.id} className='flex flex-col gap-2'>
+            <BookCover src={book.coverUrl} width={120} height={180} lazy />
+            <Link
+              href={searchUrl(book)}
+              target='_blank'
+              rel='noopener noreferrer'
+              aria-label={`Search Google for ${book.title} (opens in a new tab)`}
+              className='mt-0.5 shrink-0 rounded-sm hover:underline focus-ring flex items-start gap-2 font-medium leading-snug'
+            >
+              <span className='max-w-[90%]'>{book.title}</span>
+
+              <ExternalLink size={14} aria-hidden='true' />
+            </Link>
+            {book.authors.length > 0 && (
+              <p className='text-sm text-muted-foreground'>
+                {book.authors.join(", ")}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}
+    <p className='text-sm text-muted-foreground'>
+      Shared from Inkwell, a reading journal.
+    </p>
+  </main>
+);

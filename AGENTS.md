@@ -26,7 +26,7 @@ Key files in `inkwell/`:
 
 | Path | Purpose |
 |---|---|
-| `src/proxy.ts` | Optimistic auth redirect (checks only that the cookie exists). Next 16 calls this `proxy`, not `middleware`. `/login` and `/privacy` are its only public pages. |
+| `src/proxy.ts` | Optimistic auth redirect (checks only that the cookie exists). Next 16 calls this `proxy`, not `middleware`. `/login`, `/privacy` and public wishlist links (`/wishlist/<token>`, Phase 8.2f) are its only public pages. |
 | `src/app/privacy/page.tsx` | Public privacy policy, linked from the extension's store listing. **Keep it true:** update it when what the app or extension collects, or where data goes, changes. |
 | `src/server/` | **The backend**, split into model / service / controller layers by feature module. See "Backend architecture" below. |
 | `src/server/auth/` | `auth.guard.ts` (`getCurrentUser`, `requireUser`, `getRequestUser`), `auth.controller.ts` (sign-in/out and API-token server actions), `auth.service.ts`, `user.model.ts`, `api-token.model.ts` |

@@ -103,6 +103,18 @@ Docs matched to a shared catalog book are enriched; unmatched ones become privat
 4. Data per user, never on `Book`; a migration with row-level security on any new table.
 5. Rate-limited, with tests for a wrong or revoked token, and `/privacy` updated.
 
+✅ Built (2026-12-19), to check in a browser. The user must apply migration `20261219140000_add_user_wishlist_token`.
+
+**Outcome (8.2f)**
+
+- `User.wishlistToken` (nullable, unique): a column rather than a new table, so no RLS change. 24 random bytes as base64url (32 characters), stored as is so the link can be shown again; it opens only a read-only list.
+- New module `src/server/wishlist/`: `wishlist.rules.ts` (`isShareToken`, `wishlistPath`), `wishlist.model.ts` (scoped by `userId`; the public list selects only cover, title and authors, and leaves out private books), `wishlist.service.ts` (`setWishlistPublic`: on keeps or makes a token, off forgets it; `getPublicWishlist`: not found for a malformed, wrong or revoked token, counted against the owner with a new `WISHLIST_VIEW` limit of 120 a minute), `wishlist.controller.ts`, `wishlist.schema.ts`. Types in `types/wishlist.type.ts`.
+- `components/common/WishlistShareSwitch.tsx`: the switch, its tooltip, and the link with a copy button (selected instead on plain http). In a new "Sharing" tab in `/settings` (`?tab=sharing`) and a "Share your wishlist" card on the dashboard.
+- `app/wishlist/[token]/page.tsx` with `components/pages/wishlist/PublicWishlist.tsx`: no sign-in, `noindex`, and `no-referrer`, so the token never reaches a cover host. The proxy lets `/wishlist/` through (`PUBLIC_PREFIXES`).
+- The page is titled with the owner's name, or their email before the "@" when they have none (`ownerDisplayName`), and each title has an external-link icon to a Google search for the book (title and authors), in a new tab.
+- `/privacy` has a "Sharing your wishlist" section; `AGENTS.md` lists the new public page.
+- Tests: rules, model scoping, service, controller, the switch (on, off, copy, fallback, error, axe), the page, settings and dashboard. Not in the Playwright checks yet, since a link needs a token in the test database.
+
 ## 8.2g — Date picker for full dates (feature)
 
 `PartialDateField` takes typed day, month and year.

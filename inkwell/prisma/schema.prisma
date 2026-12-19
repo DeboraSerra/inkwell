@@ -17,6 +17,9 @@ model User {
   name      String?
   photoUrl  String?
   age       Int?
+  // The secret in the reader's public wishlist link (8.2f), or null while it's
+  // private. Turning sharing off and on again makes a new one.
+  wishlistToken String? @unique
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   apiTokens ApiToken[]

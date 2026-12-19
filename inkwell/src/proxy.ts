@@ -5,10 +5,14 @@ import { NextResponse, type NextRequest } from "next/server";
 const SESSION_COOKIE = "__session";
 // /privacy is linked from the extension's store listing, so it must be public.
 const PUBLIC_PATHS = ["/login", "/privacy"];
+// A public wishlist link (8.2f) opens with no sign-in; its page checks the token.
+const PUBLIC_PREFIXES = ["/wishlist/"];
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (PUBLIC_PATHS.includes(pathname)) return NextResponse.next();
+  if (PUBLIC_PATHS.includes(pathname) || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    return NextResponse.next();
+  }
 
   if (!request.cookies.has(SESSION_COOKIE)) {
     const loginUrl = new URL("/login", request.url);
