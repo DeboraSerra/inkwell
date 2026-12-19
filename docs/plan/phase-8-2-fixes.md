@@ -186,12 +186,19 @@ Asked by the user on 2026-12-19.
 - Bulk moves still record no dates.
 - Tests: the rule (today, a stored date kept whole, straight to Finished), the dialog (today shown, a cleared date sent empty) and the field (today, a stored date kept, an edited finished book left empty, an edited reading book finished today).
 
-## 8.2k — "Open details" in the book's menu (feature)
+## 8.2k — "Open details" in the book's menu (feature) ✅ built
 
 Asked by the user on 2026-12-19.
 
 1. An "Open details" item with the `BookOpenText` icon in the card's "…" menu (`BookCardMenu`, answered 2026-12-19), opening the book's page (`/books/<UserBook id>`), first in the list.
 2. Tests: the item is there and links to the page; axe.
+
+✅ Built (2026-12-19), to check in a browser.
+
+**Outcome (8.2k)**
+
+- `BookCardMenu`: "Open details" (`BookOpenText`) first in the menu, a link to `/books/<UserBook id>` (`DropdownMenuItem render={<Link />}`). Left out when the menu is on the book's own page (`onPage`).
+- Tests: first item, its link, axe, and none on the book's page.
 
 ## 8.2l — "Enrich with AI" for every book not enriched yet (feature)
 

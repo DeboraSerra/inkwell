@@ -14,7 +14,8 @@ import { useBookActions } from "@/hooks/useBookActions";
 import { moveTargets } from "@/server/library/shelf-filters";
 import type { ShelfBook } from "@/types/books.type";
 import type { BookActionsOptions } from "@/types/ui.type";
-import { Edit, EllipsisVertical, Sparkles, Trash } from "lucide-react";
+import { BookOpenCheck, BookOpenText, Edit, EllipsisVertical, LibraryBig, Sparkles, Trash } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { BookDialog } from "./BookDialogs";
 import { EnrichDocumentsDialog } from "./BookDialogs/EnrichDocumentsDialog";
@@ -66,9 +67,16 @@ export const BookCardMenu = ({
         </DropdownMenuTrigger>
 
         <DropdownMenuContent className="w-fit">
+          {/* The card opens the page too; this names it in the menu (8.2k).
+              Left out on the page itself. */}
+          {!onPage && (
+            <DropdownMenuItem render={<Link href={`/books/${book.id}`} />}>
+              <BookOpenText size={16} /> Open details
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={busy}>
-              Mark as
+              <BookOpenCheck size={16} /> Mark as
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className='max-w-40 w-fit'>
               {targets.map(({ status, label }) => (
@@ -83,7 +91,7 @@ export const BookCardMenu = ({
           </DropdownMenuSub>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={busy}>
-              Formats owned
+              <LibraryBig size={16} /> Formats owned
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className='max-w-40 w-fit'>
               {Object.values(BookFormat).map((format) => (

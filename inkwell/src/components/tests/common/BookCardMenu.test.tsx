@@ -50,6 +50,23 @@ describe("BookCardMenu", () => {
     expect(useBookActions).toHaveBeenCalledWith(book, onPage);
   });
 
+  it("opens the book's details first in the menu", async () => {
+    const book = bookWith("a", { status: "TO_READ" });
+    await openMenu(book);
+    const open = await screen.findByRole("menuitem", { name: /Open details/ });
+    expect(open.getAttribute("href")).toBe(`/books/${book.id}`);
+    expect(screen.getAllByRole("menuitem")[0]).toBe(open);
+    await expectAccessible();
+  });
+
+  it("leaves Open details out on the book's own page", async () => {
+    const book = bookWith("a", { status: "TO_READ" });
+    render(<BookCardMenu book={book} onPage={{ onChanged: vi.fn(), onRemoved: vi.fn() }} />);
+    await userEvent.click(screen.getByRole("button", { name: `Actions for ${book.title}` }));
+    await screen.findByRole("menuitem", { name: /Edit/ });
+    expect(screen.queryByRole("menuitem", { name: /Open details/ })).toBeNull();
+  });
+
   it("offers the lists an owned TBR book can move to", async () => {
     await openMenu(bookWith("a", { status: "TO_READ", formats: ["EBOOK"] }));
     await openSub("Mark as");
