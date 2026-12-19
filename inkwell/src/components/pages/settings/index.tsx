@@ -1,7 +1,7 @@
 import { ScrollingTabsList } from "@/components/common/ScrollingTabsList";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
-import { Profile } from "./Profile";
 import { Tokens } from "./Tokens";
+import { Profile } from "./Profile";
 
 const PAGES = [
   {
