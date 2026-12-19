@@ -168,7 +168,7 @@ Asked by the user on 2026-12-19: for sorting only.
 - The database order no longer has an "acquired" case (`UserBookQuery.sort.by` is "added" or "title"); `listShelfPage` was its only caller.
 - Tests: the rules (both directions, ties, input untouched), the service (mixed dates both ways, nothing ordered by the database), and the model's scoping.
 
-## 8.2j — Moving to Finished fills today's date (feature)
+## 8.2j — Moving to Finished fills today's date (feature) ✅ built
 
 Asked by the user on 2026-12-19.
 
@@ -176,6 +176,15 @@ Asked by the user on 2026-12-19.
 2. The add form too (answered 2026-12-19): picking Finished as the status fills the finish date with today, when it's empty.
 3. Bulk moves still record no dates (domain rule: no invented dates).
 4. Tests: the dialog and the form show today with Finished, a typed or cleared date is kept.
+
+✅ Built (2026-12-19), to check in a browser.
+
+**Outcome (8.2j)**
+
+- Move dialog: `shelf-filters.moveDateValues` now starts the Finished date at today when moving to Finished; a finish date the read already has (even a year alone) is kept whole. The start date is unchanged (kept for the current read, empty when going straight to Finished).
+- Add form: `StatusField` starts the Finished date at today when "Already read" is picked and there's no finish date. Editing a book that's already Finished shows only what's stored; an edited book moved to Finished in the form gets today.
+- Bulk moves still record no dates.
+- Tests: the rule (today, a stored date kept whole, straight to Finished), the dialog (today shown, a cleared date sent empty) and the field (today, a stored date kept, an edited finished book left empty, an edited reading book finished today).
 
 ## 8.2k — "Open details" in the book's menu (feature)
 
