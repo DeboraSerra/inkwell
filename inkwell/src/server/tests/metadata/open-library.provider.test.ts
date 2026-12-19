@@ -33,6 +33,7 @@ describe("parseIsbnResponse", () => {
       coverUrl: "https://covers.openlibrary.org/b/id/15265842-M.jpg",
       pageCount: 896,
       publishedYear: 2005,
+      publisher: "Ace",
     });
   });
 
@@ -228,6 +229,13 @@ describe("parseSearchResponse with a matched edition", () => {
     });
   });
 
+  it("takes the matched edition's publisher, never the work's", () => {
+    const [book] = parseSearchResponse(work({ docs: [{ ...english, publisher: ["Viking", "Canongate"] }] }), 10);
+    expect(book.publisher).toBe("Viking");
+    const [unmatched] = parseSearchResponse({ docs: [{ key: "/works/OL1W", title: "X", publisher: ["Ace"] }] }, 10);
+    expect(unmatched.publisher).toBeUndefined();
+  });
+
   it("converts the edition's ISBN-10 when it has no ISBN-13", () => {
     const [book] = parseSearchResponse(work({ docs: [{ ...english, isbn: ["0525559477"] }] }), 10);
     expect(book.isbn13).toBe("9780525559474");
@@ -258,7 +266,7 @@ describe("parseSearchResponse with a matched edition", () => {
     vi.stubGlobal("fetch", fetchMock);
     await openLibrary.search("the midnight library", 10);
     const fields = new URL(String(fetchMock.mock.calls[0]?.[0 as never])).searchParams.get("fields") ?? "";
-    expect(fields.split(",")).toEqual(expect.arrayContaining(["editions", "editions.key", "editions.isbn", "editions.cover_i"]));
+    expect(fields.split(",")).toEqual(expect.arrayContaining(["editions", "editions.key", "editions.isbn", "editions.cover_i", "editions.publisher"]));
   });
 });
 

@@ -161,6 +161,19 @@ describe("BookCard pills", () => {
     expect(card.textContent).not.toContain("Tag:");
   });
 
+  it("shows the genre and tags as plain text on a phone, so a tap opens the book", () => {
+    const width = globalThis.innerWidth;
+    globalThis.innerWidth = 375;
+    try {
+      show({ tags: ["war college"] });
+      expect(screen.queryByRole("button", { name: /Show books like this/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Search this tag/ })).toBeNull();
+      expect(screen.getByText("Fantasy (Enemies to Lovers)")).toBeTruthy();
+    } finally {
+      globalThis.innerWidth = width;
+    }
+  });
+
   it("clicking a pill doesn't select the book", async () => {
     show();
     await userEvent.click(pill("Tag", "Dragons"));

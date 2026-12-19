@@ -63,7 +63,8 @@ const BADGES: Record<ReadOutcome, string> = {
 
 // One read on a book's timeline: its badge, its dates ("5 October → 2
 // November 2025", "Started March 2024", "2019") and, when both days are
-// known, how long it took. Dates and length are left out when unknown.
+// known, how long it took, counting the first and last days (13 → 16 December
+// is 4 days). Dates and length are left out when unknown.
 export function readTimelineEntry({ outcome, started, ended }: ShelfRead & { outcome: ReadOutcome | null }) {
   const badge = outcome ? BADGES[outcome] : "Reading";
   let dates: string | undefined;
@@ -80,7 +81,7 @@ export function readTimelineEntry({ outcome, started, ended }: ShelfRead & { out
   }
   let duration: string | undefined;
   if (started?.precision === DatePrecision.DAY && ended?.precision === DatePrecision.DAY) {
-    const days = Math.max(Math.round((ended.date.getTime() - started.date.getTime()) / DAY_MS), 1);
+    const days = Math.max(Math.round((ended.date.getTime() - started.date.getTime()) / DAY_MS) + 1, 1);
     duration = days === 1 ? "1 day" : `${days} days`;
   }
   return { badge, dates, duration };

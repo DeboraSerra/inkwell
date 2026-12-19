@@ -58,4 +58,42 @@ describe("PartialDateField", () => {
     expect([part("Day").value, part("Month").value, part("Year").value]).toEqual(["05", "03", "2026"]);
     expect(document.activeElement).toBe(part("Year"));
   });
+
+  it("fills all three parts from the calendar, which opens on the typed date", async () => {
+    const user = userEvent.setup();
+    show({ startedDay: "5", startedMonth: "3", startedYear: "2026" });
+    await user.click(screen.getByRole("button", { name: "Pick started from a calendar" }));
+    const grid = await screen.findByRole("grid");
+    const selected = within(grid).getByRole("gridcell", { selected: true });
+    expect(selected.textContent).toBe("5");
+    expect(screen.getByRole("combobox", { name: /month/i })).toHaveProperty("value", "2");
+    await expectAccessible();
+    await user.click(within(grid).getByRole("button", { name: /March 12/ }));
+    expect([part("Day").value, part("Month").value, part("Year").value]).toEqual(["12", "03", "2026"]);
+    expect(screen.queryByRole("grid")).toBeNull();
+  });
+
+  it("opens on today's month when no full date is typed, and still takes a year alone", async () => {
+    const user = userEvent.setup();
+    show({ startedYear: "2020" });
+    await user.click(screen.getByRole("button", { name: "Pick started from a calendar" }));
+    const grid = await screen.findByRole("grid");
+    expect(within(grid).queryByRole("gridcell", { selected: true })).toBeNull();
+    await user.keyboard("{Escape}");
+    expect(part("Year").value).toBe("2020");
+  });
+
+  it("lets no future day be picked", async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByRole("button", { name: "Pick started from a calendar" }));
+    const grid = await screen.findByRole("grid");
+    const today = new Date();
+    const days = within(grid).getAllByRole("gridcell").filter((cell) => cell.getAttribute("data-outside") === null);
+    for (const cell of days) {
+      const day = Number(cell.textContent);
+      const button = within(cell).queryByRole("button");
+      expect(button?.hasAttribute("disabled") ?? true).toBe(day > today.getDate());
+    }
+  });
 });

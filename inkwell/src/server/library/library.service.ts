@@ -4,6 +4,7 @@ import { fillMissingDescription, fillMissingDetails, fillMissingIsbn, findExisti
 import { authorSearchText, dedupeKey, normalizeAuthor, normalizeAuthorName, normalizeTagText, normalizeTitle, tagSearchText } from "@/server/books/dedupe";
 import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
+import { findPendingBookIds } from "@/server/enrichment/enrichment.model";
 import { enrichBook } from "@/server/enrichment/enrichment.service";
 import { lookupById, lookupIsbn, searchBooks } from "@/server/metadata/metadata.service";
 import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
@@ -13,12 +14,13 @@ import { canTransition, changeFormats, initialState, notStartedStatusFor, readCh
 import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.rules";
 import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, SearchResult, ShelfBook, ShelfRead } from "@/types/books.type";
 import { shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
+import { sortByAcquired } from "./acquired-order.rules";
 import { sortByLength } from "./length-order.rules";
 import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rules";
 import { parsePageSize } from "./shelf-filters";
 import type { ManualBookDetails } from "@/types/books.type";
 import type { PartialDate, ReadDates } from "@/types/dates.type";
-import type { ActedOn, AddBookInput, CatalogTopics, JustAddedBook, ReadEdit, ReaderTopics, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, PastRead, ReadChange, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookFilters } from "@/types/library.type";
+import type { ActedOn, AddBookInput, LibraryCatalogRow, CatalogTopics, JustAddedBook, ReadEdit, ReaderTopics, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, PastRead, ReadChange, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookFilters } from "@/types/library.type";
 import type { BookMetadata } from "@/types/metadata.type";
 import type { Tx } from "@/types/server.type";
 import type { PageSize, ShelfSort } from "@/types/shelf.type";
@@ -219,6 +221,7 @@ async function previewLookup(userId: string, lookup: FoundLookup): Promise<IsbnP
         coverUrl: catalog.coverUrl || metadata?.coverUrl,
         pageCount: catalog.pageCount ?? metadata?.pageCount,
         publishedYear: catalog.publishedYear ?? metadata?.publishedYear,
+        publisher: catalog.publisher || metadata?.publisher,
       }
     : // A catalog lookup always has a shared book, so only a provider's gets here.
       (metadata as BookMetadata);
@@ -231,8 +234,15 @@ async function previewLookup(userId: string, lookup: FoundLookup): Promise<IsbnP
     coverUrl: userBook?.coverUrl ?? details.coverUrl,
     pageCount: userBook?.pageCount ?? details.pageCount,
     publishedYear: details.publishedYear,
+    publisher: details.publisher,
     from: catalog ? "CATALOG" : (metadata?.source ?? "CATALOG"),
-    inLibrary: userBook ? { status: userBook.status, formats: userBook.formats } : undefined,
+    inLibrary: userBook
+      ? {
+          status: userBook.status,
+          formats: userBook.formats,
+          acquiredValues: toDateValues("acquired", userBook.acquiredAt, userBook.acquiredAtPrecision),
+        }
+      : undefined,
   };
 }
 
@@ -377,13 +387,11 @@ const toSortOrder = (sort?: ShelfSort) => {
   return { by, direction };
 };
 
-// The orders the database runs itself; ordering by read dates or length is
-// done here.
+// The orders the database runs itself; ordering by read dates, length or
+// purchase date (which falls back to the added date) is done here.
 const databaseOrder = (sort?: ShelfSort) => {
   const order = toSortOrder(sort);
-  return order && order.by !== "read" && order.by !== "length"
-    ? { by: order.by, direction: order.direction }
-    : undefined;
+  return order?.by === "added" || order?.by === "title" ? { by: order.by, direction: order.direction } : undefined;
 };
 
 // Every matching book in order, for the orders the database can't run.
@@ -394,6 +402,9 @@ async function orderInMemory(userId: string, filters: UserBookFilters, sort?: Sh
   }
   if (order?.by === "length") {
     return sortByLength(await libraryModel.listUserBookLengths(userId, toUserBookFilter(filters)), order.direction);
+  }
+  if (order?.by === "acquired") {
+    return sortByAcquired(await libraryModel.listUserBookAcquiredDates(userId, toUserBookFilter(filters)), order.direction);
   }
   return undefined;
 }
@@ -511,7 +522,7 @@ export async function listShelfPage(
   requestedSize: number = DEFAULT_SHELF_PAGE_SIZE,
 ) {
   const pageSize = parsePageSize(requestedSize) ?? DEFAULT_SHELF_PAGE_SIZE;
-  // By read dates or length, every matching book is ordered here and only the
+  // By read dates, length or purchase date, every matching book is ordered here and only the
   // page's books are loaded in full; otherwise the database orders and pages.
   const ordered = await orderInMemory(userId, filters, filters.sort);
   const total = ordered ? ordered.length : await libraryModel.countUserBooks(userId, toUserBookFilter(filters));
@@ -521,12 +532,23 @@ export async function listShelfPage(
   const rows = ordered
     ? await findInOrder(userId, ordered.slice(skip, skip + pageSize).map(({ id }) => id))
     : await listUserBooks(userId, { ...filters, take: pageSize, skip });
-  return { books: rows.map(toShelfBook), page, pageCount, pageSize, total, firstIndex: skip + 1 };
+  const pending = await pendingEnrichmentIds(rows);
+  return { books: rows.map((row) => toShelfBook(row, pending)), page, pageCount, pageSize, total, firstIndex: skip + 1 };
+}
+
+// Any book in the reader's library not enriched yet, shared or their own
+// document, can be sent on request (8.2e, 8.2l).
+const isWaitingForEnrichment = ({ book }: LibraryCatalogRow) => book.aiEnrichedAt === null;
+
+// Books already sent in a batch the cron hasn't collected, which can't be sent
+// again meanwhile. Only looked up when a book waiting for enrichment is shown.
+async function pendingEnrichmentIds(rows: LibraryCatalogRow[]) {
+  return new Set(rows.some(isWaitingForEnrichment) ? await findPendingBookIds() : []);
 }
 
 // A library book in the plain shape the shelf and the book's page share: the
 // reader's own details over the catalog's.
-function toShelfBook(row: NonNullable<Awaited<ReturnType<typeof libraryModel.findUserBookWithCatalog>>>): ShelfBook {
+function toShelfBook(row: LibraryCatalogRow, pendingIds: Set<string>): ShelfBook {
   const { id, status, formats, pageCount, audioMinutes, authors, coverUrl, readThroughs, book } = row;
   // The latest read is the most recent by date, not the most recently entered.
   const [latest, ...earlier] = sortReads(readThroughs);
@@ -549,6 +571,7 @@ function toShelfBook(row: NonNullable<Awaited<ReturnType<typeof libraryModel.fin
     authors: authors.length ? authors : book.authors,
     coverUrl: coverUrl ?? book.coverUrl,
     ...shownTopics(readerTopics(row), catalogTopics(book)),
+    canEnrich: isWaitingForEnrichment(row) && !pendingIds.has(book.id),
   };
 }
 
@@ -561,9 +584,10 @@ export async function getBookDetails(userId: string, userBookId: string): Promis
   if (!row) throw new NotFoundError("Book not found");
   const { book } = row;
   return {
-    ...toShelfBook(row),
+    ...toShelfBook(row, await pendingEnrichmentIds([row])),
     description: book.description ?? undefined,
     publishedYear: book.publishedYear ?? undefined,
+    publisher: book.publisher ?? undefined,
     lengthCategory: book.lengthCategory ?? undefined,
     source: row.source,
     addedAt: row.addedAt,

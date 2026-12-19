@@ -20,6 +20,7 @@ export function catalogBlanksFrom(book: CatalogDetails, metadata: BookMetadata):
     coverUrl: book.coverUrl ? undefined : metadata.coverUrl,
     pageCount: book.pageCount ?? metadata.pageCount,
     publishedYear: book.publishedYear ?? metadata.publishedYear,
+    publisher: book.publisher ? undefined : metadata.publisher,
     openLibraryId: book.openLibraryId ?? (metadata.source === "OPEN_LIBRARY" ? metadata.sourceId : undefined),
     googleBooksId: book.googleBooksId ?? (metadata.source === "GOOGLE_BOOKS" ? metadata.sourceId : undefined),
   };

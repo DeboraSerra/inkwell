@@ -21,7 +21,7 @@ const preview: IsbnPreview = {
 
 describe("PreviewHeader", () => {
   it("says which list a book already in the library is on, with a link to it", async () => {
-    render(<PreviewHeader preview={{ ...preview, inLibrary: { status: "FINISHED", formats: [] } }} />);
+    render(<PreviewHeader preview={{ ...preview, inLibrary: { status: "FINISHED", formats: [], acquiredValues: {} } }} />);
     expect(screen.getByText(/Already in your library, on Finished/)).toBeTruthy();
     const link = screen.getByRole("link", { name: "View the shelf" });
     expect(link.getAttribute("href")).toBe("/books/shelves?shelf=finished");
@@ -39,7 +39,8 @@ describe("PreviewHeader", () => {
 
 describe("previewBook", () => {
   it("fills the form from the preview, ticking the formats already owned", () => {
-    expect(previewBook({ ...preview, inLibrary: { status: "TO_READ", formats: ["EBOOK"] } })).toEqual({
+    const acquiredValues = { acquiredYear: "2021" };
+    expect(previewBook({ ...preview, inLibrary: { status: "TO_READ", formats: ["EBOOK"], acquiredValues } })).toEqual({
       title: "Dune",
       subtitle: "Book One",
       authors: ["Frank Herbert"],
@@ -47,6 +48,7 @@ describe("previewBook", () => {
       pageCount: 896,
       isbn13: "9780441013593",
       formats: ["EBOOK"],
+      acquiredValues,
     });
   });
 });

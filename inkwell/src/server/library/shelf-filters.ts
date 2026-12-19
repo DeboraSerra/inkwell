@@ -149,10 +149,10 @@ export function parseShelfFilters(params: ShelfParams): ShelfFilters {
   };
 }
 
-// What the move dialog starts with: dates of the read that continues, and today
-// as the start of a new read. The finish date starts empty: the day a book is
-// moved to Finished isn't the day it was finished, so it's saved only when the
-// reader types it. `today` is the reader's calendar day, in UTC.
+// What the move dialog starts with: dates of the read that continues, today
+// as the start of a new read, and today as the finish date when moving to
+// Finished (8.2j), which the reader can change or clear. `today` is the
+// reader's calendar day, in UTC.
 export function moveDateValues(
   book: ReadingState & { readDates: Record<string, string> },
   status: ReadingStatus,
@@ -160,7 +160,10 @@ export function moveDateValues(
 ) {
   const newRead = startsNewRead(book, status);
   const known = newRead ? {} : book.readDates;
-  if (status === ReadingStatus.FINISHED) return known;
+  if (status === ReadingStatus.FINISHED) {
+    // A finish date the read has (even a year alone) is kept whole.
+    return "endedYear" in known ? known : { ...known, ...toDateValues("ended", today, "DAY") };
+  }
   return newRead ? toDateValues("started", today, "DAY") : known;
 }
 

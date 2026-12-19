@@ -1,6 +1,7 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Profile } from "./Profile";
+import { ScrollingTabsList } from "@/components/common/ScrollingTabsList";
+import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { Tokens } from "./Tokens";
+import { Profile } from "./Profile";
 
 const PAGES = [
   {
@@ -23,17 +24,13 @@ export const Settings = ({ tab }: Readonly<{ tab?: string }>) => {
     <div className='flex flex-col gap-4'>
       <h1 className='text-2xl font-semibold'>Settings</h1>
       <Tabs defaultValue={openingTab(tab)}>
-        <TabsList
-          aria-label='Settings'
-          variant='line'
-          className='h-auto! max-w-full flex-wrap justify-start'
-        >
+        <ScrollingTabsList aria-label='Settings'>
           {PAGES.map((it) => (
             <TabsTrigger key={it.slug} value={it.slug} nativeButton={false}>
               {it.label}
             </TabsTrigger>
           ))}
-        </TabsList>
+        </ScrollingTabsList>
         {PAGES.map((it) => (
           <TabsContent className='rounded-md focus-ring' key={`${it.slug}-content`} value={it.slug}>
             <it.Component />

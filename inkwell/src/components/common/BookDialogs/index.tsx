@@ -54,7 +54,9 @@ export const BookDialog = ({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {children}
-        <DialogFooter className="sticky -bottom-4 bg-popover">
+        {/* The go-ahead button comes first, then Cancel: on the left on
+            desktop and on top on phones, where shadcn's footer would reverse it. */}
+        <DialogFooter className="sticky -bottom-4 flex-col bg-popover sm:flex-row">
           {/* The footer is outside the form, so the `form` attribute ties
               the button to it. */}
           <Button
