@@ -14,9 +14,10 @@ import { useBookActions } from "@/hooks/useBookActions";
 import { moveTargets } from "@/server/library/shelf-filters";
 import type { ShelfBook } from "@/types/books.type";
 import type { BookActionsOptions } from "@/types/ui.type";
-import { Edit, EllipsisVertical, Trash } from "lucide-react";
+import { Edit, EllipsisVertical, Sparkles, Trash } from "lucide-react";
 import { useState } from "react";
 import { BookDialog } from "./BookDialogs";
+import { EnrichDocumentsDialog } from "./BookDialogs/EnrichDocumentsDialog";
 import { EditBookDialog } from "./BookDialogs/EditBookDialog";
 import { MoveBookDialog } from "./BookDialogs/MoveBookDialog";
 import { FORMAT_LABELS } from "./formats";
@@ -29,8 +30,9 @@ export const BookCardMenu = ({
 }: Readonly<{ book: ShelfBook; onPage?: BookActionsOptions }>) => {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [enriching, setEnriching] = useState(false);
   const [movingTo, setMovingTo] = useState<ReadingStatus | null>(null);
-  const { busy, move, setFormats, moveWithDates, edit, remove } =
+  const { busy, move, setFormats, moveWithDates, edit, remove, enrich } =
     useBookActions(book, onPage);
   const chooseTarget = (status: ReadingStatus) => {
     if (status === ReadingStatus.READING || status === ReadingStatus.FINISHED)
@@ -63,12 +65,12 @@ export const BookCardMenu = ({
           <EllipsisVertical size={20} />
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent>
+        <DropdownMenuContent className="w-fit">
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={busy}>
               Mark as
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className='w-40'>
+            <DropdownMenuSubContent className='max-w-40 w-fit'>
               {targets.map(({ status, label }) => (
                 <DropdownMenuItem
                   key={status}
@@ -83,7 +85,7 @@ export const BookCardMenu = ({
             <DropdownMenuSubTrigger disabled={busy}>
               Formats owned
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className='w-40'>
+            <DropdownMenuSubContent className='max-w-40 w-fit'>
               {Object.values(BookFormat).map((format) => (
                 <DropdownMenuCheckboxItem
                   key={format}
@@ -98,6 +100,11 @@ export const BookCardMenu = ({
           <DropdownMenuItem disabled={busy} onClick={() => setEditing(true)}>
             <Edit size={16} /> Edit
           </DropdownMenuItem>
+          {book.canEnrich && (
+            <DropdownMenuItem disabled={busy} onClick={() => setEnriching(true)}>
+              <Sparkles size={16} /> Enrich with AI
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem disabled={busy} onClick={() => setDeleting(true)}>
             <Trash size={16} /> Delete
           </DropdownMenuItem>
@@ -116,6 +123,13 @@ export const BookCardMenu = ({
         open={editing}
         onOpenChange={setEditing}
         onSave={edit}
+      />
+      <EnrichDocumentsDialog
+        selected={1}
+        selectedLabel={`This document, “${book.title}”`}
+        open={enriching}
+        onOpenChange={setEnriching}
+        onConfirm={enrich}
       />
       <BookDialog
         heading='Delete this book?'

@@ -302,6 +302,9 @@ model EnrichmentBatch {
   anthropicBatchId String                @unique
   status           EnrichmentBatchStatus @default(SUBMITTED)
   bookIds          String[]
+  // Set for a batch of one reader's private documents, sent because they
+  // asked (8.2e); null for shared catalog books.
+  ownerId          String?
   createdAt        DateTime              @default(now())
   endedAt          DateTime?
 

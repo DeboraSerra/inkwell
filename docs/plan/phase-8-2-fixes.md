@@ -80,6 +80,21 @@ Docs matched to a shared catalog book are enriched; unmatched ones become privat
 4. Through a controller, rate-limited by `AI_ENRICH`; `enrichBook` accepts a private book only from this path, for its owner.
 5. Update the private-books rule in `AGENTS.md` and `/privacy`.
 
+✅ Built (2026-12-19), to check in a browser.
+
+**Outcome (8.2e)**
+
+- **Counts (local database, 2026-12-19):** 25 private documents, none with genres (by design). 125 shared imported books with no genre, all waiting in two Message Batches submitted on 2026-11-28 and never collected, since the daily cron doesn't run locally: not a bug. Collecting them needs the cron route called with `CRON_SECRET` before the batch results expire (29 days, about 2026-12-27).
+- `enrichment.service.enrichOwnDocument(userId, userBookId)`: the reader's own private document only (another reader's entry is not found, a shared book is refused), rate-limited by `AI_ENRICH`, never in a batch or the backlog. `enrichBook` and it share one path; `saveEnrichment` and `recordFailedAttempt` take an `ownerId` (null for shared books).
+- `enrichment.model.findLibraryBookForEnrichment` (scoped by `userId`); `enrichment.controller.enrichDocument` (zod-validated id); `ShelfBook.canEnrich`.
+- "Enrich with AI" in `BookCardMenu` (shelf cards and the book's page), only for an unenriched private document, behind a confirmation that says what's sent (title, subtitle, authors, year, pages, synopsis; never the file).
+- `AGENTS.md` (private books) and `/privacy` updated; the policy's date is 19 December 2026.
+- Tests: the service, the model's owner scoping, the controller, the hook, the menu (shown only when allowed, sent only after confirming) and `canEnrich`.
+- **Bulk (asked by the user, 2026-12-19, as a Message Batch):** "Enrich with AI" in the selection bar, next to "Move selected to", shown when the selection holds unenriched private documents, behind a confirmation. `enrichment.service.submitOwnDocumentsBatch` sends the reader's own documents among the selected entries (`enrichment.model.findOwnDocumentsToEnrich`, scoped by `userId`) as one batch, counted once against `AI_ENRICH`; `EnrichmentBatch.ownerId` (migration `20261219130000_add_enrichment_batch_owner`) marks it, and the cron writes its results to that owner's books only. Genres appear when the daily cron collects it, which never happens locally unless the cron route is called. `enrichment.controller.enrichDocuments`.
+- **Selected or all (asked by the user, 2026-12-19):** the enrich dialog (`common/BookDialogs/EnrichDocumentsDialog.tsx`, shared by the book's menu and the selection bar) counts the reader's documents still waiting (`countDocumentsToEnrich`, leaving out pending ones) and, when there are more than the selected ones, offers "The N selected" or "All M waiting in your library". "All" sends every waiting document in the library, not only this shelf (`enrichAllDocuments`, `submitOwnDocumentsBatch` with no entries).
+- **Fix (2026-12-19):** a document already in a batch the cron hasn't collected no longer shows "Enrich with AI" (`canEnrich` leaves out pending batch ids, looked up by `library.service` only when a waiting document is shown), so it isn't counted in the selection and the "All" choice shows when it should. Locally, 17 of the 25 documents sat in two such batches, which only a call to the cron route collects.
+- **One dialog (asked by the user, 2026-12-19):** the book's menu opens the same dialog, offering "This document, “Title”" (enriched at once) or "All N waiting in your library" (one batch); `useBookActions.enrich(all)`.
+
 ## 8.2f — A public wishlist link (feature)
 
 1. **A switch in `/settings` and on the dashboard:** "Make your wishlist public?", with a tooltip (`TapTooltip`): "Only people with the link will have access to your wishlist". Turning it on creates the link, shown with a copy button; turning it off revokes it (answered 2026-12-19).

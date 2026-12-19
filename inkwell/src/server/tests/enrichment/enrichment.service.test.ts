@@ -2,14 +2,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as anthropic from "@/config/anthropic";
 import { fillMissingDescription } from "@/server/books/book.service";
 import * as enrichmentModel from "@/server/enrichment/enrichment.model";
-import { NotFoundError, ValidationError } from "@/server/errors";
+import { NotFoundError, RateLimitError, ValidationError } from "@/server/errors";
+import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
 
 vi.mock("@/config/anthropic");
 vi.mock("@/server/books/book.service");
 vi.mock("@/server/enrichment/enrichment.model");
+vi.mock("@/server/rate-limit/rate-limit.service");
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
 
-const { collectEnrichmentBatches, enrichBook, enrichImportedBooks, runEnrichmentCron, submitEnrichmentBatch } =
+const {
+  collectEnrichmentBatches,
+  countOwnDocumentsToEnrich,
+  enrichBook,
+  enrichImportedBooks,
+  enrichOwnDocument,
+  runEnrichmentCron,
+  submitEnrichmentBatch,
+  submitOwnDocumentsBatch,
+} =
   await import("@/server/enrichment/enrichment.service");
 const model = vi.mocked(enrichmentModel);
 const api = vi.mocked(anthropic);
@@ -52,6 +63,7 @@ describe("enrichBook", () => {
     expect(model.saveEnrichment).toHaveBeenCalledWith(
       "b1",
       { genreIds: ["g-sf"], tropeIds: ["t-chosen"], tags: ["desert"], lengthCategory: "LONG" },
+      null,
       "tx",
     );
     expect(model.recordFailedAttempt).not.toHaveBeenCalled();
@@ -80,20 +92,20 @@ describe("enrichBook", () => {
   it("counts a refusal as a failed attempt and writes nothing", async () => {
     api.createMessage.mockResolvedValue(message({ genres: [], tropes: [], tags: [] }, "refusal"));
     await expect(enrichBook("b1")).resolves.toBe("failed");
-    expect(model.recordFailedAttempt).toHaveBeenCalledWith("b1");
+    expect(model.recordFailedAttempt).toHaveBeenCalledWith("b1", null);
     expect(model.saveEnrichment).not.toHaveBeenCalled();
   });
 
   it("counts an invalid reply as a failed attempt", async () => {
     api.createMessage.mockResolvedValue(message({ genres: "Science Fiction" }));
     await expect(enrichBook("b1")).resolves.toBe("failed");
-    expect(model.recordFailedAttempt).toHaveBeenCalledWith("b1");
+    expect(model.recordFailedAttempt).toHaveBeenCalledWith("b1", null);
   });
 
   it("counts a failed call as a failed attempt", async () => {
     api.createMessage.mockRejectedValue(new Error("503"));
     await expect(enrichBook("b1")).resolves.toBe("failed");
-    expect(model.recordFailedAttempt).toHaveBeenCalledWith("b1");
+    expect(model.recordFailedAttempt).toHaveBeenCalledWith("b1", null);
   });
 
   it("rethrows a key problem or a bug without counting it", async () => {
@@ -111,6 +123,100 @@ describe("enrichBook", () => {
     api.createMessage.mockResolvedValue(message({ genres: [], tropes: [], tags: ["desert"] }));
     model.saveEnrichment.mockResolvedValue(false);
     await expect(enrichBook("b1")).resolves.toBe("already-enriched");
+  });
+});
+
+describe("enrichOwnDocument", () => {
+  const doc = { ...book, ownerId: "user-1" };
+  const reply = () => api.createMessage.mockResolvedValue(message({ genres: ["Science Fiction"], tropes: [], tags: ["Desert"] }));
+
+  it("enriches the reader's own private document, by their library entry, rate-limited", async () => {
+    model.findLibraryBookForEnrichment.mockResolvedValue(doc);
+    reply();
+    await expect(enrichOwnDocument("user-1", "ub-1")).resolves.toBe("enriched");
+    expect(model.findLibraryBookForEnrichment).toHaveBeenCalledWith("user-1", "ub-1");
+    expect(consumeRateLimit).toHaveBeenCalledWith("user-1", "AI_ENRICH");
+    expect(model.saveEnrichment).toHaveBeenCalledWith("b1", expect.objectContaining({ genreIds: ["g-sf"] }), "user-1", "tx");
+  });
+
+  it("counts a failure on the document, for its owner", async () => {
+    model.findLibraryBookForEnrichment.mockResolvedValue(doc);
+    api.createMessage.mockRejectedValue(new Error("overloaded"));
+    await expect(enrichOwnDocument("user-1", "ub-1")).resolves.toBe("failed");
+    expect(model.recordFailedAttempt).toHaveBeenCalledWith("b1", "user-1");
+  });
+
+  it("is not found for another reader's entry or an unknown id", async () => {
+    model.findLibraryBookForEnrichment.mockResolvedValue(null);
+    await expect(enrichOwnDocument("user-1", "ub-x")).rejects.toBeInstanceOf(NotFoundError);
+    expect(api.createMessage).not.toHaveBeenCalled();
+  });
+
+  it("refuses a shared book, which is enriched on its own", async () => {
+    model.findLibraryBookForEnrichment.mockResolvedValue(book);
+    await expect(enrichOwnDocument("user-1", "ub-1")).rejects.toBeInstanceOf(ValidationError);
+    expect(consumeRateLimit).not.toHaveBeenCalled();
+    expect(api.createMessage).not.toHaveBeenCalled();
+  });
+
+  it("does nothing for a document already enriched, without using the limit", async () => {
+    model.findLibraryBookForEnrichment.mockResolvedValue({ ...doc, aiEnrichedAt: new Date() });
+    await expect(enrichOwnDocument("user-1", "ub-1")).resolves.toBe("already-enriched");
+    expect(consumeRateLimit).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing past the rate limit", async () => {
+    model.findLibraryBookForEnrichment.mockResolvedValue(doc);
+    vi.mocked(consumeRateLimit).mockRejectedValue(new RateLimitError(60));
+    await expect(enrichOwnDocument("user-1", "ub-1")).rejects.toBeInstanceOf(RateLimitError);
+    expect(api.createMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe("submitOwnDocumentsBatch", () => {
+  const docs = [
+    { ...book, id: "d1", ownerId: "user-1" },
+    { ...book, id: "d2", ownerId: "user-1" },
+  ];
+
+  it("sends the reader's selected documents as one batch with its owner, counted once", async () => {
+    model.findPendingBookIds.mockResolvedValue(["p1"]);
+    model.findOwnDocumentsToEnrich.mockResolvedValue(docs);
+    api.createBatch.mockResolvedValue({ id: "msgbatch_9" } as never);
+    await expect(submitOwnDocumentsBatch("user-1", ["ub-1", "ub-2", "ub-3"])).resolves.toEqual({ sent: 2 });
+    expect(consumeRateLimit).toHaveBeenCalledTimes(1);
+    expect(consumeRateLimit).toHaveBeenCalledWith("user-1", "AI_ENRICH");
+    expect(model.findOwnDocumentsToEnrich).toHaveBeenCalledWith("user-1", ["ub-1", "ub-2", "ub-3"], 3, ["p1"], expect.any(Number));
+    expect(api.createBatch.mock.calls[0]?.[0].map((request: { custom_id: string }) => request.custom_id)).toEqual(["d1", "d2"]);
+    expect(model.createEnrichmentBatch).toHaveBeenCalledWith("msgbatch_9", ["d1", "d2"], "user-1");
+  });
+
+  it("sends every waiting document when no entries are given", async () => {
+    model.findPendingBookIds.mockResolvedValue([]);
+    model.findOwnDocumentsToEnrich.mockResolvedValue(docs);
+    api.createBatch.mockResolvedValue({ id: "msgbatch_9" } as never);
+    await expect(submitOwnDocumentsBatch("user-1")).resolves.toEqual({ sent: 2 });
+    expect(model.findOwnDocumentsToEnrich).toHaveBeenCalledWith("user-1", undefined, 3, [], expect.any(Number));
+  });
+
+  it("counts the reader's documents that could be sent, leaving out pending ones", async () => {
+    model.findPendingBookIds.mockResolvedValue(["p1"]);
+    model.countOwnDocumentsToEnrich.mockResolvedValue(7);
+    await expect(countOwnDocumentsToEnrich("user-1")).resolves.toBe(7);
+    expect(model.countOwnDocumentsToEnrich).toHaveBeenCalledWith("user-1", 3, ["p1"]);
+  });
+
+  it("sends nothing when no selected book is a document waiting for it", async () => {
+    model.findPendingBookIds.mockResolvedValue([]);
+    model.findOwnDocumentsToEnrich.mockResolvedValue([]);
+    await expect(submitOwnDocumentsBatch("user-1", ["ub-1"])).resolves.toEqual({ sent: 0 });
+    expect(api.createBatch).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing past the rate limit", async () => {
+    vi.mocked(consumeRateLimit).mockRejectedValue(new RateLimitError(60));
+    await expect(submitOwnDocumentsBatch("user-1", ["ub-1"])).rejects.toBeInstanceOf(RateLimitError);
+    expect(model.findOwnDocumentsToEnrich).not.toHaveBeenCalled();
   });
 });
 
@@ -161,7 +267,7 @@ describe("enrichImportedBooks", () => {
 });
 
 describe("collectEnrichmentBatches", () => {
-  const batch = { id: "row-1", anthropicBatchId: "msgbatch_1", bookIds: ["b1", "b2", "b3", "b4"] };
+  const batch = { id: "row-1", anthropicBatchId: "msgbatch_1", bookIds: ["b1", "b2", "b3", "b4"], ownerId: null };
   const results = (...items: unknown[]) =>
     (async function* () {
       yield* items;
@@ -188,9 +294,26 @@ describe("collectEnrichmentBatches", () => {
     );
     await expect(collectEnrichmentBatches()).resolves.toEqual({ batches: 1, enriched: 1, failed: 2, skipped: 1 });
     expect(model.saveEnrichment).toHaveBeenCalledTimes(1);
-    expect(model.saveEnrichment).toHaveBeenCalledWith("b2", expect.objectContaining({ genreIds: ["g-sf"] }), "tx");
+    expect(model.saveEnrichment).toHaveBeenCalledWith("b2", expect.objectContaining({ genreIds: ["g-sf"] }), null, "tx");
     expect(model.recordFailedAttempt.mock.calls.map((call) => call[0]).sort()).toEqual(["b1", "b3"]);
     expect(model.markBatchCollected).toHaveBeenCalledWith("row-1");
+  });
+
+  it("writes a reader's documents batch to their own books only", async () => {
+    model.findSubmittedBatches.mockResolvedValue([{ ...batch, bookIds: ["d1", "d2", "d3"], ownerId: "user-1" }] as never);
+    const owners: Record<string, string | null> = { d1: "user-1", d2: "someone-else", d3: null };
+    model.findBookForEnrichment.mockImplementation(((id: string) => Promise.resolve({ ...book, id, ownerId: owners[id] })) as never);
+    const reply = { genres: ["Science Fiction"], tropes: [], tags: ["desert"] };
+    api.batchResults.mockResolvedValue(
+      results(succeeded("d1", reply), succeeded("d2", reply), succeeded("d3", reply), {
+        custom_id: "d1",
+        result: { type: "errored", error: { type: "error" } },
+      }),
+    );
+    await collectEnrichmentBatches();
+    expect(model.saveEnrichment).toHaveBeenCalledTimes(1);
+    expect(model.saveEnrichment).toHaveBeenCalledWith("d1", expect.objectContaining({ genreIds: ["g-sf"] }), "user-1", "tx");
+    expect(model.recordFailedAttempt).toHaveBeenCalledWith("d1", "user-1");
   });
 
   it("ignores a result for a book the batch wasn't sent with", async () => {

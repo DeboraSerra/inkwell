@@ -5,6 +5,7 @@
 // removal (go back to the shelf).
 import { toast } from "@/components/ui/toast";
 import type { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
+import { enrichAllDocuments, enrichDocument } from "@/server/enrichment/enrichment.controller";
 import { changeBookFormats, changeBookStatus, editBook, moveBookWithDates, removeBook } from "@/server/library/library.controller";
 import type { ShelfBook } from "@/types/books.type";
 import { LIST_NAMES } from "@/server/library/status.rules";
@@ -84,5 +85,19 @@ export function useBookActions(book: ShelfBook, { onChanged, onRemoved }: BookAc
       toast.add({ description: `Removed “${book.title}” from your library.` });
     });
 
-  return { busy, move, setFormats, moveWithDates, edit, remove };
+  // A private document, sent to the AI only because the reader asked (8.2e):
+  // this one at once, or `all` the reader's waiting documents as a batch.
+  const enrich = (all = false) =>
+    startTransition(async () => {
+      const { error, message } = all ? await enrichAllDocuments() : await enrichDocument(book.id);
+      if (error) {
+        showError(error);
+        return;
+      }
+      refresh();
+      onChanged?.();
+      if (message) toast.add({ description: message });
+    });
+
+  return { busy, move, setFormats, moveWithDates, edit, remove, enrich };
 }

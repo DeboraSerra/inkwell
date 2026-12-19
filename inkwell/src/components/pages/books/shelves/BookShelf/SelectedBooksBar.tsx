@@ -7,13 +7,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
 import type { ReadingStatus } from "@/generated/prisma/enums";
+import { enrichAllDocuments, enrichDocuments } from "@/server/enrichment/enrichment.controller";
 import { moveBooks, removeBooks } from "@/server/library/library.controller";
 import { SHELVES } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
-import { Trash } from "lucide-react";
+import { Sparkles, Trash } from "lucide-react";
 import { useLayoutEffect, useState, useTransition } from "react";
 import { useBooksContext, useLoadedShelf } from "../../../context";
 import { BookDialog } from "@/components/common/BookDialogs";
+import { EnrichDocumentsDialog } from "@/components/common/BookDialogs/EnrichDocumentsDialog";
 import { refocusShelfIfLost } from "../shelf-focus";
 import { MAX_SELECTED, useShelfSelection } from "./ShelfSelection";
 
@@ -32,6 +34,10 @@ export const SelectedBooksBar = () => {
   const { refresh } = useBooksContext();
   const [isPending, startTransition] = useTransition();
   const [deletingSelected, setDeletingSelected] = useState(false);
+  const [enrichingSelected, setEnrichingSelected] = useState(false);
+  // Private documents not enriched yet among the selected books; the server
+  // checks again, and leaves shared books to their own enrichment.
+  const documents = books.filter(({ id, canEnrich }) => canEnrich && selected.includes(id));
   // The bar goes once nothing is selected, taking focus with it.
   useLayoutEffect(() => () => refocusShelfIfLost(), []);
 
@@ -71,6 +77,19 @@ export const SelectedBooksBar = () => {
       });
     });
 
+  const enrichSelected = (all: boolean) =>
+    startTransition(async () => {
+      const { error, message } = all
+        ? await enrichAllDocuments()
+        : await enrichDocuments(documents.map(({ id }) => id));
+      if (error) {
+        showError(error);
+        return;
+      }
+      clear();
+      if (message) toast.add({ description: message });
+    });
+
   return (
     <div className='sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-2'>
       <div className='flex items-center flex-wrap gap-2'>
@@ -92,6 +111,25 @@ export const SelectedBooksBar = () => {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        {documents.length > 0 && (
+          <>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={isPending}
+              onClick={() => setEnrichingSelected(true)}
+            >
+              <Sparkles /> Enrich with AI
+            </Button>
+            <EnrichDocumentsDialog
+              selected={documents.length}
+              selectedLabel={`The ${documents.length === 1 ? "1 document" : `${documents.length} documents`} selected`}
+              open={enrichingSelected}
+              onOpenChange={setEnrichingSelected}
+              onConfirm={enrichSelected}
+            />
+          </>
+        )}
         <Button
           size='sm'
           variant='destructive'

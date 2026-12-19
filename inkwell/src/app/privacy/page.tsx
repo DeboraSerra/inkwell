@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "What Inkwell and its Kindle import extension collect, and where it goes.",
 };
 
-const LAST_UPDATED = "22 November 2026";
+const LAST_UPDATED = "19 December 2026";
 
 function Section({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   return (
@@ -58,8 +58,9 @@ export default function PrivacyPage() {
         <p>
           Inkwell suggests a genre, a trope, tags and a length for each book with Anthropic’s Claude
           API. For that, a book’s title, subtitle, authors, publication year, page count and synopsis
-          are sent to Anthropic: once per book, or up to three times if a suggestion fails. Only books in Inkwell’s shared catalog are sent: your
-          personal documents from the Docs tab never are. Nothing about you is sent: not your
+          are sent to Anthropic: once per book, or up to three times if a suggestion fails. Books in Inkwell’s shared catalog are sent on their own. Your
+          personal documents from the Docs tab are only sent when you choose “Enrich with AI” for them, one
+          or a selection, and then only those details, never the file itself. Nothing about you is sent: not your
           account, your lists, your dates, or the genres, tropes and tags you set yourself.
         </p>
         <p>

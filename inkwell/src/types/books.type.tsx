@@ -37,6 +37,9 @@ export type ShelfBook = {
   genre: string | null;
   trope: string | null;
   tags: string[];
+  // A private document not enriched yet, which its owner may send to the AI
+  // (8.2e).
+  canEnrich?: boolean;
 };
 
 // One read on a book's page: the dates that are known, and how it ended (null

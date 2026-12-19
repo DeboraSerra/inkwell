@@ -18,11 +18,13 @@ import { lookupById, lookupIsbn, searchBooks } from "@/server/metadata/metadata.
 import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
 import type { BookMetadata } from "@/types/metadata.type";
 
+import { findPendingBookIds } from "@/server/enrichment/enrichment.model";
 vi.mock("@/server/books/book.service");
 vi.mock("@/server/library/library.model");
 vi.mock("@/server/library/read-through.model");
 vi.mock("@/server/metadata/metadata.service");
 vi.mock("@/server/enrichment/enrichment.service");
+vi.mock("@/server/enrichment/enrichment.model");
 vi.mock("@/server/rate-limit/rate-limit.service");
 // Run "transactions" inline; the fake tx is passed through to the mocked models.
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
@@ -582,7 +584,7 @@ describe("listShelfPage", () => {
     authors: [],
     coverUrl: null,
     readThroughs: [],
-    book: { title: `T${id}`, authors: ["A"], coverUrl: null, pageCount: 200, genres: [], tropes: [], tags: null },
+    book: { ownerId: null, aiEnrichedAt: null, title: `T${id}`, authors: ["A"], coverUrl: null, pageCount: 200, genres: [], tropes: [], tags: null },
   });
 
   const showing = (total: number) => {
@@ -610,6 +612,7 @@ describe("listShelfPage", () => {
       genre: null,
       trope: null,
       tags: [],
+      canEnrich: false,
     });
     expect([page, pageCount]).toEqual([2, 3]);
     expect(model.listUserBooks).toHaveBeenCalledWith(
@@ -1506,6 +1509,8 @@ describe("getBookDetails", () => {
     // Entered out of date order: the 2024 reread was typed in first.
     readThroughs: [read("r-2024", "FINISHED", "2024-05-01", "2024-05-01"), read("r-2019", "FINISHED", "2019-01-01", "2026-11-14")],
     book: {
+      ownerId: null,
+      aiEnrichedAt: null,
       title: "Dune",
       subtitle: null,
       isbn13: "9780441013593",
@@ -1548,6 +1553,29 @@ describe("getBookDetails", () => {
       outcome: "FINISHED",
       ended: { date: new Date("2024-05-01T00:00:00Z"), precision: "DAY" },
     });
+  });
+
+  it("offers AI enrichment only for an unenriched private document (8.2e)", async () => {
+    const withBook = (book: Record<string, unknown>) =>
+      model.findUserBookWithCatalog.mockResolvedValue({ ...detailsRow, book: { ...detailsRow.book, ...book } } as never);
+    withBook({});
+    expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(false);
+    withBook({ ownerId: USER });
+    expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(true);
+    withBook({ ownerId: USER, aiEnrichedAt: new Date() });
+    expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(false);
+  });
+
+  it("doesn't offer it again for a document already in a pending batch", async () => {
+    model.findUserBookWithCatalog.mockResolvedValue({ ...detailsRow, book: { ...detailsRow.book, id: "d1", ownerId: USER } } as never);
+    vi.mocked(findPendingBookIds).mockResolvedValue(["d1"]);
+    expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(false);
+  });
+
+  it("only looks for pending batches when a waiting document is shown", async () => {
+    model.findUserBookWithCatalog.mockResolvedValue(detailsRow as never);
+    await service.getBookDetails(USER, "ub-1");
+    expect(findPendingBookIds).not.toHaveBeenCalled();
   });
 
   it("leaves out what the catalog doesn't have", async () => {

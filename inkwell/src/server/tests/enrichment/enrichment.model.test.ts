@@ -66,6 +66,30 @@ describe("saveEnrichment", () => {
   });
 });
 
+describe("an owner's private document (8.2e)", () => {
+  it("saves only on the book this owner owns", async () => {
+    await model.saveEnrichment("b1", enrichment, "user-1");
+    expect(updateMany).toHaveBeenNthCalledWith(1, {
+      where: { id: "b1", ownerId: "user-1", aiEnrichedAt: null },
+      data: { aiEnrichedAt: expect.any(Date) },
+    });
+    for (const [args] of updateMany.mock.calls) expect(args).toMatchObject({ where: { ownerId: "user-1" } });
+  });
+
+  it("counts a failed attempt on the owner's book only", async () => {
+    await model.recordFailedAttempt("b1", "user-1");
+    expect(updateMany).toHaveBeenCalledWith({ where: { id: "b1", ownerId: "user-1" }, data: { aiAttempts: { increment: 1 } } });
+  });
+
+  it("finds a library entry's book by the reader's id", async () => {
+    const findFirst = vi.fn(async (_args: unknown) => ({ book: { id: "b1" } }));
+    await expect(model.findLibraryBookForEnrichment("user-1", "ub-1", { userBook: { findFirst } } as never)).resolves.toEqual({ id: "b1" });
+    expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "ub-1", userId: "user-1" } }));
+    findFirst.mockResolvedValueOnce(null as never);
+    await expect(model.findLibraryBookForEnrichment("user-1", "ub-x", { userBook: { findFirst } } as never)).resolves.toBeNull();
+  });
+});
+
 describe("recordFailedAttempt", () => {
   it("counts an attempt on a shared book only", async () => {
     await model.recordFailedAttempt("b1");
@@ -138,8 +162,48 @@ describe("lookups and batches with the db passed in", () => {
 
   it("records a submitted batch", async () => {
     const create = vi.fn(async (_args: unknown) => ({ id: "eb1" }));
-    await model.createEnrichmentBatch("msgbatch_1", ["b1", "b2"], { enrichmentBatch: { create } } as never);
-    expect(create).toHaveBeenCalledWith({ data: { anthropicBatchId: "msgbatch_1", bookIds: ["b1", "b2"] } });
+    await model.createEnrichmentBatch("msgbatch_1", ["b1", "b2"], null, { enrichmentBatch: { create } } as never);
+    expect(create).toHaveBeenCalledWith({ data: { anthropicBatchId: "msgbatch_1", bookIds: ["b1", "b2"], ownerId: null } });
+  });
+
+  it("records a batch of one reader's documents with its owner", async () => {
+    const create = vi.fn(async (_args: unknown) => ({ id: "eb1" }));
+    await model.createEnrichmentBatch("msgbatch_2", ["d1"], "user-1", { enrichmentBatch: { create } } as never);
+    expect(create).toHaveBeenCalledWith({ data: { anthropicBatchId: "msgbatch_2", bookIds: ["d1"], ownerId: "user-1" } });
+  });
+
+  it("finds only the reader's own documents among the selected entries", async () => {
+    const findManyBooks = vi.fn(async (_args: unknown) => []);
+    await model.findOwnDocumentsToEnrich("user-1", ["ub-1", "ub-2"], 3, ["p1"], 1000, { book: { findMany: findManyBooks } } as never);
+    expect(findManyBooks).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          ownerId: "user-1",
+          aiEnrichedAt: null,
+          aiAttempts: { lt: 3 },
+          id: { notIn: ["p1"] },
+          userBooks: { some: { userId: "user-1", id: { in: ["ub-1", "ub-2"] } } },
+        },
+        take: 1000,
+      }),
+    );
+  });
+
+  it("finds or counts all of the reader's waiting documents when no entries are given", async () => {
+    const findManyBooks = vi.fn(async (_args: unknown) => []);
+    const count = vi.fn(async (_args: unknown) => 4);
+    const db = { book: { findMany: findManyBooks, count } } as never;
+    const where = {
+      ownerId: "user-1",
+      aiEnrichedAt: null,
+      aiAttempts: { lt: 3 },
+      id: { notIn: [] },
+      userBooks: { some: { userId: "user-1" } },
+    };
+    await model.findOwnDocumentsToEnrich("user-1", undefined, 3, [], 1000, db);
+    expect(findManyBooks).toHaveBeenCalledWith(expect.objectContaining({ where }));
+    await expect(model.countOwnDocumentsToEnrich("user-1", 3, [], db)).resolves.toBe(4);
+    expect(count).toHaveBeenCalledWith({ where });
   });
 
   it("lists submitted batches, oldest first", async () => {

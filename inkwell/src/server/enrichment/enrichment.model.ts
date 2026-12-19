@@ -23,6 +23,15 @@ export function findBookForEnrichment(bookId: string, db: Db = prisma) {
   return db.book.findUnique({ where: { id: bookId }, select: ENRICHMENT_FIELDS });
 }
 
+// The book behind one of this reader's library entries (8.2e).
+export async function findLibraryBookForEnrichment(userId: string, userBookId: string, db: Db = prisma) {
+  const row = await db.userBook.findFirst({
+    where: { id: userBookId, userId },
+    select: { book: { select: ENRICHMENT_FIELDS } },
+  });
+  return row?.book ?? null;
+}
+
 // Shared, not enriched yet, and not given up on.
 const backlog = (maxAttempts: number, bookIds?: string[]): Prisma.BookWhereInput => ({
   ownerId: null,
@@ -76,8 +85,51 @@ export function findBooksToEnrich(
   });
 }
 
-export function createEnrichmentBatch(anthropicBatchId: string, bookIds: string[], db: Db = prisma) {
-  return db.enrichmentBatch.create({ data: { anthropicBatchId, bookIds } });
+// `ownerId` is set for a batch of one reader's private documents (8.2e).
+export function createEnrichmentBatch(
+  anthropicBatchId: string,
+  bookIds: string[],
+  ownerId: string | null = null,
+  db: Db = prisma,
+) {
+  return db.enrichmentBatch.create({ data: { anthropicBatchId, bookIds, ownerId } });
+}
+
+// The reader's own private documents in their library that can still be
+// enriched: not enriched, under the attempt limit, not in a pending batch
+// (8.2e). Only among `userBookIds` when given, else all of them. Shared books
+// and other readers' entries are never returned.
+const ownDocumentsToEnrich = (
+  userId: string,
+  maxAttempts: number,
+  pendingIds: string[],
+  userBookIds?: string[],
+): Prisma.BookWhereInput => ({
+  ownerId: userId,
+  aiEnrichedAt: null,
+  aiAttempts: { lt: maxAttempts },
+  id: { notIn: pendingIds },
+  userBooks: { some: { userId, ...(userBookIds ? { id: { in: userBookIds } } : {}) } },
+});
+
+export function findOwnDocumentsToEnrich(
+  userId: string,
+  userBookIds: string[] | undefined,
+  maxAttempts: number,
+  pendingIds: string[],
+  limit: number,
+  db: Db = prisma,
+) {
+  return db.book.findMany({
+    where: ownDocumentsToEnrich(userId, maxAttempts, pendingIds, userBookIds),
+    select: ENRICHMENT_FIELDS,
+    orderBy: { createdAt: "asc" },
+    take: limit,
+  });
+}
+
+export function countOwnDocumentsToEnrich(userId: string, maxAttempts: number, pendingIds: string[], db: Db = prisma) {
+  return db.book.count({ where: ownDocumentsToEnrich(userId, maxAttempts, pendingIds) });
 }
 
 export function findSubmittedBatches(db: Db = prisma) {
@@ -113,9 +165,15 @@ export async function findEnrichmentLists(db: Db = prisma) {
 
 // Adds the AI's genres and tropes without touching a row that's already
 // there, USER or AI, and fills tags and length only while they're blank. Only
-// ever on a shared book. Returns whether the book was marked enriched.
-export async function saveEnrichment(bookId: string, enrichment: Enrichment, db: Db = prisma) {
-  const where = { id: bookId, ownerId: null };
+// on a shared book, unless `ownerId` names the owner of a private one that
+// they asked to enrich (8.2e). Returns whether the book was marked enriched.
+export async function saveEnrichment(
+  bookId: string,
+  enrichment: Enrichment,
+  ownerId: string | null = null,
+  db: Db = prisma,
+) {
+  const where = { id: bookId, ownerId };
   const { count } = await db.book.updateMany({ where: { ...where, aiEnrichedAt: null }, data: { aiEnrichedAt: new Date() } });
   if (count === 0) return false;
 
@@ -148,6 +206,6 @@ export async function saveEnrichment(bookId: string, enrichment: Enrichment, db:
   return true;
 }
 
-export async function recordFailedAttempt(bookId: string, db: Db = prisma) {
-  await db.book.updateMany({ where: { id: bookId, ownerId: null }, data: { aiAttempts: { increment: 1 } } });
+export async function recordFailedAttempt(bookId: string, ownerId: string | null = null, db: Db = prisma) {
+  await db.book.updateMany({ where: { id: bookId, ownerId }, data: { aiAttempts: { increment: 1 } } });
 }
