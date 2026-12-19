@@ -15,7 +15,7 @@ export async function setWishlistPublic(makePublic: unknown): Promise<WishlistSh
   if (!parsed.success) return { error: "That request isn't valid." };
   try {
     const token = await wishlistService.setWishlistPublic(user.id, parsed.data.makePublic);
-    revalidatePath("/");
+    revalidatePath("/books/shelves");
     revalidatePath("/settings");
     return { token };
   } catch (error) {

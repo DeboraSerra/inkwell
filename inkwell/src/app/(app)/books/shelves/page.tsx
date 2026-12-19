@@ -4,6 +4,7 @@ import { requireUser } from "@/server/auth/auth.guard";
 import { listTopics } from "@/server/books/book.service";
 import { listLibraryTopics } from "@/server/library/library.service";
 import { showsAllTopics, TOPIC_SCOPE_COOKIE } from "@/server/library/shelf-filters";
+import { getWishlistShare } from "@/server/wishlist/wishlist.service";
 import { cookies } from "next/headers";
 
 // Each page has its own title, so tabs and screen readers can tell them apart.
@@ -15,12 +16,18 @@ export const metadata: Metadata = { title: "Shelves · Inkwell" };
 // needs no request.
 export default async function ShelvesPage() {
   const user = await requireUser();
-  const [topics, libraryTopics, store] = await Promise.all([listTopics(), listLibraryTopics(user.id), cookies()]);
+  const [topics, libraryTopics, store, wishlistToken] = await Promise.all([
+    listTopics(),
+    listLibraryTopics(user.id),
+    cookies(),
+    getWishlistShare(user.id),
+  ]);
   return (
     <BooksShelves
       topics={topics}
       libraryTopics={libraryTopics}
       onlyMyTopics={!showsAllTopics(store.get(TOPIC_SCOPE_COOKIE)?.value)}
+      wishlistPublic={wishlistToken !== null}
     />
   );
 }

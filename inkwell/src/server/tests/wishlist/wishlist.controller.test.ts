@@ -21,6 +21,7 @@ describe("setWishlistPublic", () => {
     await expect(setWishlistPublic(true)).resolves.toEqual({ token: "tok" });
     expect(service.setWishlistPublic).toHaveBeenCalledWith("user-1", true);
     expect(revalidatePath).toHaveBeenCalledWith("/settings");
+    expect(revalidatePath).toHaveBeenCalledWith("/books/shelves");
   });
 
   it("turns it off", async () => {
