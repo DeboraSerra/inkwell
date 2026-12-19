@@ -1,7 +1,8 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollingTabsList } from "@/components/common/ScrollingTabsList";
+import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { hasFilters, SHELF_TABS, shelfHref, shelfPath } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
 import type { ShelfFilters } from "@/types/shelf.type";
@@ -94,11 +95,7 @@ export const BooksShelves = ({
         <h1 className='text-2xl font-semibold'>Shelves</h1>
         <ShelfAnnouncer />
         <Tabs value={filters.shelf} className='gap-5'>
-          <TabsList
-            aria-label='Shelves'
-            variant='line'
-            className='h-auto! max-w-full flex-wrap justify-start'
-          >
+          <ScrollingTabsList aria-label='Shelves' active={filters.shelf}>
             {SHELF_TABS.map((it) => (
               <TabsTrigger
                 key={it.slug}
@@ -115,7 +112,7 @@ export const BooksShelves = ({
                 {it.label}
               </TabsTrigger>
             ))}
-          </TabsList>
+          </ScrollingTabsList>
           <ShelfFilterBar
             filters={filters}
             topics={topics}

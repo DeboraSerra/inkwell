@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-⏳ Planned (2026-12-19), asked by the user. Every open question answered on 2026-12-19.
+⏳ Planned (2026-12-19), asked by the user. Every open question answered on 2026-12-19. 8.2h added the same day.
 
 **Applies to every step**
 
@@ -29,6 +29,14 @@
 
 1. One row that scrolls sideways (`flex-nowrap overflow-x-auto`, no visible scrollbar), the active tab scrolled into view on load.
 2. Keyboard focus still visible (`focus-ring`, inset where clipped); the Playwright reflow check at 320px still passes.
+
+✅ Built (2026-12-19), to check in a browser.
+
+**Outcome (8.2b)**
+
+- `components/common/ScrollingTabsList.tsx` wraps shadcn's `TabsList` (line variant): one row, `overflow-x-auto`, and `active` to bring the active tab into view when it changes. Used by `/books/shelves` and `/settings`. The bottom padding added for the active tab's underline was removed by the user.
+- `scrollbar-none` utility in `app/globals.css`.
+- Tests: `components/tests/common/ScrollingTabsList.test.tsx` (one row, the active tab scrolled into view, axe).
 
 ## 8.2c — Publisher of the chosen edition (fix)
 
@@ -69,6 +77,16 @@ Docs matched to a shared catalog book are enriched; unmatched ones become privat
 
 1. Add a calendar button that fills all three parts. Typing a month or year alone still works.
 2. Uses shadcn's date picker (answered 2026-12-19): `npx shadcn add calendar popover`, which brings `react-day-picker`. Keyboard accessible, with axe tests.
+
+## 8.2h — Acquired date defaults to today (feature)
+
+Asked by the user on 2026-12-19. In `AddBookForm`, the "Acquired" field shows once a format is ticked, and is empty.
+
+1. When adding a book, ticking a format fills the acquired date with today (the reader's calendar day, day precision), only when the field is empty and the reader has no `UserBook.acquiredAt` for this book yet.
+2. A book already in the library keeps its stored date (shown, never replaced); a date the reader typed or cleared isn't overwritten by ticking another format.
+3. Unticking every format leaves the field as it is (it hides, as now).
+4. Edits from the shelf dialog aren't affected, and imports keep Amazon's purchase date.
+5. Tests: the form (empty → today on the first format, an existing date kept, a typed date kept), and axe.
 
 ## Open questions
 
