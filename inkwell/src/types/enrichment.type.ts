@@ -31,8 +31,8 @@ export type EnrichmentParse = { ok: true; enrichment: Enrichment } | { ok: false
 
 export type EnrichmentOutcome = "enriched" | "already-enriched" | "gave-up" | "failed";
 
-// What asking to enrich a document reports back (8.2e).
-export type EnrichDocumentResult = { error?: string; message?: string };
+// What asking to enrich library books reports back (8.2e, 8.2l).
+export type EnrichBookResult = { error?: string; message?: string };
 
 export type BatchCollection = { batches: number; enriched: number; failed: number; skipped: number };
 

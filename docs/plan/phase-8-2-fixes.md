@@ -200,7 +200,7 @@ Asked by the user on 2026-12-19.
 - `BookCardMenu`: "Open details" (`BookOpenText`) first in the menu, a link to `/books/<UserBook id>` (`DropdownMenuItem render={<Link />}`). Left out when the menu is on the book's own page (`onPage`).
 - Tests: first item, its link, axe, and none on the book's page.
 
-## 8.2l — "Enrich with AI" for every book not enriched yet (feature)
+## 8.2l — "Enrich with AI" for every book not enriched yet (feature) ✅ built
 
 Asked by the user on 2026-12-19. Today only private documents (8.2e) get the action; shared catalog books wait for the daily backlog job, which doesn't run locally. The daily job stays as it is (answered 2026-12-19): this action is for books the automatic enrichment missed or failed on.
 
@@ -209,6 +209,18 @@ Asked by the user on 2026-12-19. Today only private documents (8.2e) get the act
 3. `USER` genres and tropes are never overwritten (as now); the `AI_ENRICH` rate limit applies.
 4. One book from its menu is enriched inline; a selection or "all" goes as one Message Batch (answered 2026-12-19).
 5. Tests: service (shared and private, pending batch skipped), the counts, the menu and the bar.
+
+✅ Built (2026-12-19), to check in a browser.
+
+**Outcome (8.2l)**
+
+- `canEnrich` (`library.service`) is now any library book whose `Book` isn't enriched and isn't in a pending batch, shared or the reader's own document.
+- Renamed from the document-only 8.2e names: service `enrichLibraryBook`, `submitLibraryBooksBatch`, `countLibraryBooksToEnrich`; model `findLibraryBooksToEnrich`, `countLibraryBooksToEnrich` (shared or the reader's own books in their library, scoped by `userId`); controller `enrichLibraryBook`, `enrichLibraryBooks`, `enrichAllLibraryBooks`, `countBooksToEnrich`; `enrichBookSchema` / `enrichBooksSchema`, `EnrichBookResult`, `common/BookDialogs/EnrichBooksDialog.tsx`.
+- One book from its menu is enriched inline: a shared book for the catalog (`ownerId` null), a document for its owner. Another reader's private book is not found.
+- A selection or "all" goes as Message Batches, counted once against `AI_ENRICH`: one batch of shared books and one of the reader's documents (`EnrichmentBatch.ownerId`), since the cron writes a batch's results only to books matching its owner.
+- **Deviation:** a request the reader makes ignores the attempt limit (`MAX_ATTEMPTS`), which the daily job still keeps to, so a book the job gave up on can be tried again; the `AI_ENRICH` rate limit still applies. The daily backlog job is unchanged.
+- Wording: "book" instead of "document" in the dialog ("This book, …", "The N books selected", "All N books waiting in your library", "No files are ever sent"), the bar and the messages. `/privacy` was already true (shared books are sent; documents only when chosen).
+- Tests: model scope, service (shared inline for the catalog, past the attempt limit, another reader's private book not found, a mixed selection as two batches), controller wording, `canEnrich` for shared books, the menu and the bar.
 
 ## Open questions
 

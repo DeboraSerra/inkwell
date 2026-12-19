@@ -18,7 +18,7 @@ import { BookOpenCheck, BookOpenText, Edit, EllipsisVertical, LibraryBig, Sparkl
 import Link from "next/link";
 import { useState } from "react";
 import { BookDialog } from "./BookDialogs";
-import { EnrichDocumentsDialog } from "./BookDialogs/EnrichDocumentsDialog";
+import { EnrichBooksDialog } from "./BookDialogs/EnrichBooksDialog";
 import { EditBookDialog } from "./BookDialogs/EditBookDialog";
 import { MoveBookDialog } from "./BookDialogs/MoveBookDialog";
 import { FORMAT_LABELS } from "./formats";
@@ -132,9 +132,9 @@ export const BookCardMenu = ({
         onOpenChange={setEditing}
         onSave={edit}
       />
-      <EnrichDocumentsDialog
+      <EnrichBooksDialog
         selected={1}
-        selectedLabel={`This document, “${book.title}”`}
+        selectedLabel={`This book, “${book.title}”`}
         open={enriching}
         onOpenChange={setEnriching}
         onConfirm={enrich}

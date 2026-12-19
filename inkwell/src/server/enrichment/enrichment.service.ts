@@ -23,7 +23,7 @@ import type {
 } from "@/types/enrichment.type";
 
 // Suggests genres, tropes, tags and a length for one shared catalog book,
-// once. Private books are only sent when their owner asks (enrichOwnDocument).
+// once. Private books are only sent when their owner asks (enrichLibraryBook).
 // A failed call or an invalid reply counts as an attempt; after MAX_ATTEMPTS
 // the book is left.
 export async function enrichBook(bookId: string): Promise<EnrichmentOutcome> {
@@ -33,22 +33,30 @@ export async function enrichBook(bookId: string): Promise<EnrichmentOutcome> {
   return enrich(book, null);
 }
 
-// A private document (an unmatched Amazon Doc), enriched only because its
-// owner asked, by their library entry's id (8.2e). Only its title, authors and
-// any synopsis are sent, never the file. Shared books are enriched on their
-// own, so they're refused here.
-export async function enrichOwnDocument(userId: string, userBookId: string): Promise<EnrichmentOutcome> {
+// A book in the reader's library, enriched because they asked, by their
+// library entry's id: a shared book the automatic job missed or gave up on
+// (8.2l), or their own private document (an unmatched Amazon Doc, 8.2e), which
+// is never sent otherwise. Only its title, authors and any synopsis are sent,
+// never a file. Asking again past the attempt limit is allowed; the AI limit
+// applies.
+export async function enrichLibraryBook(userId: string, userBookId: string): Promise<EnrichmentOutcome> {
   const book = await enrichmentModel.findLibraryBookForEnrichment(userId, userBookId);
   if (!book) throw new NotFoundError("Book not found");
-  if (book.ownerId !== userId) throw new ValidationError("Only your own documents are enriched on request.");
+  if (book.ownerId !== null && book.ownerId !== userId) throw new NotFoundError("Book not found");
   if (book.aiEnrichedAt) return "already-enriched";
   await consumeRateLimit(userId, "AI_ENRICH");
-  return enrich(book, userId);
+  return enrich(book, book.ownerId, { asked: true });
 }
 
-async function enrich(book: EnrichmentBook, ownerId: string | null): Promise<EnrichmentOutcome> {
+// `asked`: the reader asked, so the attempt limit the automatic job keeps to
+// doesn't stop it.
+async function enrich(
+  book: EnrichmentBook,
+  ownerId: string | null,
+  { asked = false }: { asked?: boolean } = {},
+): Promise<EnrichmentOutcome> {
   if (book.aiEnrichedAt) return "already-enriched";
-  if (book.aiAttempts >= MAX_ATTEMPTS) return "gave-up";
+  if (!asked && book.aiAttempts >= MAX_ATTEMPTS) return "gave-up";
 
   const lists = await enrichmentModel.findEnrichmentLists();
   let parsed: EnrichmentParse;
@@ -105,30 +113,35 @@ export async function submitEnrichmentBatch(bookIds?: string[]) {
   return { batchId: batch.id, books: ids.length };
 }
 
-// The reader's own private documents among the selected library entries, or
-// all of them when no entries are given, sent as one Message Batch because
-// they asked (8.2e). Shared books in the selection are left to the backlog.
-// Counted once against the AI limit. Their genres appear when the cron
-// collects the batch.
-export async function submitOwnDocumentsBatch(userId: string, userBookIds?: string[]) {
+// The selected library books still waiting, or all of them when no entries
+// are given, sent because the reader asked (8.2e, 8.2l). A batch is all
+// shared books or all one reader's own documents, so a mixed selection goes
+// as two. Counted once against the AI limit. Their genres appear when the cron
+// collects the batches.
+export async function submitLibraryBooksBatch(userId: string, userBookIds?: string[]) {
   await consumeRateLimit(userId, "AI_ENRICH");
   const pending = await enrichmentModel.findPendingBookIds();
-  const books = await enrichmentModel.findOwnDocumentsToEnrich(userId, userBookIds, MAX_ATTEMPTS, pending, MAX_BATCH_SIZE);
+  const books = await enrichmentModel.findLibraryBooksToEnrich(userId, userBookIds, pending, MAX_BATCH_SIZE);
   if (books.length === 0) return { sent: 0 };
 
   const lists = await enrichmentModel.findEnrichmentLists();
-  const batch = await createBatch(
-    books.map((book) => ({ custom_id: book.id, params: enrichmentRequest(book, lists, { cache: true }) })),
-  );
-  await enrichmentModel.createEnrichmentBatch(batch.id, books.map((book) => book.id), userId);
+  const groups = [books.filter((book) => book.ownerId === null), books.filter((book) => book.ownerId !== null)];
+  for (const group of groups) {
+    if (group.length === 0) continue;
+    const batch = await createBatch(
+      group.map((book) => ({ custom_id: book.id, params: enrichmentRequest(book, lists, { cache: true }) })),
+    );
+    const ownerId = group[0]?.ownerId ?? null;
+    await enrichmentModel.createEnrichmentBatch(batch.id, group.map((book) => book.id), ownerId);
+  }
   return { sent: books.length };
 }
 
-// How many of the reader's documents could be sent now, for the choice
-// between the selected ones and all of them (8.2e).
-export async function countOwnDocumentsToEnrich(userId: string) {
+// How many of the reader's books could be sent now, for the choice between
+// the selected ones and all of them (8.2e, 8.2l).
+export async function countLibraryBooksToEnrich(userId: string) {
   const pending = await enrichmentModel.findPendingBookIds();
-  return enrichmentModel.countOwnDocumentsToEnrich(userId, MAX_ATTEMPTS, pending);
+  return enrichmentModel.countLibraryBooksToEnrich(userId, pending);
 }
 
 // For the import route's after(): an import never fails because of this.

@@ -532,16 +532,18 @@ export async function listShelfPage(
   const rows = ordered
     ? await findInOrder(userId, ordered.slice(skip, skip + pageSize).map(({ id }) => id))
     : await listUserBooks(userId, { ...filters, take: pageSize, skip });
-  const pending = await pendingDocumentIds(rows);
+  const pending = await pendingEnrichmentIds(rows);
   return { books: rows.map((row) => toShelfBook(row, pending)), page, pageCount, pageSize, total, firstIndex: skip + 1 };
 }
 
-const isWaitingDocument = ({ book }: LibraryCatalogRow) => book.ownerId !== null && book.aiEnrichedAt === null;
+// Any book in the reader's library not enriched yet, shared or their own
+// document, can be sent on request (8.2e, 8.2l).
+const isWaitingForEnrichment = ({ book }: LibraryCatalogRow) => book.aiEnrichedAt === null;
 
-// Private documents already sent in a batch the cron hasn't collected, which
-// can't be sent again meanwhile (8.2e). Only looked up when a document is shown.
-async function pendingDocumentIds(rows: LibraryCatalogRow[]) {
-  return new Set(rows.some(isWaitingDocument) ? await findPendingBookIds() : []);
+// Books already sent in a batch the cron hasn't collected, which can't be sent
+// again meanwhile. Only looked up when a book waiting for enrichment is shown.
+async function pendingEnrichmentIds(rows: LibraryCatalogRow[]) {
+  return new Set(rows.some(isWaitingForEnrichment) ? await findPendingBookIds() : []);
 }
 
 // A library book in the plain shape the shelf and the book's page share: the
@@ -569,7 +571,7 @@ function toShelfBook(row: LibraryCatalogRow, pendingIds: Set<string>): ShelfBook
     authors: authors.length ? authors : book.authors,
     coverUrl: coverUrl ?? book.coverUrl,
     ...shownTopics(readerTopics(row), catalogTopics(book)),
-    canEnrich: isWaitingDocument(row) && !pendingIds.has(book.id),
+    canEnrich: isWaitingForEnrichment(row) && !pendingIds.has(book.id),
   };
 }
 
@@ -582,7 +584,7 @@ export async function getBookDetails(userId: string, userBookId: string): Promis
   if (!row) throw new NotFoundError("Book not found");
   const { book } = row;
   return {
-    ...toShelfBook(row, await pendingDocumentIds([row])),
+    ...toShelfBook(row, await pendingEnrichmentIds([row])),
     description: book.description ?? undefined,
     publishedYear: book.publishedYear ?? undefined,
     publisher: book.publisher ?? undefined,

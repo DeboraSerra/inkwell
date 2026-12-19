@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SelectedBooksBar } from "@/components/pages/books/shelves/BookShelf/SelectedBooksBar";
 import { ShelfSelectionProvider, useShelfSelection } from "@/components/pages/books/shelves/BookShelf/ShelfSelection";
 import { toast } from "@/components/ui/toast";
-import { countDocumentsToEnrich, enrichAllDocuments, enrichDocuments } from "@/server/enrichment/enrichment.controller";
+import { countBooksToEnrich, enrichAllLibraryBooks, enrichLibraryBooks } from "@/server/enrichment/enrichment.controller";
 import { moveBooks, removeBooks } from "@/server/library/library.controller";
 import { bookWith, filtersFor, shelfOf, testContext } from "../shelf-fixtures";
 import { expectAccessible } from "../../../../a11y";
@@ -12,9 +12,9 @@ import { expectAccessible } from "../../../../a11y";
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 vi.mock("@/server/library/library.controller", () => ({ moveBooks: vi.fn(), removeBooks: vi.fn() }));
 vi.mock("@/server/enrichment/enrichment.controller", () => ({
-  countDocumentsToEnrich: vi.fn(),
-  enrichAllDocuments: vi.fn(),
-  enrichDocuments: vi.fn(),
+  countBooksToEnrich: vi.fn(),
+  enrichAllLibraryBooks: vi.fn(),
+  enrichLibraryBooks: vi.fn(),
 }));
 const context = vi.hoisted(() => ({ current: {} as ReturnType<typeof testContext> }));
 vi.mock("@/components/pages/context", () => ({
@@ -49,51 +49,51 @@ beforeEach(() => {
 });
 
 describe("SelectedBooksBar", () => {
-  const withDocuments = () => {
+  const withWaitingBooks = () => {
     context.current = {
       ...context.current,
       shelf: shelfOf({ books: [bookWith("a", { canEnrich: true }), bookWith("b"), bookWith("c", { canEnrich: true })] }),
     };
   };
 
-  it("offers AI enrichment only when private documents are selected", () => {
-    withDocuments();
+  it("offers AI enrichment only when books not enriched yet are selected", () => {
+    withWaitingBooks();
     show(["b"]);
     expect(screen.queryByRole("button", { name: /Enrich with AI/ })).toBeNull();
   });
 
-  it("sends the selected documents only, once the reader confirms, then clears", async () => {
-    withDocuments();
-    vi.mocked(enrichDocuments).mockResolvedValue({ message: "Sent 2 documents to the AI." });
+  it("sends the selected waiting books only, once the reader confirms, then clears", async () => {
+    withWaitingBooks();
+    vi.mocked(enrichLibraryBooks).mockResolvedValue({ message: "Sent 2 books to the AI." });
     const selected = show(["a", "b", "c"]);
     await userEvent.click(screen.getByRole("button", { name: /Enrich with AI/ }));
     const dialog = screen.getByRole("dialog", { name: "Enrich with AI?" });
-    expect(dialog.textContent).toContain("The files themselves are never sent.");
-    expect(await screen.findByText("The 2 documents selected.")).toBeTruthy();
-    expect(enrichDocuments).not.toHaveBeenCalled();
+    expect(dialog.textContent).toContain("No files are ever sent.");
+    expect(await screen.findByText("The 2 books selected.")).toBeTruthy();
+    expect(enrichLibraryBooks).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Enrich" }));
-    expect(enrichDocuments).toHaveBeenCalledWith(["a", "c"]);
-    expect(toast.add).toHaveBeenCalledWith({ description: "Sent 2 documents to the AI." });
+    expect(enrichLibraryBooks).toHaveBeenCalledWith(["a", "c"]);
+    expect(toast.add).toHaveBeenCalledWith({ description: "Sent 2 books to the AI." });
     expect(selected()).toEqual([]);
     await expectAccessible();
   });
 
-  it("sends every waiting document instead when the reader picks all", async () => {
-    withDocuments();
-    vi.mocked(countDocumentsToEnrich).mockResolvedValue(25);
-    vi.mocked(enrichAllDocuments).mockResolvedValue({ message: "Sent 25 documents to the AI." });
+  it("sends every waiting book instead when the reader picks all", async () => {
+    withWaitingBooks();
+    vi.mocked(countBooksToEnrich).mockResolvedValue(25);
+    vi.mocked(enrichAllLibraryBooks).mockResolvedValue({ message: "Sent 25 books to the AI." });
     show(["a"]);
     await userEvent.click(screen.getByRole("button", { name: /Enrich with AI/ }));
-    await userEvent.click(await screen.findByRole("radio", { name: "All 25 documents waiting in your library" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "All 25 books waiting in your library" }));
     await userEvent.click(screen.getByRole("button", { name: "Enrich" }));
-    expect(enrichAllDocuments).toHaveBeenCalledTimes(1);
-    expect(enrichDocuments).not.toHaveBeenCalled();
-    expect(toast.add).toHaveBeenCalledWith({ description: "Sent 25 documents to the AI." });
+    expect(enrichAllLibraryBooks).toHaveBeenCalledTimes(1);
+    expect(enrichLibraryBooks).not.toHaveBeenCalled();
+    expect(toast.add).toHaveBeenCalledWith({ description: "Sent 25 books to the AI." });
   });
 
   it("keeps the selection when sending fails", async () => {
-    withDocuments();
-    vi.mocked(enrichDocuments).mockResolvedValue({ error: "Too many lookups. Try again in a minute." });
+    withWaitingBooks();
+    vi.mocked(enrichLibraryBooks).mockResolvedValue({ error: "Too many lookups. Try again in a minute." });
     const selected = show(["a"]);
     await userEvent.click(screen.getByRole("button", { name: /Enrich with AI/ }));
     await userEvent.click(screen.getByRole("button", { name: "Enrich" }));

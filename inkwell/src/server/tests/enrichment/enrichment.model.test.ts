@@ -172,15 +172,14 @@ describe("lookups and batches with the db passed in", () => {
     expect(create).toHaveBeenCalledWith({ data: { anthropicBatchId: "msgbatch_2", bookIds: ["d1"], ownerId: "user-1" } });
   });
 
-  it("finds only the reader's own documents among the selected entries", async () => {
+  it("finds the reader's shared and own books among the selected entries, whatever the attempts", async () => {
     const findManyBooks = vi.fn(async (_args: unknown) => []);
-    await model.findOwnDocumentsToEnrich("user-1", ["ub-1", "ub-2"], 3, ["p1"], 1000, { book: { findMany: findManyBooks } } as never);
+    await model.findLibraryBooksToEnrich("user-1", ["ub-1", "ub-2"], ["p1"], 1000, { book: { findMany: findManyBooks } } as never);
     expect(findManyBooks).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          ownerId: "user-1",
+          OR: [{ ownerId: null }, { ownerId: "user-1" }],
           aiEnrichedAt: null,
-          aiAttempts: { lt: 3 },
           id: { notIn: ["p1"] },
           userBooks: { some: { userId: "user-1", id: { in: ["ub-1", "ub-2"] } } },
         },
@@ -189,20 +188,19 @@ describe("lookups and batches with the db passed in", () => {
     );
   });
 
-  it("finds or counts all of the reader's waiting documents when no entries are given", async () => {
+  it("finds or counts all of the reader's waiting books when no entries are given", async () => {
     const findManyBooks = vi.fn(async (_args: unknown) => []);
     const count = vi.fn(async (_args: unknown) => 4);
     const db = { book: { findMany: findManyBooks, count } } as never;
     const where = {
-      ownerId: "user-1",
+      OR: [{ ownerId: null }, { ownerId: "user-1" }],
       aiEnrichedAt: null,
-      aiAttempts: { lt: 3 },
       id: { notIn: [] },
       userBooks: { some: { userId: "user-1" } },
     };
-    await model.findOwnDocumentsToEnrich("user-1", undefined, 3, [], 1000, db);
+    await model.findLibraryBooksToEnrich("user-1", undefined, [], 1000, db);
     expect(findManyBooks).toHaveBeenCalledWith(expect.objectContaining({ where }));
-    await expect(model.countOwnDocumentsToEnrich("user-1", 3, [], db)).resolves.toBe(4);
+    await expect(model.countLibraryBooksToEnrich("user-1", [], db)).resolves.toBe(4);
     expect(count).toHaveBeenCalledWith({ where });
   });
 

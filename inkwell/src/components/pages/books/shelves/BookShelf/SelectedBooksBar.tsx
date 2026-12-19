@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toast";
 import type { ReadingStatus } from "@/generated/prisma/enums";
-import { enrichAllDocuments, enrichDocuments } from "@/server/enrichment/enrichment.controller";
+import { enrichAllLibraryBooks, enrichLibraryBooks } from "@/server/enrichment/enrichment.controller";
 import { moveBooks, removeBooks } from "@/server/library/library.controller";
 import { SHELVES } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
@@ -15,7 +15,7 @@ import { Sparkles, Trash } from "lucide-react";
 import { useLayoutEffect, useState, useTransition } from "react";
 import { useBooksContext, useLoadedShelf } from "../../../context";
 import { BookDialog } from "@/components/common/BookDialogs";
-import { EnrichDocumentsDialog } from "@/components/common/BookDialogs/EnrichDocumentsDialog";
+import { EnrichBooksDialog } from "@/components/common/BookDialogs/EnrichBooksDialog";
 import { refocusShelfIfLost } from "../shelf-focus";
 import { MAX_SELECTED, useShelfSelection } from "./ShelfSelection";
 
@@ -35,9 +35,8 @@ export const SelectedBooksBar = () => {
   const [isPending, startTransition] = useTransition();
   const [deletingSelected, setDeletingSelected] = useState(false);
   const [enrichingSelected, setEnrichingSelected] = useState(false);
-  // Private documents not enriched yet among the selected books; the server
-  // checks again, and leaves shared books to their own enrichment.
-  const documents = books.filter(({ id, canEnrich }) => canEnrich && selected.includes(id));
+  // Selected books not enriched yet (8.2l); the server checks again.
+  const waiting = books.filter(({ id, canEnrich }) => canEnrich && selected.includes(id));
   // The bar goes once nothing is selected, taking focus with it.
   useLayoutEffect(() => () => refocusShelfIfLost(), []);
 
@@ -80,8 +79,8 @@ export const SelectedBooksBar = () => {
   const enrichSelected = (all: boolean) =>
     startTransition(async () => {
       const { error, message } = all
-        ? await enrichAllDocuments()
-        : await enrichDocuments(documents.map(({ id }) => id));
+        ? await enrichAllLibraryBooks()
+        : await enrichLibraryBooks(waiting.map(({ id }) => id));
       if (error) {
         showError(error);
         return;
@@ -111,7 +110,7 @@ export const SelectedBooksBar = () => {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        {documents.length > 0 && (
+        {waiting.length > 0 && (
           <>
             <Button
               size='sm'
@@ -121,9 +120,9 @@ export const SelectedBooksBar = () => {
             >
               <Sparkles /> Enrich with AI
             </Button>
-            <EnrichDocumentsDialog
-              selected={documents.length}
-              selectedLabel={`The ${documents.length === 1 ? "1 document" : `${documents.length} documents`} selected`}
+            <EnrichBooksDialog
+              selected={waiting.length}
+              selectedLabel={`The ${waiting.length === 1 ? "1 book" : `${waiting.length} books`} selected`}
               open={enrichingSelected}
               onOpenChange={setEnrichingSelected}
               onConfirm={enrichSelected}

@@ -3,13 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BookCardMenu } from "@/components/common/BookCardMenu";
 import { useBookActions } from "@/hooks/useBookActions";
-import { countDocumentsToEnrich } from "@/server/enrichment/enrichment.controller";
+import { countBooksToEnrich } from "@/server/enrichment/enrichment.controller";
 import type { ShelfBook } from "@/types/books.type";
 import { bookWith } from "../pages/books/shelves/shelf-fixtures";
 import { expectAccessible } from "../a11y";
 
 vi.mock("@/hooks/useBookActions");
-vi.mock("@/server/enrichment/enrichment.controller", () => ({ countDocumentsToEnrich: vi.fn() }));
+vi.mock("@/server/enrichment/enrichment.controller", () => ({ countBooksToEnrich: vi.fn() }));
 // The dialogs are tested on their own; here only which one opens matters.
 vi.mock("@/components/common/BookDialogs/MoveBookDialog", () => ({
   MoveBookDialog: ({ status }: { status: string }) => <p>Move dialog: {status}</p>,
@@ -84,23 +84,23 @@ describe("BookCardMenu", () => {
     expect(screen.queryByRole("menuitem", { name: /Enrich with AI/ })).toBeNull();
   });
 
-  it("enriches a private document only once the reader confirms", async () => {
+  it("enriches a book only once the reader confirms", async () => {
     await openMenu(bookWith("a", { canEnrich: true }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /Enrich with AI/ }));
     const dialog = screen.getByRole("dialog", { name: "Enrich with AI?" });
-    expect(dialog.textContent).toContain("The files themselves are never sent.");
-    expect(await within(dialog).findByText("This document, “Book a”.")).toBeTruthy();
+    expect(dialog.textContent).toContain("No files are ever sent.");
+    expect(await within(dialog).findByText("This book, “Book a”.")).toBeTruthy();
     expect(actions.enrich).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Enrich" }));
     expect(actions.enrich).toHaveBeenCalledWith(false);
   });
 
-  it("offers this document or all the waiting ones, in the same dialog as the selection", async () => {
-    vi.mocked(countDocumentsToEnrich).mockResolvedValue(7);
+  it("offers this book or all the waiting ones, in the same dialog as the selection", async () => {
+    vi.mocked(countBooksToEnrich).mockResolvedValue(7);
     await openMenu(bookWith("a", { canEnrich: true }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /Enrich with AI/ }));
-    expect(await screen.findByRole("radio", { name: "This document, “Book a”" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("radio", { name: "All 7 documents waiting in your library" }));
+    expect(await screen.findByRole("radio", { name: "This book, “Book a”" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: "All 7 books waiting in your library" }));
     await userEvent.click(screen.getByRole("button", { name: "Enrich" }));
     expect(actions.enrich).toHaveBeenCalledWith(true);
     await expectAccessible();

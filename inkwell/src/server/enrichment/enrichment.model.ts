@@ -95,41 +95,35 @@ export function createEnrichmentBatch(
   return db.enrichmentBatch.create({ data: { anthropicBatchId, bookIds, ownerId } });
 }
 
-// The reader's own private documents in their library that can still be
-// enriched: not enriched, under the attempt limit, not in a pending batch
-// (8.2e). Only among `userBookIds` when given, else all of them. Shared books
-// and other readers' entries are never returned.
-const ownDocumentsToEnrich = (
-  userId: string,
-  maxAttempts: number,
-  pendingIds: string[],
-  userBookIds?: string[],
-): Prisma.BookWhereInput => ({
-  ownerId: userId,
+// The books in the reader's library they can ask to enrich: not enriched and
+// not in a pending batch, shared or their own private documents, whatever the
+// earlier attempts (8.2e, 8.2l: the request is for what the automatic job
+// missed or gave up on). Only among `userBookIds` when given, else all of
+// them. Other readers' private books and entries are never returned.
+const libraryBooksToEnrich = (userId: string, pendingIds: string[], userBookIds?: string[]): Prisma.BookWhereInput => ({
+  OR: [{ ownerId: null }, { ownerId: userId }],
   aiEnrichedAt: null,
-  aiAttempts: { lt: maxAttempts },
   id: { notIn: pendingIds },
   userBooks: { some: { userId, ...(userBookIds ? { id: { in: userBookIds } } : {}) } },
 });
 
-export function findOwnDocumentsToEnrich(
+export function findLibraryBooksToEnrich(
   userId: string,
   userBookIds: string[] | undefined,
-  maxAttempts: number,
   pendingIds: string[],
   limit: number,
   db: Db = prisma,
 ) {
   return db.book.findMany({
-    where: ownDocumentsToEnrich(userId, maxAttempts, pendingIds, userBookIds),
+    where: libraryBooksToEnrich(userId, pendingIds, userBookIds),
     select: ENRICHMENT_FIELDS,
     orderBy: { createdAt: "asc" },
     take: limit,
   });
 }
 
-export function countOwnDocumentsToEnrich(userId: string, maxAttempts: number, pendingIds: string[], db: Db = prisma) {
-  return db.book.count({ where: ownDocumentsToEnrich(userId, maxAttempts, pendingIds) });
+export function countLibraryBooksToEnrich(userId: string, pendingIds: string[], db: Db = prisma) {
+  return db.book.count({ where: libraryBooksToEnrich(userId, pendingIds) });
 }
 
 export function findSubmittedBatches(db: Db = prisma) {

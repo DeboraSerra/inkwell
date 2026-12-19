@@ -612,7 +612,7 @@ describe("listShelfPage", () => {
       genre: null,
       trope: null,
       tags: [],
-      canEnrich: false,
+      canEnrich: true,
     });
     expect([page, pageCount]).toEqual([2, 3]);
     expect(model.listUserBooks).toHaveBeenCalledWith(
@@ -1573,10 +1573,12 @@ describe("getBookDetails", () => {
     });
   });
 
-  it("offers AI enrichment only for an unenriched private document (8.2e)", async () => {
+  it("offers AI enrichment for any book not enriched yet, shared or a document (8.2e, 8.2l)", async () => {
     const withBook = (book: Record<string, unknown>) =>
       model.findUserBookWithCatalog.mockResolvedValue({ ...detailsRow, book: { ...detailsRow.book, ...book } } as never);
     withBook({});
+    expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(true);
+    withBook({ aiEnrichedAt: new Date() });
     expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(false);
     withBook({ ownerId: USER });
     expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(true);
@@ -1584,14 +1586,14 @@ describe("getBookDetails", () => {
     expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(false);
   });
 
-  it("doesn't offer it again for a document already in a pending batch", async () => {
+  it("doesn't offer it again for a book already in a pending batch", async () => {
     model.findUserBookWithCatalog.mockResolvedValue({ ...detailsRow, book: { ...detailsRow.book, id: "d1", ownerId: USER } } as never);
     vi.mocked(findPendingBookIds).mockResolvedValue(["d1"]);
     expect((await service.getBookDetails(USER, "ub-1")).canEnrich).toBe(false);
   });
 
-  it("only looks for pending batches when a waiting document is shown", async () => {
-    model.findUserBookWithCatalog.mockResolvedValue(detailsRow as never);
+  it("only looks for pending batches when a waiting book is shown", async () => {
+    model.findUserBookWithCatalog.mockResolvedValue({ ...detailsRow, book: { ...detailsRow.book, aiEnrichedAt: new Date() } } as never);
     await service.getBookDetails(USER, "ub-1");
     expect(findPendingBookIds).not.toHaveBeenCalled();
   });
