@@ -1,0 +1,78 @@
+# Phase 8.2 — Fixes and small features
+
+[← Plan overview](README.md)
+
+⏳ Planned (2026-12-19), asked by the user. Every open question answered on 2026-12-19.
+
+**Applies to every step**
+
+- **Build on what's there;** pure logic in a `*.rules.ts`, tested directly. Tests follow the "Directory layout" rule in `AGENTS.md`, coverage stays at 95%.
+- Each step ends with `npx tsc --noEmit`, `npm run lint` and `npm test` passing; the user runs `npm run build` at the end.
+
+## 8.2a — Read duration counts both days (fix)
+
+`library/read-label.rules.ts` computes `round((ended − started) / DAY_MS)`, so 13/12 → 16/12 shows "3 days".
+
+1. Count the start and end days: 13/12 → 16/12 is "4 days"; the same day is "1 day".
+2. Update `tests/library/read-label.rules.test.ts` (same day, consecutive days, across a month and a year, a DST change).
+
+## 8.2b — Tabs scroll on phones instead of wrapping (fix)
+
+`TabsList` on `/books/shelves` and `/settings` uses `flex-wrap`, so on phones the tabs break onto a second row.
+
+1. One row that scrolls sideways (`flex-nowrap overflow-x-auto`, no visible scrollbar), the active tab scrolled into view on load.
+2. Keyboard focus still visible (`focus-ring`, inset where clipped); the Playwright reflow check at 320px still passes.
+
+## 8.2c — Publisher of the chosen edition (fix)
+
+No publisher is stored today.
+
+1. Read the publisher from Open Library (the edition's `publishers`) and Google Books (`volumeInfo.publisher`), cleaned in `metadata/sanitize.ts`.
+2. Store it on the catalog `Book` (new nullable `publisher` column, additive migration). It follows the catalog-blanks rule: it fills a blank, never overwrites (`books/catalog-blanks.rules.ts`).
+3. Show it in the add form and on the book's page (answered 2026-12-19). Catalog only: the reader can't edit it.
+
+## 8.2d — Confirm button first in dialogs (fix)
+
+`BookDialogs/index.tsx` puts the confirm button first in the markup, but shadcn's `DialogFooter` (`flex-col-reverse sm:flex-row sm:justify-end`) shows Cancel first on phones and confirm last on desktop.
+
+1. The go-ahead button comes first, then Cancel, in every dialog (`BookDialogs`, `EditReadsDialog`, `LiveScanButton`): on the left on desktop, on top on phones (answered 2026-12-19).
+2. Alert dialogs keep opening focused on Cancel.
+
+## 8.2e — Amazon Docs get genres and tags (fix)
+
+Docs matched to a shared catalog book are enriched; unmatched ones become private books (`Book.ownerId`), and private books are never enriched by design (`enrichment.service.ts`; `AGENTS.md`: "must not be sent to the AI enrichment without asking the user").
+
+1. Check first which case the missing ones are: shared but never enriched (a bug in the batch path, to fix), or private (the rule). Report the counts.
+2. **Private documents are enriched only when the reader asks** (answered 2026-12-19, option c): an "Enrich with AI" action on each private document, on its book page and in the card menu. Never automatic, never in the batch or backlog.
+3. Only the title, authors and description are sent, never the file. The result goes on the reader's own private `Book`, so it stays theirs.
+4. Through a controller, rate-limited by `AI_ENRICH`; `enrichBook` accepts a private book only from this path, for its owner.
+5. Update the private-books rule in `AGENTS.md` and `/privacy`.
+
+## 8.2f — A public wishlist link (feature)
+
+1. **A switch in `/settings` and on the dashboard:** "Make your wishlist public?", with a tooltip (`TapTooltip`): "Only people with the link will have access to your wishlist". Turning it on creates the link, shown with a copy button; turning it off revokes it (answered 2026-12-19).
+2. **The link:** one per reader, an unguessable random token; turning it off and on again makes a new one, so an old link stops working.
+3. **A public page, `/wishlist/<token>`:** read-only cover, title and authors only (answered 2026-12-19). No user id, email, dates, formats or other lists. `noindex`, and added to the proxy's public pages.
+4. Data per user, never on `Book`; a migration with row-level security on any new table.
+5. Rate-limited, with tests for a wrong or revoked token, and `/privacy` updated.
+
+## 8.2g — Date picker for full dates (feature)
+
+`PartialDateField` takes typed day, month and year.
+
+1. Add a calendar button that fills all three parts. Typing a month or year alone still works.
+2. Uses shadcn's date picker (answered 2026-12-19): `npx shadcn add calendar popover`, which brings `react-day-picker`. Keyboard accessible, with axe tests.
+
+## Open questions
+
+None.
+
+### Answered (2026-12-19)
+
+1. Publisher shown in the add form and on the book's page.
+2. Publisher is catalog only.
+3. Confirm on the left on desktop and on top on phones, then Cancel.
+4. Private Amazon documents: enriched only when the reader asks, per document.
+5. A switch in settings and on the dashboard, with a tooltip, a copy button and the link handled by the app.
+6. Cover, title and authors only.
+7. shadcn's date picker.
