@@ -68,13 +68,14 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
         href={`/books/${book.id}`}
         className='flex min-w-0 flex-1 items-start gap-3'
       >
+        {/* 24px, the smallest touch target axe accepts inside the card's link. */}
         <Checkbox
           aria-label={`Select ${book.title}`}
           checked={selected}
           disabled={atLimit && !selected}
           onCheckedChange={(checked) => toggle(book.id, checked)}
           onClick={keepOffCardLink}
-          className={cn("mt-1", ABOVE_CARD_LINK)}
+          className={cn("mt-1 size-6 [&_svg]:size-4", ABOVE_CARD_LINK)}
           id={book.id}
         />
         <div className='flex shrink-0 flex-col items-center gap-2'>
