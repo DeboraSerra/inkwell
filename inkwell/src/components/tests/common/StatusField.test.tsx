@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { partsOfDate } from "@/components/common/date-input";
 import { StatusField } from "@/components/common/StatusField";
 import type { ManualBookValues } from "@/types/library.type";
+import { expectAccessible } from "../a11y";
 
 const groups = (legend: string) => screen.queryAllByRole("group", { name: legend });
 const sent = () => new FormData(document.querySelector("form") as HTMLFormElement);
@@ -14,10 +16,13 @@ const show = (props: Parameters<typeof StatusField>[0] = {}) =>
   );
 
 describe("StatusField", () => {
-  it("starts as not started, with no dates", () => {
+  it("starts as not started, with no dates", async () => {
     show();
+    // Named "Status", without the ⓘ button's "About status".
+    expect(screen.getByRole("radiogroup", { name: "Status" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Not started" }).getAttribute("aria-checked")).toBe("true");
     expect(groups("Started")).toHaveLength(0);
+    await expectAccessible();
   });
 
   it("asks when a book being read was started", async () => {
@@ -33,6 +38,7 @@ describe("StatusField", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Already read" }));
     expect(groups("Started")).toHaveLength(1);
     expect(groups("Finished")).toHaveLength(1);
+    await expectAccessible();
   });
 
   it("asks no dates for a book not finished", async () => {
@@ -79,5 +85,34 @@ describe("StatusField", () => {
     expect(sent().get("startedYear")).toBe("2020");
     await userEvent.click(screen.getByRole("radio", { name: "Currently reading" }));
     expect(sent().get("startedYear")).toBe("");
+  });
+
+  it("starts the finish date at today when Already read is picked", async () => {
+    show();
+    await userEvent.click(screen.getByRole("radio", { name: "Already read" }));
+    const { day, month, year } = partsOfDate(new Date());
+    expect([sent().get("endedDay"), sent().get("endedMonth"), sent().get("endedYear")]).toEqual([day, month, year]);
+    expect(sent().get("startedYear")).toBe("");
+  });
+
+  it("keeps a finish date there is", () => {
+    show({ values: { status: "FINISHED", endedYear: "2019" } as unknown as ManualBookValues });
+    expect(sent().get("endedYear")).toBe("2019");
+    expect(sent().get("endedDay")).toBe("");
+  });
+
+  it("leaves an edited finished book's empty finish date empty", () => {
+    show({ values: { status: "FINISHED" } as ManualBookValues, current: { status: "FINISHED", formats: [] } });
+    expect(sent().get("endedYear")).toBe("");
+  });
+
+  it("finishes today when an edited book being read is marked read", async () => {
+    show({
+      values: { status: "READING", startedYear: "2026" } as unknown as ManualBookValues,
+      current: { status: "READING", formats: [] },
+    });
+    await userEvent.click(screen.getByRole("radio", { name: "Already read" }));
+    expect(sent().get("startedYear")).toBe("2026");
+    expect(sent().get("endedYear")).toBe(String(new Date().getFullYear()));
   });
 });

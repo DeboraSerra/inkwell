@@ -1,6 +1,7 @@
 "use client";
 
 import { BookCover } from "@/components/common/BookCover";
+import { todayValues } from "@/components/common/date-input";
 import { PartialDateField } from "@/components/common/PartialDateField";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup } from "@/components/ui/field";
@@ -25,6 +26,7 @@ import {
   type SubmitEvent,
   useEffect,
   useId,
+  useRef,
   useState,
   useTransition,
 } from "react";
@@ -101,6 +103,9 @@ const searchAdd = actionSubmit(addSearchBook);
 //   title (only on /books/new). A found book fills the form with the catalog's
 //   details locked, and is added by its ISBN or search record; "Not this
 //   book" goes back to a blank form with the typed ISBN and title kept.
+const foundLabel = ({ title, authors }: IsbnPreview) =>
+  authors.length > 0 ? `Found ${title} by ${authors.join(", ")}` : `Found ${title}`;
+
 export default function AddBookForm({
   defaultIsbn,
   book,
@@ -189,6 +194,16 @@ export default function AddBookForm({
     resetLookup(next);
   };
 
+  // A lookup remounts the form, and the field or result that had focus goes
+  // with it: focus moves to the found book, so a screen reader reads which one
+  // it is, or back to the ISBN when "Not this book" empties the form.
+  const previewRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (lookupCount === 0) return;
+    if (previewRef.current) previewRef.current.focus();
+    else document.getElementById(`${uid}-isbn`)?.focus();
+  }, [lookupCount, uid]);
+
   useEffect(() => {
     onPendingChange?.(isPending);
   }, [isPending, onPendingChange]);
@@ -249,16 +264,24 @@ export default function AddBookForm({
     />
   );
   // When you got it, if you remember: a year alone is fine. Only an owned
-  // book was acquired, so this shows once a format is ticked.
+  // book was acquired, so this shows once a format is ticked. Adding a book
+  // with no stored date starts it at today (8.2h); it mounts with the first
+  // format, so ticking another keeps what the reader typed or cleared. Edits
+  // show only what's stored.
+  const storedAcquired = Boolean(values?.acquiredYear);
   const acquired = owned && (
     <PartialDateField
       name='acquired'
       legend='Acquired'
-      values={{
-        acquiredDay: values?.acquiredDay,
-        acquiredMonth: values?.acquiredMonth,
-        acquiredYear: values?.acquiredYear,
-      }}
+      values={
+        editing || storedAcquired
+          ? {
+              acquiredDay: values?.acquiredDay,
+              acquiredMonth: values?.acquiredMonth,
+              acquiredYear: values?.acquiredYear,
+            }
+          : todayValues("acquired")
+      }
     />
   );
   const submitButton = !formId && (
@@ -283,7 +306,13 @@ export default function AddBookForm({
       ))}
       <FieldGroup>
         {preview ? (
-          <div className='flex flex-wrap items-center justify-between gap-2'>
+          <section
+            ref={previewRef}
+            tabIndex={-1}
+            // Says which book was found when focus lands here.
+            aria-label={foundLabel(preview)}
+            className='flex flex-wrap items-center justify-between gap-2 rounded-md focus-ring'
+          >
             <PreviewHeader preview={preview} />
             <Button
               type='button'
@@ -292,7 +321,7 @@ export default function AddBookForm({
             >
               Not this book
             </Button>
-          </div>
+          </section>
         ) : (
           header
         )}
@@ -312,7 +341,7 @@ export default function AddBookForm({
           />
         )}
         <div className='flex gap-3'>
-          <BookCover src={coverUrl} width={100} height={160} />
+          <BookCover src={coverUrl} className='h-40 w-25' width={100} height={160} />
           <TextField
             name='coverUrl'
             id={`${uid}-coverUrl`}
@@ -365,6 +394,16 @@ export default function AddBookForm({
             </div>
           }
         />
+        {formBook?.publisher && (
+          // The catalog's alone: shown for a found book, locked, never sent.
+          <TextField
+            name='publisher'
+            id={`${uid}-publisher`}
+            label='Publisher'
+            defaultValue={formBook.publisher}
+            disabled
+          />
+        )}
         <TextField
           name='authors'
           id={`${uid}-authors`}

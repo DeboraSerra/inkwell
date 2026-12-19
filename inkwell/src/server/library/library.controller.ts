@@ -12,6 +12,7 @@ import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
 import { isbnField, parseIsbnBook, parseSearchBook, searchResultSchema } from "./isbn-book.schema";
 import * as libraryService from "./library.service";
 import { manualBookValues, parseManualBook } from "./manual-book.schema";
+import { parseReadEdits } from "./read-dates.schema";
 import {
   changeFormatsSchema,
   changeStatusSchema,
@@ -22,7 +23,7 @@ import {
   removeBooksSchema,
   shelfParamsSchema,
 } from "./shelf-actions.schema";
-import { PAGE_SIZE_COOKIE, parsePageSize, parseShelfFilters, resolvePageSize } from "./shelf-filters";
+import { PAGE_SIZE_COOKIE, parsePageSize, parseShelfFilters, resolvePageSize, TOPIC_SCOPE_COOKIE } from "./shelf-filters";
 import { LIST_NAMES } from "./status.rules";
 import type { AddIsbnBookState, AddManualBookState, BookChangeResult, IsbnLookupResult, LoadShelfResult, SearchPreviewResult } from "@/types/library.type";
 
@@ -162,12 +163,23 @@ export async function addSearchBook(
   }
 }
 
-export async function changeBookStatus(userBookId: string, status: ReadingStatus): Promise<BookChangeResult> {
+// `today` is the reader's calendar day, recorded when the book goes to DNF.
+export async function changeBookStatus(
+  userBookId: string,
+  status: ReadingStatus,
+  today?: string,
+): Promise<BookChangeResult> {
   const user = await requireUser();
-  const parsed = changeStatusSchema.safeParse({ userBookId, status });
+  const parsed = changeStatusSchema.safeParse({ userBookId, status, today });
   if (!parsed.success) return { error: INVALID_REQUEST };
   try {
-    const book = await libraryService.updateStatus(user.id, parsed.data.userBookId, parsed.data.status);
+    const book = await libraryService.updateStatus(
+      user.id,
+      parsed.data.userBookId,
+      parsed.data.status,
+      null,
+      parsed.data.today,
+    );
     revalidatePath(SHELVES_PATH);
     return { book: { id: book.id, status: book.status, formats: book.formats } };
   } catch (error) {
@@ -232,6 +244,21 @@ export async function rememberShelfPageSize(size: unknown): Promise<{ error?: st
   return {};
 }
 
+// Remembers whether the shelf's genre filter lists only the genres in the
+// reader's books or every curated one. A display preference, like the page size.
+export async function rememberTopicScope(onlyMine: unknown): Promise<{ error?: string }> {
+  await requireUser();
+  if (typeof onlyMine !== "boolean") return { error: INVALID_REQUEST };
+  (await cookies()).set(TOPIC_SCOPE_COOKIE, onlyMine ? "mine" : "all", {
+    path: "/",
+    maxAge: ONE_YEAR_SECONDS,
+    sameSite: "lax",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+  });
+  return {};
+}
+
 export async function moveBooks(
   userBookIds: string[],
   status: ReadingStatus,
@@ -262,6 +289,21 @@ export async function editBook(userBookId: string, formData: FormData): Promise<
     const book = await libraryService.editUserBook(user.id, id, edit);
     revalidatePath(SHELVES_PATH);
     return { book: { id: book.id, status: book.status, formats: book.formats } };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message };
+    throw error;
+  }
+}
+
+// Every read's dates, from the "Edit reads" dialog on a book's page.
+export async function editBookReads(userBookId: unknown, formData: FormData): Promise<{ error?: string }> {
+  const user = await requireUser();
+  const parsed = parseReadEdits(userBookId, formData);
+  if (!parsed.userBookId || !parsed.reads) return { error: parsed.error ?? INVALID_REQUEST };
+  try {
+    await libraryService.editReadDates(user.id, parsed.userBookId, parsed.reads);
+    revalidatePath(SHELVES_PATH);
+    return {};
   } catch (error) {
     if (error instanceof DomainError) return { error: error.message };
     throw error;

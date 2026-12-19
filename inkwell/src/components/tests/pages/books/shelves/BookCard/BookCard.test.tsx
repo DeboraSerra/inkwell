@@ -1,18 +1,19 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BookCard } from "@/components/pages/books/shelves/BookCard";
 import { ShelfSelectionProvider } from "@/components/pages/books/shelves/BookShelf/ShelfSelection";
-import { parseShelfFilters } from "@/server/library/shelf-filters";
+import { parseShelfFilters, shelfHref } from "@/server/library/shelf-filters";
 import type { ShelfBook } from "@/types/books.type";
+import { expectAccessible } from "../../../../a11y";
 
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
-const context = vi.hoisted(() => ({ filters: {} as ReturnType<typeof parseShelfFilters> }));
+const context = vi.hoisted(() => ({ filters: {} as ReturnType<typeof parseShelfFilters>, showShelf: vi.fn() }));
+const shown = () => context.showShelf.mock.calls.map(([view]) => shelfHref(view));
 vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
 // The menu's actions are useBookActions', tested on their own.
-vi.mock("@/components/pages/books/shelves/BookCard/BookCardMenu", () => ({ BookCardMenu: () => null }));
+vi.mock("@/components/common/BookCardMenu", () => ({ BookCardMenu: () => null }));
 vi.mock("@/components/common/BookCover", () => ({ BookCover: () => null }));
+vi.mock("next/link", () => ({ default: (props: Record<string, unknown>) => <a {...props} /> }));
 
 const book: ShelfBook = {
   id: "ub-1",
@@ -34,8 +35,17 @@ const book: ShelfBook = {
 };
 // A pill's text, without its screen-reader label.
 const words = (element: Element) => [...element.querySelectorAll("small")].map((word) => word.textContent).join(" ");
+// Genre and tag pills are named by the card's visible "Genre (trope):" and
+// "Tags:", so they're found by their action; others by their hidden label.
+const PILL_ACTIONS: Record<string, string> = { "Genre and trope": "Show books like this", Tag: "Search this tag" };
 const pills = (label: string) =>
-  screen.getAllByRole("button").filter((button) => button.querySelector(".sr-only")?.textContent === `${label}:`);
+  screen
+    .getAllByRole("button")
+    .filter((button) =>
+      label in PILL_ACTIONS
+        ? button.getAttribute("title") === PILL_ACTIONS[label]
+        : button.querySelector(".sr-only")?.textContent === `${label}:`,
+    );
 const pill = (label: string, text: string) => {
   const found = pills(label).find((button) => words(button) === text);
   if (!found) throw new Error(`No ${label} pill reading “${text}”: ${pills(label).map(words).join(" | ")}`);
@@ -58,10 +68,11 @@ beforeEach(() => {
 describe("BookCard pills", () => {
   it("shows genre and trope together, and filters the shelf by both", async () => {
     show();
+    await expectAccessible();
     const genre = pill("Genre and trope", "Fantasy (Enemies to Lovers)");
     expect(genre.getAttribute("title")).toBe("Show books like this");
     await userEvent.click(genre);
-    expect(router.push).toHaveBeenCalledWith(
+    expect(shown()).toContain(
       "/books/shelves?shelf=finished&genre=Romance&genre=Fantasy&trope=Enemies+to+Lovers",
     );
   });
@@ -70,7 +81,7 @@ describe("BookCard pills", () => {
     context.filters = parseShelfFilters({ shelf: "finished", genre: "Fantasy" });
     show({ trope: null });
     await userEvent.click(pill("Genre and trope", "Fantasy"));
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=finished&genre=Fantasy");
+    expect(shown()).toContain("/books/shelves?shelf=finished&genre=Fantasy");
   });
 
   it.each([
@@ -90,7 +101,7 @@ describe("BookCard pills", () => {
     show();
     expect(pill("Tag", "War College").getAttribute("title")).toBe("Search this tag");
     await userEvent.click(pill("Tag", "War College"));
-    expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=finished&genre=Romance&q=war+college");
+    expect(shown()).toContain("/books/shelves?shelf=finished&genre=Romance&q=war+college");
   });
 
   it("shows three tags and the rest behind +N", async () => {
@@ -120,6 +131,16 @@ describe("BookCard pills", () => {
     expect(screen.getByText(", 1 earlier read")).toBeTruthy();
   });
 
+  it("shows the book's page count", () => {
+    show({ pageCount: 320 });
+    expect(screen.getByText("320 pages")).toBeTruthy();
+  });
+
+  it("shows no page count when there isn't one", () => {
+    show();
+    expect(screen.queryByText(/pages?$/)).toBeNull();
+  });
+
   it("shows no date pill without a read", () => {
     show({ latestRead: null, earlierReads: 0, genre: null, trope: null, tags: [] });
     expect(document.querySelectorAll("small")).toHaveLength(0);
@@ -127,14 +148,86 @@ describe("BookCard pills", () => {
 
   it("names each pill with spaces between its words", () => {
     show();
-    expect(screen.getByRole("button", { name: "Genre and trope: Fantasy (Enemies to Lovers), Show books like this" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Tag: War College, Search this tag" })).toBeTruthy();
-    expect(pill("Tag", "War College").textContent).toBe("Tag: War College, Search this tag");
+    expect(screen.getByRole("button", { name: "Fantasy (Enemies to Lovers), Show books like this" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "War College, Search this tag" })).toBeTruthy();
+    expect(pill("Tag", "War College").textContent).toBe("War College, Search this tag");
+  });
+
+  it("names the genre and tags once, by the card's own labels", () => {
+    show();
+    const card = screen.getByRole("listitem");
+    expect(card.textContent).toContain("Genre (trope): Fantasy (Enemies to Lovers)");
+    expect(card.textContent).not.toContain("Genre and trope:");
+    expect(card.textContent).not.toContain("Tag:");
+  });
+
+  it("shows the genre and tags as plain text on a phone, so a tap opens the book", () => {
+    const width = globalThis.innerWidth;
+    globalThis.innerWidth = 375;
+    try {
+      show({ tags: ["war college"] });
+      expect(screen.queryByRole("button", { name: /Show books like this/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Search this tag/ })).toBeNull();
+      expect(screen.getByText("Fantasy (Enemies to Lovers)")).toBeTruthy();
+    } finally {
+      globalThis.innerWidth = width;
+    }
   });
 
   it("clicking a pill doesn't select the book", async () => {
     show();
     await userEvent.click(pill("Tag", "Dragons"));
     expect(screen.getByRole("checkbox", { name: "Select Fourth Wing" }).getAttribute("aria-checked")).toBe("false");
+  });
+});
+
+describe("BookCard opening and selecting", () => {
+  const checkbox = () => screen.getByRole("checkbox", { name: "Select Fourth Wing" });
+  // jsdom has no layout, so a cut-off title is faked by its heights.
+  const clampTitle = () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(40);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(20);
+  };
+  // fireEvent.click is false when the click's default (following the link) was stopped.
+  const followsLink = (element: Element) => fireEvent.click(element);
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("is a link to the book's page", () => {
+    show();
+    const link = screen.getByText("Rebecca Yarros").closest("a");
+    expect(link?.getAttribute("href")).toBe("/books/ub-1");
+    expect(followsLink(screen.getByText("Rebecca Yarros"))).toBe(true);
+  });
+
+  it("selects only through the checkbox, which doesn't open the page", () => {
+    show();
+    expect(followsLink(checkbox())).toBe(false);
+    expect(checkbox().getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("filters by a pill without opening the page", () => {
+    show();
+    expect(followsLink(pill("Tag", "Dragons"))).toBe(false);
+    expect(shown()).toContain("/books/shelves?shelf=finished&genre=Romance&q=dragons");
+  });
+
+  it("shows a cut-off title in full on a tap, without opening the page", async () => {
+    clampTitle();
+    show();
+    const title = screen.getByText("Fourth Wing").closest("p") as HTMLElement;
+    fireEvent.pointerDown(title, { pointerType: "touch" });
+    expect(followsLink(title)).toBe(false);
+    expect(await screen.findAllByText("Fourth Wing")).toHaveLength(2);
+  });
+
+  it("opens the page on a mouse click on the title", () => {
+    clampTitle();
+    show();
+    const title = screen.getByText("Fourth Wing").closest("p") as HTMLElement;
+    fireEvent.pointerDown(title, { pointerType: "mouse" });
+    expect(followsLink(title)).toBe(true);
   });
 });

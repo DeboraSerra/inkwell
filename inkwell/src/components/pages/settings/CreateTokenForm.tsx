@@ -1,17 +1,19 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { TapTooltip } from "@/components/common/TapTooltip";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { createApiToken } from "@/server/auth/auth.controller";
 import type { CreateTokenState } from "@/types/auth.type";
+import { Check, Copy, Info } from "lucide-react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 const COPIED_MS = 2000;
 
-const copyShortcut = () => (/Mac|iPhone|iPad/.test(globalThis.navigator.userAgent) ? "⌘C" : "Ctrl+C");
+const copyShortcut = () =>
+  /Mac|iPhone|iPad/.test(globalThis.navigator.userAgent) ? "⌘C" : "Ctrl+C";
 
 // The token lives only in this component's state, as before: it's never logged
 // or stored anywhere else.
@@ -51,62 +53,83 @@ function NewToken({ token }: Readonly<{ token: string }>) {
   };
 
   return (
-    <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50">
-      <p className="text-sm font-medium">
+    <div className='space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50'>
+      <p className='text-sm font-medium'>
         Copy this token now. You won&apos;t be able to see it again.
       </p>
-      <div className="flex items-start gap-2">
-        <code ref={codeRef} className="block min-w-0 break-all py-1 text-sm">
+      <div className='flex items-start gap-2'>
+        <code ref={codeRef} className='block min-w-0 break-all py-1 text-sm'>
           {token}
         </code>
         <Button
-          type="button"
-          variant="outline"
+          type='button'
+          variant='outline'
           size={copied ? "sm" : "icon-sm"}
           onClick={copy}
           aria-label={copied ? "Copied" : "Copy token"}
         >
           {copied ? (
             <>
-              <Check aria-hidden="true" />
+              <Check aria-hidden='true' />
               Copied
             </>
           ) : (
-            <Copy aria-hidden="true" />
+            <Copy aria-hidden='true' />
           )}
         </Button>
       </div>
-      <p className="text-sm" aria-live="polite">
-        {fallback ? `The token is selected. Press ${copyShortcut()} to copy it.` : ""}
+      <p className='text-sm' aria-live='polite'>
+        {fallback
+          ? `The token is selected. Press ${copyShortcut()} to copy it.`
+          : ""}
       </p>
     </div>
   );
 }
 
 export default function CreateTokenForm() {
-  const [state, formAction, isPending] = useActionState<CreateTokenState, FormData>(
-    createApiToken,
-    {},
-  );
+  const [state, formAction, isPending] = useActionState<
+    CreateTokenState,
+    FormData
+  >(createApiToken, {});
 
   return (
-    <div className="space-y-3">
-      <form action={formAction} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <Field className="flex-1">
-          <FieldLabel htmlFor="token-name" className="sr-only">
-            Token name
+    <div className='space-y-3'>
+      <form action={formAction}>
+        <Field>
+          <FieldLabel htmlFor='token-name'>
+            Token name{" "}
+            <TapTooltip
+              content={
+                <>
+                  Any name that helps you recognize where the token is used,
+                  such as the browser or computer the extension is on. It only
+                  labels the token in the list below, so you can revoke the
+                  right one later. The token itself is created for you.
+                </>
+              }
+              label={`About token name`}
+            >
+              <Info size={16} />
+            </TapTooltip>
           </FieldLabel>
-          <Input
-            id="token-name"
-            name="name"
-            required
-            maxLength={100}
-            placeholder="e.g. Chrome extension"
-          />
+          <div className='flex flex-col gap-2 sm:flex-row'>
+            {/* A label, not a password: kept out of 1Password and the browser's autofill. */}
+            <Input
+              id='token-name'
+              name='name'
+              required
+              maxLength={100}
+              autoComplete='off'
+              data-1p-ignore
+              placeholder='e.g. Chrome on my laptop'
+              className='sm:flex-1'
+            />
+            <Button type='submit' size='lg' disabled={isPending}>
+              {isPending ? "Creating…" : "Create token"}
+            </Button>
+          </div>
         </Field>
-        <Button type="submit" size="lg" disabled={isPending}>
-          {isPending ? "Creating…" : "Create token"}
-        </Button>
       </form>
       <FieldError>{state.error}</FieldError>
       {/* Keyed, so a new token starts without the last one's "Copied". */}

@@ -52,6 +52,7 @@ const STILL_BLANK: Record<keyof CatalogBlanks, Prisma.BookWhereInput | null> = {
   coverUrl: { OR: [{ coverUrl: null }, { coverUrl: "" }] },
   pageCount: { pageCount: null },
   publishedYear: { publishedYear: null },
+  publisher: { OR: [{ publisher: null }, { publisher: "" }] },
   openLibraryId: { openLibraryId: null },
   googleBooksId: { googleBooksId: null },
 };

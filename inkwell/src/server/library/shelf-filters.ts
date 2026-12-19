@@ -36,6 +36,11 @@ export const moveTargets = (book: ReadingState) =>
 export const PAGE_SIZES = [5, 10, 20, 30, 50] as const;
 export const PAGE_SIZE_COOKIE = "shelfPerPage";
 
+// Whether the genre filter lists only the genres in the reader's books (the
+// default) or every curated one. Only "all" changes it.
+export const TOPIC_SCOPE_COOKIE = "shelfTopics";
+export const showsAllTopics = (cookie?: string) => cookie === "all";
+
 export const parsePageSize = (value: unknown): PageSize | undefined => {
   const size = Number(value);
   return PAGE_SIZES.find((allowed) => allowed === size);
@@ -59,9 +64,9 @@ export const pageHolding = (position: number, size: number) =>
   Math.floor((Math.max(position, 1) - 1) / size) + 1;
 
 // The shelf's order: by when a book was added to Inkwell, when it was bought,
-// its title, or (on Finished only) when it was last read, each either way
-// round. Each shelf has its own default (defaultSortFor). Books with no
-// purchase or finish date go last in those orders.
+// its title, its page count, or (on Finished only) when it was last read, each
+// either way round. Each shelf has its own default (defaultSortFor). Books with
+// no purchase date, page count or finish date go last in those orders.
 export const SHELF_SORTS = [
   "added-desc",
   "added-asc",
@@ -69,6 +74,8 @@ export const SHELF_SORTS = [
   "acquired-asc",
   "title-asc",
   "title-desc",
+  "length-asc",
+  "length-desc",
   "read-desc",
   "read-asc",
 ] as const;
@@ -142,10 +149,10 @@ export function parseShelfFilters(params: ShelfParams): ShelfFilters {
   };
 }
 
-// What the move dialog starts with: dates of the read that continues, and today
-// as the start of a new read. The finish date starts empty: the day a book is
-// moved to Finished isn't the day it was finished, so it's saved only when the
-// reader types it. `today` is the reader's calendar day, in UTC.
+// What the move dialog starts with: dates of the read that continues, today
+// as the start of a new read, and today as the finish date when moving to
+// Finished (8.2j), which the reader can change or clear. `today` is the
+// reader's calendar day, in UTC.
 export function moveDateValues(
   book: ReadingState & { readDates: Record<string, string> },
   status: ReadingStatus,
@@ -153,10 +160,24 @@ export function moveDateValues(
 ) {
   const newRead = startsNewRead(book, status);
   const known = newRead ? {} : book.readDates;
-  if (status === ReadingStatus.FINISHED) return known;
+  if (status === ReadingStatus.FINISHED) {
+    // A finish date the read has (even a year alone) is kept whole.
+    return "endedYear" in known ? known : { ...known, ...toDateValues("ended", today, "DAY") };
+  }
   return newRead ? toDateValues("started", today, "DAY") : known;
 }
 
+// Whether anything narrows the shelf, so an empty result is "no match" rather
+// than an empty shelf.
+export const hasFilters = ({ search, formats, genres, tropes }: ShelfFilters) =>
+  Boolean(search) || formats.length > 0 || genres.length > 0 || tropes.length > 0;
+
+// The shelf's address: only the shelf is in the URL, so a reload starts clear
+// of search, filters, order and page (they live in BooksContext).
+export const shelfPath = (shelf: string) => `/books/shelves?${new URLSearchParams({ shelf })}`;
+
+// A view of the shelf as a query string: what BooksContext keeps and sends to
+// loadShelf, and a key for comparing views. Never put in the address bar.
 // Leaving out `page` goes back to the first page, as a change of filters should.
 export function shelfHref({
   shelf,

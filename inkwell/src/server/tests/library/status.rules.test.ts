@@ -14,7 +14,7 @@ const TABLE: Record<ReadingStatus, Partial<Record<ReadingStatus, ReadChange>>> =
   TO_READ: { READING: "open", FINISHED: "addFinished", DNF: "addDnf" },
   READING: { FINISHED: "closeFinished", DNF: "closeDnf", WISHLIST: "discardOpen", TO_READ: "discardOpen" },
   FINISHED: { READING: "open", DNF: "addDnf", WISHLIST: "none", TO_READ: "none" },
-  DNF: { READING: "reopen", WISHLIST: "none", TO_READ: "none" },
+  DNF: { READING: "open", WISHLIST: "none", TO_READ: "none" },
 };
 
 describe("every status pair, owned and not owned", () => {
@@ -97,11 +97,11 @@ describe("startsNewRead", () => {
   it("is true for a reread and a first read", () => {
     expect(startsNewRead(at(ReadingStatus.FINISHED), ReadingStatus.READING)).toBe(true);
     expect(startsNewRead(at(ReadingStatus.WISHLIST), ReadingStatus.READING)).toBe(true);
+    expect(startsNewRead(at(ReadingStatus.DNF), ReadingStatus.READING)).toBe(true);
   });
 
   it("is false when the same read carries on", () => {
     expect(startsNewRead(at(ReadingStatus.READING), ReadingStatus.FINISHED)).toBe(false);
-    expect(startsNewRead(at(ReadingStatus.DNF), ReadingStatus.READING)).toBe(false);
     expect(startsNewRead(at(ReadingStatus.FINISHED), ReadingStatus.FINISHED)).toBe(false);
   });
 });

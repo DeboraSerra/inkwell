@@ -143,14 +143,11 @@ const userBookWhere = (userId: string, query: UserBookFilter) => {
   } satisfies Prisma.UserBookWhereInput;
 };
 
-// Books with no purchase date go last whichever way purchase dates run; the id
-// keeps pages stable when dates tie.
+// The id keeps pages stable when dates tie. Purchase dates are ordered in the
+// service, since a book without one sorts by its added date (8.2i).
 const userBookOrder = (
   sort: UserBookQuery["sort"] = { by: "added", direction: "desc" },
 ): Prisma.UserBookOrderByWithRelationInput[] => {
-  if (sort.by === "acquired") {
-    return [{ acquiredAt: { sort: sort.direction, nulls: "last" } }, { addedAt: "desc" }, { id: "asc" }];
-  }
   // The title is the catalog's; a reader can't change it.
   if (sort.by === "title") return [{ book: { title: sort.direction } }, { id: "asc" }];
   return [{ addedAt: sort.direction }, { id: "asc" }];
@@ -179,6 +176,23 @@ export function listUserBookReadDates(userId: string, query: UserBookFilter, db:
   });
 }
 
+// Every matching book with only its page counts, for ordering by length: the
+// reader's count over the catalog's, which the database can't order by.
+export function listUserBookLengths(userId: string, query: UserBookFilter, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: userBookWhere(userId, query),
+    select: { id: true, addedAt: true, pageCount: true, book: { select: { pageCount: true } } },
+  });
+}
+
+// Every matching book with only what ordering by purchase date needs.
+export function listUserBookAcquiredDates(userId: string, query: UserBookFilter, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: userBookWhere(userId, query),
+    select: { id: true, addedAt: true, acquiredAt: true },
+  });
+}
+
 // These books with their catalog details, in no particular order.
 export function findUserBooksWithCatalog(userId: string, userBookIds: string[], db: Db = prisma) {
   return db.userBook.findMany({ where: { id: { in: userBookIds }, userId }, include: withCatalog });
@@ -190,6 +204,26 @@ export function countUserBooks(userId: string, query: UserBookFilter, db: Db = p
 
 // When the reader got the book. Only this column changes, so the shelf order
 // (addedAt), status and reads stay as they are.
+// Every library book's genre and trope, edited and catalog, for the shelf
+// filter's "only genres in my books".
+export function listLibraryTopics(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId },
+    select: {
+      genreEdited: true,
+      genre: { select: { name: true } },
+      tropeEdited: true,
+      trope: { select: { name: true } },
+      book: {
+        select: {
+          genres: { select: { genre: { select: { name: true } } } },
+          tropes: { select: { trope: { select: { name: true } } } },
+        },
+      },
+    },
+  });
+}
+
 export function updateAcquired(
   userId: string,
   userBookId: string,

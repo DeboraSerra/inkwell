@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareReads, lastFinishedAt, sortByLastFinished, sortReads } from "@/server/library/read-order.rules";
+import { compareReads, lastFinishedAt, sortByLastFinished, sortReads, sortReadsByTime } from "@/server/library/read-order.rules";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const read = (id: string, fields: { outcome?: string | null; started?: string; ended?: string; created: string }) => ({
@@ -93,5 +93,29 @@ describe("sortByLastFinished", () => {
   it("reads the finish date from the latest read by date", () => {
     expect(lastFinishedAt(books[1].readThroughs)).toEqual(day("2024-03-01"));
     expect(lastFinishedAt([])).toBeNull();
+  });
+});
+
+describe("sortReadsByTime", () => {
+  const byTime = (...reads: ReturnType<typeof read>[]) => sortReadsByTime(reads).map(({ id }) => id);
+
+  it("puts an open read where its start falls, not first", () => {
+    const open = read("open-2020", { outcome: null, started: "2020-01-01", created: "2020-01-01" });
+    const finished = read("finished-2024", { started: "2024-03-01", ended: "2024-05-01", created: "2024-05-01" });
+    expect(byTime(open, finished)).toEqual(["finished-2024", "open-2020"]);
+  });
+
+  it("orders by start, falling back to the end", () => {
+    const dnf = read("dnf", { outcome: "DNF", started: "2026-11-01", ended: "2026-11-20", created: "2026-11-20" });
+    const again = read("again", { outcome: null, started: "2026-11-28", created: "2026-11-28" });
+    const endOnly = read("end-only", { ended: "2019-06-01", created: "2026-01-01" });
+    expect(byTime(endOnly, dnf, again)).toEqual(["again", "dnf", "end-only"]);
+  });
+
+  it("puts reads with no dates last, newest entered first", () => {
+    const old = read("old", { created: "2020-01-01" });
+    const recent = read("recent", { created: "2025-01-01" });
+    const dated = read("dated", { ended: "2010-01-01", created: "2010-01-01" });
+    expect(byTime(old, dated, recent)).toEqual(["dated", "recent", "old"]);
   });
 });

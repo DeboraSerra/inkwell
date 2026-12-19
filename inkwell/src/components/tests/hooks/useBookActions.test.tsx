@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ShelfSelectionProvider, useShelfSelection } from "@/components/pages/books/shelves/BookShelf/ShelfSelection";
 import { toast } from "@/components/ui/toast";
 import { useBookActions } from "@/hooks/useBookActions";
+import * as enrichmentController from "@/server/enrichment/enrichment.controller";
 import * as controller from "@/server/library/library.controller";
 import type { ShelfBook } from "@/types/books.type";
 
@@ -15,11 +16,12 @@ vi.mock("@/server/library/library.controller", () => ({
   moveBookWithDates: vi.fn(),
   removeBook: vi.fn(),
 }));
+vi.mock("@/server/enrichment/enrichment.controller", () => ({ enrichAllLibraryBooks: vi.fn(), enrichLibraryBook: vi.fn() }));
 const context = vi.hoisted(() => ({ refresh: vi.fn(), filters: { status: "TO_READ" } }));
 vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
 
 const actions = vi.mocked(controller);
-const book = { id: "ub-1", title: "Dune" } as ShelfBook;
+const book = { id: "ub-1", title: "Dune", status: "TO_READ" } as ShelfBook;
 
 // The hook with the card already selected, so deselecting it shows.
 const setup = () => {
@@ -35,12 +37,31 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+describe("useBookActions on a book's own page", () => {
+  it("works without a shelf selection, and calls back after a change and a removal", async () => {
+    const onChanged = vi.fn();
+    const onRemoved = vi.fn();
+    const { result } = renderHook(() => useBookActions({ ...book, status: "FINISHED" }, { onChanged, onRemoved }));
+    actions.editBook.mockResolvedValue({ book: { id: "ub-1", status: "FINISHED", formats: [] } });
+    await act(async () => {
+      await result.current.edit(new FormData());
+    });
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    // Not "Moved to Finished": the shelf showing (TBR) isn't the book's list.
+    expect(toast.add).toHaveBeenCalledWith({ description: "Changes saved." });
+    actions.removeBook.mockResolvedValue({});
+    await act(async () => result.current.remove());
+    expect(onRemoved).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("useBookActions", () => {
   it("moves the book to another list, deselects it and says where it went", async () => {
     actions.changeBookStatus.mockResolvedValue({ book: { id: "ub-1", status: "FINISHED", formats: [] } });
     const result = setup();
     await act(async () => result.current.actions.move("FINISHED"));
-    expect(actions.changeBookStatus).toHaveBeenCalledWith("ub-1", "FINISHED");
+    // With the reader's calendar day, which a move to DNF records.
+    expect(actions.changeBookStatus).toHaveBeenCalledWith("ub-1", "FINISHED", expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
     expect(context.refresh).toHaveBeenCalled();
     expect(result.current.selection.selected).toEqual(["ub-2"]);
     expect(toast.add).toHaveBeenCalledWith({ description: "Moved to Finished." });
@@ -119,6 +140,32 @@ describe("useBookActions", () => {
     await act(async () => result.current.actions.remove());
     expect(toast.add).toHaveBeenCalledWith({ description: "Book not found.", type: "error" });
     expect(result.current.selection.selected).toEqual(["ub-1", "ub-2"]);
+    expect(context.refresh).not.toHaveBeenCalled();
+  });
+
+  it("enriches a book, shows it again and says so", async () => {
+    vi.mocked(enrichmentController.enrichLibraryBook).mockResolvedValue({ message: "Genres, tropes and tags added." });
+    const result = setup();
+    await act(async () => result.current.actions.enrich());
+    expect(enrichmentController.enrichLibraryBook).toHaveBeenCalledWith("ub-1");
+    expect(context.refresh).toHaveBeenCalled();
+    expect(toast.add).toHaveBeenCalledWith({ description: "Genres, tropes and tags added." });
+  });
+
+  it("sends every waiting book instead when asked for all", async () => {
+    vi.mocked(enrichmentController.enrichAllLibraryBooks).mockResolvedValue({ message: "Sent 7 books to the AI." });
+    const result = setup();
+    await act(async () => result.current.actions.enrich(true));
+    expect(enrichmentController.enrichAllLibraryBooks).toHaveBeenCalledTimes(1);
+    expect(enrichmentController.enrichLibraryBook).not.toHaveBeenCalled();
+    expect(toast.add).toHaveBeenCalledWith({ description: "Sent 7 books to the AI." });
+  });
+
+  it("shows an enrichment error and reloads nothing", async () => {
+    vi.mocked(enrichmentController.enrichLibraryBook).mockResolvedValue({ error: "Too many lookups. Try again in a minute." });
+    const result = setup();
+    await act(async () => result.current.actions.enrich());
+    expect(toast.add).toHaveBeenCalledWith({ description: "Too many lookups. Try again in a minute.", type: "error" });
     expect(context.refresh).not.toHaveBeenCalled();
   });
 

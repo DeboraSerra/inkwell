@@ -1,6 +1,7 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Profile } from "./Profile";
+import { ScrollingTabsList } from "@/components/common/ScrollingTabsList";
+import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { Tokens } from "./Tokens";
+import { Profile } from "./Profile";
 
 const PAGES = [
   {
@@ -15,24 +16,27 @@ const PAGES = [
   },
 ];
 
-export const Settings = () => {
+// The tab a link opens on (`?tab=tokens`); anything else opens Profile.
+const openingTab = (tab?: string) => PAGES.find((it) => it.slug === tab)?.slug ?? PAGES[0].slug;
+
+export const Settings = ({ tab }: Readonly<{ tab?: string }>) => {
   return (
-    <Tabs>
-      <TabsList
-        variant='line'
-        className='h-auto! max-w-full flex-wrap justify-start'
-      >
+    <div className='flex flex-col gap-4'>
+      <h1 className='text-2xl font-semibold'>Settings</h1>
+      <Tabs defaultValue={openingTab(tab)}>
+        <ScrollingTabsList aria-label='Settings'>
+          {PAGES.map((it) => (
+            <TabsTrigger key={it.slug} value={it.slug} nativeButton={false}>
+              {it.label}
+            </TabsTrigger>
+          ))}
+        </ScrollingTabsList>
         {PAGES.map((it) => (
-          <TabsTrigger key={it.slug} value={it.slug} nativeButton={false}>
-            {it.label}
-          </TabsTrigger>
+          <TabsContent className='rounded-md focus-ring' key={`${it.slug}-content`} value={it.slug}>
+            <it.Component />
+          </TabsContent>
         ))}
-      </TabsList>
-      {PAGES.map((it) => (
-        <TabsContent key={`${it.slug}-content`} value={it.slug}>
-          <it.Component />
-        </TabsContent>
-      ))}
-    </Tabs>
+      </Tabs>
+    </div>
   );
 };

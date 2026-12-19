@@ -14,6 +14,7 @@ const poor: CatalogDetails = {
   coverUrl: "https://covers.openlibrary.org/b/id/15245358-M.jpg",
   pageCount: null,
   publishedYear: null,
+  publisher: null,
   openLibraryId: "OL62430938M",
   googleBooksId: null,
 };
@@ -54,6 +55,13 @@ describe("catalogBlanksFrom", () => {
   it("fills an empty subtitle and cover", () => {
     const blanks = catalogBlanksFrom({ ...poor, subtitle: "", coverUrl: null }, { ...picked, subtitle: "A novel" });
     expect(blanks).toMatchObject({ subtitle: "A novel", coverUrl: picked.coverUrl });
+  });
+
+  it("fills a blank publisher and keeps one that's there", () => {
+    const withPublisher = { ...picked, publisher: "Del Rey" };
+    expect(catalogBlanksFrom(poor, withPublisher)).toMatchObject({ publisher: "Del Rey" });
+    expect(catalogBlanksFrom({ ...poor, publisher: "" }, withPublisher)).toMatchObject({ publisher: "Del Rey" });
+    expect(catalogBlanksFrom({ ...poor, publisher: "Penguin" }, withPublisher)).not.toHaveProperty("publisher");
   });
 
   it("records the provider's id under its own source only", () => {

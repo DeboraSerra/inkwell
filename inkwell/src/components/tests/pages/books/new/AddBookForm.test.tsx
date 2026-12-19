@@ -1,13 +1,17 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { partsOfDate } from "@/components/common/date-input";
 import AddBookForm from "@/components/pages/books/new/AddBookForm";
 import { toast } from "@/components/ui/toast";
 import * as controller from "@/server/library/library.controller";
 import type { BookFormBook, BookFormResult, IsbnPreview } from "@/types/books.type";
 import type { TopicLists } from "@/types/shelf.type";
+import { expectAccessible } from "../../../a11y";
 
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
+// The "View the shelf" link of a book already in the library.
+vi.mock("@/components/pages/context", () => ({ useBooksContext: () => ({ prepareShelf: vi.fn() }) }));
 vi.mock("@/server/library/library.controller", () => ({
   addBookByIsbn: vi.fn(),
   addManualBook: vi.fn(),
@@ -20,6 +24,15 @@ vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; chil
 const actions = vi.mocked(controller);
 const field = (label: string | RegExp) => screen.getByLabelText(label, { selector: "input, textarea" }) as HTMLInputElement;
 const submitted = (submit: ReturnType<typeof vi.fn>) => submit.mock.calls.at(-1)?.[0] as FormData;
+// The Acquired field's Day, Month and Year, as one "DD/MM/YYYY" string.
+const acquiredDate = () => {
+  const group = within(screen.getByRole("group", { name: "Acquired" }));
+  return ["Day", "Month", "Year"].map((label) => (group.getByLabelText(label) as HTMLInputElement).value).join("/");
+};
+const today = () => {
+  const { day, month, year } = partsOfDate(new Date());
+  return `${day}/${month}/${year}`;
+};
 
 const shelfBook: BookFormBook = {
   title: "Dune",
@@ -47,12 +60,14 @@ describe("AddBookForm: adding by hand", () => {
   it("asks for the title and authors before sending anything", async () => {
     const submit = vi.fn();
     render(<AddBookForm submit={submit} />);
+    await expectAccessible();
     await userEvent.click(screen.getByRole("button", { name: "Add book" }));
     expect(submit).not.toHaveBeenCalled();
     expect(toast.add).toHaveBeenCalledWith({ description: "Title is required.", type: "error" });
     expect(toast.add).toHaveBeenCalledWith({ description: "Authors is required.", type: "error" });
     expect(field("Title*").getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(field("Title*"));
+    await expectAccessible();
   });
 
   it("clears a field's error once it's typed in", async () => {
@@ -112,6 +127,25 @@ describe("AddBookForm: adding by hand", () => {
     expect(screen.getByText("Acquired")).toBeTruthy();
   });
 
+  it("starts the acquired date at today with the first format", async () => {
+    render(<AddBookForm submit={vi.fn()} />);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Physical/ }));
+    expect(acquiredDate()).toBe(today());
+    await expectAccessible();
+  });
+
+  it("keeps a typed or cleared date when another format is ticked", async () => {
+    render(<AddBookForm submit={vi.fn()} />);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Physical/ }));
+    const group = within(screen.getByRole("group", { name: "Acquired" }));
+    await userEvent.clear(group.getByLabelText("Day"));
+    await userEvent.clear(group.getByLabelText("Month"));
+    await userEvent.clear(group.getByLabelText("Year"));
+    await userEvent.type(group.getByLabelText("Year"), "2020");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Ebook/ }));
+    expect(acquiredDate()).toBe("//2020");
+  });
+
   it("leaves out its own button when a dialog submits it", () => {
     render(<AddBookForm submit={vi.fn()} formId='edit-form' />);
     expect(screen.queryByRole("button", { name: "Add book" })).toBeNull();
@@ -125,6 +159,11 @@ describe("AddBookForm: adding by hand", () => {
 
 describe("AddBookForm: editing a shelf book", () => {
   const editing = { status: "TO_READ" as const, formats: ["PHYSICAL" as const] };
+
+  it("leaves an edited book's empty acquired date empty", () => {
+    render(<AddBookForm book={shelfBook} editing={editing} submit={vi.fn()} />);
+    expect(acquiredDate()).toBe("//");
+  });
 
   it("fills every field from the book", () => {
     render(<AddBookForm book={shelfBook} editing={editing} submit={vi.fn()} />);
@@ -232,6 +271,14 @@ describe("AddBookForm: lookups", () => {
     expect(field(/^Title/).disabled).toBe(true);
     expect(field(/^ISBN/).disabled).toBe(true);
     expect(field(/^Authors/).disabled).toBe(false);
+    // No publisher known, so none is shown.
+    expect(screen.queryByLabelText("Publisher")).toBeNull();
+  });
+
+  it("shows the edition's publisher locked, and never sends it", async () => {
+    await lookUp({ ...preview, publisher: "Ace" });
+    expect(field("Publisher").value).toBe("Ace");
+    expect(field("Publisher").disabled).toBe(true);
   });
 
   it("adds a looked-up book by its ISBN", async () => {
@@ -256,19 +303,39 @@ describe("AddBookForm: lookups", () => {
     expect(data.get("sourceId")).toBe("g1");
   });
 
+  it("moves focus to the found book, which the lookup's remount would drop", async () => {
+    await lookUp(preview);
+    const found = screen.getByRole("region", { name: "Found Dune by Frank Herbert" });
+    await waitFor(() => expect(document.activeElement).toBe(found));
+  });
+
   it("goes back to a blank form with the typed ISBN on “Not this book”", async () => {
     await lookUp(preview);
     await userEvent.click(screen.getByRole("button", { name: "Not this book" }));
+    await waitFor(() => expect(document.activeElement).toBe(field(/^ISBN/)));
     expect(field(/^ISBN/).value).toBe("978-0-4410-1359-3");
     expect(field(/^ISBN/).disabled).toBe(false);
     expect(screen.getByRole("button", { name: "Look up" })).toBeTruthy();
   });
 
   it("offers to add formats to a book already in the library", async () => {
-    await lookUp({ ...preview, inLibrary: { status: "FINISHED", formats: ["EBOOK"] } });
+    await lookUp({ ...preview, inLibrary: { status: "FINISHED", formats: ["EBOOK"], acquiredValues: {} } });
     expect(screen.getByRole("button", { name: "Add formats" })).toBeTruthy();
     expect(screen.getByText(/Already in your library, on Finished/)).toBeTruthy();
     expect(field(/^Authors/).disabled).toBe(true);
     expect(screen.getByRole("checkbox", { name: /Ebook/ }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("shows the stored acquired date of a book already in the library, not today", async () => {
+    await lookUp({
+      ...preview,
+      inLibrary: { status: "TO_READ", formats: ["EBOOK"], acquiredValues: { acquiredMonth: "03", acquiredYear: "2021" } },
+    });
+    expect(acquiredDate()).toBe("/03/2021");
+  });
+
+  it("starts at today for a book already in the library with no stored date", async () => {
+    await lookUp({ ...preview, inLibrary: { status: "TO_READ", formats: ["EBOOK"], acquiredValues: {} } });
+    expect(acquiredDate()).toBe(today());
   });
 });

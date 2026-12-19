@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { normalizeTagText } from "@/server/books/dedupe";
 import { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
+import { parsePartialDate } from "./partial-date.rules";
 import {
   acquiredFields,
   audioLengthFields,
@@ -38,7 +39,20 @@ export function parseTags(text: string): { tags?: string[]; error?: string } {
 }
 const status = z.enum(ReadingStatus);
 
-export const changeStatusSchema = z.object({ userBookId: id, status });
+// The reader's calendar day ("2026-11-28"), which a move to DNF records.
+// Anything else (or a day in the future) is dropped, leaving no date.
+const today = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .optional()
+  .catch(undefined)
+  .transform((value) => {
+    if (!value) return undefined;
+    const [year, month, day] = value.split("-");
+    return parsePartialDate("Today", { year, month, day }).value?.date;
+  });
+
+export const changeStatusSchema = z.object({ userBookId: id, status, today });
 // The service enforces the real limit; this only stops an oversized request.
 export const moveBooksSchema = z.object({ userBookIds: z.array(id).min(1).max(200), status });
 export const changeFormatsSchema = z.object({ userBookId: id, formats: z.array(z.enum(BookFormat)).max(3) });

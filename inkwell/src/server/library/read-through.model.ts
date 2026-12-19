@@ -12,15 +12,12 @@ export function createReads(reads: NewRead[], db: Db = prisma) {
   return db.readThrough.createMany({ data: reads });
 }
 
-// Open reads (no outcome) and DNF reads, newest first, which is all a status
-// change needs to look at. Finished reads are never touched.
+// Open reads (no outcome), newest first, which is all a status change needs
+// to look at: it only ever closes the current read. Finished and DNF reads are
+// never touched.
 export function findChangeableReads(userId: string, userBookIds: string[], db: Db = prisma) {
   return db.readThrough.findMany({
-    where: {
-      userBookId: { in: userBookIds },
-      userBook: { userId },
-      OR: [{ outcome: null }, { outcome: "DNF" }],
-    },
+    where: { userBookId: { in: userBookIds }, userBook: { userId }, outcome: null },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
 }
@@ -38,13 +35,6 @@ export function closeReads(
   });
 }
 
-export function reopenReads(userId: string, readIds: string[], db: Db = prisma) {
-  return db.readThrough.updateMany({
-    where: { id: { in: readIds }, userBook: { userId } },
-    data: { outcome: null, endedAt: null, endedAtPrecision: "DAY" },
-  });
-}
-
 export function deleteOpenReads(userId: string, userBookIds: string[], db: Db = prisma) {
   return db.readThrough.deleteMany({
     where: { userBookId: { in: userBookIds }, userBook: { userId }, outcome: null },
@@ -57,6 +47,14 @@ export function findNewestRead(userId: string, userBookId: string, db: Db = pris
   return db.readThrough.findFirst({
     where: { userBookId, userBook: { userId } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+}
+
+// Only finished and DNF reads of this book, belonging to this user, are
+// deleted; never the current read.
+export function deleteBookReads(userId: string, userBookId: string, readIds: string[], db: Db = prisma) {
+  return db.readThrough.deleteMany({
+    where: { id: { in: readIds }, userBookId, userBook: { userId }, outcome: { not: null } },
   });
 }
 

@@ -4,6 +4,7 @@ import { ReadingStatus } from "@/generated/prisma/enums";
 import { startsNewRead } from "@/server/library/status.rules";
 import { Info, PlusCircle } from "lucide-react";
 import { useId, useState } from "react";
+import { todayValues } from "./date-input";
 import { PartialDateField } from "./PartialDateField";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -94,16 +95,19 @@ export function StatusField({
     startsNewRead(current, status as ReadingStatus);
   const { pastReads: _sentPastReads, ...firstValues } = values ?? {};
   const dateValues = isNewRead ? undefined : firstValues;
+  // Picking Finished starts the finish date at today when it's empty (8.2j);
+  // editing a book that's already finished shows only what's stored.
+  const endValues =
+    dateValues?.endedYear || current?.status === ReadingStatus.FINISHED
+      ? dateValues
+      : { ...dateValues, ...todayValues("ended") };
 
   return (
     <>
-      <FieldSet>
-        <FieldLegend
-          variant='label'
-          id={`${uid}-status-legend`}
-          className='flex gap-1 items-center'
-        >
-          <span>Status</span>
+      <FieldSet aria-labelledby={`${uid}-status-legend`}>
+        <FieldLegend variant='label' className='flex gap-1 items-center'>
+          {/* Names the radio group without the ⓘ button's "About status". */}
+          <span id={`${uid}-status-legend`}>Status</span>
           <TapTooltip
             label='About status'
             content={
@@ -170,7 +174,7 @@ export function StatusField({
                   <PartialDateField
                     name='ended'
                     legend='Finished'
-                    values={dateValues}
+                    values={endValues}
                   />
                 )}
               </div>

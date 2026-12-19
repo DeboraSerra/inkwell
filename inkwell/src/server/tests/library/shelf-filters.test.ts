@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveDateValues, moveTargets, OWNED_SHELF, SHELF_TABS, pageHolding, pageLinks, parsePageSize, parseShelfFilters, resolvePageSize, searchParamsRecord, shelfHref } from "@/server/library/shelf-filters";
+import { hasFilters, showsAllTopics, moveDateValues, moveTargets, OWNED_SHELF, SHELF_TABS, pageHolding, pageLinks, parsePageSize, parseShelfFilters, resolvePageSize, searchParamsRecord, shelfHref } from "@/server/library/shelf-filters";
 import { ReadingStatus } from "@/generated/prisma/enums";
 
 describe("parseShelfFilters", () => {
@@ -100,16 +100,31 @@ describe("moveDateValues", () => {
     expect(moveDateValues(at(ReadingStatus.FINISHED), ReadingStatus.READING, today)).toEqual(todayAs("started"));
   });
 
-  it("keeps the start date when finishing the current read, and leaves the finish empty", () => {
-    expect(moveDateValues(at(ReadingStatus.READING), ReadingStatus.FINISHED, today)).toEqual(readDates);
+  it("keeps the start date when finishing the current read, and finishes it today", () => {
+    expect(moveDateValues(at(ReadingStatus.READING), ReadingStatus.FINISHED, today)).toEqual({
+      ...readDates,
+      ...todayAs("ended"),
+    });
   });
 
-  it("keeps the dates when a DNF read is picked up again", () => {
-    expect(moveDateValues(at(ReadingStatus.DNF), ReadingStatus.READING, today)).toEqual(readDates);
+  it("keeps a finish date the read already has", () => {
+    const ended = { ...readDates, endedYear: "2025" };
+    expect(moveDateValues({ ...at(ReadingStatus.READING), readDates: ended }, ReadingStatus.FINISHED, today)).toEqual(
+      ended,
+    );
   });
 
-  it("leaves both dates empty when a book goes straight to Finished", () => {
-    expect(moveDateValues({ ...at(ReadingStatus.WISHLIST), readDates: {} }, ReadingStatus.FINISHED, today)).toEqual({});
+  it("starts a new read today when a DNF book is picked up again", () => {
+    expect(moveDateValues(at(ReadingStatus.DNF), ReadingStatus.READING, today)).toEqual(
+      moveDateValues(at(ReadingStatus.FINISHED), ReadingStatus.READING, today),
+    );
+    expect(moveDateValues(at(ReadingStatus.DNF), ReadingStatus.READING, today)).not.toEqual(readDates);
+  });
+
+  it("finishes a book that goes straight to Finished today, with no start date", () => {
+    expect(moveDateValues({ ...at(ReadingStatus.WISHLIST), readDates: {} }, ReadingStatus.FINISHED, today)).toEqual(
+      todayAs("ended"),
+    );
   });
 });
 
@@ -200,7 +215,7 @@ describe("page size", () => {
 });
 
 describe("sort", () => {
-  it.each(["added-desc", "added-asc", "acquired-asc", "title-asc", "title-desc"])("reads sort=%s", (sort) => {
+  it.each(["added-desc", "added-asc", "acquired-asc", "title-asc", "title-desc", "length-asc", "length-desc"])("reads sort=%s", (sort) => {
     expect(parseShelfFilters({ sort }).sort).toBe(sort);
   });
 
@@ -313,5 +328,31 @@ describe("the Owned shelf", () => {
 
   it("leaves the five lists unowned-only", () => {
     expect(parseShelfFilters({ shelf: "tbr" }).owned).toBe(false);
+  });
+});
+
+describe("hasFilters", () => {
+  it("is false on a bare shelf, whatever its sort, page or page size", () => {
+    expect(hasFilters(parseShelfFilters({ shelf: "tbr", sort: "title-asc", page: "2", per: "20" }))).toBe(false);
+  });
+
+  it.each([
+    ["a search", { q: "dune" }],
+    ["a format", { format: "PHYSICAL" }],
+    ["a genre", { genre: "Fantasy" }],
+    ["a trope", { trope: "Chosen One" }],
+  ])("is true with %s", (_label, params) => {
+    expect(hasFilters(parseShelfFilters({ shelf: "tbr", ...params }))).toBe(true);
+  });
+});
+
+describe("showsAllTopics", () => {
+  it.each([
+    ["all", true],
+    ["mine", false],
+    [undefined, false],
+    ["anything", false],
+  ])("is %j → %j, only on all", (cookie, expected) => {
+    expect(showsAllTopics(cookie)).toBe(expected);
   });
 });

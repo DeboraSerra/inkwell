@@ -1,6 +1,6 @@
 // Shared by the BookShelf tests: a stand-in for the books context, filled per test.
 import { vi } from "vitest";
-import { parseShelfFilters, searchParamsRecord } from "@/server/library/shelf-filters";
+import { parseShelfFilters, searchParamsRecord, shelfHref } from "@/server/library/shelf-filters";
 import type { ShelfBook } from "@/types/books.type";
 import type { ShelfType } from "@/types";
 
@@ -40,4 +40,10 @@ export const testContext = () => ({
   filters: filtersFor("shelf=tbr"),
   shelf: shelfOf(),
   refresh: vi.fn(),
+  showShelf: vi.fn(),
+  prepareShelf: vi.fn(),
 });
+
+// Each view a component asked the shelf for, as its query string.
+export const shownViews = (context: Readonly<{ showShelf: ReturnType<typeof vi.fn> }>) =>
+  context.showShelf.mock.calls.map(([view]) => shelfHref(view));

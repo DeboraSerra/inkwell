@@ -2,16 +2,14 @@
 
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { rememberShelfPageSize } from "@/server/library/library.controller";
-import { PAGE_SIZES, pageHolding, shelfHref } from "@/server/library/shelf-filters";
-import { useRouter } from "next/navigation";
+import { PAGE_SIZES, pageHolding } from "@/server/library/shelf-filters";
 import { useLoadedShelf } from "../../../context";
 import type { PageSize } from "@/types/shelf.type";
 
 const ITEMS = PAGE_SIZES.map((size) => ({ label: String(size), value: size }));
 
 export const BooksPerPageSelect = () => {
-  const router = useRouter();
-  const { filters, shelf } = useLoadedShelf();
+  const { filters, shelf, showShelf } = useLoadedShelf();
 
   // Opens the page that holds the first book shown now, rather than page 1,
   // so the reader keeps their place. The URL carries the size at once; the
@@ -20,7 +18,7 @@ export const BooksPerPageSelect = () => {
     if (size === null || size === shelf.pageSize) return;
     // Losing the remembered choice only means the default next time.
     rememberShelfPageSize(size).catch(() => undefined);
-    router.push(shelfHref({ ...filters, perPage: size, page: pageHolding(shelf.firstIndex, size) }));
+    showShelf({ ...filters, perPage: size, page: pageHolding(shelf.firstIndex, size) });
   };
 
   return (

@@ -3,6 +3,7 @@ import type { ShelfSort } from "./shelf.type";
 import type { BookFormat, DatePrecision, ReadOutcome, ReadingStatus, TagSource, UserBookSource } from "@/generated/prisma/enums";
 import type { choiceFields } from "@/server/library/isbn-book.schema";
 import type { readDateFields } from "@/server/library/manual-book.schema";
+import type * as libraryModel from "@/server/library/library.model";
 import type * as libraryService from "@/server/library/library.service";
 import type { lookupIsbn } from "@/server/metadata/metadata.service";
 import type { EnrichableBook, IsbnPreview } from "./books.type";
@@ -82,6 +83,18 @@ export type OrderedRead = {
   createdAt: Date;
 };
 
+// What ordering by purchase date needs (8.2i): the acquired date, else the
+// added date.
+export type AcquiredOrdered = { id: string; addedAt: Date; acquiredAt: Date | null };
+
+// What ordering by length needs: the reader's page count over the catalog's.
+export type LengthOrdered = {
+  id: string;
+  addedAt: Date;
+  pageCount: number | null;
+  book: { pageCount: number | null };
+};
+
 export type UserBookFilter = {
   status?: ReadingStatus[];
   // Owned in any of these formats.
@@ -101,7 +114,7 @@ export type UserBookFilter = {
 
 export type UserBookQuery = UserBookFilter & {
   // By date added (the default, newest first), purchase date or title.
-  sort?: { by: "added" | "acquired" | "title"; direction: "asc" | "desc" };
+  sort?: { by: "added" | "title"; direction: "asc" | "desc" };
   take: number;
   cursor?: string;
   skip?: number;
@@ -116,7 +129,6 @@ export type ReadingState = {
 export type ReadChange =
   | "none"
   | "open"
-  | "reopen"
   | "closeFinished"
   | "closeDnf"
   | "addFinished"
@@ -250,3 +262,21 @@ export type TopicRows = {
   tropes: { source: TagSource; createdAt: Date; trope: { name: string } }[];
   tags: string[] | null;
 };
+
+// One library book's genre and trope as the shelf filter sees them: the
+// reader's own once edited, else every one the catalog has (Phase 7d).
+export type LibraryTopicRow = {
+  genreEdited: boolean;
+  genre: { name: string } | null;
+  tropeEdited: boolean;
+  trope: { name: string } | null;
+  book: { genres: { genre: { name: string } }[]; tropes: { trope: { name: string } }[] };
+};
+
+// One read from the book page's "Edit read dates" dialog: its new dates, or
+// `remove` to delete it. No id is a read the reader added there.
+export type ReadEdit = { id?: string; dates: ReadDates; remove?: boolean };
+
+// One library entry with its catalog book, as the shelf and the book's page
+// read it.
+export type LibraryCatalogRow = NonNullable<Awaited<ReturnType<typeof libraryModel.findUserBookWithCatalog>>>;

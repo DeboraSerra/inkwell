@@ -2,3 +2,10 @@
 
 # Extension store builds (extension/build.mjs)
 extension/dist/
+docs/pull-requests
+# Private API reference: the repo is public, so it stays local
+docs/api-reference.html
+
+# Dependencies and test caches, at any depth (a test run from the wrong folder
+# writes its cache into a node_modules there)
+node_modules/

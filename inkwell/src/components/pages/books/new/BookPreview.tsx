@@ -1,6 +1,6 @@
 "use client";
 
-import { SHELVES, shelfHref } from "@/server/library/shelf-filters";
+import { SHELVES, shelfPath } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
 import type {
   BookFormBook,
@@ -9,6 +9,7 @@ import type {
 } from "@/types/books.type";
 import Link from "next/link";
 import type { AddAction } from "@/types/ui.type";
+import { useBooksContext } from "../../context";
 
 // A book found by the form's ISBN lookup or title search, as the form's
 // starting point.
@@ -16,6 +17,7 @@ import type { AddAction } from "@/types/ui.type";
 // Above the form's fields: whether the reader has the book already. No cover:
 // the user removed it from the top of the form.
 export function PreviewHeader({ preview }: Readonly<{ preview: IsbnPreview }>) {
+  const { prepareShelf } = useBooksContext();
   const inLibrary = preview.inLibrary;
   const shelf =
     inLibrary && SHELVES.find(({ status }) => status === inLibrary.status);
@@ -26,7 +28,9 @@ export function PreviewHeader({ preview }: Readonly<{ preview: IsbnPreview }>) {
         <p className='text-sm'>
           Already in your library, on {LIST_NAMES[shelf.status]}.{" "}
           <Link
-            href={shelfHref({ shelf: shelf.slug, formats: [], search: "" })}
+            href={shelfPath(shelf.slug)}
+            // Opens the shelf clear of any search or filters left on it.
+            onClick={() => prepareShelf({ shelf: shelf.slug, formats: [], search: "" })}
             className='underline'
           >
             View the shelf
@@ -46,8 +50,10 @@ export const previewBook = (preview: IsbnPreview): BookFormBook => ({
   coverUrl: preview.coverUrl,
   pageCount: preview.pageCount,
   isbn13: preview.isbn13,
+  publisher: preview.publisher,
   // Already in the library: the formats the reader owns, shown ticked.
   formats: preview.inLibrary?.formats,
+  acquiredValues: preview.inLibrary?.acquiredValues,
 });
 
 // Only the ISBN, or the provider's record id, identifies the book: the server
