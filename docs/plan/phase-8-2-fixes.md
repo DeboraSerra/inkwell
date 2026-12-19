@@ -16,6 +16,13 @@
 1. Count the start and end days: 13/12 → 16/12 is "4 days"; the same day is "1 day".
 2. Update `tests/library/read-label.rules.test.ts` (same day, consecutive days, across a month and a year, a DST change).
 
+✅ Built (2026-12-19).
+
+**Outcome (8.2a)**
+
+- `readTimelineEntry` adds one day to the difference, so the first and last days both count; the same day is still "1 day".
+- Tests: 13 → 16 December is 4 days, and across a month; the existing cases now expect one more day. Read dates are stored at UTC midnight, so no DST case was needed.
+
 ## 8.2b — Tabs scroll on phones instead of wrapping (fix)
 
 `TabsList` on `/books/shelves` and `/settings` uses `flex-wrap`, so on phones the tabs break onto a second row.
