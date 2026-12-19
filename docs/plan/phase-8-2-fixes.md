@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-⏳ Planned (2026-12-19), asked by the user. Every open question answered on 2026-12-19. 8.2h added the same day.
+✅ Closed (2026-12-19): 8.2a–8.2l built and checked in a browser by the user. The user runs `npm run build`.
 
 **Applies to every step**
 
@@ -30,7 +30,7 @@
 1. One row that scrolls sideways (`flex-nowrap overflow-x-auto`, no visible scrollbar), the active tab scrolled into view on load.
 2. Keyboard focus still visible (`focus-ring`, inset where clipped); the Playwright reflow check at 320px still passes.
 
-✅ Built (2026-12-19), to check in a browser.
+✅ Built (2026-12-19), checked in a browser by the user.
 
 **Outcome (8.2b)**
 
@@ -80,7 +80,7 @@ Docs matched to a shared catalog book are enriched; unmatched ones become privat
 4. Through a controller, rate-limited by `AI_ENRICH`; `enrichBook` accepts a private book only from this path, for its owner.
 5. Update the private-books rule in `AGENTS.md` and `/privacy`.
 
-✅ Built (2026-12-19), to check in a browser.
+✅ Built (2026-12-19), checked in a browser by the user.
 
 **Outcome (8.2e)**
 
@@ -103,7 +103,7 @@ Docs matched to a shared catalog book are enriched; unmatched ones become privat
 4. Data per user, never on `Book`; a migration with row-level security on any new table.
 5. Rate-limited, with tests for a wrong or revoked token, and `/privacy` updated.
 
-✅ Built (2026-12-19), to check in a browser. The user must apply migration `20261219140000_add_user_wishlist_token`.
+✅ Built (2026-12-19), checked in a browser by the user. The user must apply migration `20261219140000_add_user_wishlist_token`.
 
 **Outcome (8.2f)**
 
@@ -122,7 +122,7 @@ Docs matched to a shared catalog book are enriched; unmatched ones become privat
 1. Add a calendar button that fills all three parts. Typing a month or year alone still works.
 2. Uses shadcn's date picker (answered 2026-12-19): `npx shadcn add calendar popover`, which brings `react-day-picker`. Keyboard accessible, with axe tests.
 
-✅ Built (2026-12-19), to check in a browser.
+✅ Built (2026-12-19), checked in a browser by the user.
 
 **Outcome (8.2g)**
 
@@ -142,7 +142,7 @@ Asked by the user on 2026-12-19. In `AddBookForm`, the "Acquired" field shows on
 4. Edits from the shelf dialog aren't affected, and imports keep Amazon's purchase date.
 5. Tests: the form (empty → today on the first format, an existing date kept, a typed date kept), and axe.
 
-✅ Built (2026-12-19), to check in a browser.
+✅ Built (2026-12-19), checked in a browser by the user.
 
 **Outcome (8.2h)**
 
@@ -160,7 +160,7 @@ Asked by the user on 2026-12-19: for sorting only.
 3. Prisma's `orderBy` can't order by `COALESCE("acquiredAt", "addedAt")`; the shelf query orders its ids with a `$queryRaw` (scoped by `userId`) or a generated column, whichever keeps the existing filters simpler. Decided when built.
 4. Tests: books with and without an acquired date mixed in both directions, and the model's `userId` scoping.
 
-✅ Built (2026-12-19), to check in a browser.
+✅ Built (2026-12-19), checked in a browser by the user.
 
 **Outcome (8.2i)**
 
@@ -177,7 +177,7 @@ Asked by the user on 2026-12-19.
 3. Bulk moves still record no dates (domain rule: no invented dates).
 4. Tests: the dialog and the form show today with Finished, a typed or cleared date is kept.
 
-✅ Built (2026-12-19), to check in a browser.
+✅ Built (2026-12-19), checked in a browser by the user.
 
 **Outcome (8.2j)**
 
@@ -193,7 +193,7 @@ Asked by the user on 2026-12-19.
 1. An "Open details" item with the `BookOpenText` icon in the card's "…" menu (`BookCardMenu`, answered 2026-12-19), opening the book's page (`/books/<UserBook id>`), first in the list.
 2. Tests: the item is there and links to the page; axe.
 
-✅ Built (2026-12-19), to check in a browser.
+✅ Built (2026-12-19), checked in a browser by the user.
 
 **Outcome (8.2k)**
 
@@ -210,7 +210,7 @@ Asked by the user on 2026-12-19. Today only private documents (8.2e) get the act
 4. One book from its menu is enriched inline; a selection or "all" goes as one Message Batch (answered 2026-12-19).
 5. Tests: service (shared and private, pending batch skipped), the counts, the menu and the bar.
 
-✅ Built (2026-12-19), to check in a browser.
+✅ Built (2026-12-19), checked in a browser by the user.
 
 **Outcome (8.2l)**
 
@@ -239,3 +239,9 @@ None.
 9. 8.2k: "Open details" inside the card's "…" menu.
 10. 8.2l: one book inline, a selection or "all" as a Message Batch.
 11. 8.2l: the daily backlog job stays; the action covers books it missed or failed on.
+
+## Closed (2026-12-19)
+
+- 8.2a–8.2l built; each checked in a browser by the user as it was built.
+- **Also done in this phase:** on phones (under 768px), the genre and tag pills on shelf cards are plain text, so a tap opens the book instead of filtering the shelf (`BookCard/index.tsx`, `useIsMobile`). On wider screens they still filter.
+- **Locally,** five enrichment batches sit uncollected (two shared from 2026-11-28, three of the user's documents from 2026-12-19), so their books show no "Enrich with AI". Calling the cron route collects them; Anthropic keeps results for 29 days.
