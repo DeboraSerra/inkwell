@@ -24,6 +24,16 @@ describe("BookDialog", () => {
     expect(onConfirm).toHaveBeenCalled();
   });
 
+  it("puts the go-ahead button before Cancel, never reversed on phones", () => {
+    render(<BookDialog open onOpenChange={vi.fn()} heading='Delete?' description='Gone.' confirmText='Delete' />);
+    const confirm = screen.getByRole("button", { name: "Delete" });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(confirm.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const footer = confirm.closest("[data-slot='dialog-footer']");
+    expect(footer?.classList.contains("flex-col")).toBe(true);
+    expect(footer?.classList.contains("flex-col-reverse")).toBe(false);
+  });
+
   it("asks for something that can't be undone in an alert dialog, starting on Cancel", async () => {
     render(
       <BookDialog

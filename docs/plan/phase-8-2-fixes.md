@@ -63,6 +63,13 @@ No publisher is stored today.
 1. The go-ahead button comes first, then Cancel, in every dialog (`BookDialogs`, `EditReadsDialog`, `LiveScanButton`): on the left on desktop, on top on phones (answered 2026-12-19).
 2. Alert dialogs keep opening focused on Cancel.
 
+✅ Built (2026-12-19).
+
+**Outcome (8.2d)**
+
+- `BookDialog` (`components/common/BookDialogs/index.tsx`) overrides the footer's `flex-col-reverse` with `flex-col sm:flex-row`, so its confirm button, first in the markup, is on top on phones and on the left on desktop. Every confirm dialog uses it, `EditReadsDialog` included; `LiveScanButton` only has Cancel. The vendored `ui/dialog.tsx` is unchanged.
+- Test: the order and the footer's classes in `BookDialog.test.tsx`.
+
 ## 8.2e — Amazon Docs get genres and tags (fix)
 
 Docs matched to a shared catalog book are enriched; unmatched ones become private books (`Book.ownerId`), and private books are never enriched by design (`enrichment.service.ts`; `AGENTS.md`: "must not be sent to the AI enrichment without asking the user").
@@ -97,6 +104,15 @@ Asked by the user on 2026-12-19. In `AddBookForm`, the "Acquired" field shows on
 3. Unticking every format leaves the field as it is (it hides, as now).
 4. Edits from the shelf dialog aren't affected, and imports keep Amazon's purchase date.
 5. Tests: the form (empty → today on the first format, an existing date kept, a typed date kept), and axe.
+
+## 8.2i — No acquired date: sort by the added date (fix)
+
+Asked by the user on 2026-12-19: for sorting only.
+
+1. The "newest purchase" sort (TBR and Owned, `acquired-desc` / `acquired-asc`) orders by `acquiredAt`, else `addedAt`, instead of putting books with no date last (`library.model.ts`, `nulls: "last"`).
+2. Nothing is stored or shown differently: `acquiredAt` stays empty, and the book's page keeps its "Added" row, so the domain rule in `AGENTS.md` holds.
+3. Prisma's `orderBy` can't order by `COALESCE("acquiredAt", "addedAt")`; the shelf query orders its ids with a `$queryRaw` (scoped by `userId`) or a generated column, whichever keeps the existing filters simpler. Decided when built.
+4. Tests: books with and without an acquired date mixed in both directions, and the model's `userId` scoping.
 
 ## Open questions
 
