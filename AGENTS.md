@@ -228,6 +228,7 @@ inkwell/src/
 - `@playwright/test` 1.65.0, `@axe-core/playwright` 4.14.0, `playwright-core` 1.65.0 and `firebase-tools` 15.35.0 (all exact, dev-only) are approved for the browser accessibility tests (Phase 8b, `npm run test:a11y`, `e2e/`). They sign in through the Firebase Auth emulator; never set `FIREBASE_AUTH_EMULATOR_HOST` or `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` outside `inkwell/.env.test` (read by `e2e/env.ts`). `.env.test` is committed, so it holds only placeholders and fakes; this machine's values go in the gitignored `.env.test.local`. `firebase-tools` brings 10 moderate dev-only `npm audit` findings.
 - `react-day-picker` 10.0.2 (exact) is approved for the date picker (Phase 8.2g), through shadcn's `ui/calendar.tsx`.
 - `barcode-detector` (on `zxing-wasm`) is approved for barcode scanning (Phase 4d); load it only where the browser lacks `BarcodeDetector`.
+- **TypeScript 7** (2026-11-22) has no JS compiler API, so `oxc-parser` 0.156.0 (exact, dev-only, also pulled in by knip) is approved for tests that read source: `endpoints-auth.test.ts` parses with it.
 - Ask before adding significant dependencies, and pin to an exact or caret version of a release at least two weeks old.
 
 ## Domain rules (keep these consistent)
