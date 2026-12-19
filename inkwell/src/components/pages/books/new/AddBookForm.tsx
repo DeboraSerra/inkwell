@@ -341,7 +341,7 @@ export default function AddBookForm({
           />
         )}
         <div className='flex gap-3'>
-          <BookCover src={coverUrl} width={100} height={160} />
+          <BookCover src={coverUrl} className='h-40 w-25' width={100} height={160} />
           <TextField
             name='coverUrl'
             id={`${uid}-coverUrl`}
