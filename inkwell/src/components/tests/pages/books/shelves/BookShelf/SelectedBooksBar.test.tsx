@@ -22,16 +22,22 @@ vi.mock("@/components/pages/context", () => ({
   useLoadedShelf: () => context.current,
 }));
 
-// The bar with the selection it acts on, so tests can tick books and read the result.
+// Hands the selection to the test, so it can tick books and read the result.
+const Probe = ({ onRender }: Readonly<{ onRender: (selection: ReturnType<typeof useShelfSelection>) => void }>) => {
+  onRender(useShelfSelection());
+  return null;
+};
+
+// The bar with the selection it acts on.
 const show = (selected: string[]) => {
   let selection: ReturnType<typeof useShelfSelection> | undefined;
-  const Probe = () => {
-    selection = useShelfSelection();
-    return null;
-  };
   render(
     <ShelfSelectionProvider>
-      <Probe />
+      <Probe
+        onRender={(current) => {
+          selection = current;
+        }}
+      />
       <SelectedBooksBar />
     </ShelfSelectionProvider>,
   );
