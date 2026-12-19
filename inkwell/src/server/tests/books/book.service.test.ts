@@ -363,7 +363,7 @@ describe("fillMissingDetails", () => {
   });
 });
 
-describe("findTopicIds", () => {
+describe("findTopicIds, outside a transaction", () => {
   const topics = vi.mocked(topicModel);
 
   it("finds the curated genre and trope, and keeps none as null", async () => {
