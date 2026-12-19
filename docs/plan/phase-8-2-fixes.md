@@ -115,12 +115,22 @@ Docs matched to a shared catalog book are enriched; unmatched ones become privat
 - `/privacy` has a "Sharing your wishlist" section; `AGENTS.md` lists the new public page.
 - Tests: rules, model scoping, service, controller, the switch (on, off, copy, fallback, error, axe), the page, settings and dashboard. Not in the Playwright checks yet, since a link needs a token in the test database.
 
-## 8.2g — Date picker for full dates (feature)
+## 8.2g — Date picker for full dates (feature) ✅ built
 
 `PartialDateField` takes typed day, month and year.
 
 1. Add a calendar button that fills all three parts. Typing a month or year alone still works.
 2. Uses shadcn's date picker (answered 2026-12-19): `npx shadcn add calendar popover`, which brings `react-day-picker`. Keyboard accessible, with axe tests.
+
+✅ Built (2026-12-19), to check in a browser.
+
+**Outcome (8.2g)**
+
+- `PartialDateField` has a calendar button after Year ("Pick <legend> from a calendar"), so every date field gets it: the add and edit form, the move dialog and "Edit read dates". It opens on the typed date when it's a full one, else on this month, with month and year menus from 1900 to next year. A pick fills Day, Month and Year (padded, as typed) and closes; a month or year alone is still typed.
+- `components/ui/calendar.tsx` from `npx shadcn add calendar` (popover was already there). shadcn also wanted to overwrite `ui/button.tsx`, which has our own changes; it was kept as it was.
+- `react-day-picker` pinned at 10.0.2: 10.0.3 is from 2026-12-13, less than two weeks old. Its `date-fns` comes with it; `npm audit` shows no new findings.
+- Pure helpers in `date-input.ts`: `partsOfDate` and `dateOfParts` (undefined for a missing part or a date that doesn't exist).
+- Tests: the helpers, and the field (opens on the typed date, a pick fills the parts and closes, a year alone is kept, axe with the calendar open).
 
 ## 8.2h — Acquired date defaults to today (feature)
 
@@ -141,6 +151,32 @@ Asked by the user on 2026-12-19: for sorting only.
 3. Prisma's `orderBy` can't order by `COALESCE("acquiredAt", "addedAt")`; the shelf query orders its ids with a `$queryRaw` (scoped by `userId`) or a generated column, whichever keeps the existing filters simpler. Decided when built.
 4. Tests: books with and without an acquired date mixed in both directions, and the model's `userId` scoping.
 
+## 8.2j — Moving to Finished fills today's date (feature)
+
+Asked by the user on 2026-12-19.
+
+1. The move dialog's "Finished" end date (`MoveBookDialog`, `PartialDateField name='ended'`) starts with today (the reader's calendar day, day precision), so a book finished today needs no typing. The reader can change or clear it.
+2. The add form too (answered 2026-12-19): picking Finished as the status fills the finish date with today, when it's empty.
+3. Bulk moves still record no dates (domain rule: no invented dates).
+4. Tests: the dialog and the form show today with Finished, a typed or cleared date is kept.
+
+## 8.2k — "Open details" in the book's menu (feature)
+
+Asked by the user on 2026-12-19.
+
+1. An "Open details" item with the `BookOpenText` icon in the card's "…" menu (`BookCardMenu`, answered 2026-12-19), opening the book's page (`/books/<UserBook id>`), first in the list.
+2. Tests: the item is there and links to the page; axe.
+
+## 8.2l — "Enrich with AI" for every book not enriched yet (feature)
+
+Asked by the user on 2026-12-19. Today only private documents (8.2e) get the action; shared catalog books wait for the daily backlog job, which doesn't run locally. The daily job stays as it is (answered 2026-12-19): this action is for books the automatic enrichment missed or failed on.
+
+1. The "Enrich with AI" action (card menu, selection bar, the dialog's "all waiting" choice) is offered for any book in the reader's library whose `Book` isn't enriched yet and isn't in a pending batch, shared or private.
+2. Shared books are enriched once for the catalog (`enrichBook`), so every reader gets the result; private documents keep `enrichOwnDocument`, owned by their reader.
+3. `USER` genres and tropes are never overwritten (as now); the `AI_ENRICH` rate limit applies.
+4. One book from its menu is enriched inline; a selection or "all" goes as one Message Batch (answered 2026-12-19).
+5. Tests: service (shared and private, pending batch skipped), the counts, the menu and the bar.
+
 ## Open questions
 
 None.
@@ -154,3 +190,7 @@ None.
 5. A switch in settings and on the dashboard, with a tooltip, a copy button and the link handled by the app.
 6. Cover, title and authors only.
 7. shadcn's date picker.
+8. 8.2j: today's finish date in the move dialog and in the add form.
+9. 8.2k: "Open details" inside the card's "…" menu.
+10. 8.2l: one book inline, a selection or "all" as a Message Batch.
+11. 8.2l: the daily backlog job stays; the action covers books it missed or failed on.

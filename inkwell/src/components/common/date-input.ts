@@ -72,3 +72,20 @@ export function splitPastedDate(text: string): DateParts | undefined {
   );
   return shape && Object.fromEntries(shape.map((part, index) => [part, groups[index]]));
 }
+
+// The calendar's pick as the three parts, padded as they're typed (8.2g).
+export const partsOfDate = (date: Date): Required<DateParts> => ({
+  day: String(date.getDate()).padStart(2, "0"),
+  month: String(date.getMonth() + 1).padStart(2, "0"),
+  year: String(date.getFullYear()),
+});
+
+// The full date the three parts name, for the calendar to open on; undefined
+// when any part is missing or the date doesn't exist (31/02).
+export function dateOfParts({ day, month, year }: DateParts): Date | undefined {
+  if (!day || !month || year?.length !== 4) return undefined;
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  const exists =
+    date.getFullYear() === Number(year) && date.getMonth() === Number(month) - 1 && date.getDate() === Number(day);
+  return exists ? date : undefined;
+}
