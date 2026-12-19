@@ -14,6 +14,7 @@ import { canTransition, changeFormats, initialState, notStartedStatusFor, readCh
 import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.rules";
 import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, SearchResult, ShelfBook, ShelfRead } from "@/types/books.type";
 import { shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
+import { sortByAcquired } from "./acquired-order.rules";
 import { sortByLength } from "./length-order.rules";
 import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rules";
 import { parsePageSize } from "./shelf-filters";
@@ -386,13 +387,11 @@ const toSortOrder = (sort?: ShelfSort) => {
   return { by, direction };
 };
 
-// The orders the database runs itself; ordering by read dates or length is
-// done here.
+// The orders the database runs itself; ordering by read dates, length or
+// purchase date (which falls back to the added date) is done here.
 const databaseOrder = (sort?: ShelfSort) => {
   const order = toSortOrder(sort);
-  return order && order.by !== "read" && order.by !== "length"
-    ? { by: order.by, direction: order.direction }
-    : undefined;
+  return order?.by === "added" || order?.by === "title" ? { by: order.by, direction: order.direction } : undefined;
 };
 
 // Every matching book in order, for the orders the database can't run.
@@ -403,6 +402,9 @@ async function orderInMemory(userId: string, filters: UserBookFilters, sort?: Sh
   }
   if (order?.by === "length") {
     return sortByLength(await libraryModel.listUserBookLengths(userId, toUserBookFilter(filters)), order.direction);
+  }
+  if (order?.by === "acquired") {
+    return sortByAcquired(await libraryModel.listUserBookAcquiredDates(userId, toUserBookFilter(filters)), order.direction);
   }
   return undefined;
 }
@@ -520,7 +522,7 @@ export async function listShelfPage(
   requestedSize: number = DEFAULT_SHELF_PAGE_SIZE,
 ) {
   const pageSize = parsePageSize(requestedSize) ?? DEFAULT_SHELF_PAGE_SIZE;
-  // By read dates or length, every matching book is ordered here and only the
+  // By read dates, length or purchase date, every matching book is ordered here and only the
   // page's books are loaded in full; otherwise the database orders and pages.
   const ordered = await orderInMemory(userId, filters, filters.sort);
   const total = ordered ? ordered.length : await libraryModel.countUserBooks(userId, toUserBookFilter(filters));

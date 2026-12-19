@@ -83,6 +83,10 @@ export type OrderedRead = {
   createdAt: Date;
 };
 
+// What ordering by purchase date needs (8.2i): the acquired date, else the
+// added date.
+export type AcquiredOrdered = { id: string; addedAt: Date; acquiredAt: Date | null };
+
 // What ordering by length needs: the reader's page count over the catalog's.
 export type LengthOrdered = {
   id: string;
@@ -110,7 +114,7 @@ export type UserBookFilter = {
 
 export type UserBookQuery = UserBookFilter & {
   // By date added (the default, newest first), purchase date or title.
-  sort?: { by: "added" | "acquired" | "title"; direction: "asc" | "desc" };
+  sort?: { by: "added" | "title"; direction: "asc" | "desc" };
   take: number;
   cursor?: string;
   skip?: number;

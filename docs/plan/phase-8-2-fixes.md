@@ -151,7 +151,7 @@ Asked by the user on 2026-12-19. In `AddBookForm`, the "Acquired" field shows on
 - `todayValues(name)` in `components/common/date-input.ts`, ready for 8.2j's finish date.
 - Tests: today on the first format, a typed date kept, a stored date shown, an in-library book with none gets today, an edit left empty, the preview's stored date, axe.
 
-## 8.2i — No acquired date: sort by the added date (fix)
+## 8.2i — No acquired date: sort by the added date (fix) ✅ built
 
 Asked by the user on 2026-12-19: for sorting only.
 
@@ -159,6 +159,14 @@ Asked by the user on 2026-12-19: for sorting only.
 2. Nothing is stored or shown differently: `acquiredAt` stays empty, and the book's page keeps its "Added" row, so the domain rule in `AGENTS.md` holds.
 3. Prisma's `orderBy` can't order by `COALESCE("acquiredAt", "addedAt")`; the shelf query orders its ids with a `$queryRaw` (scoped by `userId`) or a generated column, whichever keeps the existing filters simpler. Decided when built.
 4. Tests: books with and without an acquired date mixed in both directions, and the model's `userId` scoping.
+
+✅ Built (2026-12-19), to check in a browser.
+
+**Outcome (8.2i)**
+
+- Decided: ordered in the service, as the read-date and length sorts already are, rather than raw SQL or a generated column (no migration). `libraryModel.listUserBookAcquiredDates` (scoped by `userId`) returns each matching book's id, added and acquired dates; `acquired-order.rules.ts` `sortByAcquired` orders by the acquired date, else the added date, ties newest added then id; only the page's books are then loaded in full.
+- The database order no longer has an "acquired" case (`UserBookQuery.sort.by` is "added" or "title"); `listShelfPage` was its only caller.
+- Tests: the rules (both directions, ties, input untouched), the service (mixed dates both ways, nothing ordered by the database), and the model's scoping.
 
 ## 8.2j — Moving to Finished fills today's date (feature)
 

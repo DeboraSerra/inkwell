@@ -623,7 +623,7 @@ describe("listShelfPage", () => {
 
   it("lists and counts the Owned shelf with no status and owned books only", async () => {
     showing(1);
-    await service.listShelfPage(USER, { owned: true, formats: [], sort: "acquired-desc" });
+    await service.listShelfPage(USER, { owned: true, formats: [], sort: "added-desc" });
     const filter = { status: undefined, formats: undefined, owned: true };
     expect(model.countUserBooks).toHaveBeenCalledWith(USER, expect.objectContaining(filter));
     expect(model.listUserBooks).toHaveBeenCalledWith(USER, expect.objectContaining(filter));
@@ -707,7 +707,6 @@ describe("listShelfPage", () => {
   });
 
   it.each([
-    ["acquired-asc", { by: "acquired", direction: "asc" }],
     ["added-asc", { by: "added", direction: "asc" }],
     ["title-asc", { by: "title", direction: "asc" }],
     ["title-desc", { by: "title", direction: "desc" }],
@@ -758,6 +757,23 @@ describe("listShelfPage", () => {
     const shelf = await service.listShelfPage(USER, { status: TO_READ, sort: "length-asc" }, 1, 10);
     expect(model.findUserBooksWithCatalog).toHaveBeenCalledWith(USER, ["edited", "mid", "long", "none"]);
     expect(shelf).toMatchObject({ total: 4 });
+    expect(model.listUserBooks).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["acquired-desc", ["bought-new", "added-mid", "bought-old"]],
+    ["acquired-asc", ["bought-old", "added-mid", "bought-new"]],
+  ] as const)("orders %s by the acquired date, else the added date", async (sort, order) => {
+    const at = (iso: string) => new Date(`${iso}T00:00:00Z`);
+    model.listUserBookAcquiredDates.mockResolvedValue([
+      { id: "bought-old", addedAt: at("2026-06-01"), acquiredAt: at("2019-01-01") },
+      { id: "added-mid", addedAt: at("2022-01-01"), acquiredAt: null },
+      { id: "bought-new", addedAt: at("2020-01-01"), acquiredAt: at("2025-01-01") },
+    ] as never);
+    model.findUserBooksWithCatalog.mockResolvedValue([] as never);
+    await service.listShelfPage(USER, { status: TO_READ, sort }, 1, 10);
+    expect(model.findUserBooksWithCatalog).toHaveBeenCalledWith(USER, order);
+    expect(model.listUserBookAcquiredDates).toHaveBeenCalledWith(USER, expect.objectContaining({ status: [TO_READ] }));
     expect(model.listUserBooks).not.toHaveBeenCalled();
   });
 
