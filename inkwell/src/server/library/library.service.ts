@@ -235,7 +235,13 @@ async function previewLookup(userId: string, lookup: FoundLookup): Promise<IsbnP
     publishedYear: details.publishedYear,
     publisher: details.publisher,
     from: catalog ? "CATALOG" : (metadata?.source ?? "CATALOG"),
-    inLibrary: userBook ? { status: userBook.status, formats: userBook.formats } : undefined,
+    inLibrary: userBook
+      ? {
+          status: userBook.status,
+          formats: userBook.formats,
+          acquiredValues: toDateValues("acquired", userBook.acquiredAt, userBook.acquiredAtPrecision),
+        }
+      : undefined,
   };
 }
 

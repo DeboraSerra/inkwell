@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   dateOfParts,
   partsOfDate,
+  todayValues,
   cleanPart,
   isPartComplete,
   isSeparator,
@@ -117,5 +118,15 @@ describe("dateOfParts", () => {
     [{}],
   ])("is undefined for %j", (parts) => {
     expect(dateOfParts(parts)).toBeUndefined();
+  });
+});
+
+describe("todayValues", () => {
+  it("names the reader's calendar day as the form's fields", () => {
+    expect(todayValues("acquired", new Date(2026, 11, 5, 23, 30))).toEqual({
+      acquiredDay: "05",
+      acquiredMonth: "12",
+      acquiredYear: "2026",
+    });
   });
 });

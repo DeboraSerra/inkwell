@@ -53,6 +53,7 @@ export const previewBook = (preview: IsbnPreview): BookFormBook => ({
   publisher: preview.publisher,
   // Already in the library: the formats the reader owns, shown ticked.
   formats: preview.inLibrary?.formats,
+  acquiredValues: preview.inLibrary?.acquiredValues,
 });
 
 // Only the ISBN, or the provider's record id, identifies the book: the server

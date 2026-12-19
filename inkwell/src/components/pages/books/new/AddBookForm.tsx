@@ -1,6 +1,7 @@
 "use client";
 
 import { BookCover } from "@/components/common/BookCover";
+import { todayValues } from "@/components/common/date-input";
 import { PartialDateField } from "@/components/common/PartialDateField";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup } from "@/components/ui/field";
@@ -263,16 +264,24 @@ export default function AddBookForm({
     />
   );
   // When you got it, if you remember: a year alone is fine. Only an owned
-  // book was acquired, so this shows once a format is ticked.
+  // book was acquired, so this shows once a format is ticked. Adding a book
+  // with no stored date starts it at today (8.2h); it mounts with the first
+  // format, so ticking another keeps what the reader typed or cleared. Edits
+  // show only what's stored.
+  const storedAcquired = Boolean(values?.acquiredYear);
   const acquired = owned && (
     <PartialDateField
       name='acquired'
       legend='Acquired'
-      values={{
-        acquiredDay: values?.acquiredDay,
-        acquiredMonth: values?.acquiredMonth,
-        acquiredYear: values?.acquiredYear,
-      }}
+      values={
+        editing || storedAcquired
+          ? {
+              acquiredDay: values?.acquiredDay,
+              acquiredMonth: values?.acquiredMonth,
+              acquiredYear: values?.acquiredYear,
+            }
+          : todayValues("acquired")
+      }
     />
   );
   const submitButton = !formId && (

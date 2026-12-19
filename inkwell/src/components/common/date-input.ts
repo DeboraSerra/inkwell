@@ -89,3 +89,10 @@ export function dateOfParts({ day, month, year }: DateParts): Date | undefined {
     date.getFullYear() === Number(year) && date.getMonth() === Number(month) - 1 && date.getDate() === Number(day);
   return exists ? date : undefined;
 }
+
+// A date field's values for the reader's calendar day, as the form names them
+// (`acquiredDay`…), for fields that start at today (8.2h).
+export const todayValues = (name: string, now = new Date()): Record<string, string> => {
+  const { day, month, year } = partsOfDate(now);
+  return { [`${name}Day`]: day, [`${name}Month`]: month, [`${name}Year`]: year };
+};

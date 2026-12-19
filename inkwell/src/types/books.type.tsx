@@ -78,7 +78,9 @@ export type IsbnPreview = {
   // Where the details shown come from.
   from: "CATALOG" | "OPEN_LIBRARY" | "GOOGLE_BOOKS";
   // The reader's copy, when the book is already in their library.
-  inLibrary?: { status: ReadingStatus; formats: BookFormat[] };
+  // Already in the reader's library: its list, formats and stored acquired
+  // date (empty when none), which the form shows instead of today (8.2h).
+  inLibrary?: { status: ReadingStatus; formats: BookFormat[]; acquiredValues: Record<string, string> };
 };
 
 export type IsbnPreviewResult = { found: true; preview: IsbnPreview } | { found: false; isbn13: string };

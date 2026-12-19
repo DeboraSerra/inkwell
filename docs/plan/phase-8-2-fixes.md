@@ -132,7 +132,7 @@ Docs matched to a shared catalog book are enriched; unmatched ones become privat
 - Pure helpers in `date-input.ts`: `partsOfDate` and `dateOfParts` (undefined for a missing part or a date that doesn't exist).
 - Tests: the helpers, and the field (opens on the typed date, a pick fills the parts and closes, a year alone is kept, axe with the calendar open).
 
-## 8.2h — Acquired date defaults to today (feature)
+## 8.2h — Acquired date defaults to today (feature) ✅ built
 
 Asked by the user on 2026-12-19. In `AddBookForm`, the "Acquired" field shows once a format is ticked, and is empty.
 
@@ -141,6 +141,15 @@ Asked by the user on 2026-12-19. In `AddBookForm`, the "Acquired" field shows on
 3. Unticking every format leaves the field as it is (it hides, as now).
 4. Edits from the shelf dialog aren't affected, and imports keep Amazon's purchase date.
 5. Tests: the form (empty → today on the first format, an existing date kept, a typed date kept), and axe.
+
+✅ Built (2026-12-19), to check in a browser.
+
+**Outcome (8.2h)**
+
+- `AddBookForm`: when adding (no `editing`), the Acquired field starts at today (the browser's calendar day, as DD/MM/YYYY) unless the book has a stored date. The field mounts with the first format, so ticking another keeps what was typed or cleared; unticking every format hides it, as before. Edits (the shelf dialog, `editing`) show only what's stored.
+- A lookup of a book already in the library now carries its stored acquired date (`IsbnPreview.inLibrary.acquiredValues`, from `library.service.previewLookup`), shown instead of today. On save the server still keeps the earlier of the two dates, as before.
+- `todayValues(name)` in `components/common/date-input.ts`, ready for 8.2j's finish date.
+- Tests: today on the first format, a typed date kept, a stored date shown, an in-library book with none gets today, an edit left empty, the preview's stored date, axe.
 
 ## 8.2i — No acquired date: sort by the added date (fix)
 

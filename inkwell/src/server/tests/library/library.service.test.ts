@@ -1195,6 +1195,8 @@ describe("add by ISBN", () => {
         coverUrl: "https://example.com/mine.jpg",
         authors: ["F. Herbert"],
         pageCount: 412,
+        acquiredAt: new Date("2021-03-01T00:00:00Z"),
+        acquiredAtPrecision: "MONTH",
       });
       const result = await service.previewIsbn(USER, ISBN);
       expect(model.findUserBookByBookId).toHaveBeenCalledWith(USER, "book-1");
@@ -1203,7 +1205,7 @@ describe("add by ISBN", () => {
           coverUrl: "https://example.com/mine.jpg",
           authors: ["F. Herbert"],
           pageCount: 412,
-          inLibrary: { status: TO_READ, formats: [PHYSICAL] },
+          inLibrary: { status: TO_READ, formats: [PHYSICAL], acquiredValues: { acquiredYear: "2021", acquiredMonth: "03" } },
         },
       });
     });
