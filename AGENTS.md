@@ -211,10 +211,12 @@ inkwell/src/
 - **Node 26** (`engines: 26.x`, `.nvmrc`, CI and Vercel), since 2026-11-22.
 - Use npm, run from `inkwell/`. npm here blocks dependency install scripts; `prisma generate` runs from the package's own `postinstall` and `build` scripts.
 - **Don't remove the `overrides` in `package.json`.** They patch vulnerable transitive dependencies that upstream hasn't fixed yet. Re-check them with `npm audit` when upgrading.
-- `npm audit` reports 4 moderate findings **through the `shadcn` package**, plus 10 through `firebase-tools` (Phase 8b) (one `minimatch` advisory, GHSA-g3hv-75wg-m249, via `ts-morph`; its GitHub alert is dismissed as unused code until `shadcn` moves to `ts-morph` 28). Anything else is new and needs looking at.
+- `npm audit` reports 12 findings, **all through `firebase-tools`** (dev-only, the Firebase emulator for the browser tests), as of 2026-12-19: 11 moderate (`glob`, `minimatch`, `@opentelemetry/core`, `archiver`, …) that `firebase-tools` 15.40.0 fixes (upgrade from 2026-12-28, once it's two weeks old), and 1 high, `tar` 7, fixed only in `tar` 8, which waits for `firebase-tools` to move to it. Anything else is new and needs looking at. `shadcn` 4.24.1 moved to `ts-morph` 28, so its findings are gone (the dismissed `minimatch` GitHub alert, GHSA-g3hv-75wg-m249, can be closed).
+- **To update without pulling releases under two weeks old,** use `npm install --before=<date two weeks ago>` (or `npm update --before=…`); a plain `npm audit fix` or install brings the latest transitive versions.
 - **Two exact-version overrides were added on 2026-11-21 (Phase 5.0),** pinned exactly because the next releases weren't two weeks old yet:
   - `effect` 3.22.4: fixes a ReDoS (GHSA-7589-6fvf-x4pw) in the copy that `prisma` → `@prisma/config` pins at 3.20.0. Drop it once Prisma ships a fixed `@prisma/config`.
-  - `fast-xml-parser` 5.12.0: fixes GHSA-474x-hrwr-fgx4, through `firebase-admin` → `@google-cloud/storage`. 5.12.1 (2026-11-13) can replace it from 2026-11-27, but nothing requires that.
+  - `fast-xml-parser` 5.12.1 (raised from 5.12.0 on 2026-12-19): fixes GHSA-474x-hrwr-fgx4 and GHSA-7cfw-w2rf-f3jc, through `firebase-admin` → `@google-cloud/storage`.
+- **`vite` 8.3.7 (exact, 2026-12-19)** fixes GHSA-p4f5-76q4-ffq7 in the 8.3.4 that `vitest` brings (dev-only). Pinned because 8.4.x wasn't two weeks old; drop it once `vitest`'s range resolves to a fixed release that is.
 - **`uuid` ^11.1.1 (2026-11-22)** fixes GHSA-w5hq-g745-h8pq in the 9.0.1 that `firebase-tools` → `gaxios` brings (dev-only; gaxios only calls `v4`). Drop it once `gaxios` moves past uuid 9.
 - Never run `npm audit fix --force` without asking: it can silently downgrade packages. It once replaced ESLint 9 with 4.0.0 and broke linting, and today it would downgrade Prisma 7 to 6.12.
 - zod is approved for input validation (Phase 3), a direct dependency (`^4.6.7`) since Phase 6h.
