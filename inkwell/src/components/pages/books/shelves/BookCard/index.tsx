@@ -5,6 +5,7 @@ import { BookCover } from "@/components/common/BookCover";
 import { FORMAT_LABELS } from "@/components/common/formats";
 import { TapTooltip } from "@/components/common/TapTooltip";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { readDatesLabel } from "@/server/library/read-label.rules";
 import type { ShelfBook } from "@/types/books.type";
 import { cn } from "cn";
@@ -40,6 +41,9 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
       tropes: unique(filters.tropes, book.trope),
     });
   const searchTag = (tag: string) => showShelf({ ...filters, search: tag });
+  // On phones the pills are plain text, so a tap anywhere on the card opens
+  // the book rather than filtering the shelf by a small target.
+  const isMobile = useIsMobile();
   // A card that leaves the shelf (moved or deleted) hands focus to a neighbor.
   const item = useRef<HTMLLIElement>(null);
   useLayoutEffect(() => {
@@ -129,8 +133,8 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
               </span>
               <CardPill
                 text={genreTrope}
-                action='Show books like this'
-                onClick={filterByTopics}
+                action={isMobile ? undefined : "Show books like this"}
+                onClick={isMobile ? undefined : filterByTopics}
               />
             </div>
           )}
@@ -164,8 +168,8 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
                   <CardPill
                     key={tag}
                     text={tag}
-                    action='Search this tag'
-                    onClick={() => searchTag(tag)}
+                    action={isMobile ? undefined : "Search this tag"}
+                    onClick={isMobile ? undefined : () => searchTag(tag)}
                     capitalize
                   />
                 );
