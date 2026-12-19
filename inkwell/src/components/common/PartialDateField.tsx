@@ -21,9 +21,9 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { DateParts, DatePart } from "@/types/dates.type";
 
-// How far back and ahead the calendar's month and year menus go.
+// How far back the calendar's month and year menus go. Every date here (a
+// read, a purchase) is in the past, so the calendar ends today.
 const CALENDAR_FIRST_YEAR = 1900;
-const CALENDAR_YEARS_AHEAD = 1;
 
 const PARTS: { part: DatePart; suffix: string; label: string; placeholder: string; width: string }[] = [
   { part: "day", suffix: "Day", label: "Day", placeholder: "DD", width: "w-12" },
@@ -185,7 +185,8 @@ export function PartialDateField({
               onSelect={pickDate}
               captionLayout='dropdown'
               startMonth={new Date(CALENDAR_FIRST_YEAR, 0)}
-              endMonth={new Date(new Date().getFullYear() + CALENDAR_YEARS_AHEAD, 11)}
+              endMonth={new Date()}
+              disabled={{ after: new Date() }}
             />
           </PopoverContent>
         </Popover>

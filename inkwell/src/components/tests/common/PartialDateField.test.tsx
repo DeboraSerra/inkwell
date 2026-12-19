@@ -82,4 +82,18 @@ describe("PartialDateField", () => {
     await user.keyboard("{Escape}");
     expect(part("Year").value).toBe("2020");
   });
+
+  it("lets no future day be picked", async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByRole("button", { name: "Pick started from a calendar" }));
+    const grid = await screen.findByRole("grid");
+    const today = new Date();
+    const days = within(grid).getAllByRole("gridcell").filter((cell) => cell.getAttribute("data-outside") === null);
+    for (const cell of days) {
+      const day = Number(cell.textContent);
+      const button = within(cell).queryByRole("button");
+      expect(button?.hasAttribute("disabled") ?? true).toBe(day > today.getDate());
+    }
+  });
 });
