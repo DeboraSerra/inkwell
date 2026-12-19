@@ -16,7 +16,7 @@ describe("PublicWishlist", () => {
     await expectAccessible();
   });
 
-  it("links each title to a Google search for the book, in a new tab", () => {
+  it("links each title to a Google Shopping search for the book, in a new tab", () => {
     render(<PublicWishlist owner='Ada' books={books} />);
     const link = within(screen.getAllByRole("listitem")[0] as HTMLElement).getByRole("link", {
       name: "Search Google for Dune (opens in a new tab)",
@@ -24,6 +24,7 @@ describe("PublicWishlist", () => {
     const url = new URL(link.getAttribute("href") ?? "");
     expect(url.origin + url.pathname).toBe("https://www.google.com/search");
     expect(url.searchParams.get("q")).toBe("Dune Frank Herbert");
+    expect(url.searchParams.get("udm")).toBe("28");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   });

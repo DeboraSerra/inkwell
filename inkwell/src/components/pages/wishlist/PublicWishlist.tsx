@@ -3,9 +3,10 @@ import type { PublicWishlistBook } from "@/types/wishlist.type";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 
-// A Google search for the book, so a visitor can find where to get it.
+// A Google Shopping search for the book (`udm=28` opens the Shopping tab),
+// so a visitor can find where to buy it.
 const searchUrl = ({ title, authors }: PublicWishlistBook) =>
-  `https://www.google.com/search?${new URLSearchParams({ q: [title, ...authors].join(" ") })}`;
+  `https://www.google.com/search?${new URLSearchParams({ q: [title, ...authors].join(" "), udm: "28" })}`;
 
 // A reader's wishlist as anyone with its link sees it (8.2f): whose it is, and
 // each book's cover, title and authors. `owner` and `books` are null past the
@@ -23,7 +24,7 @@ export const PublicWishlist = ({
       <p className='text-muted-foreground'>This wishlist is empty.</p>
     )}
     {books && books.length > 0 && (
-      <ul className='grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4'>
+      <ul className='grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4'>
         {books.map((book) => (
           <li key={book.id} className='flex flex-col gap-2'>
             <BookCover src={book.coverUrl} width={120} height={180} lazy />
