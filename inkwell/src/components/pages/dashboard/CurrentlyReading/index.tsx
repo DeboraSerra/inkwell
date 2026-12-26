@@ -2,7 +2,10 @@ import { Frame } from "@/components/common/Frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
 import { shelfPath } from "@/server/library/shelf-filters";
-import { getReadingStreak, listCurrentlyReading } from "@/server/stats/stats.service";
+import {
+  getReadingStreak,
+  listCurrentlyReading,
+} from "@/server/stats/stats.service";
 import { cn } from "cn";
 import Link from "next/link";
 import { ReadingTracker } from "./ReadingTracker";
@@ -12,13 +15,17 @@ const LINK =
 
 // A Server Component, so its query doesn't hold up the rest of the dashboard
 // (Dashboard wraps it in Suspense, with ReadingNowSkeleton meanwhile).
-export async function CurrentlyReading() {
+export async function CurrentlyReading({ className }: Readonly<{ className?: string }>) {
   const user = await requireUser();
-  const [{ books, total }, streak] = await Promise.all([listCurrentlyReading(user.id), getReadingStreak(user.id)]);
+  const [{ books, total }, streak] = await Promise.all([
+    listCurrentlyReading(user.id),
+    getReadingStreak(user.id),
+  ]);
 
   return (
     <Frame
       title='Currently reading'
+      className={className}
       action={
         total > 0 && (
           <Link href={shelfPath("reading")} className={LINK}>
@@ -32,8 +39,8 @@ export async function CurrentlyReading() {
   );
 }
 
-export const ReadingNowSkeleton = () => (
-  <Frame title='Currently reading'>
+export const ReadingNowSkeleton = ({ className }: Readonly<{ className?: string }>) => (
+  <Frame title='Currently reading' className={className}>
     <div className='flex gap-4' aria-busy='true'>
       <div className='flex grow flex-col items-start gap-3'>
         <div className='flex grow flex-col gap-2'>
@@ -54,7 +61,10 @@ export const ReadingNowSkeleton = () => (
         {["before", "first", "next"].map((place) => (
           <div
             key={place}
-            className={cn("flex w-20 shrink-0 flex-col gap-1.5 max-[359px]:w-14 sm:w-28", place === "before" && "invisible")}
+            className={cn(
+              "flex w-20 shrink-0 flex-col gap-1.5 max-[359px]:w-14 sm:w-28",
+              place === "before" && "invisible",
+            )}
           >
             <div className='p-1'>
               <Skeleton className='aspect-2/3 w-full rounded-sm' />

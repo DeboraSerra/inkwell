@@ -14,7 +14,7 @@ vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 
 const show = async (fields: { finished?: number; goal?: number | null }) => {
   vi.mocked(getYearProgress).mockResolvedValue({ year: 2026, finished: 11, goal: 24, ...fields });
-  return render(await YearGoal());
+  return render(await YearGoal({ className: "col-span-5" }));
 };
 const filled = () => document.querySelector("[stroke-dasharray]")?.getAttribute("stroke-dasharray");
 
@@ -27,7 +27,9 @@ describe("YearGoal", () => {
   it("shows the count against the goal, with no form", async () => {
     await show({ finished: 6 });
     expect(getYearProgress).toHaveBeenCalledWith("user-1");
-    const text = screen.getByRole("region", { name: "Books read in 2026" }).textContent;
+    const section = screen.getByRole("region", { name: "Books read in 2026" });
+    expect(section.className).toContain("col-span-5");
+    const text = section.textContent;
     expect(text).toContain("6/ 24");
     expect(text).toContain("18 books to go");
     expect(filled()).toBe("25 100");
@@ -64,8 +66,8 @@ describe("YearGoal", () => {
   });
 
   it("has a skeleton", async () => {
-    render(<YearGoalSkeleton />);
-    expect(screen.getByRole("heading", { name: "Books read this year" })).toBeTruthy();
+    render(<YearGoalSkeleton className='col-span-5' />);
+    expect(screen.getByRole("region", { name: "Books read this year" }).className).toContain("col-span-5");
     await expectAccessible();
   });
 });

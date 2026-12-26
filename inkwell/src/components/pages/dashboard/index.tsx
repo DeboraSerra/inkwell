@@ -10,6 +10,10 @@ import { CurrentlyReading, ReadingNowSkeleton } from "./CurrentlyReading";
 import { ExtensionGuide } from "./ExtensionGuide";
 import { YearGoal, YearGoalSkeleton } from "./YearGoal";
 
+// Each section's place in the grid, which its skeleton holds while it loads.
+const READING = "col-span-12 md:col-span-7";
+const GOAL = "col-span-12 md:col-span-5";
+
 // A Server Component: each section that loads data streams in on its own
 // inside Suspense, so a slow query doesn't hold up the rest.
 export const Dashboard = async () => {
@@ -32,16 +36,12 @@ export const Dashboard = async () => {
             />
           </div>
         )}
-        <div className='col-span-12 md:col-span-7'>
-          <Suspense fallback={<ReadingNowSkeleton />}>
-            <CurrentlyReading />
-          </Suspense>
-        </div>
-        <div className='col-span-12 md:col-span-5'>
-          <Suspense fallback={<YearGoalSkeleton />}>
-            <YearGoal />
-          </Suspense>
-        </div>
+        <Suspense fallback={<ReadingNowSkeleton className={READING} />}>
+          <CurrentlyReading className={READING} />
+        </Suspense>
+        <Suspense fallback={<YearGoalSkeleton className={GOAL} />}>
+          <YearGoal className={GOAL} />
+        </Suspense>
         <div className='col-span-6 border rounded min-h-50'>
           chart 2 - percentage read/day
         </div>

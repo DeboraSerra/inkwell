@@ -37,7 +37,7 @@ const book = (
 });
 
 // A Server Component: awaited, then rendered.
-const show = async () => render(await CurrentlyReading());
+const show = async () => render(await CurrentlyReading({ className: "col-span-7" }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -84,7 +84,7 @@ describe("CurrentlyReading", () => {
 
 describe("ReadingNowSkeleton", () => {
   it("is the same named section, marked as loading", async () => {
-    render(<ReadingNowSkeleton />);
+    render(<ReadingNowSkeleton className='col-span-7' />);
     const section = screen.getByRole("region", { name: "Currently reading" });
     expect(section.querySelector("[aria-busy=true]")).toBeTruthy();
     await expectAccessible();

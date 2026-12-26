@@ -10,13 +10,14 @@ describe("Frame", () => {
         <Frame title='Reading' action={<a href='/books'>See all</a>}>
           Books
         </Frame>
-        <Frame title='Goal'>Count</Frame>
+        <Frame title='Goal' className='col-span-5'>Count</Frame>
       </>,
     );
     const reading = screen.getByRole("region", { name: "Reading" });
     expect(within(reading).getByRole("heading", { level: 2, name: "Reading" })).toBeTruthy();
     expect(within(reading).getByRole("link", { name: "See all" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Goal" }).textContent).toBe("GoalCount");
+    expect(screen.getByRole("region", { name: "Goal" }).className).toContain("col-span-5");
     await expectAccessible();
   });
 });

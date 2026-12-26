@@ -5,18 +5,25 @@ import { requireUser } from "@/server/auth/auth.guard";
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 const guideCookie = vi.hoisted(() => ({ value: undefined as string | undefined }));
+const loading = vi.hoisted(() => ({ value: false }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => (guideCookie.value === undefined ? undefined : { value: guideCookie.value }) }),
 }));
 vi.mock("@/components/pages/dashboard/ExtensionGuide", () => ({ ExtensionGuide: () => <p>Extension guide</p> }));
 vi.mock("@/components/pages/dashboard/CurrentlyReading", () => ({
-  CurrentlyReading: () => <p>Currently reading</p>,
-  ReadingNowSkeleton: () => <p>Loading</p>,
+  CurrentlyReading: ({ className }: { className?: string }) => {
+    if (loading.value) throw new Promise(() => undefined);
+    return <p className={className}>Currently reading</p>;
+  },
+  ReadingNowSkeleton: ({ className }: { className?: string }) => <p className={className}>Loading books</p>,
 }));
 
 vi.mock("@/components/pages/dashboard/YearGoal", () => ({
-  YearGoal: () => <p>Year goal</p>,
-  YearGoalSkeleton: () => <p>Loading</p>,
+  YearGoal: ({ className }: { className?: string }) => {
+    if (loading.value) throw new Promise(() => undefined);
+    return <p className={className}>Year goal</p>;
+  },
+  YearGoalSkeleton: ({ className }: { className?: string }) => <p className={className}>Loading goal</p>,
 }));
 
 // A Server Component: awaited, then rendered.
@@ -25,6 +32,7 @@ const show = async () => render(await Dashboard());
 beforeEach(() => {
   vi.clearAllMocks();
   guideCookie.value = undefined;
+  loading.value = false;
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1", name: "Ada" } as never);
 });
 
@@ -35,6 +43,16 @@ describe("Dashboard", () => {
     expect(screen.getByText("Extension guide")).toBeTruthy();
     expect(screen.getByText("Currently reading")).toBeTruthy();
     expect(screen.getByText("Year goal")).toBeTruthy();
+  });
+
+  it("keeps each section's place in the grid while it loads", async () => {
+    const { unmount } = await show();
+    const places = ["Currently reading", "Year goal"].map((text) => screen.getByText(text).className);
+    expect(places).toEqual([expect.stringContaining("col-span-"), expect.stringContaining("col-span-")]);
+    unmount();
+    loading.value = true;
+    await show();
+    expect(["Loading books", "Loading goal"].map((text) => screen.getByText(text).className)).toEqual(places);
   });
 
   it("leaves the name off when there's none", async () => {
