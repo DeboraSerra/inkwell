@@ -1,4 +1,4 @@
-import type { CalendarBook, MonthDates, ReadingStreak } from "@/types/stats.type";
+import type { CalendarBook, FinishedBook, FinishedMonth, MonthDates, ReadingStreak } from "@/types/stats.type";
 
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
 // without a database.
@@ -82,4 +82,12 @@ export function calendarDays(books: readonly (Omit<CalendarBook, "finished"> & {
       books: on.sort((a, b) => Number(b.finished) - Number(a.finished) || a.title.localeCompare(b.title)),
     }))
     .sort((a, b) => a.day.localeCompare(b.day));
+}
+
+// A year's twelve months with the books finished in each, kept in their order.
+export function finishedByMonth(year: number, reads: readonly { endedAt: Date; book: FinishedBook }[]): FinishedMonth[] {
+  return Array.from({ length: 12 }, (_, index) => {
+    const month = `${year}-${pad(index + 1)}`;
+    return { month, books: reads.filter(({ endedAt }) => dayText(endedAt).startsWith(month)).map(({ book }) => book) };
+  });
 }

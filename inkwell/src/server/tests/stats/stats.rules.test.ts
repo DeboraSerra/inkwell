@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentStreak, lastSevenDays, latestStreak, sortByLatestStart, calendarDays, monthAfter, monthBefore, monthDates, monthWeeks } from "@/server/stats/stats.rules";
+import { currentStreak, lastSevenDays, latestStreak, sortByLatestStart, calendarDays, finishedByMonth, monthAfter, monthBefore, monthDates, monthWeeks } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -108,5 +108,19 @@ describe("calendarDays", () => {
 
   it("leaves out a finish on a day that wasn't logged as read", () => {
     expect(calendarDays([book("d", "Dune", [], ["2026-12-16"])])).toEqual([]);
+  });
+});
+
+describe("finishedByMonth", () => {
+  it("has all twelve months, with a reread counted again", () => {
+    const read = (readId: string, id: string, day: string) => ({
+      endedAt: new Date(day),
+      book: { readId, id, title: id, coverUrl: null },
+    });
+    const months = finishedByMonth(2026, [read("1", "dune", "2026-01-31"), read("2", "emma", "2026-10-01"), read("3", "dune", "2026-10-31")]);
+    expect(months.map(({ month }) => month)).toEqual(
+      ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"].map((month) => `2026-${month}`),
+    );
+    expect(months.map(({ books }) => books.map(({ readId }) => readId))).toEqual([["1"], [], [], [], [], [], [], [], [], ["2", "3"], [], []]);
   });
 });

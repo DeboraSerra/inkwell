@@ -68,3 +68,22 @@ export function listMonthBooks(userId: string, { from, to }: MonthDates, db: Db 
     },
   });
 }
+
+// The finished reads that ended on these days, in order, with their books.
+// Those with only a year known can't be placed in a month, so they're left out.
+export function listFinishedReads(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: {
+      userBook: { userId },
+      outcome: ReadOutcome.FINISHED,
+      endedAt: { gte: from, lte: to },
+      endedAtPrecision: { not: DatePrecision.YEAR },
+    },
+    orderBy: [{ endedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      endedAt: true,
+      userBook: { select: { id: true, coverUrl: true, book: { select: { title: true, coverUrl: true } } } },
+    },
+  });
+}

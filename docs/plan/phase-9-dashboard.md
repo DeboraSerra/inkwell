@@ -115,7 +115,7 @@ Asked by the user on 2026-11-28: each book in "Currently reading" shows how far 
 
 ## 9b — Charts
 
-⏳ In progress: 9b1 and 9b3 ✅ built, 9b2 moved to Phase 11; open questions 6 and 19–21 pending for the rest. Split by the user on 2026-12-26 into one step per chart, following the places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
+⏳ In progress: 9b1, 9b3 and 9b4 ✅ built, 9b2 moved to Phase 11; open questions 6 and 19–21 pending for the rest. Split by the user on 2026-12-26 into one step per chart, following the places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
 
 **The same in every step**
 
@@ -170,9 +170,17 @@ Removed by the user on 2026-12-26, after it was built: it belongs in the journal
 
 ### 9b4 — Books read by month (chart 4)
 
-1. Twelve bars, January to December, with the number of finished reads and the value above each bar. Months with none are zero.
-2. Year-only dates can't be placed in a month: a line under the chart says how many.
-3. Which year: open question 6.
+After Fable's chart (the user's screenshot, 2026-12-26): a row per month, January to December, each with a bar holding the covers of the books finished in it. No count beside it: it's in the title of the list the bar opens, "December 2026 - 7 books" (the user), and in the bar's name for screen readers.
+
+✅ Built on 2026-12-26 (to check signed in; no migration).
+
+**Decided by the user:** this year only; clicking a month opens its books, as in the calendar; no heading with the year's total, which the goal has; reads with only a year, or no date, are left out with no message; a book finished twice counts twice.
+
+**Outcome**
+
+- `stats.model.listFinishedReads` → `stats.rules.finishedByMonth` → `stats.service.getFinishedByMonth`, over the same year as the goal.
+- `components/pages/dashboard/BooksByMonth/`, with no chart library. A full bar is the fullest month, or five books when no month has more. The covers are whole and overlap, closer together in a fuller month, with the last one on top (the user, 2026-12-26). `dashboard/BookList.tsx` is the list a month and a calendar day open.
+- `BookCover` shows the placeholder for Amazon's generic icons and single-pixel images everywhere (the user, 2026-12-26), not only where it's given a `title`. The title is still written on it only in the carousel and the calendar.
 
 ### 9b5 — Books read by format (chart 5)
 
@@ -246,12 +254,12 @@ Removed by the user on 2026-12-26, after it was built: it belongs in the journal
 
 0. **Book details (9.0): a page or a dialog?** Decided on 2026-11-28: a page at `/books/<id>`, cover, title and actions first on a phone, the synopsis folded.
 
-1. **Chart library.** Decided on 2026-12-26: shadcn's `chart` with `recharts` (3.11.3 was tried and works), added with the first step that needs it (9b4). None is installed. Recommended: shadcn's `chart` component (`npx shadcn add chart`), which brings `recharts` as a dependency and uses the theme tokens. The alternative is hand-written SVG bars with no new dependency. Which one?
+1. **Chart library.** Decided on 2026-12-26: shadcn's `chart` with `recharts` (3.11.3 was tried and works), added with the first step that needs it (9b4 didn't). None is installed. Recommended: shadcn's `chart` component (`npx shadcn add chart`), which brings `recharts` as a dependency and uses the theme tokens. The alternative is hand-written SVG bars with no new dependency. Which one?
 2. **"Added per year": which date?** `acquiredAt` (when you got the book, Amazon's purchase date) with `addedAt` as fallback, or `addedAt` alone (when it entered Inkwell, which puts the whole Kindle import in one year)? Recommended: `acquiredAt`, falling back to `addedAt`.
 3. **"Per type": format or source?** Format (ebook / physical / audiobook / not owned) or how it was added (Amazon import, search, ISBN, manual)? And should a book in two formats count in both? Recommended: format, counting in each.
 4. **Which shelves count in "added"?** Every book, or only owned ones (leaving the wishlist out)?
 5. **Extension card:** Decided on 2026-11-28: dismissible, remembered in a cookie, back from a link in settings.
-6. **Which period for charts 4–7 (9b4–9b7)?** This year only, or a year picker for the four of them together (with "All time")? Recommended: this year first, as 11 of the 13 finished reads in the local library are from 2026; a picker once there is more than one year to look at.
+6. **Which period for charts 4–7 (9b4–9b7)?** Decided for 9b4 on 2026-12-26: this year only. This year only, or a year picker for the four of them together (with "All time")? Recommended: this year first, as 11 of the 13 finished reads in the local library are from 2026; a picker once there is more than one year to look at.
 7. **Progress (9a1): what's measured?** Decided on 2026-12-26: page, percentage, time listened or time remaining, by format. Pages, a percentage (Kindle shows one), or either, chosen per book? Audiobooks by time listened? Recommended: pages when the book has a page count, otherwise a percentage; time for audiobooks.
 8. **Progress (9a1): where is it kept?** Decided on 2026-12-26: a sessions table, each update a dated row holding only a percentage. A column on `ReadThrough` (the latest value only), or the start of Phase 11's reading sessions now (each update a dated row, progress being the latest)? Recommended: Phase 11's session table, so the history isn't lost and the journal builds on it rather than migrating.
 9. **Progress (9a1): where is it updated?** Decided on 2026-12-26: on the dashboard only (first both; the book's page stays free of journal information). On the book's page only, or also straight from the dashboard card (a quick "update progress")?

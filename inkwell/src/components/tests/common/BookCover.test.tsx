@@ -60,7 +60,7 @@ describe("BookCover", () => {
     expect(image().getAttribute("src")).toBe("https://m.media-amazon.com/images/I/2.jpg");
   });
 
-  describe("with a title to write on the placeholder", () => {
+  describe("without a real cover", () => {
     const PLACEHOLDER = "/assets/cover-placeholder.jpg";
     const AMAZON_ICON = "https://images-na.ssl-images-amazon.com/images/G/01/digital/fiona/myx/MYX-Docs-Icons-02.SX150.png";
     const REAL = "https://m.media-amazon.com/images/I/1.jpg";
@@ -95,10 +95,14 @@ describe("BookCover", () => {
       expect(screen.queryByText("Dune")).toBeNull();
     });
 
-    it("changes nothing for a cover shown without a title", () => {
-      show(AMAZON_ICON);
+    it("shows the placeholder alone without a title", () => {
+      const { unmount } = show(AMAZON_ICON);
+      expect(image().getAttribute("src")).toBe(PLACEHOLDER);
+      unmount();
+      show(REAL);
       load(1);
-      expect(image().getAttribute("src")).toBe(AMAZON_ICON);
+      expect(image().getAttribute("src")).toBe(PLACEHOLDER);
+      expect(document.body.textContent).toBe("");
     });
   });
 

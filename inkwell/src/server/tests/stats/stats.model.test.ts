@@ -61,4 +61,18 @@ describe("stats.model", () => {
       select: { sessions: { where: { date: inMonth } }, readThroughs: { where: finished } },
     });
   });
+
+  it("lists only this reader's finished reads in a period, less those with only a year", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listFinishedReads("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args).toMatchObject({
+      where: {
+        userBook: { userId: "user-1" },
+        outcome: "FINISHED",
+        endedAt: { gte: from, lte: to },
+        endedAtPrecision: { not: "YEAR" },
+      },
+    });
+  });
 });

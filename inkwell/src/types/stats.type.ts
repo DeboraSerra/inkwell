@@ -27,3 +27,12 @@ export type LoadMonthResult = { reading?: ReadingMonth; error?: string };
 
 // A month's first and last days.
 export type MonthDates = { month: string; from: Date; to: Date };
+
+// A finished read in the books by month. A reread has its own, with the same book `id`.
+export type FinishedBook = { readId: string; id: string; title: string; coverUrl: string | null };
+
+// A month ("2026-01") and what was finished in it, in the order it was.
+export type FinishedMonth = { month: string; books: FinishedBook[] };
+
+// A book in the list a calendar day or a month opens.
+export type ListedBook = { id: string; title: string; coverUrl: string | null; finished?: boolean; readId?: string };

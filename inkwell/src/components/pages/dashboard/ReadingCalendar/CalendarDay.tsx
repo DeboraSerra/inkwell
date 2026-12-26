@@ -1,11 +1,10 @@
 "use client";
 
 import { BookCover } from "@/components/common/BookCover";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import type { CalendarBook } from "@/types/stats.type";
 import { cn } from "cn";
-import { Check } from "lucide-react";
-import Link from "next/link";
+import { BookList } from "../BookList";
 
 const longDay = (day: string) =>
   new Date(day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
@@ -14,12 +13,6 @@ const summary = (books: CalendarBook[]) => {
   const finished = books.filter((book) => book.finished).length;
   return `${books.length} ${books.length === 1 ? "book" : "books"}${finished ? `, ${finished} finished` : ""}`;
 };
-
-const FinishedMark = () => (
-  <span className='flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground ring-1 ring-background'>
-    <Check size={10} strokeWidth={3} aria-hidden />
-  </span>
-);
 
 // The covers a day has room for; the rest are counted.
 const PILE = 3;
@@ -71,29 +64,7 @@ export function CalendarDay({
           ))}
         </span>
       </PopoverTrigger>
-      <PopoverContent className='max-h-80 w-64 gap-2 overflow-y-auto'>
-        <PopoverTitle>{longDay(day)}</PopoverTitle>
-        <ul className='flex flex-col gap-1'>
-          {books.map((book) => (
-            <li key={book.id}>
-              <Link
-                href={`/books/${book.id}`}
-                className='flex items-center gap-2 rounded-md p-1 hover:bg-muted focus-ring focus-visible:ring-inset'
-              >
-                <BookCover src={book.coverUrl} lazy className='h-12 w-8' width={32} height={48} />
-                <span className='flex min-w-0 flex-col gap-0.5'>
-                  <span className='line-clamp-2 font-medium wrap-anywhere'>{book.title}</span>
-                  {book.finished && (
-                    <span className='flex items-center gap-1 text-xs text-muted-foreground'>
-                      <FinishedMark /> Finished
-                    </span>
-                  )}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </PopoverContent>
+      <BookList title={longDay(day)} books={books} />
     </Popover>
   );
 }

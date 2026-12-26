@@ -18,6 +18,13 @@ vi.mock("@/components/pages/dashboard/CurrentlyReading", () => ({
   ReadingNowSkeleton: ({ className }: { className?: string }) => <p className={className}>Loading books</p>,
 }));
 
+vi.mock("@/components/pages/dashboard/BooksByMonth", () => ({
+  BooksByMonth: ({ className }: { className?: string }) => {
+    if (loading.value) throw new Promise(() => undefined);
+    return <p className={className}>Books by month</p>;
+  },
+  BooksByMonthSkeleton: ({ className }: { className?: string }) => <p className={className}>Loading months</p>,
+}));
 vi.mock("@/components/pages/dashboard/ReadingCalendar", () => ({
   ReadingCalendar: ({ className }: { className?: string }) => {
     if (loading.value) throw new Promise(() => undefined);
@@ -54,12 +61,12 @@ describe("Dashboard", () => {
 
   it("keeps each section's place in the grid while it loads", async () => {
     const { unmount } = await show();
-    const places = ["Currently reading", "Year goal", "Reading calendar"].map((text) => screen.getByText(text).className);
+    const places = ["Currently reading", "Year goal", "Reading calendar", "Books by month"].map((text) => screen.getByText(text).className);
     for (const place of places) expect(place).toContain("col-span-");
     unmount();
     loading.value = true;
     await show();
-    expect(["Loading books", "Loading goal", "Loading month"].map((text) => screen.getByText(text).className)).toEqual(places);
+    expect(["Loading books", "Loading goal", "Loading month", "Loading months"].map((text) => screen.getByText(text).className)).toEqual(places);
   });
 
   it("leaves the name off when there's none", async () => {

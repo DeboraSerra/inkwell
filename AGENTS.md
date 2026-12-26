@@ -81,6 +81,7 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Phase 9a1 built (2026-12-26): reading progress (`ReadingSession`, `src/server/journal/`, `common/TrackProgress.tsx`) by page, percentage, time listened or time remaining, on the dashboard only, with the days each book was read and a day streak.
 - ✅ Phase 9b1 built (2026-12-26): the yearly reading goal (`ReadingGoal`, `src/server/goals/`), one per year, set on the dashboard (`dashboard/YearGoal/`) when there's none and changed in Settings → Profile (`common/GoalForm.tsx`).
 - ✅ Phase 9b3 built (2026-12-26): the reading calendar on the dashboard (`dashboard/ReadingCalendar/`, `stats.service.getReadingMonth`), the covers of the books logged as read each day, in a pile. Other months load through `stats.controller.loadReadingMonth`.
+- ✅ Phase 9b4 built (2026-12-26): the books finished in each month of this year (`dashboard/BooksByMonth/`, `stats.service.getFinishedByMonth`), bars of covers with no chart library.
 - ⏭️ Next: Phase 5, AI enrichment (`docs/plan/phase-5-ai-enrichment.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules

@@ -28,13 +28,13 @@ const httpsUrl = (src: string) => {
 const isAmazonIcon = ({ hostname, pathname }: URL) =>
   /(?:^|\.)(?:media-amazon|ssl-images-amazon)\.com$/.test(hostname) && pathname.startsWith("/images/G/");
 
-// A book's cover, or the placeholder when there's none or it fails to load.
+// A book's cover, or the placeholder when there's no real one: none, one of
+// Amazon's icons, an empty image or one that fails to load.
 // `width` and `height` are the displayed size in CSS pixels; `className` sets
 // the box. Covers from other hosts (Amazon, any https URL typed by hand) stay
 // a plain <img>, since the optimizer only fetches allowed hosts. No referrer
 // is sent to those, because some cover hosts refuse requests that carry one.
-// `title` is for a place that doesn't write it elsewhere: a book without a real
-// cover (none, a generic icon or an empty image) gets it on the placeholder.
+// `title` is written on the placeholder, for a place that doesn't show it elsewhere.
 export function BookCover({
   src,
   className,
@@ -65,14 +65,14 @@ export function BookCover({
 
   // Some hosts answer with a single pixel when they have no cover.
   const checkSize = (event: SyntheticEvent<HTMLImageElement>) => {
-    if (title && src && event.currentTarget.naturalWidth <= 1) setFailedSrc(src);
+    if (src && event.currentTarget.naturalWidth <= 1) setFailedSrc(src);
   };
 
   const classes = cn("shrink-0 rounded-sm object-cover", className);
   const loading = lazy ? "lazy" : undefined;
 
   const url = src ? httpsUrl(src) : null;
-  if (!src || !url || failedSrc === src || (title && isAmazonIcon(url))) {
+  if (!src || !url || failedSrc === src || isAmazonIcon(url)) {
     if (title) {
       return (
         <span className={cn("@container relative block shrink-0 overflow-hidden rounded-sm", className)}>
