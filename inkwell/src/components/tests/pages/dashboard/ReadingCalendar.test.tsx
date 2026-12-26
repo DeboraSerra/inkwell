@@ -63,6 +63,15 @@ describe("ReadingCalendar", () => {
     expect(screen.getByText("+2")).toBeTruthy();
   });
 
+  it("positions real covers and placeholders alike, so the first book's stays in front", () => {
+    const books = [book("d", "Dune"), { ...book("n", "No cover"), coverUrl: null }];
+    render(<MonthCalendar current={{ month: "2026-12", days: [{ day: "2026-12-16", books }] }} />);
+    const pile = [...(screen.getByRole("button", { name: /December 16/ }).lastElementChild?.children ?? [])];
+    expect(pile).toHaveLength(2);
+    expect(pile.at(-1)?.getAttribute("src")).toBe("https://x/d");
+    for (const cover of pile) expect(cover.classList.contains("relative")).toBe(true);
+  });
+
   it("fills in the days read, and only outlines the others", () => {
     render(<MonthCalendar current={december} />);
     expect(screen.getByRole("button", { name: /December 16/ }).className).toContain("bg-anzac-400");

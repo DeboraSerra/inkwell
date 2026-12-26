@@ -33,7 +33,8 @@ export function CalendarDay({
 }: Readonly<{ day: string; books?: CalendarBook[]; today: boolean }>) {
   const tile = cn(
     "relative block h-16 w-full rounded-lg border text-left text-xs @md:h-20",
-    today && "border-2 border-foreground font-bold",
+    // A ring, since a thicker border would push the covers in.
+    today && "border-foreground font-bold ring-1 ring-foreground",
   );
   const number = <span className='absolute top-0.5 left-1'>{Number(day.slice(8))}</span>;
   if (!books.length) return <div className={cn(tile, "text-muted-foreground")}>{number}</div>;
@@ -61,7 +62,9 @@ export function CalendarDay({
               src={book.coverUrl}
               title={book.title}
               lazy
-              className='h-7.5 w-5 ring-1 ring-background not-first:-ml-4.25 @md:h-13.5 @md:w-9 @md:not-first:-ml-7'
+              // Positioned like the placeholder, which would otherwise be drawn
+              // over the real covers whatever their order.
+              className='relative h-7.5 w-5 ring-1 ring-background not-first:-ml-4.25 @md:h-13.5 @md:w-9 @md:not-first:-ml-7'
               width={36}
               height={54}
             />
