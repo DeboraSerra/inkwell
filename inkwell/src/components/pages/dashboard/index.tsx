@@ -6,6 +6,7 @@ import {
 } from "@/server/dashboard/extension-guide.rules";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
+import { BooksByFormat, BooksByFormatSkeleton } from "./BooksByFormat";
 import { BooksByMonth, BooksByMonthSkeleton } from "./BooksByMonth";
 import { CurrentlyReading, ReadingNowSkeleton } from "./CurrentlyReading";
 import { ExtensionGuide } from "./ExtensionGuide";
@@ -15,8 +16,11 @@ import { YearGoal, YearGoalSkeleton } from "./YearGoal";
 // Each section's place in the grid, which its skeleton holds while it loads.
 const READING = "col-span-12 md:col-span-7";
 const GOAL = "col-span-12 md:col-span-5";
-const CALENDAR = "col-span-12 md:col-span-6";
-const MONTHS = "col-span-12 md:col-span-6";
+// On the right, as tall as the two charts beside it, one over the other. It comes
+// first on a phone, so the grid is dense for them to fill the space before it.
+const CALENDAR = "col-span-12 md:col-span-7 md:col-start-6 md:row-span-2";
+const MONTHS = "col-span-12 md:col-span-5";
+const FORMATS = "col-span-12 md:col-span-5";
 
 // A Server Component: each section that loads data streams in on its own
 // inside Suspense, so a slow query doesn't hold up the rest.
@@ -30,7 +34,7 @@ export const Dashboard = async () => {
       <h1 className='text-2xl font-semibold'>
         Welcome{user.name ? `, ${user.name}` : ""}
       </h1>
-      <div className='grid grid-cols-12 gap-4 overflow-y-auto'>
+      <div className='grid grid-flow-dense grid-cols-12 gap-4 overflow-y-auto'>
         {showExtensionGuide && (
           <div className='col-span-12'>
             <ExtensionGuide
@@ -52,9 +56,9 @@ export const Dashboard = async () => {
         <Suspense fallback={<BooksByMonthSkeleton className={MONTHS} />}>
           <BooksByMonth className={MONTHS} />
         </Suspense>
-        <div className='col-span-6 border rounded min-h-50'>
-          chart 5 - books read by format (ebook, audiobook, physical)
-        </div>
+        <Suspense fallback={<BooksByFormatSkeleton className={FORMATS} />}>
+          <BooksByFormat className={FORMATS} />
+        </Suspense>
         <div className='col-span-6 border rounded min-h-50'>
           chart 6 - genre breakdown of books read
         </div>

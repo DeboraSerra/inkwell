@@ -20,9 +20,9 @@ export async function ReadingCalendar({ className }: Readonly<{ className?: stri
 
 export const ReadingCalendarSkeleton = ({ className }: Readonly<{ className?: string }>) => (
   <Frame title={TITLE} className={className}>
-    <div className='@container flex flex-col gap-2' aria-busy='true'>
+    <div className='@container flex grow flex-col gap-2' aria-busy='true'>
       <Skeleton className='mx-auto h-7 w-44' />
-      <Skeleton className='h-90 w-full @md:h-110' />
+      <Skeleton className='min-h-90 w-full grow @md:min-h-110' />
     </div>
   </Frame>
 );

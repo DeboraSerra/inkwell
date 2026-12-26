@@ -46,7 +46,7 @@ export function MonthCalendar({ current }: Readonly<{ current: ReadingMonth }>) 
   const booksOn = new Map(reading?.days.map(({ day, books }) => [day, books]));
 
   return (
-    <div className='@container flex flex-col gap-2'>
+    <div className='@container flex grow flex-col gap-2'>
       <div className='flex items-center justify-center gap-2'>
         <Button variant='ghost' size='icon-sm' aria-label='Previous month' onClick={() => setPicked(monthBefore(month))}>
           <ChevronLeft />
@@ -71,11 +71,11 @@ export function MonthCalendar({ current }: Readonly<{ current: ReadingMonth }>) 
           {error}
         </p>
       )}
-      <table aria-label={monthLabel(month)} aria-busy={!reading && !error} className='w-full table-fixed'>
+      <table aria-label={monthLabel(month)} aria-busy={!reading && !error} className='w-full grow table-fixed'>
         <thead>
           <tr>
             {WEEKDAYS.map((name) => (
-              <th key={name} scope='col' className='pb-1 text-xs font-normal text-muted-foreground'>
+              <th key={name} scope='col' className='h-5 pb-1 text-xs font-normal text-muted-foreground'>
                 <span className='sr-only'>{name}</span>
                 <span aria-hidden>{name.slice(0, 2)}</span>
               </th>
@@ -89,7 +89,8 @@ export function MonthCalendar({ current }: Readonly<{ current: ReadingMonth }>) 
                 <td
                   key={day ?? WEEKDAYS[index]}
                   aria-current={day === today ? "date" : undefined}
-                  className='p-0.5'
+                  // The least height of a day; the weeks share what's left of the frame's.
+                  className='relative p-0.5 before:block before:h-16 @md:before:h-20'
                 >
                   {day && <CalendarDay day={day} books={booksOn.get(day)} today={day === today} />}
                 </td>
