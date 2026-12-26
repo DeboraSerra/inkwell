@@ -19,6 +19,8 @@ export type ShelfBook = {
   authors: string[];
   coverUrl: string | null;
   status: ReadingStatus;
+  // Wanted most, on the Wishlist only (8.3c).
+  hearted: boolean;
   formats: BookFormat[];
   pageCount: number | null;
   // An audiobook's length in minutes, or null.

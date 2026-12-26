@@ -56,6 +56,7 @@ export const changeStatusSchema = z.object({ userBookId: id, status, today });
 // The service enforces the real limit; this only stops an oversized request.
 export const moveBooksSchema = z.object({ userBookIds: z.array(id).min(1).max(200), status });
 export const changeFormatsSchema = z.object({ userBookId: id, formats: z.array(z.enum(BookFormat)).max(3) });
+export const heartBookSchema = z.object({ userBookId: id, hearted: z.boolean() });
 export const removeBookSchema = z.object({ userBookId: id });
 // The shelf's query string, as the client read it. parseShelfFilters then
 // keeps only known values; this only stops an oversized request.

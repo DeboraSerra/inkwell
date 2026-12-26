@@ -4,6 +4,8 @@ export type PublicWishlistBook = {
   title: string;
   authors: string[];
   coverUrl: string | null;
+  // One the reader wants most (8.3c), shown in a list of its own.
+  hearted: boolean;
 };
 
 // A public wishlist: whose it is (a name, or an email without its provider),

@@ -19,18 +19,19 @@ export function findUserByShareToken(token: string, db: Db = prisma) {
   return db.user.findUnique({ where: { wishlistToken: token }, select: { id: true, name: true, email: true } });
 }
 
-// This reader's wishlist, newest first, with only what the public page shows.
+// This reader's wishlist, hearted books first and then newest, with only what the public page shows.
 // Private books (personal documents) are never listed.
 export function listWishlist(userId: string, limit: number, db: Db = prisma) {
   return db.userBook.findMany({
     where: { userId, status: ReadingStatus.WISHLIST, book: { ownerId: null } },
     select: {
       id: true,
+      hearted: true,
       authors: true,
       coverUrl: true,
       book: { select: { title: true, authors: true, coverUrl: true } },
     },
-    orderBy: [{ addedAt: "desc" }, { id: "asc" }],
+    orderBy: [{ hearted: "desc" }, { addedAt: "desc" }, { id: "asc" }],
     take: limit,
   });
 }

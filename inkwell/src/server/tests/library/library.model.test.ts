@@ -67,6 +67,43 @@ describe("every model function is scoped by userId", () => {
   });
 });
 
+describe("hearts (8.3c)", () => {
+  const data = () => calls.map(({ args }) => args.data);
+
+  it("only changes a book on this reader's Wishlist, and says whether there was one", async () => {
+    results.updateMany = [{ count: 1 }, { count: 0 }];
+    await expect(model.updateHearted(USER, "ub", true)).resolves.toBe(true);
+    await expect(model.updateHearted(USER, "ub", false)).resolves.toBe(false);
+    expect(calls[0].args).toEqual({ where: { id: "ub", userId: USER, status: "WISHLIST" }, data: { hearted: true } });
+  });
+
+  const edited = {
+    formats: [],
+    pageCount: null,
+    authors: [],
+    authorSearch: "",
+    coverUrl: null,
+    audioMinutes: null,
+    acquiredAt: null,
+    acquiredAtPrecision: "DAY" as const,
+  };
+  const writes = (status: ReadingStatus) => [
+    () => model.updateUserBookState(USER, "ub", { status, formats: [] }),
+    () => model.updateEditedUserBook(USER, "ub", { ...edited, status }),
+    () => model.updateUserBookStatuses(USER, ["ub"], status),
+  ];
+
+  it("clears the heart whichever way a book leaves the Wishlist", async () => {
+    for (const write of writes(ReadingStatus.TO_READ)) await write();
+    expect(data()).toEqual(Array(3).fill(expect.objectContaining({ status: "TO_READ", hearted: false })));
+  });
+
+  it("keeps it while the book stays there", async () => {
+    for (const write of writes(ReadingStatus.WISHLIST)) await write();
+    for (const written of data()) expect(written).not.toHaveProperty("hearted");
+  });
+});
+
 describe("the reader's own documents", () => {
   it("only finds private books of theirs", async () => {
     await model.findOwnDocuments(USER, "dune");
@@ -118,10 +155,10 @@ describe("listUserBooks", () => {
   });
 
   it.each([
-    [{ by: "added", direction: "asc" }, [{ addedAt: "asc" }, { id: "asc" }]],
-    [{ by: "title", direction: "asc" }, [{ book: { title: "asc" } }, { id: "asc" }]],
-    [{ by: "title", direction: "desc" }, [{ book: { title: "desc" } }, { id: "asc" }]],
-    [undefined, [{ addedAt: "desc" }, { id: "asc" }]],
+    [{ by: "added", direction: "asc" }, [{ hearted: "desc" }, { addedAt: "asc" }, { id: "asc" }]],
+    [{ by: "title", direction: "asc" }, [{ hearted: "desc" }, { book: { title: "asc" } }, { id: "asc" }]],
+    [{ by: "title", direction: "desc" }, [{ hearted: "desc" }, { book: { title: "desc" } }, { id: "asc" }]],
+    [undefined, [{ hearted: "desc" }, { addedAt: "desc" }, { id: "asc" }]],
   ] as const)("orders by %j", async (sort, orderBy) => {
     await model.listUserBooks(USER, { take: 10, sort });
     expect((calls[0].args as unknown as { orderBy: unknown }).orderBy).toEqual(orderBy);

@@ -17,6 +17,7 @@ import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, Provi
 import { matchDocuments } from "./document-match.rules";
 import { shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
 import { sortByAcquired } from "./acquired-order.rules";
+import { heartedFirst } from "./hearted-order.rules";
 import { sortByLength } from "./length-order.rules";
 import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rules";
 import { parsePageSize } from "./shelf-filters";
@@ -470,10 +471,14 @@ async function orderInMemory(userId: string, filters: UserBookFilters, sort?: Sh
     return sortByLastFinished(await libraryModel.listUserBookReadDates(userId, toUserBookFilter(filters)), order.direction);
   }
   if (order?.by === "length") {
-    return sortByLength(await libraryModel.listUserBookLengths(userId, toUserBookFilter(filters)), order.direction);
+    return heartedFirst(
+      sortByLength(await libraryModel.listUserBookLengths(userId, toUserBookFilter(filters)), order.direction),
+    );
   }
   if (order?.by === "acquired") {
-    return sortByAcquired(await libraryModel.listUserBookAcquiredDates(userId, toUserBookFilter(filters)), order.direction);
+    return heartedFirst(
+      sortByAcquired(await libraryModel.listUserBookAcquiredDates(userId, toUserBookFilter(filters)), order.direction),
+    );
   }
   return undefined;
 }
@@ -624,6 +629,7 @@ function toShelfBook(row: LibraryCatalogRow, pendingIds: Set<string>): ShelfBook
   return {
     id,
     status,
+    hearted: row.hearted,
     formats,
     pageCount: pageCount ?? book.pageCount,
     audioMinutes,
@@ -686,6 +692,12 @@ export function updateStatus(
     await applyReadChanges(userId, [{ userBookId, change }], when, tx);
     return libraryModel.updateUserBookState(userId, userBookId, { status, formats: current.formats }, tx);
   });
+}
+
+// Marks a wishlist book as one the reader wants most, or not (8.3c).
+export async function heartUserBook(userId: string, userBookId: string, hearted: boolean) {
+  const changed = await libraryModel.updateHearted(userId, userBookId, hearted);
+  if (!changed) throw new NotFoundError("That book isn't on your Wishlist.");
 }
 
 // Moves many books at once. Books that can't move are reported, not fatal.

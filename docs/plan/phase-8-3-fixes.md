@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 8.3a and 8.3b built (2026-12-26); next: 8.3c. Asked by the user on 2026-12-26. Fixes first (8.3a, 8.3b), then the feature (8.3c). One step at a time; questions answered on 2026-12-26 (at the end).
+✅ Built (2026-12-26): 8.3a–8.3c. 8.3c is still to be checked in a browser, with its migration applied. Asked by the user on 2026-12-26. Fixes first (8.3a, 8.3b), then the feature (8.3c). One step at a time; questions answered on 2026-12-26 (at the end).
 
 **Applies to every step**
 
@@ -69,6 +69,15 @@ A heart marks the wishlist books the reader wants most.
 6. **Leaving the wishlist** clears the heart, however it happens: a format added, a move to another list, one book or many.
 7. Service and controller: `requireUser`, zod input, update scoped by `{ id, userId }`, Wishlist books only.
 8. Tests: model scope, service (cleared on every way out), controller, order across pages, the toggle (keyboard, axe), and the public page with both lists, one, and none.
+
+✅ Built (2026-12-26). Not yet checked in a browser. The user must apply the migration: `npx prisma migrate dev` locally, `npx prisma migrate deploy` on Supabase.
+
+**Outcome (8.3c)**
+
+- `UserBook.hearted`, migration `20261226120000_add_user_book_hearted`. Every model function that writes a status clears it off the Wishlist (`heartFor` in `library.model.ts`), so no move can forget it.
+- `common/HeartButton.tsx`, under the "…" menu on Wishlist cards and on the book's page; `library.controller.heartBook` → `heartUserBook` → `updateHearted` (this reader's Wishlist books only).
+- Order: `hearted` first in the database's orders, and `hearted-order.rules.ts` for the acquired date and length.
+- The public wishlist has two lists, "Really wants" and "Might want". `/privacy` says the most wanted are listed first.
 
 ## Open questions
 

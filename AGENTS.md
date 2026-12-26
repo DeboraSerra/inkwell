@@ -75,6 +75,7 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Phase 5b4 built (2026-11-22): imports and the backlog go through Message Batches (`EnrichmentBatch`, `enrichment.service` `submitEnrichmentBatch` / `collectEnrichmentBatches`), collected by the daily `app/api/cron/enrichment` route (`CRON_SECRET`, `inkwell/vercel.json`).
 - ✅ Phase 5b1–5b3 built (2026-11-21): the synopsis lookup by provider id or ISBN after a manual add (`Book.descriptionCheckedAt`); `enrichment/enrichment.service.enrichBook` (Haiku 5.5, structured output, curated lists only); and `library.service.finishAdd`, run in `after()` by every single add: synopsis, then enrichment (rate-limited by `AI_ENRICH`).
 - ✅ Phase 9.0 built (2026-11-28): the book's page at `/books/<UserBook id>` (`app/(app)/books/[book]/page.tsx`, `components/pages/books/details/`, `library.service.getBookDetails`), opened by clicking its card. `BookCardMenu`, `BookDialogs/`, `formats.tsx` and `topics-context.tsx` moved to `components/common/`.
+- ✅ Phase 8.3 built (2026-12-26, `docs/plan/phase-8-3-fixes.md`): the title search keeps the typed title, found books replace the reader's matching documents, and hearts on the Wishlist (`UserBook.hearted`, `common/HeartButton.tsx`; hearted books come first, and leaving the Wishlist clears the heart).
 - ⏭️ Next: Phase 5, AI enrichment (`docs/plan/phase-5-ai-enrichment.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules

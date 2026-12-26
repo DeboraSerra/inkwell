@@ -16,6 +16,7 @@ import { parseReadEdits } from "./read-dates.schema";
 import {
   changeFormatsSchema,
   changeStatusSchema,
+  heartBookSchema,
   moveBooksSchema,
   parseEditBook,
   parseMoveBook,
@@ -317,6 +318,20 @@ export async function moveBookWithDates(
     );
     revalidatePath(SHELVES_PATH);
     return { book: { id: book.id, status: book.status, formats: book.formats } };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message };
+    throw error;
+  }
+}
+
+export async function heartBook(userBookId: string, hearted: boolean): Promise<{ error?: string }> {
+  const user = await requireUser();
+  const parsed = heartBookSchema.safeParse({ userBookId, hearted });
+  if (!parsed.success) return { error: INVALID_REQUEST };
+  try {
+    await libraryService.heartUserBook(user.id, parsed.data.userBookId, parsed.data.hearted);
+    revalidatePath(SHELVES_PATH);
+    return {};
   } catch (error) {
     if (error instanceof DomainError) return { error: error.message };
     throw error;

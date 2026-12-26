@@ -258,6 +258,9 @@ model UserBook {
   tagsEdited   Boolean        @default(false)
   // Search text for `tags`; see tagSearchText.
   tagSearch    String         @default("")
+  // One of the wishlist books the reader wants most (Phase 8.3c). Only ever
+  // true on the Wishlist: leaving it clears the heart.
+  hearted      Boolean        @default(false)
   source       UserBookSource
   addedAt      DateTime       @default(now())
   updatedAt    DateTime       @updatedAt

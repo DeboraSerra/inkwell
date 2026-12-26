@@ -7,11 +7,12 @@ import { parseShelfFilters, shelfHref } from "@/server/library/shelf-filters";
 import type { ShelfBook } from "@/types/books.type";
 import { expectAccessible } from "../../../../a11y";
 
-const context = vi.hoisted(() => ({ filters: {} as ReturnType<typeof parseShelfFilters>, showShelf: vi.fn() }));
+const context = vi.hoisted(() => ({ filters: {} as ReturnType<typeof parseShelfFilters>, showShelf: vi.fn(), refresh: vi.fn() }));
 const shown = () => context.showShelf.mock.calls.map(([view]) => shelfHref(view));
 vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
 // The menu's actions are useBookActions', tested on their own.
 vi.mock("@/components/common/BookCardMenu", () => ({ BookCardMenu: () => null }));
+vi.mock("@/server/library/library.controller", () => ({ heartBook: vi.fn(async () => ({})) }));
 vi.mock("@/components/common/BookCover", () => ({ BookCover: () => null }));
 vi.mock("next/link", () => ({ default: (props: Record<string, unknown>) => <a {...props} /> }));
 
@@ -21,6 +22,7 @@ const book: ShelfBook = {
   authors: ["Rebecca Yarros"],
   coverUrl: null,
   status: "FINISHED",
+  hearted: false,
   formats: ["EBOOK"],
   pageCount: null,
   audioMinutes: null,
@@ -229,5 +231,22 @@ describe("BookCard opening and selecting", () => {
     const title = screen.getByText("Fourth Wing").closest("p") as HTMLElement;
     fireEvent.pointerDown(title, { pointerType: "mouse" });
     expect(followsLink(title)).toBe(true);
+  });
+});
+
+describe("BookCard's heart (8.3c)", () => {
+  const heart = () => screen.queryByRole("button", { name: "Mark Fourth Wing as most wanted" });
+
+  it("is on a wishlist card, outside the card's link", async () => {
+    show({ status: "WISHLIST", formats: [], latestRead: null });
+    expect(heart()?.closest("a")).toBeNull();
+    await expectAccessible();
+    await userEvent.click(heart() as HTMLElement);
+    expect(heart()?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("isn't on the other lists", () => {
+    show();
+    expect(heart()).toBeNull();
   });
 });

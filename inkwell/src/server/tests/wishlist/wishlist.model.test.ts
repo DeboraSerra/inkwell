@@ -31,18 +31,18 @@ describe("wishlist.model", () => {
     });
   });
 
-  it("lists this reader's shared wishlist books only, newest first", async () => {
+  it("lists this reader's shared wishlist books only, hearted first, then newest", async () => {
     const { userBook, db } = fakeDb();
     await model.listWishlist("user-1", 500, db);
     expect(userBook.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { userId: "user-1", status: "WISHLIST", book: { ownerId: null } },
-        orderBy: [{ addedAt: "desc" }, { id: "asc" }],
+        orderBy: [{ hearted: "desc" }, { addedAt: "desc" }, { id: "asc" }],
         take: 500,
       }),
     );
     const [[query]] = userBook.findMany.mock.calls as unknown as [[{ select: Record<string, unknown> }]];
     const { select } = query;
-    expect(Object.keys(select).sort()).toEqual(["authors", "book", "coverUrl", "id"]);
+    expect(Object.keys(select).sort()).toEqual(["authors", "book", "coverUrl", "hearted", "id"]);
   });
 });

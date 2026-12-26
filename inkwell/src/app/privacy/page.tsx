@@ -58,7 +58,8 @@ export default function PrivacyPage() {
         <p>
           Your wishlist is private unless you make it public in settings or on the dashboard. Then
           anyone with its link can see your name (or, without one, your email address before the
-          “@”) and the covers, titles and authors of the books on it, and nothing else: not your
+          “@”) and the covers, titles and authors of the books on it, with the ones you marked as most
+          wanted listed first, and nothing else: not your
           full email, your other lists or your personal documents. The link is
           kept out of search engines. Turning sharing off stops the link from working, and turning it
           on again makes a new one.

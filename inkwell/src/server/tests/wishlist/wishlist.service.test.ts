@@ -52,14 +52,14 @@ describe("getPublicWishlist", () => {
   it("shows the owner's wishlist, their own authors and cover first, counted against them", async () => {
     model.findUserByShareToken.mockResolvedValue({ id: "user-1", name: "Ada", email: "ada@example.com" });
     model.listWishlist.mockResolvedValue([
-      { id: "ub-1", authors: [], coverUrl: null, book: { title: "Dune", authors: ["Frank Herbert"], coverUrl: "c1" } },
-      { id: "ub-2", authors: ["Mine"], coverUrl: "mine", book: { title: "Emma", authors: ["Jane Austen"], coverUrl: null } },
+      { id: "ub-1", hearted: true, authors: [], coverUrl: null, book: { title: "Dune", authors: ["Frank Herbert"], coverUrl: "c1" } },
+      { id: "ub-2", hearted: false, authors: ["Mine"], coverUrl: "mine", book: { title: "Emma", authors: ["Jane Austen"], coverUrl: null } },
     ]);
     await expect(getPublicWishlist(TOKEN)).resolves.toEqual({
       owner: "Ada",
       books: [
-        { id: "ub-1", title: "Dune", authors: ["Frank Herbert"], coverUrl: "c1" },
-        { id: "ub-2", title: "Emma", authors: ["Mine"], coverUrl: "mine" },
+        { id: "ub-1", title: "Dune", authors: ["Frank Herbert"], coverUrl: "c1", hearted: true },
+        { id: "ub-2", title: "Emma", authors: ["Mine"], coverUrl: "mine", hearted: false },
       ],
     });
     expect(consumeRateLimit).toHaveBeenCalledWith("user-1", "WISHLIST_VIEW");

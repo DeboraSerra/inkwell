@@ -24,7 +24,7 @@ vi.mock("@/server/auth/auth.guard");
 vi.mock("@/server/library/library.service");
 vi.mock("@/server/rate-limit/rate-limit.service");
 
-const { addBookByIsbn, addManualBook, addSearchBook, previewSearchResult, changeBookFormats, loadShelf, lookUpIsbn, rememberShelfPageSize, rememberTopicScope, changeBookStatus, editBook, editBookReads, moveBooks, moveBookWithDates, removeBook, removeBooks } = await import(
+const { addBookByIsbn, addManualBook, addSearchBook, previewSearchResult, changeBookFormats, loadShelf, lookUpIsbn, rememberShelfPageSize, rememberTopicScope, changeBookStatus, editBook, editBookReads, heartBook, moveBooks, moveBookWithDates, removeBook, removeBooks } = await import(
   "@/server/library/library.controller"
 );
 const service = vi.mocked(libraryService);
@@ -616,12 +616,31 @@ describe("rememberTopicScope", () => {
   });
 });
 
+describe("heartBook", () => {
+  it("hearts the signed-in user's book", async () => {
+    await expect(heartBook("ub-1", true)).resolves.toEqual({});
+    expect(service.heartUserBook).toHaveBeenCalledWith("user-1", "ub-1", true);
+  });
+
+  it("rejects anything but a book and yes or no", async () => {
+    await expect(heartBook("ub-1", "yes" as never)).resolves.toEqual({ error: "That request isn't valid." });
+    await expect(heartBook("", true)).resolves.toEqual({ error: "That request isn't valid." });
+    expect(service.heartUserBook).not.toHaveBeenCalled();
+  });
+
+  it("shows why a book can't be hearted", async () => {
+    service.heartUserBook.mockRejectedValue(new NotFoundError("That book isn't on your Wishlist."));
+    await expect(heartBook("ub-1", true)).resolves.toEqual({ error: "That book isn't on your Wishlist." });
+  });
+});
+
 describe("unexpected errors", () => {
   const bug = new Error("database down");
 
   // Anything that isn't a DomainError is a bug, so every action lets it through to a 500.
   it.each([
     ["addBookByIsbn", "addBookByIsbn", () => addBookByIsbn({}, form({ isbn: "0441013597", formats: "EBOOK" }))],
+    ["heartBook", "heartUserBook", () => heartBook("ub-1", true)],
     ["previewSearchResult", "previewSearchResult", () => previewSearchResult({ source: "GOOGLE_BOOKS", sourceId: "g1" })],
     ["addSearchBook", "addBookFromProvider", () => addSearchBook({}, form({ source: "OPEN_LIBRARY", sourceId: "OL1M" }))],
     ["changeBookStatus", "updateStatus", () => changeBookStatus("ub-1", "FINISHED")],

@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import type { DatePrecision, ReadingStatus, UserBookSource } from "@/generated/prisma/enums";
+import { type DatePrecision, ReadingStatus, type UserBookSource } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { ReadingState, UserBookFilter, UserBookQuery } from "@/types/library.type";
 import type { Db } from "@/types/server.type";
@@ -180,14 +180,15 @@ const userBookWhere = (userId: string, query: UserBookFilter) => {
   } satisfies Prisma.UserBookWhereInput;
 };
 
+// Hearted books first, which only the Wishlist has (8.3c).
 // The id keeps pages stable when dates tie. Purchase dates are ordered in the
 // service, since a book without one sorts by its added date (8.2i).
 const userBookOrder = (
   sort: UserBookQuery["sort"] = { by: "added", direction: "desc" },
 ): Prisma.UserBookOrderByWithRelationInput[] => {
   // The title is the catalog's; a reader can't change it.
-  if (sort.by === "title") return [{ book: { title: sort.direction } }, { id: "asc" }];
-  return [{ addedAt: sort.direction }, { id: "asc" }];
+  if (sort.by === "title") return [{ hearted: "desc" }, { book: { title: sort.direction } }, { id: "asc" }];
+  return [{ hearted: "desc" }, { addedAt: sort.direction }, { id: "asc" }];
 };
 
 export function listUserBooks(userId: string, query: UserBookQuery, db: Db = prisma) {
@@ -218,7 +219,7 @@ export function listUserBookReadDates(userId: string, query: UserBookFilter, db:
 export function listUserBookLengths(userId: string, query: UserBookFilter, db: Db = prisma) {
   return db.userBook.findMany({
     where: userBookWhere(userId, query),
-    select: { id: true, addedAt: true, pageCount: true, book: { select: { pageCount: true } } },
+    select: { id: true, hearted: true, addedAt: true, pageCount: true, book: { select: { pageCount: true } } },
   });
 }
 
@@ -226,7 +227,7 @@ export function listUserBookLengths(userId: string, query: UserBookFilter, db: D
 export function listUserBookAcquiredDates(userId: string, query: UserBookFilter, db: Db = prisma) {
   return db.userBook.findMany({
     where: userBookWhere(userId, query),
-    select: { id: true, addedAt: true, acquiredAt: true },
+    select: { id: true, hearted: true, addedAt: true, acquiredAt: true },
   });
 }
 
@@ -270,6 +271,19 @@ export function updateAcquired(
   return db.userBook.update({ where: { id: userBookId, userId }, data: acquired });
 }
 
+// A book off the Wishlist has no heart (8.3c). Every function that writes a
+// status spreads this, so no way of leaving the list can forget it.
+const heartFor = (status: ReadingStatus) => (status === ReadingStatus.WISHLIST ? {} : { hearted: false });
+
+// Only a book on this user's Wishlist. Returns whether there was one.
+export async function updateHearted(userId: string, userBookId: string, hearted: boolean, db: Db = prisma) {
+  const { count } = await db.userBook.updateMany({
+    where: { id: userBookId, userId, status: ReadingStatus.WISHLIST },
+    data: { hearted },
+  });
+  return count === 1;
+}
+
 export function updateUserBookState(
   userId: string,
   userBookId: string,
@@ -278,7 +292,7 @@ export function updateUserBookState(
 ) {
   return db.userBook.update({
     where: { id: userBookId, userId },
-    data: { status, formats },
+    data: { status, formats, ...heartFor(status) },
   });
 }
 
@@ -304,7 +318,10 @@ export function updateEditedUserBook(
   }>,
   db: Db = prisma,
 ) {
-  return db.userBook.update({ where: { id: userBookId, userId }, data });
+  return db.userBook.update({
+    where: { id: userBookId, userId },
+    data: { ...data, ...heartFor(data.status) },
+  });
 }
 
 // Removes the book from this user's library, and its reads by cascade. The
@@ -327,6 +344,6 @@ export function updateUserBookStatuses(
 ) {
   return db.userBook.updateMany({
     where: { id: { in: userBookIds }, userId },
-    data: { status },
+    data: { status, ...heartFor(status) },
   });
 }

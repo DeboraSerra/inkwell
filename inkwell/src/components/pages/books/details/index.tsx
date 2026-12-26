@@ -2,6 +2,7 @@
 
 import { BookCardMenu } from "@/components/common/BookCardMenu";
 import { BookCover } from "@/components/common/BookCover";
+import { HeartButton } from "@/components/common/HeartButton";
 import { FORMAT_LABELS } from "@/components/common/formats";
 import { TopicsProvider } from "@/components/common/topics-context";
 import { Button } from "@/components/ui/button";
@@ -127,13 +128,16 @@ export function BookDetailsPage({
               On {LIST_NAMES[book.status]}
             </p>
           </div>
-          <BookCardMenu
-            book={book}
-            onPage={{
-              onChanged: () => router.refresh(),
-              onRemoved: goBack,
-            }}
-          />
+          <div className='flex shrink-0 flex-col items-center gap-1'>
+            <BookCardMenu
+              book={book}
+              onPage={{
+                onChanged: () => router.refresh(),
+                onRemoved: goBack,
+              }}
+            />
+            <HeartButton book={book} onChanged={() => router.refresh()} />
+          </div>
         </header>
 
         {book.description && <Synopsis text={book.description} />}

@@ -4,8 +4,8 @@ import { PublicWishlist } from "@/components/pages/wishlist/PublicWishlist";
 import { expectAccessible } from "../../a11y";
 
 const books = [
-  { id: "ub-1", title: "Dune", authors: ["Frank Herbert"], coverUrl: null },
-  { id: "ub-2", title: "Untitled notes", authors: [], coverUrl: null },
+  { id: "ub-1", title: "Dune", authors: ["Frank Herbert"], coverUrl: null, hearted: false },
+  { id: "ub-2", title: "Untitled notes", authors: [], coverUrl: null, hearted: false },
 ];
 
 describe("PublicWishlist", () => {
@@ -27,6 +27,31 @@ describe("PublicWishlist", () => {
     expect(url.searchParams.get("udm")).toBe("28");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  const listed = () =>
+    screen.getAllByRole("list").map((list) => [
+      list.getAttribute("aria-labelledby") && document.getElementById(list.getAttribute("aria-labelledby") ?? "")?.textContent,
+      within(list).getAllByRole("link").map((link) => link.textContent),
+    ]);
+
+  it("lists the books they really want first, then the ones they might", async () => {
+    render(<PublicWishlist owner='Ada' books={[books[0], { ...books[1], hearted: true }]} />);
+    expect(listed()).toEqual([
+      ["Really wants", ["Untitled notes"]],
+      ["Might want", ["Dune"]],
+    ]);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2);
+    await expectAccessible();
+  });
+
+  it("leaves out an empty list, and has no headings with no hearted book", () => {
+    const { unmount } = render(<PublicWishlist owner='Ada' books={[{ ...books[0], hearted: true }]} />);
+    expect(listed()).toEqual([["Really wants", ["Dune"]]]);
+    unmount();
+    render(<PublicWishlist owner='Ada' books={books} />);
+    expect(listed()).toEqual([[null, ["Dune", "Untitled notes"]]]);
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
   });
 
   it("says when it's empty", () => {

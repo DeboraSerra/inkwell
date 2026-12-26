@@ -62,6 +62,7 @@ const book = (status: ReadingStatus, formats: BookFormat[] = [PHYSICAL], id = "u
   tags: [] as string[],
   tagsEdited: false,
   tagSearch: "",
+  hearted: false,
   addedAt: new Date(),
   updatedAt: new Date(),
 });
@@ -602,6 +603,7 @@ describe("listShelfPage", () => {
     expect(books[0]).toEqual({
       id: "b1",
       status: TO_READ,
+      hearted: false,
       formats: [EBOOK],
       title: "Tb1",
       authors: ["A"],
@@ -779,6 +781,28 @@ describe("listShelfPage", () => {
     expect(model.findUserBooksWithCatalog).toHaveBeenCalledWith(USER, order);
     expect(model.listUserBookAcquiredDates).toHaveBeenCalledWith(USER, expect.objectContaining({ status: [TO_READ] }));
     expect(model.listUserBooks).not.toHaveBeenCalled();
+  });
+
+  it("puts hearted books first when ordering by purchase date or pages, across pages", async () => {
+    const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+    // Eleven books, bought and paged in order, the last one hearted.
+    const rows = Array.from({ length: 11 }, (_, i) => ({
+      id: `b${i}`,
+      hearted: i === 10,
+      addedAt: day(1),
+      acquiredAt: day(i + 1),
+      pageCount: 100 + i,
+      book: { pageCount: null },
+    }));
+    model.listUserBookAcquiredDates.mockResolvedValue(rows as never);
+    model.listUserBookLengths.mockResolvedValue(rows as never);
+    model.findUserBooksWithCatalog.mockResolvedValue([]);
+    for (const sort of ["acquired-asc", "length-asc"] as const) {
+      await service.listShelfPage(USER, { status: WISHLIST, sort }, 1, 10);
+      const [, ids] = model.findUserBooksWithCatalog.mock.calls.at(-1) ?? [];
+      expect(ids?.slice(0, 3)).toEqual(["b10", "b0", "b1"]);
+      expect(ids).toHaveLength(10);
+    }
   });
 
   it("pages through books ordered by read dates", async () => {
@@ -1868,5 +1892,18 @@ describe("editReadDates", () => {
   it("changes nothing for a read that isn't this book's", async () => {
     await expect(service.editReadDates(USER, "ub-1", [{ id: "elsewhere", dates: {} }])).rejects.toBeInstanceOf(NotFoundError);
     expect(reads.updateReadDates).not.toHaveBeenCalled();
+  });
+});
+
+describe("heartUserBook (8.3c)", () => {
+  it("hearts this reader's book", async () => {
+    model.updateHearted.mockResolvedValue(true);
+    await service.heartUserBook(USER, "ub-1", true);
+    expect(model.updateHearted).toHaveBeenCalledWith(USER, "ub-1", true);
+  });
+
+  it("refuses a book that isn't on their Wishlist", async () => {
+    model.updateHearted.mockResolvedValue(false);
+    await expect(service.heartUserBook(USER, "ub-1", true)).rejects.toThrow(NotFoundError);
   });
 });
