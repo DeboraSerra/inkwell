@@ -26,7 +26,7 @@ export const PublicWishlist = ({
     {books && books.length > 0 && (
       <ul className='grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-4'>
         {books.map((book) => (
-          <li key={book.id} className='flex flex-col gap-2'>
+          <li key={book.id} className='flex flex-col items-center text-center gap-2'>
             <BookCover src={book.coverUrl} width={120} height={180} lazy />
             <Link
               href={searchUrl(book)}
@@ -35,9 +35,9 @@ export const PublicWishlist = ({
               aria-label={`Search Google for ${book.title} (opens in a new tab)`}
               className='mt-0.5 shrink-0 rounded-sm hover:underline focus-ring flex items-start gap-2 font-medium leading-snug'
             >
-              <span className='max-w-[90%]'>{book.title}</span>
+              <span className='min-w-0'>{book.title}</span>
 
-              <ExternalLink size={14} aria-hidden='true' />
+              <ExternalLink size={14} className='shrink-0' aria-hidden='true' />
             </Link>
             {book.authors.length > 0 && (
               <p className='text-sm text-muted-foreground'>
