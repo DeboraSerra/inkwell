@@ -109,11 +109,23 @@ export function markRead(userId: string, userBookId: string, date: Date, outerTx
     if (before?.date.getTime() !== date.getTime()) {
       await sessionModel.createSession({ userBookId, readThroughId, date, percent: before?.percent ?? 0 }, tx);
     }
-    // An unknown start stays unknown.
+    // An unknown start stays unknown here; only "I read today" fills it in.
     if (read?.startedAt && read.startedAt > date) {
       await updateReadDates(userId, readThroughId, { startedAt: date, startedAtPrecision: "DAY" }, tx);
     }
     return { moved };
+  });
+}
+
+// The "I read today" button. It also starts a current read with no start date,
+// on the first day logged for it: today, unless the streak log has an earlier one.
+export function markReadToday(userId: string, userBookId: string, today: Date) {
+  return transaction(async (tx) => {
+    await markRead(userId, userBookId, today, tx);
+    const read = (await sessionModel.findTrackedBook(userId, userBookId, tx))?.readThroughs.at(0);
+    if (!read || read.startedAt) return;
+    const first = await sessionModel.findFirstSession(userId, read.id, tx);
+    await updateReadDates(userId, read.id, { startedAt: first?.date ?? today, startedAtPrecision: "DAY" }, tx);
   });
 }
 

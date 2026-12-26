@@ -227,6 +227,7 @@ export function TrackProgress({
 }>) {
   const formId = useId();
   const router = useRouter();
+  const { refresh } = useBooksContext();
   const today = useToday();
   const readToday = book?.lastReadOn === today;
   // The book the form is open for, so picking another one closes it.
@@ -245,8 +246,13 @@ export function TrackProgress({
     if (!book || isMarking) return;
     startMarking(async () => {
       const { error } = await markReadToday(book.id, localToday());
-      if (error) toast.add({ description: error, type: "error" });
-      else router.refresh();
+      if (error) {
+        toast.add({ description: error, type: "error" });
+        return;
+      }
+      router.refresh();
+      // The shelves are kept in the app-wide context, and show when it started.
+      refresh();
     });
   };
 

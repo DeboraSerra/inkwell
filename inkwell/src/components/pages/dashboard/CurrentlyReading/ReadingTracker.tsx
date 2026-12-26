@@ -8,7 +8,7 @@ import {
   CarouselItem,
 } from "@/components/ui/carousel";
 import type { ReadingNowBook, ReadingStreak } from "@/types/stats.type";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddBook } from "./AddBook";
 import { PickBook } from "./PickBook";
 import { Streak } from "./Streak";
@@ -32,6 +32,19 @@ export function ReadingTracker({
   const [active, setActive] = useState(0);
   // Missing on the "Add a book" slide.
   const picked = books.at(active);
+  // The book in the middle, to stay on it when the order changes, and the
+  // books as last placed. One just added is followed to its place.
+  const following = useRef<string>(undefined);
+  const placed = useRef(books);
+
+  // Before the carousel notices its slides changed, which keeps the index.
+  useLayoutEffect(() => {
+    placed.current = books;
+    if (!api) return;
+    const index = books.findIndex(({ id }) => id === following.current);
+    if (index >= 0 && index !== api.selectedScrollSnap()) api.scrollTo(index, true);
+    else following.current = books.at(api.selectedScrollSnap())?.id;
+  }, [api, books]);
 
   useEffect(() => {
     if (!api) return;
@@ -39,6 +52,7 @@ export function ReadingTracker({
     const follow = () => {
       const index = api.selectedScrollSnap();
       setActive(index);
+      following.current = placed.current.at(index)?.id;
       // Only the active slide can be tabbed to, so the focus moves along with it.
       if (!api.containerNode().contains(document.activeElement)) return;
       api
@@ -82,7 +96,12 @@ export function ReadingTracker({
                   </CarouselItem>
                 ))}
                 <CarouselItem className={SLIDE}>
-                  <AddBook active={active === books.length} />
+                  <AddBook
+                    active={active === books.length}
+                    onAdded={(bookId) => {
+                      following.current = bookId;
+                    }}
+                  />
                 </CarouselItem>
               </CarouselContent>
             </Carousel>

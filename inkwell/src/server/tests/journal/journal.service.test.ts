@@ -12,7 +12,7 @@ vi.mock("@/server/library/library.model");
 vi.mock("@/server/library/library.service");
 vi.mock("@/server/library/read-through.model");
 
-const { listLogBooks, markRead, saveLogDay, trackProgress } = await import("@/server/journal/journal.service");
+const { listLogBooks, markRead, markReadToday, saveLogDay, trackProgress } = await import("@/server/journal/journal.service");
 const model = vi.mocked(sessionModel);
 
 const date = new Date("2026-12-26T00:00:00Z");
@@ -162,6 +162,32 @@ describe("markRead", () => {
     model.findTrackedBook.mockResolvedValue(null);
     await expect(markRead("user-1", "ub-1", date)).rejects.toThrow(NotFoundError);
     expect(model.createSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("markReadToday", () => {
+  it("starts a read that had no start date", async () => {
+    model.findFirstSession.mockResolvedValue({ date });
+    await markReadToday("user-1", "ub-1", date);
+    expect(model.createSession).toHaveBeenCalledWith({ userBookId: "ub-1", readThroughId: "r1", date, percent: 0 }, "tx");
+    expect(model.findFirstSession).toHaveBeenCalledWith("user-1", "r1", "tx");
+    expect(updateReadDates).toHaveBeenCalledWith("user-1", "r1", { startedAt: date, startedAtPrecision: "DAY" }, "tx");
+  });
+
+  it("starts it on an earlier day already logged", async () => {
+    const earlier = new Date("2026-12-24T00:00:00Z");
+    model.findFirstSession.mockResolvedValue({ date: earlier });
+    await markReadToday("user-1", "ub-1", date);
+    expect(updateReadDates).toHaveBeenCalledWith("user-1", "r1", { startedAt: earlier, startedAtPrecision: "DAY" }, "tx");
+  });
+
+  it("leaves a known start alone, and a finished book's", async () => {
+    tracked({ readThroughs: [{ id: "r1", startedAt: new Date("2026-12-01T00:00:00Z") }] });
+    await markReadToday("user-1", "ub-1", date);
+    tracked({ status: "FINISHED", readThroughs: [] });
+    model.findFinishedReads.mockResolvedValue([{ id: "f1", startedAt: null, endedAt: date, endedAtPrecision: "DAY" }] as never);
+    await markReadToday("user-1", "ub-1", date);
+    expect(updateReadDates).not.toHaveBeenCalled();
   });
 });
 

@@ -66,7 +66,7 @@ describe("trackProgress", () => {
 describe("markReadToday", () => {
   it("records the reader's day for the signed-in user", async () => {
     await expect(markReadToday("ub-1", "2026-12-25")).resolves.toEqual({});
-    expect(service.markRead).toHaveBeenCalledWith("user-1", "ub-1", new Date("2026-12-25T00:00:00Z"));
+    expect(service.markReadToday).toHaveBeenCalledWith("user-1", "ub-1", new Date("2026-12-25T00:00:00Z"));
     expect(revalidatePath).toHaveBeenCalledWith("/");
     expect(revalidatePath).toHaveBeenCalledWith("/books/ub-1");
   });
@@ -74,8 +74,8 @@ describe("markReadToday", () => {
   it("rejects a bad request, and shows a refusal", async () => {
     await expect(markReadToday("", "2026-12-25")).resolves.toEqual({ error: "That request isn't valid." });
     await expect(markReadToday("ub-1", { day: 1 })).resolves.toEqual({ error: "That request isn't valid." });
-    expect(service.markRead).not.toHaveBeenCalled();
-    service.markRead.mockRejectedValue(new ValidationError("Move this book to Reading."));
+    expect(service.markReadToday).not.toHaveBeenCalled();
+    service.markReadToday.mockRejectedValue(new ValidationError("Move this book to Reading."));
     await expect(markReadToday("ub-1", "2026-12-25")).resolves.toEqual({ error: "Move this book to Reading." });
   });
 

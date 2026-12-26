@@ -30,7 +30,7 @@ export async function markReadToday(userBookId: unknown, today: unknown): Promis
   const { userBookId: id, date, error } = parseReadToday(userBookId, today);
   if (!id || !date) return { error };
   try {
-    await journalService.markRead(user.id, id, date);
+    await journalService.markReadToday(user.id, id, date);
     revalidatePath("/");
     revalidatePath(`/books/${id}`);
     return {};

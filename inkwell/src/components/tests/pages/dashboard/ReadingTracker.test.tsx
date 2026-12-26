@@ -11,6 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/components/pages/context", () => ({
   useBooksContext: () => ({ refresh: vi.fn() }),
 }));
+vi.mock("@/server/library/library.controller", () => ({ changeBookStatus: vi.fn() }));
 vi.mock("@/server/journal/journal.controller", () => ({
   loadLogBooks: vi.fn(),
   markReadToday: vi.fn(),
@@ -111,6 +112,16 @@ describe("ReadingTracker", () => {
     expect(page()).toBe("160");
   });
 
+  it("stays on the active book when the order changes, and moves on when it leaves", () => {
+    const { rerender } = render(<ReadingTracker books={[hobbit, dune]} streak={streak} />);
+    slideTo(1);
+    rerender(<ReadingTracker books={[dune, hobbit]} streak={streak} />);
+    expect(carousel.selectedScrollSnap()).toBe(0);
+    expect(cover(/Dune/).getAttribute("aria-current")).toBe("true");
+    rerender(<ReadingTracker books={[hobbit]} streak={streak} />);
+    expect(cover(/Hobbit/).getAttribute("aria-current")).toBe("true");
+  });
+
   it("asks about today first, for each book on its own", () => {
     render(<ReadingTracker books={[hobbit, { ...dune, lastReadOn: null }]} streak={streak} />);
     expect(screen.queryByRole("button", { name: "I read today" })).toBeNull();
@@ -147,7 +158,7 @@ describe("ReadingTracker", () => {
   it("ends with adding a book, which has nothing to track", () => {
     render(<ReadingTracker books={[hobbit]} streak={streak} />);
     slideTo(1);
-    expect(screen.getByRole("link", { name: "Add a book from your TBR" }).getAttribute("href")).toBe("/books/shelves?shelf=tbr");
+    expect(screen.getByRole("button", { name: "Add a book from your TBR" }).tabIndex).toBe(0);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "I read today" }).disabled).toBe(true);
   });
 
@@ -155,7 +166,7 @@ describe("ReadingTracker", () => {
     render(<ReadingTracker books={[]} streak={{ lastDay: null, length: 0, days: [] }} />);
     expect(screen.getByText("0 day streak")).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "I read today" }).disabled).toBe(true);
-    expect(screen.getByRole("link", { name: "Add a book from your TBR" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add a book from your TBR" })).toBeTruthy();
     await expectAccessible();
   });
 });
