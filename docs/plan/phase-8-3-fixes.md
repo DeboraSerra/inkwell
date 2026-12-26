@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-⏳ Planned (2026-12-26), asked by the user. Fixes first (8.3a, 8.3b), then the feature (8.3c). One step at a time; the open questions are at the end.
+🚧 In progress: 8.3a built (2026-12-26); next: 8.3b. Asked by the user on 2026-12-26. Fixes first (8.3a, 8.3b), then the feature (8.3c). One step at a time; questions answered on 2026-12-26 (at the end).
 
 **Applies to every step**
 
@@ -18,19 +18,30 @@ On `/books/new`, typing a title that isn't in the results and clicking outside e
 1. `TitleSearchField`: ignore the clear that comes from the list closing, and keep the reader's own edits, including deleting the whole title.
 2. Tests: the title stays after a click outside, Tab and Escape, with results and with none; deleting all the text still empties it; the form then submits as a manual add with the typed title.
 
+✅ Built (2026-12-26). Not yet checked in a browser.
+
+**Outcome (8.3a)**
+
+- `TitleSearchField` takes only Base UI's `input-change`, which covers everything the reader types, emptying the field included. `input-clear` only comes from the list closing.
+- Tests: the title stays after a click outside, Tab and Escape, and with an empty list; deleting it still empties it; `AddBookForm` adds a title the search didn't find by hand.
+
 ## 8.3b — A scanned book replaces the reader's own document (fix)
 
 Scanning a book the reader already has as a personal document (a private `Book`, from Amazon's Docs tab) adds a second entry. It should match the document and replace it with the public book.
 
 **Cause:** `books/book.service.findExistingBook` leaves private books out of its title-and-author match, and `library.service.previewLookup` and `addBookByIsbn` only look for the shared book in the library. Docs imports already match the other way round (`findOrCreateAmazonDoc`).
 
-1. **Match:** when the shared book isn't in the library, look for the reader's own document with the same dedupe key (title and authors' surnames). Only ever their own (`ownerId = userId`).
-2. **Preview:** the found book shows as already in the library, with the document's status, formats and acquired date, and says the document will be replaced by the public book.
-3. **Replace, on add, in one transaction:** the library entry moves to the shared book (`UserBook.bookId`), so its status, reads, dates, `addedAt` and the reader's own edits stay. The ticked formats are added and the earlier acquired date is kept, as adding again does now. The private `Book` is then deleted.
-4. The document's AI genre, trope and tags go with it; the shared book's are used, and `finishAdd` enriches it if it has none.
-5. It covers every add from a provider record: scan, typed ISBN and title search, which share this code.
-6. Check that a pending enrichment batch holding the deleted document is still collected without an error.
-7. Tests: service (matched and moved, reads and status kept, formats added, private book deleted, another reader's document never matched, no match leaves things as now), models scoped by `userId`, and the preview's wording.
+1. **Match** the found book against the reader's own documents only (`ownerId = userId`, in their library), in a pure `*.rules.ts`:
+   - **Perfect:** the same dedupe key (title and authors' surnames).
+   - **Close:** the same normalized title with missing or different authors; or a document title that contains the book's whole title, as file names do ("Fourth Wing - Rebecca Yarros"). A one-word title only counts as contained when the author's surname is in the document's title too, so "It" doesn't match everything.
+2. **Perfect match:** used without asking. The found book shows as already in the library, with the document's status, formats and acquired date, and says the document will be replaced by the public book.
+3. **Close match:** once the book is found, a dialog asks "This document is a close match. Do you want to replace it?" and shows the document's title and authors. With several, the reader picks one. "Replace" goes on as a perfect match does; "Keep both" adds the book on its own. Nothing is saved until the form is submitted. The chosen document's id goes with the add, and the server checks again that it's the reader's own document.
+4. **Replace, on add, in one transaction:** the library entry moves to the shared book (`UserBook.bookId`), so its status, reads, dates, `addedAt` and the reader's own edits stay. The ticked formats are added and the earlier acquired date is kept, as adding again does now. The private `Book` is then deleted.
+5. **Both already in the library** (added before this fix): the document is merged into the public entry, which keeps its status, reads and `addedAt` and gains the document's formats and the earlier acquired date. A document with reads of its own is left alone, as `merge-duplicate-docs` does.
+6. The document's AI genre, trope and tags go with it; the shared book's are used, and `finishAdd` enriches it if it has none.
+7. It covers every add from a provider record: scan, typed ISBN and title search, which share this code.
+8. Check that a pending enrichment batch holding the deleted document is still collected without an error.
+9. Tests: the match rules (perfect, close, short titles, none), the dialog (replace, keep both, several, axe), service (matched and moved, merged, a document with reads left alone, reads and status kept, formats added, private book deleted, another reader's document never matched, no match leaves things as now), models scoped by `userId`, and the preview's wording.
 
 No schema change.
 
@@ -39,18 +50,23 @@ No schema change.
 A heart marks the wishlist books the reader wants most.
 
 1. `UserBook.hearted Boolean @default(false)` (additive migration; a column, so no RLS change). The user applies it locally and on Supabase.
-2. A heart toggle on Wishlist cards, outside the card's link: a real button with `aria-pressed`, named "Mark <title> as most wanted", at least 24px, filled when on.
-3. Service and controller: `requireUser`, zod input, update scoped by `{ id, userId }`, Wishlist books only.
-4. Order, public page and what happens when the book leaves the wishlist: see questions 3 to 5.
-5. Tests: model scope, service, controller, the toggle (keyboard, axe), and whichever of order and public page is chosen.
+2. **On the shelf:** a heart button on each Wishlist card, so the book's page needn't be opened: outlined when off, filled when on, and a click switches it. Outside the card's link, a real button with `aria-pressed`, named "Mark <title> as most wanted", at least 24px.
+3. **On the book's page:** the same button, while the book is on the wishlist.
+4. **Order:** hearted books come first on the Wishlist whatever the sort, across pages, with the chosen sort inside each group. That includes the sorts done outside the database (acquired date, length).
+5. **Public wishlist:** two lists, each with its own heading: first the books the reader really wants, then the ones they might want. With no hearted books it stays one list with no heading, and an empty list is never shown.
+6. **Leaving the wishlist** clears the heart, however it happens: a format added, a move to another list, one book or many.
+7. Service and controller: `requireUser`, zod input, update scoped by `{ id, userId }`, Wishlist books only.
+8. Tests: model scope, service (cleared on every way out), controller, order across pages, the toggle (keyboard, axe), and the public page with both lists, one, and none.
 
 ## Open questions
 
-Each has a suggested answer, used if the user agrees.
+None.
 
-1. **8.3b, a document whose author is missing or different:** it won't match, since title alone can join two different books. Leave it unmatched? *Suggested: yes.*
-2. **8.3b, both already in the library** (scanned before this fix): merge the document into the public entry on the next scan, or leave both? *Suggested: merge when the document has no reads of its own; otherwise leave both, as `merge-duplicate-docs` does.*
-3. **8.3c, order:** hearted books first on the Wishlist, whatever the sort? *Suggested: yes.*
-4. **8.3c, public wishlist:** show the heart to visitors and list those books first? *Suggested: yes, so people know what to give.*
-5. **8.3c, leaving the wishlist:** clear the heart when the book gets a format or moves to another list? *Suggested: yes.*
-6. **8.3c, where:** also on the book's own page while it's on the wishlist? *Suggested: yes.*
+### Answered (2026-12-26)
+
+1. 8.3b: a perfect match is replaced without asking; a close one (a document may have the wrong author) opens a dialog that offers to replace it.
+2. 8.3b: when both are in the library they're merged, unless the document has reads of its own.
+3. 8.3c: hearted books first, whatever the sort.
+4. 8.3c: the public wishlist shows two lists, the really wanted first.
+5. 8.3c: leaving the wishlist clears the heart.
+6. 8.3c: the heart is on the book's page and on the shelf card, outlined or filled.

@@ -264,6 +264,25 @@ describe("AddBookForm: lookups", () => {
     await screen.findByRole("button", { name: "Not this book" });
   };
 
+  it("adds by hand a title the search didn't find", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ results: [] })));
+    actions.addManualBook.mockResolvedValue({});
+    try {
+      render(<AddBookForm lookups />);
+      await userEvent.type(screen.getByRole("combobox", { name: "Title" }), "My notes");
+      await screen.findByText(/No books found/);
+      await userEvent.click(document.body);
+      await userEvent.type(field(/Authors/), "Ada Reader");
+      await userEvent.click(screen.getByRole("button", { name: "Add book" }));
+      await waitFor(() => expect(actions.addManualBook).toHaveBeenCalled());
+      const sent = actions.addManualBook.mock.calls[0].find((arg) => arg instanceof FormData) as FormData | undefined;
+      expect(sent?.get("title")).toBe("My notes");
+      expect(sent?.get("authors")).toBe("Ada Reader");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("fills the form from a looked-up ISBN, with the catalog's details locked", async () => {
     await lookUp(preview);
     expect(actions.lookUpIsbn).toHaveBeenCalledWith("978-0-4410-1359-3");
