@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentStreak, lastSevenDays, latestStreak, sortByLatestStart } from "@/server/stats/stats.rules";
+import { currentStreak, lastSevenDays, latestStreak, sortByLatestStart, calendarDays, monthAfter, monthBefore, monthDates, monthWeeks } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -55,5 +55,58 @@ describe("the reading streak", () => {
     const week = lastSevenDays(latestStreak(["2026-12-26", "2026-12-24", "2026-12-19"]), "2026-12-26");
     expect(week.map(({ day }) => day.slice(8))).toEqual(["20", "21", "22", "23", "24", "25", "26"]);
     expect(week.filter(({ read }) => read).map(({ day }) => day)).toEqual(["2026-12-24", "2026-12-26"]);
+  });
+});
+
+describe("months", () => {
+  it.each([
+    ["2026-12", "2026-12-31"],
+    ["2026-02", "2026-02-28"],
+    ["2028-02", "2028-02-29"],
+  ])("%s ends on %s", (month, last) => {
+    expect(monthDates(month)).toEqual({ month, from: new Date(`${month}-01`), to: new Date(last) });
+  });
+
+  it("goes back and on across a year", () => {
+    expect([monthBefore("2027-01"), monthAfter("2026-12"), monthBefore("2026-03")]).toEqual(["2026-12", "2027-01", "2026-02"]);
+  });
+
+  it("lays a month out in weeks from Sunday", () => {
+    // December 2026 starts on a Tuesday and ends on a Thursday.
+    const weeks = monthWeeks("2026-12");
+    expect(weeks).toHaveLength(5);
+    expect(weeks.every((week) => week.length === 7)).toBe(true);
+    expect(weeks[0].slice(0, 3)).toEqual([null, null, "2026-12-01"]);
+    expect(weeks[4].slice(3)).toEqual(["2026-12-30", "2026-12-31", null, null]);
+    // February 2026 fills four weeks exactly.
+    expect(monthWeeks("2026-02").flat()).not.toContain(null);
+  });
+});
+
+describe("calendarDays", () => {
+  const book = (id: string, title: string, read: string[], finished: string[] = []) => ({
+    id,
+    title,
+    coverUrl: null,
+    read: read.map((day) => new Date(day)),
+    finished: finished.map((day) => new Date(day)),
+  });
+  const shown = (id: string, title: string, finished: boolean) => ({ id, title, coverUrl: null, finished });
+
+  it("has each book once a day, the finished ones first", () => {
+    expect(
+      calendarDays([
+        book("e", "Emma", ["2026-12-05", "2026-12-04"]),
+        book("d", "Dune", ["2026-12-05", "2026-12-05"]),
+        book("h", "The Hobbit", ["2026-12-05"], ["2026-12-05"]),
+      ]),
+    ).toEqual([
+      { day: "2026-12-04", books: [shown("e", "Emma", false)] },
+      { day: "2026-12-05", books: [shown("h", "The Hobbit", true), shown("d", "Dune", false), shown("e", "Emma", false)] },
+    ]);
+  });
+
+  it("leaves out a finish on a day that wasn't logged as read", () => {
+    expect(calendarDays([book("d", "Dune", [], ["2026-12-16"])])).toEqual([]);
   });
 });

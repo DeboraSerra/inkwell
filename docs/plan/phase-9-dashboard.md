@@ -115,7 +115,7 @@ Asked by the user on 2026-11-28: each book in "Currently reading" shows how far 
 
 ## 9b — Charts
 
-⏳ In progress: 9b1 ✅ built; open questions 1, 6 and 16–21 pending for the rest. Split by the user on 2026-12-26 into one step per chart, following the seven places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
+⏳ In progress: 9b1 and 9b3 ✅ built, 9b2 moved to Phase 11; open questions 6 and 19–21 pending for the rest. Split by the user on 2026-12-26 into one step per chart, following the places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
 
 **The same in every step**
 
@@ -149,20 +149,24 @@ Asked by the user on 2026-11-28: each book in "Currently reading" shows how far 
 - The light theme's `--destructive` is slightly darker: as small text on the page background it was under 4.5:1, for "Track progress" errors too.
 - `/privacy` mentions the goal.
 
-### 9b2 — Percentage read per day (chart 2)
+### 9b2 — Percentage read per day
 
-1. One bar per day: how much was read, from `journal/progress.rules.readingDays` (already built), with zero on days with nothing read.
-2. The range and how several books on one day add up: open questions 16 and 17.
-3. "I read today" and days added in the streak log carry no new percentage, so they'd look like days not read: they get a small mark instead of a bar.
-4. A first update counts everything up to it, so a book first tracked at 60% shows 60% on that day. Kept, and said in the tooltip.
-5. Adds the chart library (open question 1), which 9b4–9b7 reuse.
+Removed by the user on 2026-12-26, after it was built: it belongs in the journal only, not on the dashboard. Moved to [Phase 11](phase-11-journal.md), "Journal UI". The other steps keep their numbers.
 
 ### 9b3 — Month calendar of read books (chart 3)
 
 1. This month as a grid, with the covers of the books on each day (open question 18), and previous and next month buttons, never past this month.
-2. Several books on one day: the first cover and "+2"; the day opens the full list. Books with no real cover use `BookCover`'s `title`, as in the carousel.
+2. Several books on one day: their covers in a pile; the day opens the full list. Books with no real cover use `BookCover`'s `title`, as in the carousel.
 3. "Today" is the reader's own day (`hooks/useToday.ts`). Other months load through a read-only server action (validated month, `requireUser`), so `stats` gets a small controller.
 4. No chart library: a plain grid, or `ui/calendar.tsx` with a custom day if it fits. Each day is named in full for screen readers.
+
+✅ Built on 2026-12-26 (to check signed in; no migration).
+
+**Outcome**
+
+- `stats.model.listMonthBooks` (books logged as read on a day of the month) → `stats.rules.calendarDays` → `stats.service.getReadingMonth`. Only logged days count (the user, 2026-12-26): a book finished on a day that wasn't logged isn't shown.
+- `stats.controller.loadReadingMonth` loads the other months, checked by `stats.schema.parseMonth` (1900 up to the current month).
+- `components/pages/dashboard/ReadingCalendar/`: a plain table, weeks from Sunday. Every day is an outlined tile, filled in gold when something was read, with a darker outline on today. A read day shows its covers in a pile, as in Fable (the user's screenshot, 2026-12-26): up to three, the first in front on the right, then "+N". Finished books come first, and are marked in the day's list; clicking the day opens the day's books, each linking to its page.
 
 ### 9b4 — Books read by month (chart 4)
 
@@ -242,7 +246,7 @@ Asked by the user on 2026-11-28: each book in "Currently reading" shows how far 
 
 0. **Book details (9.0): a page or a dialog?** Decided on 2026-11-28: a page at `/books/<id>`, cover, title and actions first on a phone, the synopsis folded.
 
-1. **Chart library.** None is installed. Needed from 9b2 on. Recommended: shadcn's `chart` component (`npx shadcn add chart`), which brings `recharts` as a dependency and uses the theme tokens. The alternative is hand-written SVG bars with no new dependency. Which one?
+1. **Chart library.** Decided on 2026-12-26: shadcn's `chart` with `recharts` (3.11.3 was tried and works), added with the first step that needs it (9b4). None is installed. Recommended: shadcn's `chart` component (`npx shadcn add chart`), which brings `recharts` as a dependency and uses the theme tokens. The alternative is hand-written SVG bars with no new dependency. Which one?
 2. **"Added per year": which date?** `acquiredAt` (when you got the book, Amazon's purchase date) with `addedAt` as fallback, or `addedAt` alone (when it entered Inkwell, which puts the whole Kindle import in one year)? Recommended: `acquiredAt`, falling back to `addedAt`.
 3. **"Per type": format or source?** Format (ebook / physical / audiobook / not owned) or how it was added (Amazon import, search, ISBN, manual)? And should a book in two formats count in both? Recommended: format, counting in each.
 4. **Which shelves count in "added"?** Every book, or only owned ones (leaving the wishlist out)?
@@ -257,9 +261,9 @@ Asked by the user on 2026-11-28: each book in "Currently reading" shows how far 
 13. **Suggestions (9g): dismiss and refresh?** Can the reader hide a suggestion ("not interested") so it never comes back, and ask for new ones?
 14. **Suggestions (9g) and the AI librarian (Phase 16):** keep them separate, or let the librarian explain or extend the dashboard's suggestions later?
 15. **The goal (9b1): where does it come from?** Decided on 2026-12-26: built now, one per year, set from the dashboard when there's none and edited in Settings → Profile. Goals are planned for Phase 11. Build the yearly books goal now, set from the chart; or show only the count until Phase 11? Recommended: build it now, on Phase 11's table.
-16. **Percentage per day (9b2): several books on one day?** Added up (20% of one and 90% of another is 110%), one coloured segment per book, or the day's average? Recommended: a segment per book, stacked, so the total is honest and each book can be seen.
-17. **Percentage per day (9b2): how many days?** The last 7, the last 30, or this month? Recommended: the last 14 on phones and 30 on wider screens.
-18. **Month calendar (9b3): which books on a day?** Every book read that day (from the streak log), or only the ones finished that day? Recommended: every book read, with finished ones marked.
+16. **Percentage per day (now Phase 11): several books on one day?** Decided on 2026-12-26: a segment per book, stacked. Added up (20% of one and 90% of another is 110%), one coloured segment per book, or the day's average? Recommended: a segment per book, stacked, so the total is honest and each book can be seen.
+17. **Percentage per day (now Phase 11): how many days?** Decided on 2026-12-26: 14 on phones, 30 on wider screens. The last 7, the last 30, or this month? Recommended: the last 14 on phones and 30 on wider screens.
+18. **Month calendar (9b3): which books on a day?** Decided on 2026-12-26: the books logged as read that day, with their covers in a pile. Every book read that day (from the streak log), or only the ones finished that day? Recommended: every book read, with finished ones marked.
 19. **By format (9b5): a book owned in several formats?** Count it in each, go by how it was tracked (time means audiobook, but pages could be ebook or physical), or ask which format was read when finishing a book (a new field on `ReadThrough`)? Recommended: count it in each for now, and say so on the chart.
 20. **By author (9b7): books with several authors?** Count for each author, or only the first? Recommended: each.
 21. **Books added per year (9e):** keep it as an eighth chart, or drop it? Questions 2–4 only matter if it stays. Recommended: drop it.

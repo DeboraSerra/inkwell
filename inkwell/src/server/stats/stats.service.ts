@@ -3,8 +3,8 @@ import { goalYear } from "@/server/goals/goal.rules";
 import { getYearlyGoal } from "@/server/goals/goal.service";
 import { sortReads } from "@/server/library/read-order.rules";
 import * as statsModel from "./stats.model";
-import type { CurrentlyReadingList, ReadingStreak, YearProgress } from "@/types/stats.type";
-import { dayText, latestStreak, sortByLatestStart } from "./stats.rules";
+import type { CurrentlyReadingList, MonthDates, ReadingMonth, ReadingStreak, YearProgress } from "@/types/stats.type";
+import { calendarDays, dayText, latestStreak, sortByLatestStart } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
@@ -54,4 +54,19 @@ export async function getYearProgress(userId: string, now = new Date()): Promise
     getYearlyGoal(userId, now),
   ]);
   return { year, finished, goal: target };
+}
+
+// The books logged as read on each day of a month.
+export async function getReadingMonth(userId: string, dates: MonthDates): Promise<ReadingMonth> {
+  const rows = await statsModel.listMonthBooks(userId, dates);
+  const days = calendarDays(
+    rows.map(({ id, coverUrl, book, sessions, readThroughs }) => ({
+      id,
+      title: book.title,
+      coverUrl: coverUrl ?? book.coverUrl,
+      read: sessions.map(({ date }) => date),
+      finished: readThroughs.flatMap(({ endedAt }) => endedAt ?? []),
+    })),
+  );
+  return { month: dates.month, days };
 }

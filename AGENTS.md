@@ -80,6 +80,7 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Phase 8.3 built (2026-12-26, `docs/plan/phase-8-3-fixes.md`): the title search keeps the typed title, found books replace the reader's matching documents, and hearts on the Wishlist (`UserBook.hearted`, `common/HeartButton.tsx`; hearted books come first, and leaving the Wishlist clears the heart).
 - ✅ Phase 9a1 built (2026-12-26): reading progress (`ReadingSession`, `src/server/journal/`, `common/TrackProgress.tsx`) by page, percentage, time listened or time remaining, on the dashboard only, with the days each book was read and a day streak.
 - ✅ Phase 9b1 built (2026-12-26): the yearly reading goal (`ReadingGoal`, `src/server/goals/`), one per year, set on the dashboard (`dashboard/YearGoal/`) when there's none and changed in Settings → Profile (`common/GoalForm.tsx`).
+- ✅ Phase 9b3 built (2026-12-26): the reading calendar on the dashboard (`dashboard/ReadingCalendar/`, `stats.service.getReadingMonth`), the covers of the books logged as read each day, in a pile. Other months load through `stats.controller.loadReadingMonth`.
 - ⏭️ Next: Phase 5, AI enrichment (`docs/plan/phase-5-ai-enrichment.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules

@@ -1,0 +1,103 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { useToday } from "@/hooks/useToday";
+import { loadReadingMonth } from "@/server/stats/stats.controller";
+import { monthAfter, monthBefore, monthWeeks } from "@/server/stats/stats.rules";
+import type { ReadingMonth } from "@/types/stats.type";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CalendarDay } from "./CalendarDay";
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+const monthLabel = (month: string) =>
+  new Date(month).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+
+// A month at a time, up to this one. `current` is the server's month, sent with
+// the page; the others load when they're shown.
+export function MonthCalendar({ current }: Readonly<{ current: ReadingMonth }>) {
+  const today = useToday();
+  const thisMonth = today.slice(0, 7);
+  const [picked, setPicked] = useState<string>();
+  const [loaded, setLoaded] = useState<ReadingMonth>();
+  const [error, setError] = useState<string>();
+  const month = picked ?? thisMonth;
+
+  // Runs again when `current` changes too: the page was refreshed after a
+  // change, which can be to a day of the month showing.
+  useEffect(() => {
+    setError(undefined);
+    if (month === current.month) return;
+    let closed = false;
+    const load = async () => {
+      const result = await loadReadingMonth(month).catch(() => ({ reading: undefined, error: undefined }));
+      if (closed) return;
+      if (result.reading) setLoaded(result.reading);
+      else setError(result.error ?? "This month couldn't be loaded. Try another, then come back to it.");
+    };
+    load();
+    return () => {
+      closed = true;
+    };
+  }, [month, current]);
+
+  const reading = [current, loaded].find((it) => it?.month === month);
+  const booksOn = new Map(reading?.days.map(({ day, books }) => [day, books]));
+
+  return (
+    <div className='@container flex flex-col gap-2'>
+      <div className='flex items-center justify-center gap-2'>
+        <Button variant='ghost' size='icon-sm' aria-label='Previous month' onClick={() => setPicked(monthBefore(month))}>
+          <ChevronLeft />
+        </Button>
+        <p aria-live='polite' className='w-36 text-center text-sm font-medium'>
+          {monthLabel(month)}
+        </p>
+        <Button
+          variant='ghost'
+          size='icon-sm'
+          aria-label='Next month'
+          disabled={month >= thisMonth}
+          // Reaching this month with it would otherwise drop the focus.
+          focusableWhenDisabled
+          onClick={() => setPicked(monthAfter(month))}
+        >
+          <ChevronRight />
+        </Button>
+      </div>
+      {error && (
+        <p role='alert' className='text-center text-sm text-destructive'>
+          {error}
+        </p>
+      )}
+      <table aria-label={monthLabel(month)} aria-busy={!reading && !error} className='w-full table-fixed'>
+        <thead>
+          <tr>
+            {WEEKDAYS.map((name) => (
+              <th key={name} scope='col' className='pb-1 text-xs font-normal text-muted-foreground'>
+                <span className='sr-only'>{name}</span>
+                <span aria-hidden>{name.slice(0, 2)}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {monthWeeks(month).map((week) => (
+            <tr key={week.find(Boolean)}>
+              {week.map((day, index) => (
+                <td
+                  key={day ?? WEEKDAYS[index]}
+                  aria-current={day === today ? "date" : undefined}
+                  className='p-0.5'
+                >
+                  {day && <CalendarDay day={day} books={booksOn.get(day)} today={day === today} />}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

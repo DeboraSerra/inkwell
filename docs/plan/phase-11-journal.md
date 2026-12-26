@@ -64,6 +64,7 @@ Goal: flexible reading goals with progress that's always computed.
 - **Lists**: on the MVP's TBR and Wishlist, add genre, trope, length and tag filters, sorting, drag-to-reorder priority for TBR (a `position` column on `UserBook`), and a "Pick my next read" random suggestion.
 - **Book page**: metadata, AI tags, status changes (start, finish, DNF), reading log timeline, review.
 - **Reading log**: quick entry (current page, percent or time remaining depending on the format, minutes, note, mood).
+- **Percentage read per day** (moved from Phase 9b2 by the user, 2026-12-26: in the journal only, not on the dashboard): a bar per day with a segment for each book, stacked; 14 days on phones and 30 on wider screens. From `journal/progress.rules.readingDays`, which needs each book's whole history, since a day is measured from the update before it. A day read with no progress tracked gets a dot, and a first update, which counts everything up to it, says so. The theme's `--chart-2` and `--chart-4` are too alike to share a stack.
 - **Review**: shown when you finish a book. Rating, text and favorite quote.
 - **Goals**: create or edit goals; the default yearly books goal is suggested on first login.
 - Server Components plus Server Actions for mutations, Tailwind 4, mobile-first (you'll log reading from your phone).

@@ -16,3 +16,14 @@ export type ReadingStreak = { lastDay: string | null; length: number; days: stri
 
 // The books finished in a year and the goal for it, if set.
 export type YearProgress = { year: number; finished: number; goal: number | null };
+
+// A book logged as read on a day of the reading calendar, and whether it was finished on it.
+export type CalendarBook = { id: string; title: string; coverUrl: string | null; finished: boolean };
+
+// The days of a month ("2026-12") with a book on them.
+export type ReadingMonth = { month: string; days: { day: string; books: CalendarBook[] }[] };
+
+export type LoadMonthResult = { reading?: ReadingMonth; error?: string };
+
+// A month's first and last days.
+export type MonthDates = { month: string; from: Date; to: Date };

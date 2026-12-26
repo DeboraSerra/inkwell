@@ -1,4 +1,4 @@
-import type { ReadingStreak } from "@/types/stats.type";
+import type { CalendarBook, MonthDates, ReadingStreak } from "@/types/stats.type";
 
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
 // without a database.
@@ -42,3 +42,44 @@ export const lastSevenDays = ({ days }: ReadingStreak, today: string) =>
     const day = daysBefore(today, count);
     return { day, read: days.includes(day) };
   });
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+export function monthDates(month: string): MonthDates {
+  const [year, number] = month.split("-").map(Number);
+  // Day 0 of the next month is this one's last.
+  return { month, from: new Date(Date.UTC(year, number - 1, 1)), to: new Date(Date.UTC(year, number, 0)) };
+}
+
+export const monthBefore = (month: string) => dayText(new Date(monthDates(month).from.getTime() - DAY_MS)).slice(0, 7);
+
+export const monthAfter = (month: string) => dayText(new Date(monthDates(month).to.getTime() + DAY_MS)).slice(0, 7);
+
+// A month's days in weeks from Sunday, with null for those of other months.
+export function monthWeeks(month: string): (string | null)[][] {
+  const { from, to } = monthDates(month);
+  const cells = [
+    ...Array.from({ length: from.getUTCDay() }, () => null),
+    ...Array.from({ length: to.getUTCDate() }, (_, index) => `${month}-${pad(index + 1)}`),
+    ...Array.from({ length: 6 - to.getUTCDay() }, () => null),
+  ];
+  return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7));
+}
+
+// The books logged as read on each day of a month, those finished on it first.
+// A finish on a day that wasn't logged doesn't count (the user's choice).
+export function calendarDays(books: readonly (Omit<CalendarBook, "finished"> & { read: Date[]; finished: Date[] })[]) {
+  const days = new Map<string, CalendarBook[]>();
+  for (const { read, finished, ...book } of books) {
+    const finishedOn = new Set(finished.map(dayText));
+    for (const day of new Set(read.map(dayText))) {
+      days.set(day, [...(days.get(day) ?? []), { ...book, finished: finishedOn.has(day) }]);
+    }
+  }
+  return [...days]
+    .map(([day, on]) => ({
+      day,
+      books: on.sort((a, b) => Number(b.finished) - Number(a.finished) || a.title.localeCompare(b.title)),
+    }))
+    .sort((a, b) => a.day.localeCompare(b.day));
+}

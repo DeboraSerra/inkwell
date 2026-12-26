@@ -8,11 +8,13 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { CurrentlyReading, ReadingNowSkeleton } from "./CurrentlyReading";
 import { ExtensionGuide } from "./ExtensionGuide";
+import { ReadingCalendar, ReadingCalendarSkeleton } from "./ReadingCalendar";
 import { YearGoal, YearGoalSkeleton } from "./YearGoal";
 
 // Each section's place in the grid, which its skeleton holds while it loads.
 const READING = "col-span-12 md:col-span-7";
 const GOAL = "col-span-12 md:col-span-5";
+const CALENDAR = "col-span-12 md:col-span-6";
 
 // A Server Component: each section that loads data streams in on its own
 // inside Suspense, so a slow query doesn't hold up the rest.
@@ -42,12 +44,9 @@ export const Dashboard = async () => {
         <Suspense fallback={<YearGoalSkeleton className={GOAL} />}>
           <YearGoal className={GOAL} />
         </Suspense>
-        <div className='col-span-6 border rounded min-h-50'>
-          chart 2 - percentage read/day
-        </div>
-        <div className='col-span-6 border rounded min-h-50'>
-          chart 3 - month calendar with read books
-        </div>
+        <Suspense fallback={<ReadingCalendarSkeleton className={CALENDAR} />}>
+          <ReadingCalendar className={CALENDAR} />
+        </Suspense>
         <div className='col-span-6 border rounded min-h-50'>
           chart 4 - books read by month
         </div>

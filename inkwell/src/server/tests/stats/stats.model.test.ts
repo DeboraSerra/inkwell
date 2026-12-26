@@ -49,4 +49,16 @@ describe("stats.model", () => {
       },
     ]);
   });
+
+  it("lists only this reader's books logged as read in a month, with their finishes", async () => {
+    const dates = { month: "2026-12", from: new Date("2026-12-01"), to: new Date("2026-12-31") };
+    await model.listMonthBooks("user-1", dates);
+    const inMonth = { gte: dates.from, lte: dates.to };
+    const finished = { outcome: "FINISHED", endedAt: inMonth, endedAtPrecision: "DAY" };
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args).toMatchObject({
+      where: { userId: "user-1", sessions: { some: { date: inMonth } } },
+      select: { sessions: { where: { date: inMonth } }, readThroughs: { where: finished } },
+    });
+  });
 });

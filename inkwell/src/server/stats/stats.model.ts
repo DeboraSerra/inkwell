@@ -1,7 +1,8 @@
 import "server-only";
-import { ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
+import { DatePrecision, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { Db } from "@/types/server.type";
+import type { MonthDates } from "@/types/stats.type";
 
 // Read-only queries for the dashboard. Every one filters by the user's id.
 
@@ -48,5 +49,22 @@ export function listReadingDays(userId: string, db: Db = prisma) {
 export function countFinishedReads(userId: string, from: Date, to: Date, db: Db = prisma) {
   return db.readThrough.count({
     where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+  });
+}
+
+// The books logged as read on a day of a month, with those days and the ones
+// they were finished on.
+export function listMonthBooks(userId: string, { from, to }: MonthDates, db: Db = prisma) {
+  const inMonth = { gte: from, lte: to };
+  const finished = { outcome: ReadOutcome.FINISHED, endedAt: inMonth, endedAtPrecision: DatePrecision.DAY };
+  return db.userBook.findMany({
+    where: { userId, sessions: { some: { date: inMonth } } },
+    select: {
+      id: true,
+      coverUrl: true,
+      book: { select: { title: true, coverUrl: true } },
+      sessions: { where: { date: inMonth }, select: { date: true } },
+      readThroughs: { where: finished, select: { endedAt: true } },
+    },
   });
 }

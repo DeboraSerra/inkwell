@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearlyGoal } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getReadingStreak, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getReadingMonth, getReadingStreak, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -115,5 +115,29 @@ describe("getYearProgress", () => {
     await expect(getYearProgress("user-1", now)).resolves.toEqual({ year: 2026, finished: 11, goal: target });
     expect(model.countFinishedReads).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
     expect(getYearlyGoal).toHaveBeenCalledWith("user-1", now);
+  });
+});
+
+describe("getReadingMonth", () => {
+  it("gives the month's days, with the reader's cover over the catalog's", async () => {
+    const dates = { month: "2026-12", from: new Date("2026-12-01"), to: new Date("2026-12-31") };
+    const at = new Date("2026-12-05");
+    model.listMonthBooks.mockResolvedValue([
+      { id: "d", coverUrl: "https://mine", book: { title: "Dune", coverUrl: "https://a" }, sessions: [{ date: at }], readThroughs: [] },
+      { id: "e", coverUrl: null, book: { title: "Emma", coverUrl: "https://b" }, sessions: [{ date: at }], readThroughs: [{ endedAt: at }] },
+    ]);
+    await expect(getReadingMonth("user-1", dates)).resolves.toEqual({
+      month: "2026-12",
+      days: [
+        {
+          day: "2026-12-05",
+          books: [
+            { id: "e", title: "Emma", coverUrl: "https://b", finished: true },
+            { id: "d", title: "Dune", coverUrl: "https://mine", finished: false },
+          ],
+        },
+      ],
+    });
+    expect(model.listMonthBooks).toHaveBeenCalledWith("user-1", dates);
   });
 });
