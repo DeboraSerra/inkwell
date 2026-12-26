@@ -167,7 +167,7 @@ Removed by the user on 2026-12-26, after it was built: it belongs in the journal
 - `stats.model.listMonthBooks` (books logged as read on a day of the month) → `stats.rules.calendarDays` → `stats.service.getReadingMonth`. Only logged days count (the user, 2026-12-26): a book finished on a day that wasn't logged isn't shown.
 - `stats.controller.loadReadingMonth` loads the other months, checked by `stats.schema.parseMonth` (1900 up to the current month).
 - `components/pages/dashboard/ReadingCalendar/`: a plain table, weeks from Sunday. Every day is an outlined tile, filled in gold when something was read, with a darker outline on today. A read day shows its covers in a pile, as in Fable (the user's screenshot, 2026-12-26): up to three, the first in front on the right, then "+N". Finished books come first, and are marked in the day's list; clicking the day opens the day's books, each linking to its page.
-- **Layout** (the user, 2026-12-26): from `md`, the calendar is on the right, as tall as the month and format charts, which are stacked on its left. On phones it still comes first. Its weeks share the height, so a month of 4 to 6 weeks fits the same frame, and the covers are larger where the calendar is wide.
+- **Layout** (the user, 2026-12-26): once the dashboard itself is 48rem wide (a container query, so the sidebar counts), the calendar is on the right, as tall as the month and format charts, which are stacked on its left. Narrower, everything is in one column and it comes first. Its weeks share the height, so a month of 4 to 6 weeks fits the same frame, and the covers are larger where the calendar is wide.
 
 ### 9b4 — Books read by month (chart 4)
 

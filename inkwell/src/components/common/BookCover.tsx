@@ -4,12 +4,15 @@ import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { type SyntheticEvent, useCallback, useState } from "react";
 
-// Hosts whose covers go through Next's image optimizer, so the app's server
+// Covers that go through Next's image optimizer, so the app's server
 // fetches them and the reader's browser never does. Older Open Library covers
 // redirect to the Internet Archive, which some browsers block or which can be
 // slow; the server follows those redirects instead. Must match `remotePatterns`
-// in next.config.ts, or the optimizer answers 400.
-const OPTIMIZED_COVER_HOSTS = new Set(["covers.openlibrary.org", "books.google.com"]);
+// in next.config.ts, path included: next/image throws for any other address.
+const GOOGLE_COVER_PATHS = new Set(["/books/content", "/books/publisher/content"]);
+const isOptimized = ({ hostname, pathname, search }: URL) =>
+  (hostname === "covers.openlibrary.org" && pathname.startsWith("/b/") && !search) ||
+  (hostname === "books.google.com" && GOOGLE_COVER_PATHS.has(pathname));
 
 // Only https covers are shown, as the server only saves those. A URL being
 // typed into the cover field (anything, even `javascript:`) shows the
@@ -32,7 +35,7 @@ const isAmazonIcon = ({ hostname, pathname }: URL) =>
 // Amazon's icons, an empty image or one that fails to load.
 // `width` and `height` are the displayed size in CSS pixels; `className` sets
 // the box. Covers from other hosts (Amazon, any https URL typed by hand) stay
-// a plain <img>, since the optimizer only fetches allowed hosts. No referrer
+// a plain <img>, since the optimizer only fetches allowed addresses. No referrer
 // is sent to those, because some cover hosts refuse requests that carry one.
 // `title` is written on the placeholder, for a place that doesn't show it elsewhere.
 export function BookCover({
@@ -104,7 +107,7 @@ export function BookCover({
       />
     );
   }
-  if (OPTIMIZED_COVER_HOSTS.has(url.hostname)) {
+  if (isOptimized(url)) {
     return (
       <Image
         ref={checkLoaded}
@@ -120,7 +123,7 @@ export function BookCover({
     );
   }
   return (
-    // biome-ignore lint/performance/noImgElement: covers from hosts outside next.config's remotePatterns can't go through the optimizer, and need no-referrer
+    // biome-ignore lint/performance/noImgElement: covers outside next.config's remotePatterns can't go through the optimizer, and need no-referrer
     <img
       ref={checkLoaded}
       src={url.href}

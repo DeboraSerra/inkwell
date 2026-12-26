@@ -90,7 +90,7 @@ export function MonthCalendar({ current }: Readonly<{ current: ReadingMonth }>) 
                   key={day ?? WEEKDAYS[index]}
                   aria-current={day === today ? "date" : undefined}
                   // The least height of a day; the weeks share what's left of the frame's.
-                  className='relative p-0.5 before:block before:h-16 @md:before:h-20'
+                  className='relative p-0.5 before:block before:h-16 @md:before:h-20 @xl:before:h-26'
                 >
                   {day && <CalendarDay day={day} books={booksOn.get(day)} today={day === today} />}
                 </td>

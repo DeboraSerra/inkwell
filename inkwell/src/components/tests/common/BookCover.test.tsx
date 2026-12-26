@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { hasRemoteMatch } from "next/dist/shared/lib/match-remote-pattern";
+import nextConfig from "../../../../next.config";
 import { BookCover } from "@/components/common/BookCover";
 import { expectAccessible } from "../a11y";
 
@@ -29,6 +31,21 @@ describe("BookCover", () => {
       expect(image().getAttribute("src")).toBe(src);
     },
   );
+
+  // next/image throws for an address the config doesn't allow, taking the page with it.
+  it.each([
+    ["https://books.google.com/books/content?id=x&img=1", true],
+    ["https://books.google.com/books/publisher/content?id=x&img=1&source=gbs_api", true],
+    ["https://covers.openlibrary.org/b/id/1-M.jpg", true],
+    ["https://books.google.com/books?id=x", false],
+    ["https://covers.openlibrary.org/b/id/1-M.jpg?default=false", false],
+    ["https://covers.openlibrary.org/a/id/1-M.jpg", false],
+  ])("uses the optimizer only where next.config allows it (%s)", (src, optimized) => {
+    show(src);
+    expect(hasRemoteMatch([], nextConfig.images?.remotePatterns ?? [], new URL(src))).toBe(optimized);
+    expect(image().hasAttribute("data-optimized")).toBe(optimized);
+    expect(image().getAttribute("src")).toBe(src);
+  });
 
   it("shows a cover from another https host as a plain image with no referrer", async () => {
     show("https://m.media-amazon.com/images/I/1.jpg");
