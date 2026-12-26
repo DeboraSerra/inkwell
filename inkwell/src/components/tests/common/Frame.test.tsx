@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Frame } from "@/components/common/Frame";
 import { expectAccessible } from "../a11y";
@@ -18,6 +18,18 @@ describe("Frame", () => {
     expect(within(reading).getByRole("link", { name: "See all" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Goal" }).textContent).toBe("GoalCount");
     expect(screen.getByRole("region", { name: "Goal" }).className).toContain("col-span-5");
+    await expectAccessible();
+  });
+
+  it("keeps the info button out of the section's name", async () => {
+    render(
+      <Frame title='Formats' info='Each counts.'>
+        Chart
+      </Frame>,
+    );
+    const section = within(screen.getByRole("region", { name: "Formats" }));
+    fireEvent.click(section.getByRole("button", { name: "About Formats" }));
+    expect(await screen.findByText("Each counts.")).toBeTruthy();
     await expectAccessible();
   });
 });

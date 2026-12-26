@@ -82,6 +82,7 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Phase 9b1 built (2026-12-26): the yearly reading goal (`ReadingGoal`, `src/server/goals/`), one per year, set on the dashboard (`dashboard/YearGoal/`) when there's none and changed in Settings → Profile (`common/GoalForm.tsx`).
 - ✅ Phase 9b3 built (2026-12-26): the reading calendar on the dashboard (`dashboard/ReadingCalendar/`, `stats.service.getReadingMonth`), the covers of the books logged as read each day, in a pile. Other months load through `stats.controller.loadReadingMonth`.
 - ✅ Phase 9b4 built (2026-12-26): the books finished in each month of this year (`dashboard/BooksByMonth/`, `stats.service.getFinishedByMonth`), bars of covers with no chart library.
+- ✅ Phase 9b5 built (2026-12-26): this year's finished books by format, shadcn's chart as a donut (`dashboard/BooksByFormat/`, `stats.service.getFormatBreakdown`). A book with several formats counts in each. Charts use shadcn's `ui/chart.tsx` and the `--chart-1` to `--chart-5` colors, all from the app's palette.
 - ⏭️ Next: Phase 5, AI enrichment (`docs/plan/phase-5-ai-enrichment.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
@@ -234,6 +235,7 @@ inkwell/src/
 - `axe-core` 4.14.0 (exact) is approved for accessibility checks (Phase 8a): component tests call `expectAccessible()` from `components/tests/a11y.ts`.
 - `@playwright/test` 1.65.0, `@axe-core/playwright` 4.14.0, `playwright-core` 1.65.0 and `firebase-tools` 15.35.0 (all exact, dev-only) are approved for the browser accessibility tests (Phase 8b, `npm run test:a11y`, `e2e/`). They sign in through the Firebase Auth emulator; never set `FIREBASE_AUTH_EMULATOR_HOST` or `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` outside `inkwell/.env.test` (read by `e2e/env.ts`). `.env.test` is committed, so it holds only placeholders and fakes; this machine's values go in the gitignored `.env.test.local`. `firebase-tools` brings 10 moderate dev-only `npm audit` findings.
 - `embla-carousel-react` 8.6.0 (exact) is approved for the dashboard's books (Phase 9a1), through shadcn's `ui/carousel.tsx`.
+- `recharts` 3.11.3 (exact) is approved for charts (Phase 9b5), through shadcn's `ui/chart.tsx`. `npx shadcn add chart` would put 3.8.0 back and add an unused `card.tsx`.
 - `react-day-picker` 10.0.2 (exact) is approved for the date picker (Phase 8.2g), through shadcn's `ui/calendar.tsx`.
 - `barcode-detector` (on `zxing-wasm`) is approved for barcode scanning (Phase 4d); load it only where the browser lacks `BarcodeDetector`.
 - **TypeScript 7** (2026-11-22) has no JS compiler API, so `oxc-parser` 0.156.0 (exact, dev-only, also pulled in by knip) is approved for tests that read source: `endpoints-auth.test.ts` parses with it.

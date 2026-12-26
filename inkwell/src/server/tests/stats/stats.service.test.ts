@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearlyGoal } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getFinishedByMonth, getReadingMonth, getReadingStreak, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getFinishedByMonth, getFormatBreakdown, getReadingMonth, getReadingStreak, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -154,5 +154,16 @@ describe("getFinishedByMonth", () => {
     expect(months).toHaveLength(12);
     expect(months[1]).toEqual({ month: "2026-02", books: [{ readId: "r1", id: "d", title: "Dune", coverUrl: "https://mine" }] });
     expect(months[11].books).toEqual([{ readId: "r2", id: "d", title: "Dune", coverUrl: "https://a" }]);
+  });
+});
+
+describe("getFormatBreakdown", () => {
+  it("counts this year's finished reads by format", async () => {
+    model.listFinishedFormats.mockResolvedValue([{ userBook: { formats: ["EBOOK"] } }, { userBook: { formats: [] } }]);
+    await expect(getFormatBreakdown("user-1", new Date("2026-12-26T10:00:00Z"))).resolves.toEqual({
+      finished: 2,
+      parts: [{ format: "EBOOK", count: 1 }, { format: null, count: 1 }],
+    });
+    expect(model.listFinishedFormats).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
   });
 });

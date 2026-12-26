@@ -1,3 +1,4 @@
+import type { BookFormat } from "@/generated/prisma/enums";
 import type { TrackedBook } from "./journal.type";
 
 // A book on the dashboard's "Currently reading": the reader's details over the
@@ -36,3 +37,7 @@ export type FinishedMonth = { month: string; books: FinishedBook[] };
 
 // A book in the list a calendar day or a month opens.
 export type ListedBook = { id: string; title: string; coverUrl: string | null; finished?: boolean; readId?: string };
+
+// The finished reads by the formats their books are owned in, null for those
+// with none. A book with several formats is in each part, but once in `finished`.
+export type FormatBreakdown = { finished: number; parts: { format: BookFormat | null; count: number }[] };

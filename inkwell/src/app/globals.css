@@ -144,11 +144,13 @@
   --border: #d9d4c5;
   --input: #d9d4c5;
   --ring: var(--color-anzac-600);
+  /* From the palette, and told apart by color-blind readers too (9b5). Chart 5
+     is for "other", and always needs a label beside it. */
   --chart-1: var(--color-big-stone-950);
   --chart-2: var(--color-anzac-600);
-  --chart-3: #4f6073;
-  --chart-4: #8f7a2a;
-  --chart-5: #9aa8b8;
+  --chart-3: var(--color-big-stone-400);
+  --chart-4: var(--color-anzac-800);
+  --chart-5: var(--color-abbey-400);
   --radius: 0.625rem;
   --sidebar: #fffdf8;
   --sidebar-foreground: var(--color-big-stone-950);
@@ -187,9 +189,9 @@
   --ring: var(--color-anzac-600);
   --chart-1: var(--color-anzac-600);
   --chart-2: var(--color-merino-100);
-  --chart-3: #9aa8b8;
-  --chart-4: #e6c65c;
-  --chart-5: #4f6073;
+  --chart-3: var(--color-big-stone-400);
+  --chart-4: var(--color-anzac-300);
+  --chart-5: var(--color-abbey-400);
   --sidebar: var(--color-big-stone-950);
   --sidebar-foreground: var(--color-merino-100);
   --sidebar-primary: var(--color-anzac-600);

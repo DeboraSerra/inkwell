@@ -3,8 +3,8 @@ import { goalYear } from "@/server/goals/goal.rules";
 import { getYearlyGoal } from "@/server/goals/goal.service";
 import { sortReads } from "@/server/library/read-order.rules";
 import * as statsModel from "./stats.model";
-import type { CurrentlyReadingList, FinishedMonth, MonthDates, ReadingMonth, ReadingStreak, YearProgress } from "@/types/stats.type";
-import { calendarDays, dayText, finishedByMonth, latestStreak, sortByLatestStart } from "./stats.rules";
+import type { CurrentlyReadingList, FinishedMonth, FormatBreakdown, MonthDates, ReadingMonth, ReadingStreak, YearProgress } from "@/types/stats.type";
+import { calendarDays, dayText, finishedByMonth, formatBreakdown, latestStreak, sortByLatestStart } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
@@ -81,4 +81,11 @@ export async function getFinishedByMonth(userId: string, now = new Date()): Prom
     return [{ endedAt, book: { readId: id, id: userBook.id, title: userBook.book.title, coverUrl } }];
   });
   return finishedByMonth(year, reads);
+}
+
+// The books finished this year by format.
+export async function getFormatBreakdown(userId: string, now = new Date()): Promise<FormatBreakdown> {
+  const { startDate, endDate } = goalYear(now);
+  const rows = await statsModel.listFinishedFormats(userId, startDate, endDate);
+  return formatBreakdown(rows.map(({ userBook }) => userBook.formats));
 }

@@ -115,7 +115,7 @@ Asked by the user on 2026-11-28: each book in "Currently reading" shows how far 
 
 ## 9b — Charts
 
-⏳ In progress: 9b1, 9b3 and 9b4 ✅ built, 9b2 moved to Phase 11; open questions 6 and 19–21 pending for the rest. Split by the user on 2026-12-26 into one step per chart, following the places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
+⏳ In progress: 9b1 and 9b3–9b5 ✅ built, 9b2 moved to Phase 11; open questions 6 and 20 pending for the rest. Split by the user on 2026-12-26 into one step per chart, following the places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
 
 **The same in every step**
 
@@ -184,9 +184,15 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 ### 9b5 — Books read by format (chart 5)
 
-1. Finished reads split into ebook, audiobook and physical, with count and percentage. A bar per format rather than a pie, so small differences can be read.
-2. A book owned in several formats: nothing records which one was read, and more than half of the finished reads in the local library have two or three. Open question 19.
-3. Books with no format: "Not owned".
+✅ Built on 2026-12-26 (to check signed in; no migration).
+
+**Decided by the user:** a donut; a book owned in several formats counts in each, since nothing records which one was read; books with no format are "Not owned", shown only when there are some.
+
+**Outcome**
+
+- `stats.model.listFinishedFormats` → `stats.rules.formatBreakdown` → `stats.service.getFormatBreakdown`: the same reads as the goal's count, this year.
+- `components/pages/dashboard/BooksByFormat/`: shadcn's `chart` (`components/ui/chart.tsx`, `recharts` 3.11.3) as a donut (`Donut.tsx`) with the books finished in the middle, and a legend. The user took the counts out of the legend: hovering a part shows its count. `Frame`'s `info` note, beside the title, says when a book counts in several.
+- `--chart-3` to `--chart-5` in `globals.css` now come from the app's palette (the user, 2026-12-26). The five are told apart by color-blind readers; `--chart-5` is under 3:1 in light mode, so it's for "other" and needs a label. Each format keeps its color in both themes: ebook blue, physical gold, audiobook the text color (navy or cream).
 
 ### 9b6 — Genre breakdown (chart 6)
 
@@ -219,11 +225,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 ## 9e — Books added per year, by type (chart)
 
-⏳ Not among the charts the user marked on 2026-12-26: open question 21.
-
-1. A stacked bar per year, one segment per format (ebook, physical, audiobook, and "not owned" for the wishlist). A book owned in two formats counts once in each (see open question 3).
-2. The year comes from `acquiredAt`, falling back to `addedAt` when it's unknown (see open question 2). The two dates stay separate in the data; this is only how the chart picks one.
-3. A total per year above each bar.
+➡️ Moved to [Phase 11](phase-11-journal.md) by the user on 2026-12-26: in the journal, not on the dashboard.
 
 ## 9g — Book suggestions
 
@@ -254,12 +256,12 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 0. **Book details (9.0): a page or a dialog?** Decided on 2026-11-28: a page at `/books/<id>`, cover, title and actions first on a phone, the synopsis folded.
 
-1. **Chart library.** Decided on 2026-12-26: shadcn's `chart` with `recharts` (3.11.3 was tried and works), added with the first step that needs it (9b4 didn't). None is installed. Recommended: shadcn's `chart` component (`npx shadcn add chart`), which brings `recharts` as a dependency and uses the theme tokens. The alternative is hand-written SVG bars with no new dependency. Which one?
+1. **Chart library.** Decided on 2026-12-26: shadcn's `chart` with `recharts` (3.11.3 was tried and works), added with 9b5. Recommended: shadcn's `chart` component (`npx shadcn add chart`), which brings `recharts` as a dependency and uses the theme tokens. The alternative is hand-written SVG bars with no new dependency. Which one?
 2. **"Added per year": which date?** `acquiredAt` (when you got the book, Amazon's purchase date) with `addedAt` as fallback, or `addedAt` alone (when it entered Inkwell, which puts the whole Kindle import in one year)? Recommended: `acquiredAt`, falling back to `addedAt`.
 3. **"Per type": format or source?** Format (ebook / physical / audiobook / not owned) or how it was added (Amazon import, search, ISBN, manual)? And should a book in two formats count in both? Recommended: format, counting in each.
 4. **Which shelves count in "added"?** Every book, or only owned ones (leaving the wishlist out)?
 5. **Extension card:** Decided on 2026-11-28: dismissible, remembered in a cookie, back from a link in settings.
-6. **Which period for charts 4–7 (9b4–9b7)?** Decided for 9b4 on 2026-12-26: this year only. This year only, or a year picker for the four of them together (with "All time")? Recommended: this year first, as 11 of the 13 finished reads in the local library are from 2026; a picker once there is more than one year to look at.
+6. **Which period for charts 4–7 (9b4–9b7)?** Decided for 9b4 and used for 9b5 on 2026-12-26: this year only. This year only, or a year picker for the four of them together (with "All time")? Recommended: this year first, as 11 of the 13 finished reads in the local library are from 2026; a picker once there is more than one year to look at.
 7. **Progress (9a1): what's measured?** Decided on 2026-12-26: page, percentage, time listened or time remaining, by format. Pages, a percentage (Kindle shows one), or either, chosen per book? Audiobooks by time listened? Recommended: pages when the book has a page count, otherwise a percentage; time for audiobooks.
 8. **Progress (9a1): where is it kept?** Decided on 2026-12-26: a sessions table, each update a dated row holding only a percentage. A column on `ReadThrough` (the latest value only), or the start of Phase 11's reading sessions now (each update a dated row, progress being the latest)? Recommended: Phase 11's session table, so the history isn't lost and the journal builds on it rather than migrating.
 9. **Progress (9a1): where is it updated?** Decided on 2026-12-26: on the dashboard only (first both; the book's page stays free of journal information). On the book's page only, or also straight from the dashboard card (a quick "update progress")?
@@ -272,6 +274,6 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 16. **Percentage per day (now Phase 11): several books on one day?** Decided on 2026-12-26: a segment per book, stacked. Added up (20% of one and 90% of another is 110%), one coloured segment per book, or the day's average? Recommended: a segment per book, stacked, so the total is honest and each book can be seen.
 17. **Percentage per day (now Phase 11): how many days?** Decided on 2026-12-26: 14 on phones, 30 on wider screens. The last 7, the last 30, or this month? Recommended: the last 14 on phones and 30 on wider screens.
 18. **Month calendar (9b3): which books on a day?** Decided on 2026-12-26: the books logged as read that day, with their covers in a pile. Every book read that day (from the streak log), or only the ones finished that day? Recommended: every book read, with finished ones marked.
-19. **By format (9b5): a book owned in several formats?** Count it in each, go by how it was tracked (time means audiobook, but pages could be ebook or physical), or ask which format was read when finishing a book (a new field on `ReadThrough`)? Recommended: count it in each for now, and say so on the chart.
+19. **By format (9b5): a book owned in several formats?** Decided on 2026-12-26: it counts in each. Count it in each, go by how it was tracked (time means audiobook, but pages could be ebook or physical), or ask which format was read when finishing a book (a new field on `ReadThrough`)? Recommended: count it in each for now, and say so on the chart.
 20. **By author (9b7): books with several authors?** Count for each author, or only the first? Recommended: each.
-21. **Books added per year (9e):** keep it as an eighth chart, or drop it? Questions 2–4 only matter if it stays. Recommended: drop it.
+21. **Books added per year (9e):** Decided on 2026-12-26: moved to the journal (Phase 11). keep it as an eighth chart, or drop it? Questions 2–4 only matter if it stays. Recommended: drop it.

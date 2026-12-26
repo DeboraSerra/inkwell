@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentStreak, lastSevenDays, latestStreak, sortByLatestStart, calendarDays, finishedByMonth, monthAfter, monthBefore, monthDates, monthWeeks } from "@/server/stats/stats.rules";
+import { currentStreak, lastSevenDays, latestStreak, sortByLatestStart, calendarDays, finishedByMonth, formatBreakdown, monthAfter, monthBefore, monthDates, monthWeeks } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -122,5 +122,24 @@ describe("finishedByMonth", () => {
       ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"].map((month) => `2026-${month}`),
     );
     expect(months.map(({ books }) => books.map(({ readId }) => readId))).toEqual([["1"], [], [], [], [], [], [], [], [], ["2", "3"], [], []]);
+  });
+});
+
+describe("formatBreakdown", () => {
+  it("counts a book in each of its formats, but once in the total", () => {
+    expect(formatBreakdown([["PHYSICAL", "AUDIO"], ["PHYSICAL"], ["AUDIO", "EBOOK", "PHYSICAL"], []])).toEqual({
+      finished: 4,
+      parts: [
+        { format: "EBOOK", count: 1 },
+        { format: "AUDIO", count: 2 },
+        { format: "PHYSICAL", count: 3 },
+        { format: null, count: 1 },
+      ],
+    });
+  });
+
+  it("leaves out formats with no books", () => {
+    expect(formatBreakdown([["EBOOK"]])).toEqual({ finished: 1, parts: [{ format: "EBOOK", count: 1 }] });
+    expect(formatBreakdown([])).toEqual({ finished: 0, parts: [] });
   });
 });

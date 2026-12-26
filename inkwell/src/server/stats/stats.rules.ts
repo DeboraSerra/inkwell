@@ -1,4 +1,5 @@
-import type { CalendarBook, FinishedBook, FinishedMonth, MonthDates, ReadingStreak } from "@/types/stats.type";
+import { BookFormat } from "@/generated/prisma/enums";
+import type { CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, MonthDates, ReadingStreak } from "@/types/stats.type";
 
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
 // without a database.
@@ -90,4 +91,16 @@ export function finishedByMonth(year: number, reads: readonly { endedAt: Date; b
     const month = `${year}-${pad(index + 1)}`;
     return { month, books: reads.filter(({ endedAt }) => dayText(endedAt).startsWith(month)).map(({ book }) => book) };
   });
+}
+
+const FORMAT_ORDER = [BookFormat.EBOOK, BookFormat.AUDIO, BookFormat.PHYSICAL];
+
+// How many finished reads each format has, leaving out those with none. Which
+// one was read isn't recorded, so a book with several counts in each.
+export function formatBreakdown(reads: readonly (readonly BookFormat[])[]): FormatBreakdown {
+  const parts = [
+    ...FORMAT_ORDER.map((format) => ({ format, count: reads.filter((formats) => formats.includes(format)).length })),
+    { format: null, count: reads.filter((formats) => formats.length === 0).length },
+  ];
+  return { finished: reads.length, parts: parts.filter(({ count }) => count > 0) };
 }
