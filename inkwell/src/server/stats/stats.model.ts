@@ -95,3 +95,20 @@ export function listFinishedFormats(userId: string, from: Date, to: Date, db: Db
     select: { userBook: { select: { formats: true } } },
   });
 }
+
+// The genres of each finished read's book, the reader's own and the catalog's.
+// The same reads as countFinishedReads.
+export function listFinishedGenres(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+    select: {
+      userBook: {
+        select: {
+          genreEdited: true,
+          genre: { select: { name: true } },
+          book: { select: { genres: { select: { source: true, createdAt: true, genre: { select: { name: true } } } } } },
+        },
+      },
+    },
+  });
+}

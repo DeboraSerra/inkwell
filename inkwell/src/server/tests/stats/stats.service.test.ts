@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearlyGoal } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getFinishedByMonth, getFormatBreakdown, getReadingMonth, getReadingStreak, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getFinishedByMonth, getFormatBreakdown, getGenreBreakdown, getReadingMonth, getReadingStreak, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -165,5 +165,22 @@ describe("getFormatBreakdown", () => {
       parts: [{ format: "EBOOK", count: 1 }, { format: null, count: 1 }],
     });
     expect(model.listFinishedFormats).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getGenreBreakdown", () => {
+  it("counts one genre a read this year: the reader's own once edited, else the catalog's", async () => {
+    const tag = (name: string, source: "AI" | "USER") => ({ source, createdAt: new Date("2026-01-01"), genre: { name } });
+    const genres = [tag("Historical Fiction", "AI"), tag("Romance", "USER")];
+    model.listFinishedGenres.mockResolvedValue([
+      { userBook: { genreEdited: false, genre: null, book: { genres } } },
+      { userBook: { genreEdited: true, genre: { name: "Fantasy" }, book: { genres } } },
+      { userBook: { genreEdited: true, genre: null, book: { genres } } },
+    ]);
+    await expect(getGenreBreakdown("user-1", new Date("2026-12-26T10:00:00Z"))).resolves.toEqual({
+      finished: 3,
+      parts: [{ genre: "Fantasy", count: 1 }, { genre: "Romance", count: 1 }, { genre: null, count: 1 }],
+    });
+    expect(model.listFinishedGenres).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
   });
 });

@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BookFormat } from "@/generated/prisma/enums";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getFormatBreakdown } from "@/server/stats/stats.service";
-import { Donut } from "./Donut";
+import { Donut } from "../Donut";
 
 const TITLE = "Books finished by format";
 

@@ -41,3 +41,7 @@ export type ListedBook = { id: string; title: string; coverUrl: string | null; f
 // The finished reads by the formats their books are owned in, null for those
 // with none. A book with several formats is in each part, but once in `finished`.
 export type FormatBreakdown = { finished: number; parts: { format: BookFormat | null; count: number }[] };
+
+// The finished reads by genre, the most read first; null is "Other": the genres
+// past the first few, and books with none.
+export type GenreBreakdown = { finished: number; parts: { genre: string | null; count: number }[] };

@@ -1,5 +1,5 @@
 import { BookFormat } from "@/generated/prisma/enums";
-import type { CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, MonthDates, ReadingStreak } from "@/types/stats.type";
+import type { CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingStreak } from "@/types/stats.type";
 
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
 // without a database.
@@ -103,4 +103,20 @@ export function formatBreakdown(reads: readonly (readonly BookFormat[])[]): Form
     { format: null, count: reads.filter((formats) => formats.length === 0).length },
   ];
   return { finished: reads.length, parts: parts.filter(({ count }) => count > 0) };
+}
+
+// The genres shown on their own; with "Other", as many as there are chart colors.
+const TOP_GENRES = 4;
+
+// How many finished reads each genre has, the most read first and ties by name.
+// The rest, and books with no genre, are added up last, under null.
+export function genreBreakdown(reads: readonly (string | null)[]): GenreBreakdown {
+  const counts = new Map<string, number>();
+  for (const genre of reads) if (genre) counts.set(genre, (counts.get(genre) ?? 0) + 1);
+  const top = [...counts]
+    .map(([genre, count]) => ({ genre, count }))
+    .sort((a, b) => b.count - a.count || a.genre.localeCompare(b.genre))
+    .slice(0, TOP_GENRES);
+  const other = reads.length - top.reduce((sum, { count }) => sum + count, 0);
+  return { finished: reads.length, parts: other > 0 ? [...top, { genre: null, count: other }] : top };
 }

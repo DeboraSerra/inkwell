@@ -82,4 +82,11 @@ describe("stats.model", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
   });
+
+  it("lists the genres of only this reader's finished reads in a period", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listFinishedGenres("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+  });
 });

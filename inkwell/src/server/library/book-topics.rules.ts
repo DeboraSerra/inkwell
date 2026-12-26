@@ -14,11 +14,15 @@ export function firstTopic(rows: TaggedName[]) {
   return sorted.at(0)?.name ?? null;
 }
 
+// The one genre a book shows: the reader's own once edited, else the catalog's.
+export const shownGenre = (userBook: Pick<ReaderTopics, "genre" | "genreEdited">, catalog: TaggedName[]) =>
+  userBook.genreEdited ? userBook.genre : firstTopic(catalog);
+
 // What a reader sees: their own value once they've edited it (null or empty
 // meaning they removed it), else the catalog's.
 export function shownTopics(userBook: ReaderTopics, catalog: CatalogTopics) {
   return {
-    genre: userBook.genreEdited ? userBook.genre : firstTopic(catalog.genres),
+    genre: shownGenre(userBook, catalog.genres),
     trope: userBook.tropeEdited ? userBook.trope : firstTopic(catalog.tropes),
     tags: userBook.tagsEdited ? userBook.tags : (catalog.tags ?? []),
   };

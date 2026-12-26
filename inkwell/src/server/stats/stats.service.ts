@@ -1,10 +1,11 @@
 import type { ReadOutcome } from "@/generated/prisma/enums";
 import { goalYear } from "@/server/goals/goal.rules";
 import { getYearlyGoal } from "@/server/goals/goal.service";
+import { shownGenre } from "@/server/library/book-topics.rules";
 import { sortReads } from "@/server/library/read-order.rules";
 import * as statsModel from "./stats.model";
-import type { CurrentlyReadingList, FinishedMonth, FormatBreakdown, MonthDates, ReadingMonth, ReadingStreak, YearProgress } from "@/types/stats.type";
-import { calendarDays, dayText, finishedByMonth, formatBreakdown, latestStreak, sortByLatestStart } from "./stats.rules";
+import type { CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingMonth, ReadingStreak, YearProgress } from "@/types/stats.type";
+import { calendarDays, dayText, finishedByMonth, formatBreakdown, genreBreakdown, latestStreak, sortByLatestStart } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
@@ -88,4 +89,18 @@ export async function getFormatBreakdown(userId: string, now = new Date()): Prom
   const { startDate, endDate } = goalYear(now);
   const rows = await statsModel.listFinishedFormats(userId, startDate, endDate);
   return formatBreakdown(rows.map(({ userBook }) => userBook.formats));
+}
+
+// The books finished this year by genre, the one each shows on its card.
+export async function getGenreBreakdown(userId: string, now = new Date()): Promise<GenreBreakdown> {
+  const { startDate, endDate } = goalYear(now);
+  const rows = await statsModel.listFinishedGenres(userId, startDate, endDate);
+  return genreBreakdown(
+    rows.map(({ userBook: { genre, genreEdited, book } }) =>
+      shownGenre(
+        { genre: genre?.name ?? null, genreEdited },
+        book.genres.map((row) => ({ name: row.genre.name, source: row.source, createdAt: row.createdAt })),
+      ),
+    ),
+  );
 }

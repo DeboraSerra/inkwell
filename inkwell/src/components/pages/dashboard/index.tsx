@@ -7,6 +7,7 @@ import {
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { BooksByFormat, BooksByFormatSkeleton } from "./BooksByFormat";
+import { BooksByGenre, BooksByGenreSkeleton } from "./BooksByGenre";
 import { BooksByMonth, BooksByMonthSkeleton } from "./BooksByMonth";
 import { CurrentlyReading, ReadingNowSkeleton } from "./CurrentlyReading";
 import { ExtensionGuide } from "./ExtensionGuide";
@@ -23,6 +24,7 @@ const GOAL = "col-span-12 md:col-span-5";
 const CALENDAR = "col-span-12 @3xl:col-span-7 @3xl:col-start-6 @3xl:row-span-2";
 const MONTHS = "col-span-12 @3xl:col-span-5";
 const FORMATS = "col-span-12 @3xl:col-span-5";
+const GENRES = "col-span-12 @3xl:col-span-6";
 
 // A Server Component: each section that loads data streams in on its own
 // inside Suspense, so a slow query doesn't hold up the rest.
@@ -61,9 +63,9 @@ export const Dashboard = async () => {
         <Suspense fallback={<BooksByFormatSkeleton className={FORMATS} />}>
           <BooksByFormat className={FORMATS} />
         </Suspense>
-        <div className='col-span-6 border rounded min-h-50'>
-          chart 6 - genre breakdown of books read
-        </div>
+        <Suspense fallback={<BooksByGenreSkeleton className={GENRES} />}>
+          <BooksByGenre className={GENRES} />
+        </Suspense>
         <div className='col-span-6 border rounded min-h-50'>
           chart 7 - author breakdown of books read
         </div>

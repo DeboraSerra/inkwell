@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentStreak, lastSevenDays, latestStreak, sortByLatestStart, calendarDays, finishedByMonth, formatBreakdown, monthAfter, monthBefore, monthDates, monthWeeks } from "@/server/stats/stats.rules";
+import { currentStreak, lastSevenDays, latestStreak, sortByLatestStart, calendarDays, finishedByMonth, formatBreakdown, genreBreakdown, monthAfter, monthBefore, monthDates, monthWeeks } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -141,5 +141,26 @@ describe("formatBreakdown", () => {
   it("leaves out formats with no books", () => {
     expect(formatBreakdown([["EBOOK"]])).toEqual({ finished: 1, parts: [{ format: "EBOOK", count: 1 }] });
     expect(formatBreakdown([])).toEqual({ finished: 0, parts: [] });
+  });
+});
+
+describe("genreBreakdown", () => {
+  it("puts the most read first, ties by name, and adds up the rest with the books with none", () => {
+    const reads = ["Romance", "Mystery", "Romance", "Thriller", null, "Children", "Fantasy", "Thriller"];
+    expect(genreBreakdown(reads)).toEqual({
+      finished: 8,
+      parts: [
+        { genre: "Romance", count: 2 },
+        { genre: "Thriller", count: 2 },
+        { genre: "Children", count: 1 },
+        { genre: "Fantasy", count: 1 },
+        { genre: null, count: 2 },
+      ],
+    });
+  });
+
+  it("has no \"Other\" when every read is in a genre shown", () => {
+    expect(genreBreakdown(["Romance"])).toEqual({ finished: 1, parts: [{ genre: "Romance", count: 1 }] });
+    expect(genreBreakdown([])).toEqual({ finished: 0, parts: [] });
   });
 });

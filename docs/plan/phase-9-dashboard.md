@@ -115,7 +115,7 @@ Asked by the user on 2026-11-28: each book in "Currently reading" shows how far 
 
 ## 9b — Charts
 
-⏳ In progress: 9b1 and 9b3–9b5 ✅ built, 9b2 moved to Phase 11; open questions 6 and 20 pending for the rest. Split by the user on 2026-12-26 into one step per chart, following the places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
+⏳ In progress: 9b1 and 9b3–9b6 ✅ built, 9b2 moved to Phase 11; open question 20 pending, and 6 for 9b7 for the rest. Split by the user on 2026-12-26 into one step per chart, following the places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
 
 **The same in every step**
 
@@ -197,9 +197,15 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 ### 9b6 — Genre breakdown (chart 6)
 
-1. Finished reads by the book's genre, the reader's own when edited, else the catalog's (`library/book-topics.rules.shownTopics`, reused). One genre per read, so it adds up to the total.
-2. Horizontal bars, most read first; past the top 8, "Other". Books with none: "No genre".
-3. The period: open question 6.
+✅ Built on 2026-12-26 (to check signed in; no migration).
+
+**Decided by the user,** after Fable's "Most read genres": one genre per read, the one the card shows; the top 4 and "Other", which also has the books with no genre; the most read genre as the headline, "so far this year" under it, and nothing in the ring's middle.
+
+**Outcome**
+
+- `stats.model.listFinishedGenres` → `library/book-topics.rules.shownGenre` (taken out of `shownTopics`) → `stats.rules.genreBreakdown` → `stats.service.getGenreBreakdown`: the same reads as the goal's count. Ties go by name.
+- `components/pages/dashboard/BooksByGenre/`, with each genre's books in the legend. `Donut.tsx` moved up to `dashboard/`, shared with the format chart. Colors go by place, not by genre.
+- One local book ("The MacGregors") had two genres: it was enriched on 2026-11-21, minutes before the limit went from 3 genres to 1 (`559f72e`). Historical Fiction was removed from it locally on 2026-12-26 (the user kept Romance). Supabase wasn't checked for others.
 
 ### 9b7 — Author breakdown (chart 7)
 
@@ -262,7 +268,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 3. **"Per type": format or source?** Format (ebook / physical / audiobook / not owned) or how it was added (Amazon import, search, ISBN, manual)? And should a book in two formats count in both? Recommended: format, counting in each.
 4. **Which shelves count in "added"?** Every book, or only owned ones (leaving the wishlist out)?
 5. **Extension card:** Decided on 2026-11-28: dismissible, remembered in a cookie, back from a link in settings.
-6. **Which period for charts 4–7 (9b4–9b7)?** Decided for 9b4 and used for 9b5 on 2026-12-26: this year only. This year only, or a year picker for the four of them together (with "All time")? Recommended: this year first, as 11 of the 13 finished reads in the local library are from 2026; a picker once there is more than one year to look at.
+6. **Which period for charts 4–7 (9b4–9b7)?** Decided for 9b4 and used for 9b5 and 9b6 on 2026-12-26: this year only. This year only, or a year picker for the four of them together (with "All time")? Recommended: this year first, as 11 of the 13 finished reads in the local library are from 2026; a picker once there is more than one year to look at.
 7. **Progress (9a1): what's measured?** Decided on 2026-12-26: page, percentage, time listened or time remaining, by format. Pages, a percentage (Kindle shows one), or either, chosen per book? Audiobooks by time listened? Recommended: pages when the book has a page count, otherwise a percentage; time for audiobooks.
 8. **Progress (9a1): where is it kept?** Decided on 2026-12-26: a sessions table, each update a dated row holding only a percentage. A column on `ReadThrough` (the latest value only), or the start of Phase 11's reading sessions now (each update a dated row, progress being the latest)? Recommended: Phase 11's session table, so the history isn't lost and the journal builds on it rather than migrating.
 9. **Progress (9a1): where is it updated?** Decided on 2026-12-26: on the dashboard only (first both; the book's page stays free of journal information). On the book's page only, or also straight from the dashboard card (a quick "update progress")?
