@@ -18,7 +18,7 @@ import { useState } from "react";
 
 // A book in the carousel: its whole cover with how far into it the reader is,
 // and its formats under it. Clicking it picks it and opens its menu. The title
-// is on the cover, so it's written out only for a book without one.
+// is on the cover, and BookCover writes it on the placeholder without one.
 export const PickBook = ({
   book,
   picked,
@@ -48,6 +48,7 @@ export const PickBook = ({
           <span className='relative block'>
             <BookCover
               src={book.coverUrl}
+              title={book.title}
               className='aspect-2/3 h-auto w-full'
               width={112}
               height={168}
@@ -59,15 +60,7 @@ export const PickBook = ({
               </span>
             )}
           </span>
-          <span
-            className={
-              book.coverUrl
-                ? "sr-only"
-                : "mt-1 line-clamp-2 text-xs font-medium"
-            }
-          >
-            {book.title}
-          </span>
+          <span className='sr-only'>{book.title}</span>
           {book.authors.length > 0 && (
             <span className='sr-only'> by {book.authors.join(", ")}</span>
           )}

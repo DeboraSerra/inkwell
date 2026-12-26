@@ -14,7 +14,7 @@ export const Streak = ({ streak }: Readonly<{ streak: ReadingStreak }>) => {
   return (
     <div className='flex flex-col gap-2'>
       <p className='font-semibold'>{length} day streak</p>
-      <div className='flex gap-1'>
+      <div className='flex gap-1.5'>
         <span className='sr-only'>
           Read on {week.filter(({ read }) => read).length} of the last 7 days
         </span>

@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import Image from "next/image";
-import { useCallback, useState } from "react";
+import { type SyntheticEvent, useCallback, useState } from "react";
 
 // Hosts whose covers go through Next's image optimizer, so the app's server
 // fetches them and the reader's browser never does. Older Open Library covers
@@ -23,23 +23,32 @@ const httpsUrl = (src: string) => {
   }
 };
 
+// Amazon keeps its own icons, such as the one every document gets, under
+// /images/G/, and real covers under /images/I/.
+const isAmazonIcon = ({ hostname, pathname }: URL) =>
+  /(?:^|\.)(?:media-amazon|ssl-images-amazon)\.com$/.test(hostname) && pathname.startsWith("/images/G/");
+
 // A book's cover, or the placeholder when there's none or it fails to load.
 // `width` and `height` are the displayed size in CSS pixels; `className` sets
 // the box. Covers from other hosts (Amazon, any https URL typed by hand) stay
 // a plain <img>, since the optimizer only fetches allowed hosts. No referrer
 // is sent to those, because some cover hosts refuse requests that carry one.
+// `title` is for a place that doesn't write it elsewhere: a book without a real
+// cover (none, a generic icon or an empty image) gets it on the placeholder.
 export function BookCover({
   src,
   className,
   width,
   height,
   lazy = false,
+  title,
 }: Readonly<{
   src?: string | null;
   className?: string;
   width: number;
   height: number;
   lazy?: boolean;
+  title?: string;
 }>) {
   // The URL that failed, so a different cover gets its own chance.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -54,11 +63,36 @@ export function BookCover({
     [src],
   );
 
+  // Some hosts answer with a single pixel when they have no cover.
+  const checkSize = (event: SyntheticEvent<HTMLImageElement>) => {
+    if (title && src && event.currentTarget.naturalWidth <= 1) setFailedSrc(src);
+  };
+
   const classes = cn("shrink-0 rounded-sm object-cover", className);
   const loading = lazy ? "lazy" : undefined;
 
   const url = src ? httpsUrl(src) : null;
-  if (!src || !url || failedSrc === src) {
+  if (!src || !url || failedSrc === src || (title && isAmazonIcon(url))) {
+    if (title) {
+      return (
+        <span className={cn("@container relative block shrink-0 overflow-hidden rounded-sm", className)}>
+          <Image
+            src='/assets/cover-placeholder.jpg'
+            alt=''
+            loading={loading}
+            className='size-full object-cover'
+            width={width}
+            height={height}
+          />
+          {/* Inside the frame, above the bottom ornament. Hidden: the caller names the book. */}
+          <span aria-hidden className='absolute w-full h-full x-0 top-0 bottom-0 flex items-center justify-center bg-radial from-transparent to-99% to-primary/60 px-2'>
+            <span className='line-clamp-5 text-center text-[max(0.5rem,12.5cqw)] @max-[4rem]:line-clamp-3 leading-tight font-semibold wrap-anywhere text-amber-50 hyphens-auto text-shadow-secondary text-shadow-md'>
+              {title}
+            </span>
+          </span>
+        </span>
+      );
+    }
     return (
       <Image
         src='/assets/cover-placeholder.jpg'
@@ -78,6 +112,7 @@ export function BookCover({
         alt=''
         loading={loading}
         onError={() => setFailedSrc(src)}
+        onLoad={checkSize}
         className={classes}
         width={width}
         height={height}
@@ -93,6 +128,7 @@ export function BookCover({
       loading={loading}
       referrerPolicy='no-referrer'
       onError={() => setFailedSrc(src)}
+      onLoad={checkSize}
       className={classes}
       width={width}
       height={height}
