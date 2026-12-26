@@ -1,6 +1,6 @@
 "use client";
 
-import { BookPlus, Ellipsis, House, ShelvingUnit } from "lucide-react";
+import { BookPlus, Ellipsis, Glasses, House, ShelvingUnit } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ const tabs = [
   { id: "home", text: "Home", link: "/", Icon: House },
   { id: "shelves", text: "Shelves", link: "/books/shelves", Icon: ShelvingUnit },
   { id: "new", text: "Add", link: "/books/new", Icon: BookPlus },
+  { id: "librarian", text: "Librarian", link: "/librarian", Icon: Glasses },
 ];
 
 const tabClass =

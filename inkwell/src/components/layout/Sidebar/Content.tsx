@@ -7,7 +7,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { BookPlus, ShelvingUnit } from "lucide-react";
+import { BookPlus, Glasses, ShelvingUnit } from "lucide-react";
 import { SidebarLink } from "./SidebarLink";
 
 const bookShelfList = [
@@ -22,6 +22,12 @@ const bookShelfList = [
     text: "Add new book",
     link: "/books/new",
     Icon: BookPlus,
+  },
+  {
+    id: "librarian",
+    text: "Librarian",
+    link: "/librarian",
+    Icon: Glasses,
   },
 ];
 

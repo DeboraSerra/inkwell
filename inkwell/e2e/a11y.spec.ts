@@ -93,6 +93,12 @@ test.describe("signed in", () => {
     await expectAccessible(page);
   });
 
+  test("librarian", async ({ page }) => {
+    await page.goto("/librarian");
+    await expect(page.getByRole("heading", { name: "Librarian" })).toBeVisible();
+    await expectAccessible(page);
+  });
+
   test("settings", async ({ page }) => {
     await page.goto("/settings");
     await expect(page.getByRole("tab", { name: "Profile" })).toBeVisible();

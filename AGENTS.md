@@ -39,6 +39,7 @@ Key files in `inkwell/`:
 | `src/server/enrichment/` | AI enrichment (Phase 5b): `enrichment.rules.ts` (request and reply parsing; pure), `enrichment.schema.ts` (zod for the reply), `enrichment.model.ts`, `enrichment.service.ts` (`enrichBook`). The Anthropic client is `src/config/anthropic.ts` |
 | `src/server/journal/` | Reading progress (Phase 9a1): `progress.rules.ts` (measures, percentages, how much was read each day; pure), `progress.schema.ts`, `reading-session.model.ts`, `journal.service.ts`, `journal.controller.ts` |
 | `src/server/goals/` | Reading goals (Phases 9b1 and 9b8: books per year, books per month and percentage per day, each for one year): `goal.rules.ts` (the kinds, the years open for goals, progress; pure), `goal.schema.ts`, `reading-goal.model.ts`, `goal.service.ts`, `goal.controller.ts` |
+| `src/server/librarian/` | The Librarian (Phase 9g), which picks one TBR book: `librarian.rules.ts` (the picking, with chance passed in; pure), `librarian.schema.ts`, `librarian.model.ts`, `librarian.service.ts`, `librarian.controller.ts` |
 | `src/server/rate-limit/` | Per-user request limits counted in Postgres: `consumeRateLimit` throws `RateLimitError` (HTTP 429) |
 | `src/types/` | **Every named type and interface**, one file per module: `books.type.tsx` (catalog, shelf books, lookups, search, the book form), `library.type.ts`, `shelf.type.ts`, `dates.type.ts`, `imports.type.ts`, `metadata.type.ts`, `auth.type.ts`, `rate-limit.type.ts`, `server.type.ts` (`Db`, `Tx`, error codes), `ui.type.ts` (components and hooks), and `index.tsx` (`ShelfType`, `UserType`). See "Types live in `src/types/`" below. |
 | `prisma/schema.prisma`, `prisma/migrations/` | Database schema and migrations |
@@ -86,6 +87,7 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Phase 9b6 built (2026-12-26): this year's most read genres (`dashboard/BooksByGenre/`, `stats.service.getGenreBreakdown`), the top 4 and "Other". One genre per read, the one its card shows (`library/book-topics.rules.shownGenre`).
 - ✅ Phase 9b7 built (2026-12-26): this year's most read authors (`dashboard/BooksByAuthor/`, `stats.service.getAuthorBreakdown`), only those with 2 or more finished reads.
 - ✅ Phase 9b8 built (2026-12-26): the dashboard's year select (`dashboard/YearView.tsx`, `YearSections.tsx`, `dashboard.controller.loadDashboardYear`; never in the address) and goals by year for books per year, books per month and percentage per day (`YearGoal/GoalTabs.tsx`, `settings/Profile/YearGoals.tsx`). "Currently reading" doesn't follow the year.
+- ✅ Phase 9g1 built (2026-12-26): the Librarian page at `/librarian` (`components/pages/librarian/`, `src/server/librarian/`), in the sidebar and the phone tab bar, with a random pick from the TBR. Rules only, no AI. The questions (9g2) and dice (9g3) come next; Phase 16's chat goes on this page.
 - ⏭️ Next: Phase 5, AI enrichment (`docs/plan/phase-5-ai-enrichment.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules

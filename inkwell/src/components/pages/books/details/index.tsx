@@ -4,9 +4,10 @@ import { BookCardMenu } from "@/components/common/BookCardMenu";
 import { BookCover } from "@/components/common/BookCover";
 import { HeartButton } from "@/components/common/HeartButton";
 import { FORMAT_LABELS } from "@/components/common/formats";
+import { LENGTH_LABELS } from "@/components/common/length-labels";
 import { TopicsProvider } from "@/components/common/topics-context";
 import { Button } from "@/components/ui/button";
-import { LengthCategory, UserBookSource } from "@/generated/prisma/enums";
+import { UserBookSource } from "@/generated/prisma/enums";
 import { formatAudioLength } from "@/server/library/audio-length.rules";
 import { formatPartialDate } from "@/server/library/read-label.rules";
 import { shelfPath } from "@/server/library/shelf-filters";
@@ -20,13 +21,6 @@ import { useBooksContext } from "../../context";
 import { EditReadsDialog } from "./EditReadsDialog";
 import { ReadsTimeline } from "./ReadsTimeline";
 import { Synopsis } from "./Synopsis";
-
-const LENGTH_LABELS: Record<LengthCategory, string> = {
-  [LengthCategory.NOVELLA]: "Novella",
-  [LengthCategory.SHORT]: "Short",
-  [LengthCategory.MEDIUM]: "Medium",
-  [LengthCategory.LONG]: "Long",
-};
 
 const SOURCE_LABELS: Record<UserBookSource, string> = {
   [UserBookSource.AMAZON_IMPORT]: "Imported from Amazon",

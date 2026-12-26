@@ -15,7 +15,7 @@ describe("MobileTabBar", () => {
     render(<MobileTabBar />, { wrapper: withSidebar });
     const nav = screen.getByRole("navigation", { name: "Main" });
     const links = [...nav.querySelectorAll("a")].map((link) => `${link.textContent} ${link.getAttribute("href")}`);
-    expect(links).toEqual(["Home /", "Shelves /books/shelves", "Add /books/new"]);
+    expect(links).toEqual(["Home /", "Shelves /books/shelves", "Add /books/new", "Librarian /librarian"]);
     expect(screen.getByRole("link", { name: "Shelves" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
     await expectAccessible();

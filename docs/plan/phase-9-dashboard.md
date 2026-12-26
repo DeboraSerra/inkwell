@@ -261,17 +261,58 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 ➡️ Moved to [Phase 11](phase-11-journal.md) by the user on 2026-12-26: in the journal, not on the dashboard.
 
-## 9g — Book suggestions
+## 9g — The Librarian page
 
-⏳ Planned, open questions 10–14 pending. Asked by the user on 2026-12-19: the dashboard suggests books.
+⏳ In progress: 9g1 ✅ built (2026-12-26); 9g2 and 9g3 planned. First asked by the user on 2026-12-19 as suggestions on the dashboard; **on 2026-12-26 the user made it a page of its own, the Librarian, that picks one book to read next from the TBR.**
 
-1. **A "Suggested for you" section** on the dashboard: a few books, each with its cover, title, authors and a short reason ("You finished 4 enemies-to-lovers fantasies this year").
-2. **Where they come from** (open question 10): the reader's own TBR, books outside the library, or both.
-3. **Based on** what the reader finished and rated well, their genres, tropes and tags, and what they gave up on (DNF), never another reader's data.
-4. **Acting on one:** open its book page (for a TBR book), or add it to the wishlist or a list (for a new book), through the existing controllers.
-5. **Cost and speed:** if Claude is used, suggestions are worked out once and cached per reader (refreshed daily or on request), never on every page load, and rate-limited.
-6. **Data:** per user, never on `Book`; a migration with row-level security on any new table. `/privacy` is updated if reading data goes to Anthropic.
-7. **Tests:** the rules that pick and rank, the service (only this reader's data), the model's `userId` scoping, and the component (with suggestions, empty state, axe).
+**Decided by the user**
+
+- Three ways to pick, always one book, always from the reader's own TBR:
+  1. **Questions:** the mood, a genre and trope from those the TBR has, something long or something fast, and whatever else is useful.
+  2. **Any book:** a random pick, for "I don't know what I'm in the mood for".
+  3. **Dice:** choose up to 4, 6, 8, 10, 12 or 20 books from the TBR and roll an animated die with that many sides (a cute dice set) to pick one.
+- Rules only: no Claude, no cost, nothing sent anywhere.
+- Every account has it.
+- One Librarian: Phase 16's chat is added to this same page later, for the allowed account only.
+
+**In every step**
+
+- A new module, `src/server/librarian/`: the picking in pure `*.rules.ts` (chance is passed in, so tests are exact), the reads through existing library models filtered by `userId`, and a controller that authenticates and validates. The server picks, and only ever from the reader's TBR.
+- The reader's own genre, trope, tags, authors and cover over the catalog's (`library/book-topics.rules.ts`). Private documents are included: nothing leaves the app.
+- No new tables unless question 32 asks for one.
+- Axe and keyboard checks, phone and desktop, light and dark.
+
+### 9g1 — The page and the random pick
+
+1. `/librarian`, in the sidebar and the phone tab bar (question 28), with its own title.
+2. The three ways to pick, and "Any book" working: the result shows the cover, title, authors, genre, trope and length, with "Start reading", "Pick another" and a link to the book's page.
+3. "Start reading" moves it to Reading through the existing controller.
+4. An empty TBR says so, with a link to add books.
+
+✅ Built on 2026-12-26 (to check signed in; no migration).
+
+**Outcome**
+
+- `src/server/librarian/`: `librarian.rules.pickAny` (chance passed in), `librarian.model` (the TBR's ids and count), `librarian.service.pickAnyBook` (picks on the server, then `library.service.getBookDetails`) and `librarian.controller`.
+- `components/pages/librarian/`: `AnyBook.tsx` and `PickedBookCard.tsx`, for the other two ways to reuse. The books picked are only remembered while the page is open; once the whole TBR was seen it says so and starts over, never with the same book twice in a row.
+- "Start reading" sets no start date, like the dashboard's TBR dialog: the first "I read today" does.
+- **Deviation:** the page only shows "Any book"; the questions and the dice appear when they're built (the user: "no questions or dice yet").
+- `LENGTH_LABELS` moved to `components/common/length-labels.ts`, shared with the book's page.
+
+### 9g2 — The questions
+
+1. One question at a time, each can be skipped, and only answers the TBR can meet are offered.
+2. Proposed: mood (question 29), genre, trope (from the genre picked), length, format owned, and a series or a standalone.
+3. A pure rule scores each book by the answers it matches and picks at random among the best, so the same answers don't always give the same book. When nothing matches everything, it gives the closest and says what doesn't match.
+4. **The data allows it:** on the user's local TBR of 206 books (2026-12-26), all have a length category and tags, 191 a genre and 121 a trope. Only 2 have a page count, so length goes by category, never by pages.
+
+### 9g3 — The dice
+
+1. Choose the die (4, 6, 8, 10, 12 or 20 sides), then the books: a searchable list of the TBR with checkboxes, like the streak log's dialog.
+2. Each book gets a number, shown beside it. The server rolls; the animation ends on that number and shows the book.
+3. Fewer books than sides: question 30.
+4. With reduced motion set, the die shows its result without rolling. The result is announced to screen readers.
+5. How it's drawn: question 31.
 
 ## 9f — Closing
 
@@ -299,11 +340,11 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 7. **Progress (9a1): what's measured?** Decided on 2026-12-26: page, percentage, time listened or time remaining, by format. Pages, a percentage (Kindle shows one), or either, chosen per book? Audiobooks by time listened? Recommended: pages when the book has a page count, otherwise a percentage; time for audiobooks.
 8. **Progress (9a1): where is it kept?** Decided on 2026-12-26: a sessions table, each update a dated row holding only a percentage. A column on `ReadThrough` (the latest value only), or the start of Phase 11's reading sessions now (each update a dated row, progress being the latest)? Recommended: Phase 11's session table, so the history isn't lost and the journal builds on it rather than migrating.
 9. **Progress (9a1): where is it updated?** Decided on 2026-12-26: on the dashboard only (first both; the book's page stays free of journal information). On the book's page only, or also straight from the dashboard card (a quick "update progress")?
-10. **Suggestions (9g): from where?** Only books already on the TBR ("what to read next"), new books to discover, or both in two rows?
-11. **Suggestions (9g): how are they picked?** Plain rules on genres, tropes and tags (free, instant), Claude (better reasons, a cost per refresh), or rules first with Claude writing the reasons? Recommended: rules for the TBR; Claude only for new books.
-12. **Suggestions (9g): new books from where?** Open Library and Google Books searches by the reader's genres and authors, or Claude's own knowledge checked against them so only real books are shown?
-13. **Suggestions (9g): dismiss and refresh?** Can the reader hide a suggestion ("not interested") so it never comes back, and ask for new ones?
-14. **Suggestions (9g) and the AI librarian (Phase 16):** keep them separate, or let the librarian explain or extend the dashboard's suggestions later?
+10. **Suggestions (9g): from where?** Decided on 2026-12-26: only the TBR, one book at a time. Only books already on the TBR ("what to read next"), new books to discover, or both in two rows?
+11. **Suggestions (9g): how are they picked?** Decided on 2026-12-26: rules only. Plain rules on genres, tropes and tags (free, instant), Claude (better reasons, a cost per refresh), or rules first with Claude writing the reasons? Recommended: rules for the TBR; Claude only for new books.
+12. **Suggestions (9g): new books from where?** No longer applies (2026-12-26): only TBR books. Open Library and Google Books searches by the reader's genres and authors, or Claude's own knowledge checked against them so only real books are shown?
+13. **Suggestions (9g): dismiss and refresh?** Replaced by question 32 (2026-12-26). Can the reader hide a suggestion ("not interested") so it never comes back, and ask for new ones?
+14. **Suggestions (9g) and the AI librarian (Phase 16):** Decided on 2026-12-26: one page, the chat is added to it in Phase 16. keep them separate, or let the librarian explain or extend the dashboard's suggestions later?
 15. **The goal (9b1): where does it come from?** Decided on 2026-12-26: built now, one per year, set from the dashboard when there's none and edited in Settings → Profile. Goals are planned for Phase 11. Build the yearly books goal now, set from the chart; or show only the count until Phase 11? Recommended: build it now, on Phase 11's table.
 16. **Percentage per day (now Phase 11): several books on one day?** Decided on 2026-12-26: a segment per book, stacked. Added up (20% of one and 90% of another is 110%), one coloured segment per book, or the day's average? Recommended: a segment per book, stacked, so the total is honest and each book can be seen.
 17. **Percentage per day (now Phase 11): how many days?** Decided on 2026-12-26: 14 on phones, 30 on wider screens. The last 7, the last 30, or this month? Recommended: the last 14 on phones and 30 on wider screens.
@@ -317,3 +358,9 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 25. **Year picker (9b8): is the picked year kept?** Decided on 2026-12-26: no. In the address (`?year=2025`, so back and reload keep it) or back to the current year on every visit? The shelf's filters were taken out of the address on purpose, so this needs asking.
 26. **Goals in settings (9b8): what should change?** Decided on 2026-12-26: books per year, books per month and percentage per day, for this year and the next. The user asked to be asked at this step. For example: a goal for each year in a list, or a year select beside the goal; whether past years' goals can be edited; and whether next year's can be set from 20 December.
 27. **A year with no goal (9b8): what does the goal chart show?** Decided on 2026-12-26 as recommended. Only the count for a past year, or the form to set one as for this year? Recommended: only the count for past years, the form for this year and the next.
+28. **Librarian (9g1): in the phone tab bar?** Built on 2026-12-26 as recommended: a tab. A fourth tab beside Home, Shelves and Add, or only under "More"? Recommended: a tab.
+29. **Librarian (9g2): what moods?** Books have no mood saved, so each mood stands for certain genres, tropes and tags. Proposed: Cozy (cozy, small town, sweet romance), Funny (humor, romantic comedy), Romantic (romance, slow burn), Dark or tense (suspense, crime, thrillers), Magical (fantasy, magic, paranormal), Emotional (family drama, coming of age).
+30. **Librarian (9g3): fewer books than sides?** For example 5 books on a 6-sided die: roll again by itself when it lands on an empty number, or require exactly as many books as sides? Recommended: roll again by itself, as part of the animation.
+31. **Librarian (9g3): how is the die drawn?** Flat illustrated dice in the app's colors that tumble and land (no new dependency), or real 3D dice (needs a 3D library, a much heavier page)? Recommended: illustrated.
+32. **Librarian: remember past picks?** Built on 2026-12-26 as recommended: only in the same visit. So "Pick another" never repeats one in the same visit (nothing stored), or for good, with a "not now" that hides a book for a while (a new table)? Recommended: only in the same visit.
+33. **Librarian: books later in a series?** Built on 2026-12-26 as recommended: left to the reader. Nothing saves a book's place in its series, so book 3 can be picked before book 1. Leave it to the reader, who can pick again? Recommended: yes.
