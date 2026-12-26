@@ -4,10 +4,13 @@ import * as model from "@/server/journal/reading-session.model";
 vi.mock("@/server/db", () => ({ prisma: {} }));
 
 const fakeDb = () => {
-  const userBook = { findFirst: vi.fn(async (_args: unknown) => null) };
-  const readingSession = {
+  const userBook = { findFirst: vi.fn(async (_args: unknown) => null),
     findMany: vi.fn(async (_args: unknown) => []),
+  };
+  const readingSession = {
+    findFirst: vi.fn(async (_args: unknown) => null),
     create: vi.fn(async (_args: unknown) => ({})),
+    deleteMany: vi.fn(async (_args: unknown) => ({ count: 0 })),
   };
   return { userBook, readingSession, db: { userBook, readingSession } as never };
 };
@@ -34,5 +37,51 @@ describe("reading-session.model", () => {
     };
     await model.createSession(data, db);
     expect(readingSession.create).toHaveBeenCalledWith({ data });
+  });
+
+  it("finds where this reader's read stood by a day", async () => {
+    const { readingSession, db } = fakeDb();
+    const date = new Date("2026-12-20");
+    await model.findSessionBy("user-1", "r1", date, db);
+    expect(readingSession.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { readThroughId: "r1", userBook: { userId: "user-1" }, date: { lte: date } },
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      }),
+    );
+  });
+
+  it("lists only this reader's books: Reading, TBR and any read that day", async () => {
+    const { userBook, db } = fakeDb();
+    const date = new Date("2026-12-20");
+    await model.listLogBooks("user-1", date, db);
+    expect(userBook.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: "user-1",
+          OR: [{ status: { in: ["READING", "TO_READ"] } }, { sessions: { some: { date } } }],
+        },
+      }),
+    );
+  });
+
+  it("deletes only this reader's updates on one book and day", async () => {
+    const { readingSession, db } = fakeDb();
+    const date = new Date("2026-12-20");
+    await model.deleteDaySessions("user-1", "ub-1", date, db);
+    expect(readingSession.deleteMany).toHaveBeenCalledWith({
+      where: { userBookId: "ub-1", date, userBook: { userId: "user-1" } },
+    });
+  });
+
+  it("finds the first day of this reader's read", async () => {
+    const { readingSession, db } = fakeDb();
+    await model.findFirstSession("user-1", "r1", db);
+    expect(readingSession.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { readThroughId: "r1", userBook: { userId: "user-1" } },
+        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+      }),
+    );
   });
 });

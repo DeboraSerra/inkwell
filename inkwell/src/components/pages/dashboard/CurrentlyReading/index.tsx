@@ -57,7 +57,10 @@ export const ReadingNowSkeleton = () => (
             ))}
           </div>
         </div>
-        <Skeleton className='h-7 w-25' />
+        <div className='flex gap-1'>
+          <Skeleton className='h-7 w-25' />
+          <Skeleton className='size-7' />
+        </div>
       </div>
       {/* The first book in the middle and the edge of the next, as the carousel starts. */}
       <div className='flex w-36 min-w-0 justify-center gap-2 overflow-hidden sm:w-48'>

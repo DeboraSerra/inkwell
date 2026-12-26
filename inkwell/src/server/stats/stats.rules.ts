@@ -18,7 +18,6 @@ export function sortByLatestStart<T extends { id: string; addedAt: Date; started
 }
 
 const DAY_MS = 86_400_000;
-const RECENT_DAYS = 8;
 
 export const dayText = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -29,7 +28,7 @@ const daysBefore = (day: string, count: number) => dayText(new Date(Date.parse(d
 export function latestStreak(days: readonly string[]): ReadingStreak {
   const [lastDay = null] = days;
   const gap = days.findIndex((day, index) => lastDay && day !== daysBefore(lastDay, index));
-  return { lastDay, length: gap === -1 ? days.length : gap, recent: days.slice(0, RECENT_DAYS) };
+  return { lastDay, length: gap === -1 ? days.length : gap, days: [...days] };
 }
 
 // The streak as it stands on the reader's day: a day not read yet doesn't end
@@ -38,8 +37,8 @@ export const currentStreak = ({ lastDay, length }: ReadingStreak, today: string)
   lastDay && lastDay >= daysBefore(today, 1) ? length : 0;
 
 // The seven days up to today, and whether something was read on each.
-export const lastSevenDays = ({ recent }: ReadingStreak, today: string) =>
+export const lastSevenDays = ({ days }: ReadingStreak, today: string) =>
   [6, 5, 4, 3, 2, 1, 0].map((count) => {
     const day = daysBefore(today, count);
-    return { day, read: recent.includes(day) };
+    return { day, read: days.includes(day) };
   });

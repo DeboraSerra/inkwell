@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseProgress } from "@/server/journal/progress.schema";
+import { parseLogChanges, parseLogDay, parseProgress } from "@/server/journal/progress.schema";
 
 const NOW = new Date("2026-12-26T18:00:00Z");
 const parse = (fields: Record<string, string>, id: unknown = "ub-1") => {
@@ -52,5 +52,44 @@ describe("parseProgress", () => {
     const day = (today: string) => parse({ measure: "PERCENT", value: "5", today }).entry?.date;
     expect(day("2026-12-25")).toEqual(new Date("2026-12-25T00:00:00Z"));
     for (const bad of ["", "soon", "2027-05-01", "2026-13-40"]) expect(day(bad)).toEqual(date);
+  });
+});
+
+describe("parseLogDay", () => {
+  const at = new Date("2026-12-26T12:00:00Z");
+
+  it("reads a past day", () => {
+    expect(parseLogDay("2026-12-20", at).date).toEqual(new Date("2026-12-20T00:00:00Z"));
+  });
+
+  it.each([undefined, 5, "", "2026", "2026-12", "2026-02-31", "2026-13-01", "2027-01-05", "x".repeat(30)])("refuses %j", (day) => {
+    const { date, error } = parseLogDay(day, at);
+    expect(date).toBeUndefined();
+    expect(error).toBeTruthy();
+  });
+});
+
+describe("parseLogChanges", () => {
+  const parse = (changes: unknown, day = "2026-12-20") => parseLogChanges(day, changes, NOW);
+  const ids = (count: number) => Array.from({ length: count }, (_, index) => `ub-${index}`);
+
+  it("reads the day and its changes, each book once", () => {
+    expect(parse({ added: ["a", "a", "b"], removed: ["c"] })).toEqual({
+      date: new Date("2026-12-20T00:00:00Z"),
+      changes: { added: ["a", "b"], removed: ["c"] },
+    });
+  });
+
+  it.each([undefined, null, {}, { added: "a", removed: [] }, { added: [""], removed: [] }, { added: ["a"], removed: ["a"] }, { added: ids(201), removed: [] }])(
+    "refuses %j",
+    (changes) => {
+      expect(parse(changes)).toEqual({ error: "That request isn't valid." });
+    },
+  );
+
+  it("takes up to 20 changes, and a real day", () => {
+    expect(parse({ added: ids(20), removed: [] }).changes?.added).toHaveLength(20);
+    expect(parse({ added: ids(20), removed: ["x"] })).toEqual({ error: "Change up to 20 books at a time." });
+    expect(parse({ added: ["a"], removed: [] }, "2026-02-31").error).toBeTruthy();
   });
 });

@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
 import { ValidationError } from "@/server/errors";
-import { markReadToday, trackProgress } from "@/server/journal/journal.controller";
+import { loadLogBooks, markReadToday, saveLogDay, trackProgress } from "@/server/journal/journal.controller";
 import * as journalService from "@/server/journal/journal.service";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -82,5 +82,41 @@ describe("markReadToday", () => {
   it("needs a signed-in user", async () => {
     vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
     await expect(markReadToday("ub-1", "2026-12-25")).rejects.toThrow("redirect");
+  });
+});
+
+describe("the streak log", () => {
+  const day = new Date("2026-12-20T00:00:00Z");
+  const changes = { added: ["ub-1"], removed: ["ub-2"] };
+
+  it("loads the signed-in reader's books for a day", async () => {
+    service.listLogBooks.mockResolvedValue([]);
+    await expect(loadLogBooks("2026-12-20")).resolves.toEqual({ books: [] });
+    expect(service.listLogBooks).toHaveBeenCalledWith("user-1", day);
+  });
+
+  it("saves a day, refreshing the shelves only when a book moved", async () => {
+    service.saveLogDay.mockResolvedValue({ moved: false });
+    await expect(saveLogDay("2026-12-20", changes)).resolves.toEqual({ moved: false });
+    expect(service.saveLogDay).toHaveBeenCalledWith("user-1", day, changes);
+    expect(revalidatePath).toHaveBeenCalledWith("/books/ub-1");
+    expect(revalidatePath).toHaveBeenCalledWith("/books/ub-2");
+    expect(revalidatePath).not.toHaveBeenCalledWith("/books/shelves");
+    service.saveLogDay.mockResolvedValue({ moved: true });
+    await expect(saveLogDay("2026-12-20", changes)).resolves.toEqual({ moved: true });
+    expect(revalidatePath).toHaveBeenCalledWith("/books/shelves");
+  });
+
+  it("rejects a bad request, shows a refusal, and needs a signed-in user", async () => {
+    expect((await loadLogBooks("2999-01-01")).error).toBeTruthy();
+    expect((await saveLogDay("nope", changes)).error).toBeTruthy();
+    expect((await saveLogDay("2026-12-20", { added: "ub-1" })).error).toBeTruthy();
+    expect(service.listLogBooks).not.toHaveBeenCalled();
+    expect(service.saveLogDay).not.toHaveBeenCalled();
+    service.saveLogDay.mockRejectedValue(new ValidationError("Not on those lists."));
+    await expect(saveLogDay("2026-12-20", changes)).resolves.toEqual({ error: "Not on those lists." });
+    vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
+    await expect(loadLogBooks("2026-12-20")).rejects.toThrow("redirect");
+    await expect(saveLogDay("2026-12-20", changes)).rejects.toThrow("redirect");
   });
 });

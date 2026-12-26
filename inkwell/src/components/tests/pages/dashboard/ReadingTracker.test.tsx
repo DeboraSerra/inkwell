@@ -12,7 +12,9 @@ vi.mock("@/components/pages/context", () => ({
   useBooksContext: () => ({ refresh: vi.fn() }),
 }));
 vi.mock("@/server/journal/journal.controller", () => ({
+  loadLogBooks: vi.fn(),
   markReadToday: vi.fn(),
+  saveLogDay: vi.fn(),
   trackProgress: vi.fn(),
 }));
 
@@ -80,7 +82,7 @@ const cover = (name: RegExp) => screen.getByRole("button", { name });
 const page = () =>
   screen.getByLabelText<HTMLInputElement>("Page you're on").value;
 
-const streak: ReadingStreak = { lastDay: localToday(), length: 12, recent: [localToday()] };
+const streak: ReadingStreak = { lastDay: localToday(), length: 12, days: [localToday()] };
 const slideTo = (index: number) => act(() => carousel.scrollTo(index));
 
 beforeEach(() => carousel.scrollTo(0));
@@ -119,11 +121,14 @@ describe("ReadingTracker", () => {
   it("stops Tab at the active book alone, with the focus following it", async () => {
     render(<ReadingTracker books={[hobbit, dune]} streak={streak} />);
     const track = screen.getByRole("button", { name: "Track progress" });
+    track.focus();
+    // Past the streak's options.
     await userEvent.tab();
     await userEvent.tab();
     expect(document.activeElement).toBe(cover(/Hobbit/));
     slideTo(1);
     expect(document.activeElement).toBe(cover(/Dune/));
+    await userEvent.tab({ shift: true });
     await userEvent.tab({ shift: true });
     expect(document.activeElement).toBe(track);
     expect(cover(/Dune/).getAttribute("aria-current")).toBe("true");
@@ -147,8 +152,8 @@ describe("ReadingTracker", () => {
   });
 
   it("keeps the streak and adding a book with nothing being read", async () => {
-    render(<ReadingTracker books={[]} streak={{ lastDay: null, length: 0, recent: [] }} />);
-    expect(screen.getByText("Start a streak")).toBeTruthy();
+    render(<ReadingTracker books={[]} streak={{ lastDay: null, length: 0, days: [] }} />);
+    expect(screen.getByText("0 day streak")).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "I read today" }).disabled).toBe(true);
     expect(screen.getByRole("link", { name: "Add a book from your TBR" })).toBeTruthy();
     await expectAccessible();

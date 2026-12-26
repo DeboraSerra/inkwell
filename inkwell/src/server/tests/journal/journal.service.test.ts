@@ -3,7 +3,7 @@ import { NotFoundError, ValidationError } from "@/server/errors";
 import * as sessionModel from "@/server/journal/reading-session.model";
 import { updateTracking } from "@/server/library/library.model";
 import { updateStatus } from "@/server/library/library.service";
-import { createReads, findNewestRead } from "@/server/library/read-through.model";
+import { createReads, findNewestRead, updateReadDates } from "@/server/library/read-through.model";
 import type { ProgressEntry } from "@/types/journal.type";
 
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
@@ -12,7 +12,7 @@ vi.mock("@/server/library/library.model");
 vi.mock("@/server/library/library.service");
 vi.mock("@/server/library/read-through.model");
 
-const { markRead, trackProgress } = await import("@/server/journal/journal.service");
+const { listLogBooks, markRead, saveLogDay, trackProgress } = await import("@/server/journal/journal.service");
 const model = vi.mocked(sessionModel);
 
 const date = new Date("2026-12-26T00:00:00Z");
@@ -24,7 +24,7 @@ const tracked = (fields: Record<string, unknown> = {}) =>
     pageCount: null,
     audioMinutes: 600,
     book: { pageCount: 320 },
-    readThroughs: [{ id: "r1", sessions: [] }],
+    readThroughs: [{ id: "r1", startedAt: null }],
     ...fields,
   } as never);
 
@@ -108,32 +108,129 @@ describe("trackProgress", () => {
 });
 
 describe("markRead", () => {
-  const readOn = (day: string) =>
-    tracked({ readThroughs: [{ id: "r1", sessions: [{ date: new Date(`2026-12-${day}T00:00:00Z`), percent: 40 }] }] });
+  const day = (text: string) => new Date(`2026-12-${text}T00:00:00Z`);
+  const openRead = (startedAt: Date | null) => tracked({ readThroughs: [{ id: "r1", startedAt }] });
 
-  it("records the day with the reader where they already were", async () => {
-    readOn("25");
-    await markRead("user-1", "ub-1", date);
+  it("records the day with the reader where they were by then", async () => {
+    model.findSessionBy.mockResolvedValue({ date: day("25"), percent: 40 });
+    await expect(markRead("user-1", "ub-1", date)).resolves.toEqual({ moved: false });
     expect(model.findTrackedBook).toHaveBeenCalledWith("user-1", "ub-1", "tx");
+    expect(model.findSessionBy).toHaveBeenCalledWith("user-1", "r1", date, "tx");
     expect(model.createSession).toHaveBeenCalledWith({ userBookId: "ub-1", readThroughId: "r1", date, percent: 40 }, "tx");
+    expect(updateStatus).not.toHaveBeenCalled();
   });
 
-  it("starts at zero for a book with no progress", async () => {
-    await markRead("user-1", "ub-1", date);
-    expect(model.createSession).toHaveBeenCalledWith(expect.objectContaining({ percent: 0 }), "tx");
+  it("is at zero on a day before any progress", async () => {
+    await markRead("user-1", "ub-1", day("10"));
+    expect(model.createSession).toHaveBeenCalledWith(expect.objectContaining({ date: day("10"), percent: 0 }), "tx");
   });
 
   it("records a day once", async () => {
-    readOn("26");
+    model.findSessionBy.mockResolvedValue({ date, percent: 40 });
     await markRead("user-1", "ub-1", date);
     expect(model.createSession).not.toHaveBeenCalled();
   });
 
-  it("refuses a book that isn't theirs or isn't being read", async () => {
-    tracked({ status: "FINISHED" });
-    await expect(markRead("user-1", "ub-1", date)).rejects.toThrow(ValidationError);
+  it("moves a TBR book to Reading, started on that day", async () => {
+    tracked({ status: "TO_READ", readThroughs: [] });
+    vi.mocked(findNewestRead).mockResolvedValue({ id: "r-new", startedAt: day("20") } as never);
+    await expect(markRead("user-1", "ub-1", day("20"))).resolves.toEqual({ moved: true });
+    expect(updateStatus).toHaveBeenCalledWith("user-1", "ub-1", "READING", day("20"), undefined, "tx");
+    expect(model.createSession).toHaveBeenCalledWith(
+      { userBookId: "ub-1", readThroughId: "r-new", date: day("20"), percent: 0 },
+      "tx",
+    );
+    expect(updateReadDates).not.toHaveBeenCalled();
+  });
+
+  it("moves the start back to an earlier day read, but never forward or from unknown", async () => {
+    openRead(day("20"));
+    await markRead("user-1", "ub-1", day("15"));
+    expect(updateReadDates).toHaveBeenCalledWith("user-1", "r1", { startedAt: day("15"), startedAtPrecision: "DAY" }, "tx");
+    vi.mocked(updateReadDates).mockClear();
+    await markRead("user-1", "ub-1", day("22"));
+    openRead(null);
+    await markRead("user-1", "ub-1", day("15"));
+    expect(updateReadDates).not.toHaveBeenCalled();
+  });
+
+  it("refuses a book that isn't theirs, or on another list", async () => {
+    for (const status of ["FINISHED", "DNF", "WISHLIST"]) {
+      tracked({ status });
+      await expect(markRead("user-1", "ub-1", date)).rejects.toThrow(ValidationError);
+    }
     model.findTrackedBook.mockResolvedValue(null);
     await expect(markRead("user-1", "ub-1", date)).rejects.toThrow(NotFoundError);
     expect(model.createSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveLogDay", () => {
+  const day = (text: string) => new Date(`2026-12-${text}T00:00:00Z`);
+  const startedOn = (startedAt: Date | null, startedAtPrecision = "DAY") =>
+    tracked({ readThroughs: [{ id: "r1", startedAt, startedAtPrecision }] });
+  const remove = () => saveLogDay("user-1", date, { added: [], removed: ["ub-1"] });
+
+  it("adds and removes books in one transaction, saying if one moved", async () => {
+    tracked({ status: "TO_READ", readThroughs: [] });
+    vi.mocked(findNewestRead).mockResolvedValue({ id: "r-new", startedAt: date } as never);
+    await expect(saveLogDay("user-1", date, { added: ["ub-1"], removed: ["ub-2"] })).resolves.toEqual({ moved: true });
+    expect(model.deleteDaySessions).toHaveBeenCalledWith("user-1", "ub-2", date, "tx");
+    expect(model.createSession).toHaveBeenCalledWith(expect.objectContaining({ userBookId: "ub-1", date }), "tx");
+  });
+
+  it("starts the read on its next day when the day it started is removed", async () => {
+    startedOn(date);
+    model.findFirstSession.mockResolvedValue({ date: day("28") });
+    await expect(remove()).resolves.toEqual({ moved: false });
+    expect(model.findFirstSession).toHaveBeenCalledWith("user-1", "r1", "tx");
+    expect(updateReadDates).toHaveBeenCalledWith("user-1", "r1", { startedAt: day("28"), startedAtPrecision: "DAY" }, "tx");
+  });
+
+  it("keeps the start with no day left, or when it's another day or only a month", async () => {
+    startedOn(date);
+    model.findFirstSession.mockResolvedValue(null);
+    await remove();
+    model.findFirstSession.mockResolvedValue({ date: day("28") });
+    startedOn(day("20"));
+    await remove();
+    startedOn(date, "MONTH");
+    await remove();
+    startedOn(null);
+    await remove();
+    expect(updateReadDates).not.toHaveBeenCalled();
+    expect(model.deleteDaySessions).toHaveBeenCalledTimes(4);
+  });
+
+  it("refuses a book that isn't theirs", async () => {
+    model.findTrackedBook.mockResolvedValue(null);
+    await expect(remove()).rejects.toThrow(NotFoundError);
+    expect(model.deleteDaySessions).not.toHaveBeenCalled();
+  });
+});
+
+describe("listLogBooks", () => {
+  it("puts that day's books first, then Reading, then TBR, with the reader's details", async () => {
+    const book = { title: "Dune", authors: ["F. Herbert"], coverUrl: "https://a" };
+    const row = (id: string, status: string, logged = false) =>
+      ({ id, status, authors: [], coverUrl: null, book, sessions: logged ? [{ id: "s" }] : [] }) as never;
+    model.listLogBooks.mockResolvedValue([
+      row("tbr", "TO_READ"),
+      row("reading", "READING"),
+      row("finished", "FINISHED", true),
+      { id: "logged", status: "READING", authors: ["Frank Herbert"], coverUrl: "https://b", book, sessions: [{ id: "s" }] },
+    ]);
+    const books = await listLogBooks("user-1", date);
+    expect(books.map(({ id }) => id)).toEqual(["finished", "logged", "reading", "tbr"]);
+    expect(books[1]).toEqual({
+      id: "logged",
+      title: "Dune",
+      authors: ["Frank Herbert"],
+      coverUrl: "https://b",
+      status: "READING",
+      logged: true,
+    });
+    expect(books[2]).toMatchObject({ authors: ["F. Herbert"], coverUrl: "https://a", logged: false });
+    expect(model.listLogBooks).toHaveBeenCalledWith("user-1", date);
   });
 });

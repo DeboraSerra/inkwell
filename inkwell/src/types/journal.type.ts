@@ -1,4 +1,4 @@
-import type { BookFormat } from "@/generated/prisma/enums";
+import type { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
 import type { PROGRESS_MEASURES } from "@/server/journal/progress.rules";
 
 // How the reader says where they are in a book. The position is stored as a
@@ -33,3 +33,21 @@ export type SessionPosition = { readThroughId: string | null; date: Date; percen
 export type ReadingDay = { date: Date; percent: number };
 
 export type TrackProgressResult = { error?: string; percent?: number };
+
+// A book in a day of the streak log. `logged` is whether it was read that day.
+export type LogBook = {
+  id: string;
+  title: string;
+  authors: string[];
+  coverUrl: string | null;
+  status: ReadingStatus;
+  logged: boolean;
+};
+
+export type LoadLogBooksResult = { books?: LogBook[]; error?: string };
+
+// The books to add to a day and to take off it, by UserBook id.
+export type LogDayChanges = { added: string[]; removed: string[] };
+
+// `moved` is whether a book moved from the TBR to Reading.
+export type LogDayResult = { error?: string; moved?: boolean };

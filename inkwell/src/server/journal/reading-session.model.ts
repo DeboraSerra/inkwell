@@ -1,4 +1,5 @@
 import "server-only";
+import { ReadingStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { Db } from "@/types/server.type";
 
@@ -19,14 +20,7 @@ export function findTrackedBook(userId: string, userBookId: string, db: Db = pri
         where: { outcome: null },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 1,
-        select: {
-          id: true,
-          sessions: {
-            orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-            take: 1,
-            select: { date: true, percent: true },
-          },
-        },
+        select: { id: true, startedAt: true, startedAtPrecision: true },
       },
     },
   });
@@ -44,4 +38,48 @@ export function createSession(
   db: Db = prisma,
 ) {
   return db.readingSession.create({ data });
+}
+
+// Where a read stood at the end of a day: its last update on or before it.
+export function findSessionBy(userId: string, readThroughId: string, date: Date, db: Db = prisma) {
+  return db.readingSession.findFirst({
+    where: { readThroughId, userBook: { userId }, date: { lte: date } },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    select: { date: true, percent: true },
+  });
+}
+
+// The books of a day in the streak log: those read that day, whatever list
+// they're on now, and those it can be logged for (Reading and TBR).
+export function listLogBooks(userId: string, date: Date, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: {
+      userId,
+      OR: [
+        { status: { in: [ReadingStatus.READING, ReadingStatus.TO_READ] } },
+        { sessions: { some: { date } } },
+      ],
+    },
+    orderBy: [{ book: { title: "asc" } }, { id: "asc" }],
+    select: {
+      id: true,
+      status: true,
+      authors: true,
+      coverUrl: true,
+      book: { select: { title: true, authors: true, coverUrl: true } },
+      sessions: { where: { date }, take: 1, select: { id: true } },
+    },
+  });
+}
+
+export function deleteDaySessions(userId: string, userBookId: string, date: Date, db: Db = prisma) {
+  return db.readingSession.deleteMany({ where: { userBookId, date, userBook: { userId } } });
+}
+
+export function findFirstSession(userId: string, readThroughId: string, db: Db = prisma) {
+  return db.readingSession.findFirst({
+    where: { readThroughId, userBook: { userId } },
+    orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+    select: { date: true },
+  });
 }

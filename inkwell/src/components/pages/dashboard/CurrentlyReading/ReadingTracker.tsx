@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { AddBook } from "./AddBook";
 import { PickBook } from "./PickBook";
 import { Streak } from "./Streak";
+import { StreakMenu } from "./StreakMenu";
 
 // The carousel is wider than a slide by only the edges of the books either
 // side, so one whole cover shows at a time.
@@ -58,7 +59,10 @@ export function ReadingTracker({
           <div className='flex gap-4'>
             <div className='flex grow flex-col items-start gap-3'>
               <Streak streak={streak} />
-              <div className='flex min-h-7 items-center gap-1'>{button}</div>
+              <div className='flex min-h-7 items-center gap-1'>
+                {button}
+                <StreakMenu days={streak.days} />
+              </div>
             </div>
             <Carousel
               aria-label='Books'

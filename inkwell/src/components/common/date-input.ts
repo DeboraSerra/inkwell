@@ -97,10 +97,12 @@ export const todayValues = (name: string, now = new Date()): Record<string, stri
   return { [`${name}Day`]: day, [`${name}Month`]: month, [`${name}Year`]: year };
 };
 
-// The reader's calendar day ("2026-11-28"), sent with a move to DNF (the day
-// it was given up) and with reading progress.
-export const localToday = () => {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+// A calendar day as text ("2026-11-28"), in the reader's timezone.
+export const localDay = (date: Date) => {
+  const { day, month, year } = partsOfDate(date);
+  return `${year}-${month}-${day}`;
 };
+
+// The reader's own day, sent with a move to DNF (the day it was given up) and
+// with reading progress.
+export const localToday = () => localDay(new Date());

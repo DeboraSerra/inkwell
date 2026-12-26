@@ -41,7 +41,7 @@ const show = async () => render(await CurrentlyReading());
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getReadingStreak).mockResolvedValue({ lastDay: "2026-12-26", length: 3, recent: [] });
+  vi.mocked(getReadingStreak).mockResolvedValue({ lastDay: "2026-12-26", length: 3, days: [] });
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
 });
 

@@ -5,9 +5,9 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/server/auth/auth.guard";
 import { DomainError } from "@/server/errors";
-import type { TrackProgressResult } from "@/types/journal.type";
+import type { LoadLogBooksResult, LogDayResult, TrackProgressResult } from "@/types/journal.type";
 import * as journalService from "./journal.service";
-import { parseProgress, parseReadToday } from "./progress.schema";
+import { parseLogChanges, parseLogDay, parseProgress, parseReadToday } from "./progress.schema";
 
 export async function trackProgress(userBookId: unknown, formData: FormData): Promise<TrackProgressResult> {
   const user = await requireUser();
@@ -34,6 +34,30 @@ export async function markReadToday(userBookId: unknown, today: unknown): Promis
     revalidatePath("/");
     revalidatePath(`/books/${id}`);
     return {};
+  } catch (caught) {
+    if (caught instanceof DomainError) return { error: caught.message };
+    throw caught;
+  }
+}
+
+// The books for a day of the streak log.
+export async function loadLogBooks(day: unknown): Promise<LoadLogBooksResult> {
+  const user = await requireUser();
+  const { date, error } = parseLogDay(day);
+  if (!date) return { error };
+  return { books: await journalService.listLogBooks(user.id, date) };
+}
+
+export async function saveLogDay(day: unknown, changes: unknown): Promise<LogDayResult> {
+  const user = await requireUser();
+  const { date, changes: parsed, error } = parseLogChanges(day, changes);
+  if (!date || !parsed) return { error };
+  try {
+    const { moved } = await journalService.saveLogDay(user.id, date, parsed);
+    revalidatePath("/");
+    for (const id of [...parsed.added, ...parsed.removed]) revalidatePath(`/books/${id}`);
+    if (moved) revalidatePath("/books/shelves");
+    return { moved };
   } catch (caught) {
     if (caught instanceof DomainError) return { error: caught.message };
     throw caught;

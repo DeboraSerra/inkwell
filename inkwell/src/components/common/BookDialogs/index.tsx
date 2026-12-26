@@ -27,6 +27,7 @@ export const BookDialog = ({
   children,
   formId,
   btnDisabled = false,
+  finalFocus,
 }: Readonly<{
   open: boolean;
   onOpenChange: (val: boolean) => void;
@@ -39,6 +40,8 @@ export const BookDialog = ({
   children?: React.ReactNode;
   formId?: string;
   btnDisabled?: boolean;
+  // What gets the focus on closing, when it isn't what opened the dialog.
+  finalFocus?: () => HTMLElement | true;
 }>) => {
   // Something that can't be undone is an alert dialog, opening on Cancel so
   // pressing Enter twice doesn't confirm it.
@@ -48,6 +51,7 @@ export const BookDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+        finalFocus={finalFocus}
         // Spread only when needed: an undefined role would remove the dialog's.
         {...(destructive && { role: "alertdialog", initialFocus: cancelRef })}
       >

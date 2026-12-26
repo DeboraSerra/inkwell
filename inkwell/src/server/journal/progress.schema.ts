@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { parseAudioLength } from "@/server/library/audio-length.rules";
 import { parsePartialDate } from "@/server/library/partial-date.rules";
-import type { ProgressEntry, ProgressMeasure } from "@/types/journal.type";
+import type { LogDayChanges, ProgressEntry, ProgressMeasure } from "@/types/journal.type";
 import { isTime, PROGRESS_MEASURES } from "./progress.rules";
 
 const MAX_PAGES = 50_000;
@@ -92,4 +92,36 @@ export function parseReadToday(userBookId: unknown, today: unknown, now = new Da
   const parsed = z.object({ userBookId: fields.shape.userBookId, today: text }).safeParse({ userBookId, today });
   if (!parsed.success) return { error: INVALID };
   return { userBookId: parsed.data.userBookId, date: readingDay(parsed.data.today, now) };
+}
+
+// A day picked in the streak log. Unlike today's, it's never guessed: a wrong
+// one is refused.
+export function parseLogDay(day: unknown, now = new Date()): { date?: Date; error?: string } {
+  const parsed = text.safeParse(day);
+  const [year, month, dayOfMonth] = parsed.success ? parsed.data.split("-") : [];
+  if (!dayOfMonth) return { error: INVALID };
+  const { value, error } = parsePartialDate("Day", { year, month, day: dayOfMonth }, now);
+  return { date: value?.date, error };
+}
+
+// Each change is a few queries in one transaction, so a day takes only so many.
+const MAX_LOG_CHANGES = 20;
+const ids = z.array(fields.shape.userBookId).max(200);
+const logChanges = z.object({ added: ids, removed: ids });
+
+export function parseLogChanges(
+  day: unknown,
+  changes: unknown,
+  now = new Date(),
+): { date?: Date; changes?: LogDayChanges; error?: string } {
+  const parsed = logChanges.safeParse(changes);
+  if (!parsed.success) return { error: INVALID };
+  const added = [...new Set(parsed.data.added)];
+  const removed = [...new Set(parsed.data.removed)];
+  if (added.some((id) => removed.includes(id))) return { error: INVALID };
+  if (added.length + removed.length > MAX_LOG_CHANGES) {
+    return { error: `Change up to ${MAX_LOG_CHANGES} books at a time.` };
+  }
+  const { date, error } = parseLogDay(day, now);
+  return date ? { date, changes: { added, removed } } : { error };
 }

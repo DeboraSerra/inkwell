@@ -99,7 +99,7 @@ describe("getReadingStreak", () => {
     await expect(getReadingStreak("user-1")).resolves.toEqual({
       lastDay: "2026-12-26",
       length: 2,
-      recent: ["2026-12-26", "2026-12-25", "2026-12-20"],
+      days: ["2026-12-26", "2026-12-25", "2026-12-20"],
     });
     expect(model.listReadingDays).toHaveBeenCalledWith("user-1");
   });

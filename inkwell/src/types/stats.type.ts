@@ -10,6 +10,6 @@ export type ReadingNowBook = TrackedBook & {
 export type CurrentlyReadingList = { books: ReadingNowBook[]; total: number };
 
 // The reader's run of days in a row with something read: when it last was and
-// how long it is, whether or not it's still going. `recent` has the latest
-// days read, newest first. Days are "2026-12-26".
-export type ReadingStreak = { lastDay: string | null; length: number; recent: string[] };
+// how long it is, whether or not it's still going. `days` has every day read,
+// newest first, as "2026-12-26".
+export type ReadingStreak = { lastDay: string | null; length: number; days: string[] };

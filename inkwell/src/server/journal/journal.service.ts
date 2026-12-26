@@ -5,11 +5,14 @@ import { NotFoundError, ValidationError } from "@/server/errors";
 import { formatAudioLength } from "@/server/library/audio-length.rules";
 import { updateTracking } from "@/server/library/library.model";
 import { updateStatus } from "@/server/library/library.service";
-import { createReads, findNewestRead } from "@/server/library/read-through.model";
-import type { ProgressEntry, ProgressMeasure } from "@/types/journal.type";
+import { createReads, findNewestRead, updateReadDates } from "@/server/library/read-through.model";
+import type { LogBook, LogDayChanges, ProgressEntry, ProgressMeasure } from "@/types/journal.type";
 import type { Tx } from "@/types/server.type";
 import { isTime, measuresFor, percentAt, totalFor } from "./progress.rules";
 import * as sessionModel from "./reading-session.model";
+
+const inTransaction = <T>(outerTx: Tx | undefined, fn: (tx: Tx) => Promise<T>) =>
+  outerTx ? fn(outerTx) : transaction(fn);
 
 // A book on Reading normally has an open read; one that has none gets it
 // here, with no dates, since when it started isn't known.
@@ -66,19 +69,75 @@ export function trackProgress(
   });
 }
 
-// "I read today": records the day, with the reader where they already were.
-// Once per book and day; tracking progress records the day too.
-export function markRead(userId: string, userBookId: string, date: Date) {
-  return transaction(async (tx) => {
+// Records that a book was read on a day, today or a past one, with the reader
+// where they were by then. Once per book and day; tracking progress records the
+// day too. A book from the TBR moves to Reading, started that day, and a read
+// can't have started after a day it was read, so an earlier day moves its start.
+export function markRead(userId: string, userBookId: string, date: Date, outerTx?: Tx) {
+  return inTransaction(outerTx, async (tx) => {
     const book = await sessionModel.findTrackedBook(userId, userBookId, tx);
     if (!book) throw new NotFoundError("Book not found in your library");
-    if (book.status !== ReadingStatus.READING) {
-      throw new ValidationError("Move this book to Reading to mark it as read today.");
+    const moved = book.status === ReadingStatus.TO_READ;
+    if (moved) await updateStatus(userId, userBookId, ReadingStatus.READING, date, undefined, tx);
+    else if (book.status !== ReadingStatus.READING) {
+      throw new ValidationError("Only books on Reading or your TBR can be logged.");
     }
-    const read = book.readThroughs.at(0);
-    const latest = read?.sessions.at(0);
-    if (latest?.date.getTime() === date.getTime()) return;
+
+    const read = moved ? await findNewestRead(userId, userBookId, tx) : book.readThroughs.at(0);
     const readThroughId = read?.id ?? (await openRead(userId, userBookId, tx));
-    await sessionModel.createSession({ userBookId, readThroughId, date, percent: latest?.percent ?? 0 }, tx);
+    const before = await sessionModel.findSessionBy(userId, readThroughId, date, tx);
+    if (before?.date.getTime() !== date.getTime()) {
+      await sessionModel.createSession({ userBookId, readThroughId, date, percent: before?.percent ?? 0 }, tx);
+    }
+    // An unknown start stays unknown.
+    if (read?.startedAt && read.startedAt > date) {
+      await updateReadDates(userId, readThroughId, { startedAt: date, startedAtPrecision: "DAY" }, tx);
+    }
+    return { moved };
   });
+}
+
+// Takes a day off a book, with any progress tracked on it. If the current read
+// started that day, it starts on the next day it was read instead; with none
+// left, its start is kept.
+async function unmarkRead(userId: string, userBookId: string, date: Date, tx: Tx) {
+  const book = await sessionModel.findTrackedBook(userId, userBookId, tx);
+  if (!book) throw new NotFoundError("Book not found in your library");
+  await sessionModel.deleteDaySessions(userId, userBookId, date, tx);
+  const read = book.readThroughs.at(0);
+  if (read?.startedAt?.getTime() !== date.getTime() || read.startedAtPrecision !== "DAY") return;
+  const first = await sessionModel.findFirstSession(userId, read.id, tx);
+  if (first && first.date > date) {
+    await updateReadDates(userId, read.id, { startedAt: first.date, startedAtPrecision: "DAY" }, tx);
+  }
+}
+
+// Saves a day of the streak log: all of its changes or none.
+export function saveLogDay(userId: string, date: Date, { added, removed }: LogDayChanges) {
+  return transaction(async (tx) => {
+    let moved = false;
+    for (const id of removed) await unmarkRead(userId, id, date, tx);
+    for (const id of added) moved = (await markRead(userId, id, date, tx)).moved || moved;
+    return { moved };
+  });
+}
+
+// The books for a day of the streak log, with the reader's own details over the
+// catalog's: those read that day first, then Reading, then the TBR.
+export async function listLogBooks(userId: string, date: Date): Promise<LogBook[]> {
+  const rows = await sessionModel.listLogBooks(userId, date);
+  const books = rows.map(({ id, status, authors, coverUrl, book, sessions }) => ({
+    id,
+    title: book.title,
+    authors: authors.length ? authors : book.authors,
+    coverUrl: coverUrl ?? book.coverUrl,
+    status,
+    logged: sessions.length > 0,
+  }));
+  const rest = books.filter(({ logged }) => !logged);
+  return [
+    ...books.filter(({ logged }) => logged),
+    ...rest.filter(({ status }) => status === ReadingStatus.READING),
+    ...rest.filter(({ status }) => status === ReadingStatus.TO_READ),
+  ];
 }
