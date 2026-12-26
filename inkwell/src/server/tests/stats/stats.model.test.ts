@@ -97,4 +97,20 @@ describe("stats.model", () => {
     expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
     expect(calls[0].args.orderBy).toEqual([{ endedAt: "desc" }, { createdAt: "desc" }, { id: "asc" }]);
   });
+
+  it("finds only this reader's first finished read", async () => {
+    await model.findFirstFinished("user-1");
+    expect(calls[0].method).toBe("findFirst");
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { not: null } });
+    expect(calls[0].args.orderBy).toEqual({ endedAt: "asc" });
+  });
+
+  it("lists only this reader's updates, of the reads with one since a day", async () => {
+    const since = new Date("2026-12-25");
+    await model.listSessionsOfReadsSince("user-1", since);
+    expect(calls[0].args.where).toEqual({
+      userBook: { userId: "user-1" },
+      readThrough: { sessions: { some: { date: { gte: since } } } },
+    });
+  });
 });

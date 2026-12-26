@@ -7,6 +7,7 @@ import { useToday } from "@/hooks/useToday";
 import { requireUser } from "@/server/auth/auth.guard";
 import { loadReadingMonth } from "@/server/stats/stats.controller";
 import { getReadingMonth } from "@/server/stats/stats.service";
+import { currentYear } from "@/server/goals/goal.rules";
 import type { CalendarBook, ReadingMonth } from "@/types/stats.type";
 import { expectAccessible } from "../../a11y";
 
@@ -38,7 +39,7 @@ beforeEach(() => {
 
 describe("ReadingCalendar", () => {
   it("shows this month, with the books on each day", async () => {
-    render(await ReadingCalendar({ className: "col-span-6" }));
+    render(await ReadingCalendar({ year: currentYear(), className: "col-span-6" }));
     expect(getReadingMonth).toHaveBeenCalledWith("user-1", expect.objectContaining({ month: expect.any(String) }));
     expect(screen.getByRole("region", { name: "Reading calendar" }).className).toContain("col-span-6");
     const month = within(screen.getByRole("table", { name: "December 2026" }));
@@ -139,6 +140,25 @@ describe("ReadingCalendar", () => {
     render(<MonthCalendar current={december} />);
     expect(await screen.findByRole("button", { name: /November 12/ })).toBeTruthy();
     expect(next().getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("opens a past year on its last month, with the arrows still working", async () => {
+    const last = `${currentYear() - 1}-12`;
+    vi.mocked(getReadingMonth).mockResolvedValue({ month: last, days: [] });
+    render(await ReadingCalendar({ year: currentYear() - 1 }));
+    expect(getReadingMonth).toHaveBeenCalledWith("user-1", expect.objectContaining({ month: last }));
+    expect(screen.getByRole("table", { name: `December ${currentYear() - 1}` })).toBeTruthy();
+    expect(loadReadingMonth).not.toHaveBeenCalled();
+    expect(next().getAttribute("aria-disabled")).not.toBe("true");
+  });
+
+  it("goes back from the next year's first month, and returns to it", async () => {
+    render(<MonthCalendar current={{ month: "2027-01", days: [] }} followsToday={false} />);
+    expect(next().getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(previous());
+    expect(screen.getByRole("table", { name: "December 2026" })).toBeTruthy();
+    await userEvent.click(next());
+    expect(screen.getByRole("table", { name: "January 2027" })).toBeTruthy();
   });
 
   it("has a skeleton in the same place", () => {

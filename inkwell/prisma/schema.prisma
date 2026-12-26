@@ -32,21 +32,24 @@ model User {
 // What a reading goal counts, and over how long. Phase 11 adds the others.
 enum GoalMetric {
   BOOKS
+  PERCENT
 }
 
 enum GoalPeriod {
   YEAR
+  MONTH
+  DAY
 }
 
-// A reader's goal for one period, such as 24 books in 2026. Progress is always
-// computed, never stored.
+// A reader's goal for a year: books in all of it, books in each month, or
+// percentage read each day. Progress is always computed, never stored.
 model ReadingGoal {
   id        String     @id @default(uuid())
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    String
   metric    GoalMetric
   period    GoalPeriod
-  // Calendar days, both included.
+  // The year it is for, as calendar days, both included.
   startDate DateTime   @db.Date
   endDate   DateTime   @db.Date
   target    Int

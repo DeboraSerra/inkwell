@@ -2,72 +2,146 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { YearGoal, YearGoalSkeleton } from "@/components/pages/dashboard/YearGoal";
+import { GoalProgress } from "@/components/pages/dashboard/YearGoal/GoalProgress";
+import { toast } from "@/components/ui/toast";
+import { useToday } from "@/hooks/useToday";
 import { requireUser } from "@/server/auth/auth.guard";
-import { setYearlyGoal } from "@/server/goals/goal.controller";
-import { getYearProgress } from "@/server/stats/stats.service";
+import { rememberGoalTab, setGoal } from "@/server/goals/goal.controller";
+import { currentYear } from "@/server/goals/goal.rules";
+import { getRecentProgress, getYearProgress } from "@/server/stats/stats.service";
+import type { YearGoals } from "@/types/goals.type";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
-vi.mock("@/server/stats/stats.service", () => ({ getYearProgress: vi.fn() }));
-vi.mock("@/server/goals/goal.controller", () => ({ setYearlyGoal: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getYearProgress: vi.fn(), getRecentProgress: vi.fn() }));
+vi.mock("@/server/goals/goal.controller", () => ({ setGoal: vi.fn(), rememberGoalTab: vi.fn() }));
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
+vi.mock("@/hooks/useToday", () => ({ useToday: vi.fn() }));
+const tab = vi.hoisted(() => ({ value: undefined as string | undefined }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (tab.value ? { value: tab.value } : undefined) }) }));
 
-const show = async (fields: { finished?: number; goal?: number | null }) => {
-  vi.mocked(getYearProgress).mockResolvedValue({ year: 2026, finished: 11, goal: 24, ...fields });
-  return render(await YearGoal({ className: "col-span-5" }));
+const YEAR = currentYear();
+const show = async ({ year = YEAR, finished = 11, goals = {} }: { year?: number; finished?: number; goals?: Partial<YearGoals> }) => {
+  vi.mocked(getYearProgress).mockResolvedValue({ year, finished, goals: { year: 24, month: 2, day: 10, ...goals } });
+  return render(await YearGoal({ year, className: "col-span-5" }));
 };
 const filled = () => document.querySelector("[stroke-dasharray]")?.getAttribute("stroke-dasharray");
+const panel = () => screen.getByRole("tabpanel").textContent;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  tab.value = undefined;
+  vi.mocked(useToday).mockReturnValue(`${YEAR}-12-26`);
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
+  vi.mocked(rememberGoalTab).mockResolvedValue();
+  vi.mocked(getRecentProgress).mockResolvedValue({ months: { [`${YEAR}-12`]: 1 }, days: { [`${YEAR}-12-26`]: 15 } });
 });
 
-describe("YearGoal", () => {
-  it("shows the count against the goal, with no form", async () => {
+describe("YearGoal this year", () => {
+  it("shows the year's count against its goal first, with no form", async () => {
     await show({ finished: 6 });
-    expect(getYearProgress).toHaveBeenCalledWith("user-1");
-    const section = screen.getByRole("region", { name: "Books read in 2026" });
-    expect(section.className).toContain("col-span-5");
-    const text = section.textContent;
-    expect(text).toContain("6/ 24");
-    expect(text).toContain("18 books to go");
+    expect(getYearProgress).toHaveBeenCalledWith("user-1", YEAR);
+    const heading = screen.getByRole("heading", { name: "Reading goals" });
+    expect(heading.closest(".col-span-5")).toBeTruthy();
+    expect(heading.parentElement?.contains(screen.getByRole("tablist"))).toBe(true);
+    expect(panel()).toBe("6/ 2418 books to go this year");
     expect(filled()).toBe("25 100");
     expect(screen.queryByRole("textbox")).toBeNull();
     await expectAccessible();
   });
 
-  it.each([24, 30])("celebrates a goal reached (%i)", async (finished) => {
-    await show({ finished });
-    expect(screen.getByText(String(finished))).toBeTruthy();
-    expect(screen.getByText("/ 24")).toBeTruthy();
-    expect(screen.getByText("Goal reached!")).toBeTruthy();
+  it("shows the month's and the day's goals in tabs, remembering the one picked", async () => {
+    await show({});
+    await userEvent.click(screen.getByRole("tab", { name: "Month" }));
+    expect(panel()).toBe("1/ 21 book to go this month");
+    expect(rememberGoalTab).toHaveBeenCalledWith("month");
+    await userEvent.click(screen.getByRole("tab", { name: "Day" }));
+    expect(panel()).toBe("15%/ 10%Goal reached!");
     expect(filled()).toBe("100 100");
+    await expectAccessible();
   });
 
-  it("handles one book, and none yet", async () => {
-    const { unmount } = await show({ finished: 0, goal: 1 });
-    expect(screen.getByText("/ 1")).toBeTruthy();
-    expect(screen.getByText("1 book to go")).toBeTruthy();
+  it("opens on the remembered tab, even if remembering another fails", async () => {
+    tab.value = "day";
+    vi.mocked(rememberGoalTab).mockRejectedValue(new Error("offline"));
+    await show({ goals: { day: 20 } });
+    expect(panel()).toBe("15%/ 20%5% to go today");
+    await userEvent.click(screen.getByRole("tab", { name: "Year" }));
+    expect(panel()).toContain("13 books to go");
+  });
+
+  it("counts from nothing on a month and a day without reading", async () => {
+    vi.mocked(getRecentProgress).mockResolvedValue({ months: {}, days: {} });
+    tab.value = "day";
+    await show({});
+    expect(panel()).toBe("0%/ 10%10% to go today");
     expect(filled()).toBeUndefined();
-    unmount();
-    await show({ finished: 1, goal: null });
-    expect(screen.getByText("book so far")).toBeTruthy();
+    await userEvent.click(screen.getByRole("tab", { name: "Month" }));
+    expect(panel()).toBe("0/ 22 books to go this month");
   });
 
-  it("asks for a goal when there's none, then moves the focus to the count", async () => {
-    vi.mocked(setYearlyGoal).mockResolvedValue({});
-    await show({ goal: null });
-    expect(screen.getByText("books so far")).toBeTruthy();
+  it.each([
+    ["year", `Books to read in ${YEAR}`, "books this year"],
+    ["month", `Books to read each month in ${YEAR}`, "book this month"],
+    ["day", `Percentage to read each day in ${YEAR}`, "read today"],
+  ])("asks for the %s's goal when there's none, then moves the focus to the count", async (kind, label, subtitle) => {
+    vi.mocked(setGoal).mockResolvedValue({});
+    tab.value = kind;
+    await show({ goals: { [kind]: null } });
+    expect(panel()).toContain(subtitle);
     expect(filled()).toBeUndefined();
     await expectAccessible();
-    await userEvent.type(screen.getByRole("textbox", { name: "Books to read in 2026" }), "24{Enter}");
-    await waitFor(() => expect(document.activeElement?.textContent).toContain("11"));
+    await userEvent.type(screen.getByRole("textbox", { name: label }), "24{Enter}");
+    expect(setGoal).toHaveBeenCalledWith(kind, YEAR, "24");
+    expect(toast.add).toHaveBeenCalledWith({ description: `Your ${YEAR} goal is saved.` });
+    await waitFor(() => expect(document.activeElement?.textContent).toContain(subtitle));
   });
 
-  it("has a skeleton", async () => {
-    render(<YearGoalSkeleton className='col-span-5' />);
-    expect(screen.getByRole("region", { name: "Books read this year" }).className).toContain("col-span-5");
+  it("says why a goal wasn't saved, by the field", async () => {
+    vi.mocked(setGoal).mockResolvedValue({ error: "Enter a whole number from 1 to 1000." });
+    await show({ goals: { year: null } });
+    await userEvent.click(screen.getByRole("button", { name: "Set goal" }));
+    const alert = await screen.findByRole("alert");
+    const field = screen.getByRole("textbox");
+    expect(field.hasAttribute("data-1p-ignore")).toBe(true);
+    expect(field.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(toast.add).not.toHaveBeenCalled();
+    await expectAccessible();
+  });
+});
+
+describe("YearGoal in another year", () => {
+  it("shows a past year's count against its goal, with no tabs", async () => {
+    await show({ year: YEAR - 1 });
+    const { textContent } = screen.getByRole("region", { name: `Books read in ${YEAR - 1}` });
+    expect(textContent).toContain("11/ 24");
+    expect(textContent).toContain("13 books short of the goal");
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(getRecentProgress).not.toHaveBeenCalled();
+    await expectAccessible();
+  });
+
+  it("shows only the count for a past year without a goal", async () => {
+    await show({ year: YEAR - 1, finished: 1, goals: { year: null } });
+    expect(screen.getByRole("region").textContent).toBe(`Books read in ${YEAR - 1}1book`);
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("asks for the next year's goal, and shows it once set", () => {
+    const next = { kind: "year", year: YEAR + 1, done: 0, isOpen: true } as const;
+    const { rerender } = render(<GoalProgress {...next} goal={null} />);
+    expect(screen.getByRole("textbox", { name: `Books to read in ${YEAR + 1}` })).toBeTruthy();
+    rerender(<GoalProgress {...next} goal={30} />);
+    expect(screen.getByText("30 books to go")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+});
+
+describe("YearGoalSkeleton", () => {
+  it.each([[YEAR, "Reading goals"], [YEAR - 1, `Books read in ${YEAR - 1}`]])("is titled as %i's", async (year, name) => {
+    render(<YearGoalSkeleton year={year} className='col-span-5' />);
+    expect(screen.getByRole("region", { name }).className).toContain("col-span-5");
     await expectAccessible();
   });
 });

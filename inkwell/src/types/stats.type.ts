@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import type { BookFormat } from "@/generated/prisma/enums";
+import type { YearGoals } from "./goals.type";
 import type { TrackedBook } from "./journal.type";
 
 // A book on the dashboard's "Currently reading": the reader's details over the
@@ -15,8 +17,15 @@ export type CurrentlyReadingList = { books: ReadingNowBook[]; total: number };
 // newest first, as "2026-12-26".
 export type ReadingStreak = { lastDay: string | null; length: number; days: string[] };
 
-// The books finished in a year and the goal for it, if set.
-export type YearProgress = { year: number; finished: number; goal: number | null };
+// The books finished in a year and its goals.
+export type YearProgress = { year: number; finished: number; goals: YearGoals };
+
+// For this year's monthly and daily goals: the books finished in each month
+// ("2026-12") and the percentage read on the latest days ("2026-12-26"), so the
+// browser picks the reader's own month and day.
+export type RecentProgress = { months: Record<string, number>; days: Record<string, number> };
+
+export type LoadYearResult = { sections?: ReactNode; error?: string };
 
 // A book logged as read on a day of the reading calendar, and whether it was finished on it.
 export type CalendarBook = { id: string; title: string; coverUrl: string | null; finished: boolean };

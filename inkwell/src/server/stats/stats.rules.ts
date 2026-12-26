@@ -1,5 +1,6 @@
 import { BookFormat } from "@/generated/prisma/enums";
 import { normalizeAuthorName } from "@/server/books/dedupe";
+import { currentYear, goalYears } from "@/server/goals/goal.rules";
 import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingStreak } from "@/types/stats.type";
 
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
@@ -20,6 +21,26 @@ export function sortByLatestStart<T extends { id: string; addedAt: Date; started
 }
 
 const DAY_MS = 86_400_000;
+
+// The years the dashboard can show, newest first: from the first with a
+// finished book to the last that can have a goal.
+export function yearOptions(first: Date | null, now = new Date()): number[] {
+  const last = Math.max(...goalYears(now));
+  const earliest = Math.min(first?.getUTCFullYear() ?? last, currentYear(now));
+  return Array.from({ length: last - earliest + 1 }, (_, index) => last - index);
+}
+
+// The month the calendar opens on: this one, the last of a past year, or the
+// first of the next.
+export function openingMonth(year: number, now = new Date()): string {
+  const current = currentYear(now);
+  if (year === current) return dayText(now).slice(0, 7);
+  return year < current ? `${year}-12` : `${year}-01`;
+}
+
+// Rounded down, so a goal isn't met before it is. Sums of fractions can fall a
+// hair short of a whole number.
+export const wholePercent = (percent: number) => Math.floor(percent + 1e-6);
 
 export const dayText = (date: Date) => date.toISOString().slice(0, 10);
 

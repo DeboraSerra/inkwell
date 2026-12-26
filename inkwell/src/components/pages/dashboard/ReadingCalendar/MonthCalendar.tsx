@@ -15,14 +15,21 @@ const monthLabel = (month: string) =>
   new Date(month).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
 // A month at a time, up to this one. `current` is the server's month, sent with
-// the page; the others load when they're shown.
-export function MonthCalendar({ current }: Readonly<{ current: ReadingMonth }>) {
+// the page; the others load when they're shown. `followsToday` opens on the
+// reader's own month, which can be the one before; another year, on `current`.
+export function MonthCalendar({
+  current,
+  followsToday = true,
+}: Readonly<{ current: ReadingMonth; followsToday?: boolean }>) {
   const today = useToday();
   const thisMonth = today.slice(0, 7);
   const [picked, setPicked] = useState<string>();
   const [loaded, setLoaded] = useState<ReadingMonth>();
   const [error, setError] = useState<string>();
-  const month = picked ?? thisMonth;
+  const opening = followsToday ? thisMonth : current.month;
+  const month = picked ?? opening;
+  // The next year opens past this month.
+  const isLast = month >= thisMonth && month >= opening;
 
   // Runs again when `current` changes too: the page was refreshed after a
   // change, which can be to a day of the month showing.
@@ -58,7 +65,7 @@ export function MonthCalendar({ current }: Readonly<{ current: ReadingMonth }>) 
           variant='ghost'
           size='icon-sm'
           aria-label='Next month'
-          disabled={month >= thisMonth}
+          disabled={isLast}
           // Reaching this month with it would otherwise drop the focus.
           focusableWhenDisabled
           onClick={() => setPicked(monthAfter(month))}

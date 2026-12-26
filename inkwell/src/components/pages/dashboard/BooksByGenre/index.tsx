@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getGenreBreakdown } from "@/server/stats/stats.service";
 import { Donut } from "../Donut";
+import { notYet, soFar } from "../year-text";
 
 const TITLE = "Most read genres";
 
@@ -15,12 +16,13 @@ const COLORS = [
 ];
 const OTHER = "var(--chart-5)";
 
-// Chart 6 (Phase 9b6), after Fable's: this year's finished books by genre.
+// Chart 6 (Phase 9b6), after Fable's: a year's finished books by genre.
 export async function BooksByGenre({
+  year,
   className,
-}: Readonly<{ className?: string }>) {
+}: Readonly<{ year: number; className?: string }>) {
   const user = await requireUser();
-  const { finished, parts } = await getGenreBreakdown(user.id);
+  const { finished, parts } = await getGenreBreakdown(user.id, year);
   const top = parts.at(0)?.genre;
   const shown = parts.map(({ genre, count }, place) => ({
     key: genre ? `genre-${place}` : "other",
@@ -39,7 +41,7 @@ export async function BooksByGenre({
               <span className='text-2xl font-bold text-accent'>{top}</span>
             )}
             <span className='text-sm text-muted-foreground'>
-              so far this year
+              {soFar(year)}
             </span>
           </p>
         )
@@ -47,7 +49,7 @@ export async function BooksByGenre({
     >
       {finished <= 0 && (
         <p className='text-sm text-muted-foreground'>
-          No books finished this year yet.
+          No books finished {notYet(year)}.
         </p>
       )}
       <div className='flex grow flex-wrap items-center justify-around gap-x-6 gap-y-4'>

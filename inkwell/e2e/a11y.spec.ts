@@ -46,7 +46,7 @@ test.describe("signed in", () => {
 
   test("home", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /^Welcome/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeAttached();
     await expectAccessible(page);
   });
 

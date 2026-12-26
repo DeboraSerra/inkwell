@@ -1,11 +1,12 @@
 import type { ReadOutcome } from "@/generated/prisma/enums";
-import { goalYear } from "@/server/goals/goal.rules";
-import { getYearlyGoal } from "@/server/goals/goal.service";
+import { currentYear, goalYear } from "@/server/goals/goal.rules";
+import { getYearGoals } from "@/server/goals/goal.service";
+import { readingDays } from "@/server/journal/progress.rules";
 import { shownGenre } from "@/server/library/book-topics.rules";
 import { sortReads } from "@/server/library/read-order.rules";
 import * as statsModel from "./stats.model";
-import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingMonth, ReadingStreak, YearProgress } from "@/types/stats.type";
-import { authorBreakdown, calendarDays, dayText, finishedByMonth, formatBreakdown, genreBreakdown, latestStreak, sortByLatestStart } from "./stats.rules";
+import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingMonth, ReadingStreak, RecentProgress, YearProgress } from "@/types/stats.type";
+import { authorBreakdown, calendarDays, dayText, finishedByMonth, formatBreakdown, genreBreakdown, latestStreak, sortByLatestStart, wholePercent, yearOptions } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
@@ -47,14 +48,37 @@ export async function getReadingStreak(userId: string): Promise<ReadingStreak> {
   return latestStreak(days.map(({ date }) => dayText(date)));
 }
 
-// The books finished this year against the year's goal, when there is one.
-export async function getYearProgress(userId: string, now = new Date()): Promise<YearProgress> {
-  const { year, startDate, endDate } = goalYear(now);
-  const [finished, { target }] = await Promise.all([
+// The years the dashboard can show, newest first.
+export async function getDashboardYears(userId: string, now = new Date()): Promise<number[]> {
+  const first = await statsModel.findFirstFinished(userId);
+  return yearOptions(first?.endedAt ?? null, now);
+}
+
+// The books finished in a year, and its goals.
+export async function getYearProgress(userId: string, year: number): Promise<YearProgress> {
+  const { startDate, endDate } = goalYear(year);
+  const [finished, goals] = await Promise.all([
     statsModel.countFinishedReads(userId, startDate, endDate),
-    getYearlyGoal(userId, now),
+    getYearGoals(userId, year),
   ]);
-  return { year, finished, goal: target };
+  return { year, finished, goals };
+}
+
+const DAY_MS = 86_400_000;
+
+// This year's months and the latest days, for the monthly and daily goals. The
+// reader's day can be a day behind the server's.
+export async function getRecentProgress(userId: string, now = new Date()): Promise<RecentProgress> {
+  const since = new Date(dayText(new Date(now.getTime() - DAY_MS)));
+  const [months, sessions] = await Promise.all([
+    getFinishedByMonth(userId, currentYear(now)),
+    statsModel.listSessionsOfReadsSince(userId, since),
+  ]);
+  const days = readingDays(sessions).filter(({ date }) => date >= since);
+  return {
+    months: Object.fromEntries(months.map(({ month, books }) => [month, books.length])),
+    days: Object.fromEntries(days.map(({ date, percent }) => [dayText(date), wholePercent(percent)])),
+  };
 }
 
 // The books logged as read on each day of a month.
@@ -72,9 +96,9 @@ export async function getReadingMonth(userId: string, dates: MonthDates): Promis
   return { month: dates.month, days };
 }
 
-// The books finished in each month of this year. A reread counts again, as in the goal.
-export async function getFinishedByMonth(userId: string, now = new Date()): Promise<FinishedMonth[]> {
-  const { year, startDate, endDate } = goalYear(now);
+// The books finished in each month of a year. A reread counts again, as in the goal.
+export async function getFinishedByMonth(userId: string, year: number): Promise<FinishedMonth[]> {
+  const { startDate, endDate } = goalYear(year);
   const rows = await statsModel.listFinishedReads(userId, startDate, endDate);
   const reads = rows.flatMap(({ id, endedAt, userBook }) => {
     if (!endedAt) return [];
@@ -84,16 +108,16 @@ export async function getFinishedByMonth(userId: string, now = new Date()): Prom
   return finishedByMonth(year, reads);
 }
 
-// The books finished this year by format.
-export async function getFormatBreakdown(userId: string, now = new Date()): Promise<FormatBreakdown> {
-  const { startDate, endDate } = goalYear(now);
+// The books finished in a year by format.
+export async function getFormatBreakdown(userId: string, year: number): Promise<FormatBreakdown> {
+  const { startDate, endDate } = goalYear(year);
   const rows = await statsModel.listFinishedFormats(userId, startDate, endDate);
   return formatBreakdown(rows.map(({ userBook }) => userBook.formats));
 }
 
-// The books finished this year by genre, the one each shows on its card.
-export async function getGenreBreakdown(userId: string, now = new Date()): Promise<GenreBreakdown> {
-  const { startDate, endDate } = goalYear(now);
+// The books finished in a year by genre, the one each shows on its card.
+export async function getGenreBreakdown(userId: string, year: number): Promise<GenreBreakdown> {
+  const { startDate, endDate } = goalYear(year);
   const rows = await statsModel.listFinishedGenres(userId, startDate, endDate);
   return genreBreakdown(
     rows.map(({ userBook: { genre, genreEdited, book } }) =>
@@ -105,9 +129,9 @@ export async function getGenreBreakdown(userId: string, now = new Date()): Promi
   );
 }
 
-// The authors of the books finished this year, the reader's own over the catalog's.
-export async function getAuthorBreakdown(userId: string, now = new Date()): Promise<AuthorBreakdown> {
-  const { startDate, endDate } = goalYear(now);
+// The authors of the books finished in a year, the reader's own over the catalog's.
+export async function getAuthorBreakdown(userId: string, year: number): Promise<AuthorBreakdown> {
+  const { startDate, endDate } = goalYear(year);
   const rows = await statsModel.listFinishedAuthors(userId, startDate, endDate);
   return authorBreakdown(rows.map(({ userBook: { authors, book } }) => (authors.length ? authors : book.authors)));
 }

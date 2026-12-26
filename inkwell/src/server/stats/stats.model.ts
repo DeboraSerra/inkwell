@@ -122,3 +122,21 @@ export function listFinishedAuthors(userId: string, from: Date, to: Date, db: Db
     select: { userBook: { select: { authors: true, book: { select: { authors: true } } } } },
   });
 }
+
+// When this reader first finished a book, by the dates known.
+export function findFirstFinished(userId: string, db: Db = prisma) {
+  return db.readThrough.findFirst({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { not: null } },
+    orderBy: { endedAt: "asc" },
+    select: { endedAt: true },
+  });
+}
+
+// Every update of the reads with one since a day: how much was read on a day
+// depends on where the reader was before it.
+export function listSessionsOfReadsSince(userId: string, since: Date, db: Db = prisma) {
+  return db.readingSession.findMany({
+    where: { userBook: { userId }, readThrough: { sessions: { some: { date: { gte: since } } } } },
+    select: { readThroughId: true, date: true, percent: true, createdAt: true },
+  });
+}

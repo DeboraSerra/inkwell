@@ -8,11 +8,11 @@ const TITLE = "Books finished by month";
 // The fewest books a full bar stands for, so one book alone doesn't fill it.
 const MIN_SCALE = 5;
 
-// Chart 4 (Phase 9b4), after Fable's: a bar for each month of this year, with
+// Chart 4 (Phase 9b4), after Fable's: a bar for each month of a year, with
 // the covers of the books finished in it.
-export async function BooksByMonth({ className }: Readonly<{ className?: string }>) {
+export async function BooksByMonth({ year, className }: Readonly<{ year: number; className?: string }>) {
   const user = await requireUser();
-  const months = await getFinishedByMonth(user.id);
+  const months = await getFinishedByMonth(user.id, year);
   const scale = Math.max(MIN_SCALE, ...months.map(({ books }) => books.length));
   return (
     <Frame title={TITLE} className={className}>

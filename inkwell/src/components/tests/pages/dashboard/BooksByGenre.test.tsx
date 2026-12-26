@@ -4,14 +4,17 @@ import { BooksByGenre, BooksByGenreSkeleton } from "@/components/pages/dashboard
 import { requireUser } from "@/server/auth/auth.guard";
 import { getGenreBreakdown } from "@/server/stats/stats.service";
 import type { GenreBreakdown } from "@/types/stats.type";
+import { currentYear } from "@/server/goals/goal.rules";
 import { expectAccessible } from "../../a11y";
+
+const YEAR = currentYear();
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getGenreBreakdown: vi.fn() }));
 
 const show = async (breakdown: GenreBreakdown) => {
   vi.mocked(getGenreBreakdown).mockResolvedValue(breakdown);
-  render(await BooksByGenre({ className: "col-span-6" }));
+  render(await BooksByGenre({ year: YEAR, className: "col-span-6" }));
 };
 const chart = () => within(screen.getByRole("region", { name: "Most read genres" }));
 const items = () => chart().getAllByRole("listitem").map((item) => item.textContent);
@@ -34,7 +37,7 @@ describe("BooksByGenre", () => {
         { genre: null, count: 2 },
       ],
     });
-    expect(getGenreBreakdown).toHaveBeenCalledWith("user-1");
+    expect(getGenreBreakdown).toHaveBeenCalledWith("user-1", YEAR);
     expect(chart().getByText("so far this year").parentElement?.textContent).toBe("Romanceso far this year");
     expect(items()).toEqual(["Romance", "Thriller", "Other"]);
     const arcs = [...document.querySelectorAll(".recharts-pie-sector path")];
@@ -62,5 +65,11 @@ describe("BooksByGenre", () => {
   it("has a skeleton in the same place", () => {
     render(<BooksByGenreSkeleton className='col-span-6' />);
     expect(screen.getByRole("region", { name: "Most read genres" }).className).toContain("col-span-6");
+  });
+
+  it("names a past year", async () => {
+    vi.mocked(getGenreBreakdown).mockResolvedValue({ finished: 0, parts: [] });
+    render(await BooksByGenre({ year: YEAR - 1 }));
+    expect(chart().getByText(`No books finished in ${YEAR - 1}.`)).toBeTruthy();
   });
 });

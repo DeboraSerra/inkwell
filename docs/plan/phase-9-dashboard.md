@@ -115,7 +115,7 @@ Asked by the user on 2026-11-28: each book in "Currently reading" shows how far 
 
 ## 9b — Charts
 
-⏳ In progress: 9b1 and 9b3–9b7 ✅ built, 9b2 moved to Phase 11; 9b8 next, with open questions 22–27. Split by the user on 2026-12-26 into one step per chart, following the places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
+⏳ In progress: 9b1 and 9b3–9b8 ✅ built, 9b2 moved to Phase 11; no question pending for these. Split by the user on 2026-12-26 into one step per chart, following the places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
 
 **The same in every step**
 
@@ -220,21 +220,25 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 ### 9b8 — The top line, the year picker and goals by year
 
-⏳ Planned, asked by the user on 2026-12-26. **Ask open questions 22–27 before building it.**
+✅ Built on 2026-12-26 (to check signed in, with its migration applied).
 
 **Decided by the user**
 
-- "Welcome, name" at the top of the dashboard goes, replaced by something else (question 22).
-- On the same line, a select picks the year the dashboard shows. It starts on the current year. The options go from the earliest year a book was read up to the current year, and from 20 December up to the following year too.
-- The goal in settings changes along with it, so goals work by year. What it becomes is asked when the step starts (question 26).
+- "Welcome, name" goes and nothing replaces it: the line only has the year select, on the right. The page keeps a heading for screen readers, not shown.
+- The select starts on the current year. Its options go from the year of the first finished book to the current one, and from 20 December to the following year too.
+- Every section follows the year except the reading log ("Currently reading" and its streak). The year isn't kept: not in the address, and a reload starts on the current one.
+- Settings → Profile has a "Goals" section with books per year, books per month and percentage per day: a block for this year and, from 20 December, one for the next (the user's layout). Each block's Edit button turns that year's goals into fields.
+- The dashboard's goal box has tabs for the three goals, and the one picked is remembered. Percentage per day is the total read that day across books.
+- With no goal, a past year shows only the count; this year and the next show the form to set one.
 
-**What it touches**
+**Outcome**
 
-1. The year reaches `getYearProgress`, `getFinishedByMonth`, `getFormatBreakdown`, `getGenreBreakdown` and `getAuthorBreakdown` (`stats.service.ts`), which all use `goalYear(now)` today. The year sent by the browser is checked on the server against the options.
-2. The earliest year: a new query in `stats.model.ts`, filtered by `userId`, with the list of years as a pure rule (`stats.rules.ts`), tested around 20 December and for a reader with no reads.
-3. Goals: `goal.service` (`getYearlyGoal`, `setYearlyGoal`), `goal.schema.ts`, `goal.controller.ts` and `common/GoalForm.tsx` take a year. `ReadingGoal` already keeps one goal per year by its dates, so no migration is expected.
-4. The texts that say "this year": "so far this year", "No books finished this year yet." and the goal's own.
-5. "Currently reading" and the streak are about today, so they don't follow the year.
+- **The year:** `YearView.tsx` (client) has the select and shows this year's sections, sent with the page, or another year's through `dashboard.controller.loadDashboardYear`, which returns `YearSections.tsx` already rendered. The server checks the year against `stats.service.getDashboardYears` (`stats.rules.yearOptions`). `year-text.ts` words the year in the charts.
+- **The calendar** opens on December of a past year and January of the next; its arrows still work.
+- **Goals:** `ReadingGoal` keeps one goal of each kind per reader and year. Migration `20261226230000_add_month_and_day_goals` adds the enum values `PERCENT`, `MONTH` and `DAY`. `goal.controller` has `setGoal` (dashboard), `saveGoals` (settings, one year at a time, a blank field removes the goal) and `rememberGoalTab` (cookie `goalTab`).
+- **Goal box** (`YearGoal/`): the tabs, beside the frame's title, are only for this year; another year shows its yearly goal. `stats.service.getRecentProgress` sends the months and the latest days, and the browser picks the reader's own. `GoalForm` moved here from `common/`, since settings has its own `Profile/YearGoals.tsx`.
+
+**For the user:** apply the migration locally and on Supabase before deploying.
 
 ## 9d — Using the extension
 
@@ -307,9 +311,9 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 19. **By format (9b5): a book owned in several formats?** Decided on 2026-12-26: it counts in each. Count it in each, go by how it was tracked (time means audiobook, but pages could be ebook or physical), or ask which format was read when finishing a book (a new field on `ReadThrough`)? Recommended: count it in each for now, and say so on the chart.
 20. **By author (9b7): books with several authors?** Built on 2026-12-26 as recommended: each. Count for each author, or only the first? Recommended: each.
 21. **Books added per year (9e):** Decided on 2026-12-26: moved to the journal (Phase 11). keep it as an eighth chart, or drop it? Questions 2–4 only matter if it stays. Recommended: drop it.
-22. **The top line (9b8): what replaces "Welcome, name"?** Options given on 2026-12-26: the picked year as the title ("Your 2026 in books"), a sentence with the year's numbers, a greeting by the time of day, or only "Dashboard". Recommended: the picked year as the title.
-23. **Year picker (9b8): what makes a year "read"?** The earliest finished read, or also books started or logged that year? Recommended: finished, since that's what the charts count.
-24. **Year picker (9b8): does the calendar follow it?** Jump to that year (December, or the current month for this year), or stay on its own arrows? Recommended: jump, and keep the arrows.
-25. **Year picker (9b8): is the picked year kept?** In the address (`?year=2025`, so back and reload keep it) or back to the current year on every visit? The shelf's filters were taken out of the address on purpose, so this needs asking.
-26. **Goals in settings (9b8): what should change?** The user asked to be asked at this step. For example: a goal for each year in a list, or a year select beside the goal; whether past years' goals can be edited; and whether next year's can be set from 20 December.
-27. **A year with no goal (9b8): what does the goal chart show?** Only the count for a past year, or the form to set one as for this year? Recommended: only the count for past years, the form for this year and the next.
+22. **The top line (9b8): what replaces "Welcome, name"?** Decided on 2026-12-26: nothing, only the year select on the right. Options given on 2026-12-26: the picked year as the title ("Your 2026 in books"), a sentence with the year's numbers, a greeting by the time of day, or only "Dashboard". Recommended: the picked year as the title.
+23. **Year picker (9b8): what makes a year "read"?** Built on 2026-12-26 as recommended: a finished read. The earliest finished read, or also books started or logged that year? Recommended: finished, since that's what the charts count.
+24. **Year picker (9b8): does the calendar follow it?** Decided on 2026-12-26: yes, like every section but the reading log. Jump to that year (December, or the current month for this year), or stay on its own arrows? Recommended: jump, and keep the arrows.
+25. **Year picker (9b8): is the picked year kept?** Decided on 2026-12-26: no. In the address (`?year=2025`, so back and reload keep it) or back to the current year on every visit? The shelf's filters were taken out of the address on purpose, so this needs asking.
+26. **Goals in settings (9b8): what should change?** Decided on 2026-12-26: books per year, books per month and percentage per day, for this year and the next. The user asked to be asked at this step. For example: a goal for each year in a list, or a year select beside the goal; whether past years' goals can be edited; and whether next year's can be set from 20 December.
+27. **A year with no goal (9b8): what does the goal chart show?** Decided on 2026-12-26 as recommended. Only the count for a past year, or the form to set one as for this year? Recommended: only the count for past years, the form for this year and the next.

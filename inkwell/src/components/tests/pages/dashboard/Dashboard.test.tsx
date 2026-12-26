@@ -1,7 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Dashboard } from "@/components/pages/dashboard";
 import { requireUser } from "@/server/auth/auth.guard";
+import { loadDashboardYear } from "@/server/dashboard/dashboard.controller";
+import { currentYear } from "@/server/goals/goal.rules";
+import { getDashboardYears } from "@/server/stats/stats.service";
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 const guideCookie = vi.hoisted(() => ({ value: undefined as string | undefined }));
@@ -9,6 +13,8 @@ const loading = vi.hoisted(() => ({ value: false }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => (guideCookie.value === undefined ? undefined : { value: guideCookie.value }) }),
 }));
+vi.mock("@/server/dashboard/dashboard.controller", () => ({ loadDashboardYear: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getDashboardYears: vi.fn() }));
 vi.mock("@/components/pages/dashboard/ExtensionGuide", () => ({ ExtensionGuide: () => <p>Extension guide</p> }));
 vi.mock("@/components/pages/dashboard/CurrentlyReading", () => ({
   CurrentlyReading: ({ className }: { className?: string }) => {
@@ -54,35 +60,47 @@ vi.mock("@/components/pages/dashboard/ReadingCalendar", () => ({
   ReadingCalendarSkeleton: ({ className }: { className?: string }) => <p className={className}>Loading month</p>,
 }));
 vi.mock("@/components/pages/dashboard/YearGoal", () => ({
-  YearGoal: ({ className }: { className?: string }) => {
+  YearGoal: ({ year, className }: { year: number; className?: string }) => {
     if (loading.value) throw new Promise(() => undefined);
-    return <p className={className}>Year goal</p>;
+    return <p className={className}>Year goal of {year}</p>;
   },
   YearGoalSkeleton: ({ className }: { className?: string }) => <p className={className}>Loading goal</p>,
 }));
 
+const YEAR = currentYear();
+
 // A Server Component: awaited, then rendered.
 const show = async () => render(await Dashboard());
+const pick = async (year: number) => {
+  await userEvent.click(screen.getByRole("combobox", { name: "Year shown" }));
+  await userEvent.click(await screen.findByRole("option", { name: String(year) }));
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
   guideCookie.value = undefined;
   loading.value = false;
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1", name: "Ada" } as never);
+  vi.mocked(getDashboardYears).mockResolvedValue([YEAR, YEAR - 1, YEAR - 2]);
+  vi.mocked(loadDashboardYear).mockImplementation(async (year) => ({ sections: <p>Sections of {String(year)}</p> }));
 });
 
 describe("Dashboard", () => {
-  it("welcomes the reader and shows each section", async () => {
+  it("shows this year's sections, with no welcome", async () => {
     await show();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome, Ada");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dashboard");
+    expect(screen.queryByText(/Welcome/)).toBeNull();
     expect(screen.getByText("Extension guide")).toBeTruthy();
     expect(screen.getByText("Currently reading")).toBeTruthy();
-    expect(screen.getByText("Year goal")).toBeTruthy();
+    expect(screen.getByText(`Year goal of ${YEAR}`)).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Year shown" }).textContent).toContain(String(YEAR));
+    expect(getDashboardYears).toHaveBeenCalledWith("user-1");
+    expect(loadDashboardYear).not.toHaveBeenCalled();
   });
 
   it("keeps each section's place in the grid while it loads", async () => {
     const { unmount } = await show();
-    const places = ["Currently reading", "Year goal", "Reading calendar", "Books by month", "Books by format", "Books by genre", "Books by author"].map((text) => screen.getByText(text).className);
+    const places = ["Currently reading", `Year goal of ${YEAR}`, "Reading calendar", "Books by month", "Books by format", "Books by genre", "Books by author"].map((text) => screen.getByText(text).className);
     for (const place of places) expect(place).toContain("col-span-");
     unmount();
     loading.value = true;
@@ -90,15 +108,57 @@ describe("Dashboard", () => {
     expect(["Loading books", "Loading goal", "Loading month", "Loading months", "Loading formats", "Loading genres", "Loading authors"].map((text) => screen.getByText(text).className)).toEqual(places);
   });
 
-  it("leaves the name off when there's none", async () => {
-    vi.mocked(requireUser).mockResolvedValue({ id: "user-1", name: null } as never);
-    await show();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome");
-  });
-
   it("leaves the extension guide out once it's hidden", async () => {
     guideCookie.value = "hidden";
     await show();
     expect(screen.queryByText("Extension guide")).toBeNull();
+  });
+
+  it("shows another year's sections, but the same reading log, and comes back", async () => {
+    await show();
+    await userEvent.click(screen.getByRole("combobox", { name: "Year shown" }));
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([YEAR, YEAR - 1, YEAR - 2].map(String));
+    await userEvent.click(screen.getByRole("option", { name: String(YEAR - 1) }));
+    expect(await screen.findByText(`Sections of ${YEAR - 1}`)).toBeTruthy();
+    expect(loadDashboardYear).toHaveBeenCalledWith(YEAR - 1);
+    expect(screen.queryByText(`Year goal of ${YEAR}`)).toBeNull();
+    expect(screen.getByText("Currently reading")).toBeTruthy();
+    await pick(YEAR);
+    expect(await screen.findByText(`Year goal of ${YEAR}`)).toBeTruthy();
+    expect(loadDashboardYear).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a year that arrives after another was picked", async () => {
+    let arrive: (result: { sections: string }) => void = () => undefined;
+    vi.mocked(loadDashboardYear).mockReturnValueOnce(new Promise((resolve) => { arrive = resolve; }));
+    await show();
+    await pick(YEAR - 1);
+    expect(document.querySelector("[aria-busy=true]")).toBeTruthy();
+    await pick(YEAR - 2);
+    arrive({ sections: "Too late" });
+    expect(await screen.findByText(`Sections of ${YEAR - 2}`)).toBeTruthy();
+    expect(screen.queryByText("Too late")).toBeNull();
+    expect(document.querySelector("[aria-busy=true]")).toBeNull();
+  });
+
+  it("loads the year showing again when the page refreshes", async () => {
+    const { rerender } = await show();
+    await pick(YEAR - 1);
+    await screen.findByText(`Sections of ${YEAR - 1}`);
+    rerender(await Dashboard());
+    await waitFor(() => expect(loadDashboardYear).toHaveBeenCalledTimes(2));
+    expect(screen.getByText(`Sections of ${YEAR - 1}`)).toBeTruthy();
+  });
+
+  it("goes back to this year when one doesn't load, until another does", async () => {
+    vi.mocked(loadDashboardYear).mockRejectedValueOnce(new Error("offline"));
+    await show();
+    await pick(YEAR - 1);
+    expect((await screen.findByRole("alert")).textContent).toContain(`${YEAR - 1} couldn't be loaded`);
+    expect(screen.getByText(`Year goal of ${YEAR}`)).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Year shown" }).textContent).toContain(String(YEAR));
+    await pick(YEAR - 1);
+    expect(await screen.findByText(`Sections of ${YEAR - 1}`)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

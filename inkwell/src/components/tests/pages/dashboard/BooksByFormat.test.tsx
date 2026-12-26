@@ -4,7 +4,10 @@ import { BooksByFormat, BooksByFormatSkeleton } from "@/components/pages/dashboa
 import { requireUser } from "@/server/auth/auth.guard";
 import { getFormatBreakdown } from "@/server/stats/stats.service";
 import type { FormatBreakdown } from "@/types/stats.type";
+import { currentYear } from "@/server/goals/goal.rules";
 import { expectAccessible } from "../../a11y";
+
+const YEAR = currentYear();
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getFormatBreakdown: vi.fn() }));
@@ -13,7 +16,7 @@ const INFO = "About Books finished by format";
 const NOTE = "A book with several formats counts in each.";
 const show = async (breakdown: FormatBreakdown) => {
   vi.mocked(getFormatBreakdown).mockResolvedValue(breakdown);
-  render(await BooksByFormat({ className: "col-span-6" }));
+  render(await BooksByFormat({ year: YEAR, className: "col-span-6" }));
 };
 const chart = () => within(screen.getByRole("region", { name: "Books finished by format" }));
 const arcs = () => [...document.querySelectorAll(".recharts-pie-sector path")];
@@ -37,7 +40,7 @@ describe("BooksByFormat", () => {
         { format: null, count: 1 },
       ],
     });
-    expect(getFormatBreakdown).toHaveBeenCalledWith("user-1");
+    expect(getFormatBreakdown).toHaveBeenCalledWith("user-1", YEAR);
     expect(chart().getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Ebook",
       "Audiobook",

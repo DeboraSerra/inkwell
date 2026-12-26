@@ -8,7 +8,10 @@ const redirect = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/server/auth/auth.guard");
 
-const { hideExtensionGuide, showExtensionGuide } = await import("@/server/dashboard/dashboard.controller");
+vi.mock("@/components/pages/dashboard/YearSections", () => ({ YearSections: () => null }));
+vi.mock("@/server/stats/stats.service", () => ({ getDashboardYears: vi.fn(async () => [2026, 2025]) }));
+
+const { hideExtensionGuide, loadDashboardYear, showExtensionGuide } = await import("@/server/dashboard/dashboard.controller");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -33,5 +36,21 @@ describe("showExtensionGuide", () => {
     await showExtensionGuide();
     expect(jar.delete).toHaveBeenCalledWith("extensionGuide");
     expect(redirect).toHaveBeenCalledWith("/");
+  });
+});
+
+describe("loadDashboardYear", () => {
+  it("gives the sections of a year on offer", async () => {
+    const { sections } = await loadDashboardYear(2025);
+    expect(sections).toMatchObject({ props: { year: 2025 } });
+  });
+
+  it.each([2024, 2027, "2025", null, {}])("refuses %j", async (year) => {
+    await expect(loadDashboardYear(year)).resolves.toEqual({ error: "That year isn't available." });
+  });
+
+  it("needs a signed-in reader", async () => {
+    vi.mocked(requireUser).mockRejectedValue(new UnauthorizedError());
+    await expect(loadDashboardYear(2025)).rejects.toThrow(UnauthorizedError);
   });
 });

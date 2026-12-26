@@ -1,19 +1,20 @@
 import { Frame } from "@/components/common/Frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
-import { dayText, monthDates } from "@/server/stats/stats.rules";
+import { currentYear } from "@/server/goals/goal.rules";
+import { monthDates, openingMonth } from "@/server/stats/stats.rules";
 import { getReadingMonth } from "@/server/stats/stats.service";
 import { MonthCalendar } from "./MonthCalendar";
 
 const TITLE = "Reading calendar";
 
 // Chart 3 (Phase 9b3): the covers of the books read on each day of a month.
-export async function ReadingCalendar({ className }: Readonly<{ className?: string }>) {
+export async function ReadingCalendar({ year, className }: Readonly<{ year: number; className?: string }>) {
   const user = await requireUser();
-  const current = await getReadingMonth(user.id, monthDates(dayText(new Date()).slice(0, 7)));
+  const current = await getReadingMonth(user.id, monthDates(openingMonth(year)));
   return (
     <Frame title={TITLE} className={className}>
-      <MonthCalendar current={current} />
+      <MonthCalendar current={current} followsToday={year === currentYear()} />
     </Frame>
   );
 }

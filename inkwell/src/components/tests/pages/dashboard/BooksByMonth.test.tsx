@@ -5,7 +5,10 @@ import { BooksByMonth, BooksByMonthSkeleton } from "@/components/pages/dashboard
 import { requireUser } from "@/server/auth/auth.guard";
 import { getFinishedByMonth } from "@/server/stats/stats.service";
 import type { FinishedBook, FinishedMonth } from "@/types/stats.type";
+import { currentYear } from "@/server/goals/goal.rules";
 import { expectAccessible } from "../../a11y";
+
+const YEAR = currentYear();
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getFinishedByMonth: vi.fn() }));
@@ -18,7 +21,7 @@ const year = (finished: Record<string, FinishedBook[]>): FinishedMonth[] =>
   });
 const show = async (finished: Record<string, FinishedBook[]>) => {
   vi.mocked(getFinishedByMonth).mockResolvedValue(year(finished));
-  render(await BooksByMonth({ className: "col-span-6" }));
+  render(await BooksByMonth({ year: YEAR, className: "col-span-6" }));
 };
 const width = (name: RegExp) => (screen.getByRole("button", { name }).firstElementChild as HTMLElement).style.width;
 
@@ -30,7 +33,7 @@ beforeEach(() => {
 describe("BooksByMonth", () => {
   it("has a row for every month, and a bar with covers for those with books", async () => {
     await show({ "2026-01": [book("1", "d", "Dune")], "2026-12": [book("2", "e", "Emma"), book("3", "d", "Dune")] });
-    expect(getFinishedByMonth).toHaveBeenCalledWith("user-1");
+    expect(getFinishedByMonth).toHaveBeenCalledWith("user-1", YEAR);
     expect(screen.getByRole("region", { name: "Books finished by month" }).className).toContain("col-span-6");
     expect(screen.getAllByRole("listitem")).toHaveLength(12);
     expect(screen.getAllByRole("button").map((bar) => bar.getAttribute("aria-label"))).toEqual([

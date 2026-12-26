@@ -42,7 +42,7 @@ Goal: flexible reading goals with progress that's always computed.
 
 **Steps**
 
-1. **`ReadingGoal` model** (the table, for books per year only, comes with [Phase 9b1](phase-9-dashboard.md); this step adds the other metrics and periods):
+1. **`ReadingGoal` model** (the table comes with [Phase 9b1](phase-9-dashboard.md) and 9b8: books per year, books per month and percentage per day; this step adds the other metrics and periods):
    - Fields: `userId`, `metric` (`BOOKS | PAGES | MINUTES`), `period` (`YEAR | MONTH | CUSTOM`), `startDate`, `endDate`, `target`, `createdAt`.
    - Index on `(userId, startDate, endDate)`. Overlapping goals are allowed, for example a yearly books goal alongside a monthly pages goal.
 2. **Default goal** (9b1 already asks for the yearly goal on the dashboard when there's none). On first sign-in, or the first visit in a new year, suggest (don't create) a `BOOKS / YEAR` goal for the current year. The UI in Phase 11 confirms it.

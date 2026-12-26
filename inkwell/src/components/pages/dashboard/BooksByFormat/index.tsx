@@ -5,6 +5,7 @@ import { BookFormat } from "@/generated/prisma/enums";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getFormatBreakdown } from "@/server/stats/stats.service";
 import { Donut } from "../Donut";
+import { notYet } from "../year-text";
 
 const TITLE = "Books finished by format";
 
@@ -17,12 +18,13 @@ const COLORS: Record<BookFormat, string> = {
 };
 const NOT_OWNED = "var(--chart-5)";
 
-// Chart 5 (Phase 9b5): this year's finished books by format.
+// Chart 5 (Phase 9b5): a year's finished books by format.
 export async function BooksByFormat({
+  year,
   className,
-}: Readonly<{ className?: string }>) {
+}: Readonly<{ year: number; className?: string }>) {
   const user = await requireUser();
-  const { finished, parts } = await getFormatBreakdown(user.id);
+  const { finished, parts } = await getFormatBreakdown(user.id, year);
   const counted = parts.reduce((sum, { count }) => sum + count, 0);
   const shown = parts.map(({ format, count }) => ({
     key: format ?? "none",
@@ -79,7 +81,7 @@ export async function BooksByFormat({
           </ul>
         ) : (
           <p className='text-sm text-muted-foreground'>
-            No books finished this year yet.
+            No books finished {notYet(year)}.
           </p>
         )}
       </div>

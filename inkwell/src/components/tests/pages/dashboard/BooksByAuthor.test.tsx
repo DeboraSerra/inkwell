@@ -4,14 +4,17 @@ import { BooksByAuthor, BooksByAuthorSkeleton } from "@/components/pages/dashboa
 import { requireUser } from "@/server/auth/auth.guard";
 import { getAuthorBreakdown } from "@/server/stats/stats.service";
 import type { AuthorBreakdown } from "@/types/stats.type";
+import { currentYear } from "@/server/goals/goal.rules";
 import { expectAccessible } from "../../a11y";
+
+const YEAR = currentYear();
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getAuthorBreakdown: vi.fn() }));
 
 const show = async (breakdown: AuthorBreakdown) => {
   vi.mocked(getAuthorBreakdown).mockResolvedValue(breakdown);
-  render(await BooksByAuthor({ className: "col-span-6" }));
+  render(await BooksByAuthor({ year: YEAR, className: "col-span-6" }));
 };
 const chart = () => within(screen.getByRole("region", { name: "Most read authors" }));
 
@@ -23,7 +26,7 @@ beforeEach(() => {
 describe("BooksByAuthor", () => {
   it("names the most read author and draws a bar for each with its reads", async () => {
     await show({ authors: [{ name: "Nora Roberts", count: 10 }, { name: "Roxie Noir", count: 2 }], more: 2 });
-    expect(getAuthorBreakdown).toHaveBeenCalledWith("user-1");
+    expect(getAuthorBreakdown).toHaveBeenCalledWith("user-1", YEAR);
     expect(chart().getByText("so far this year").parentElement?.textContent).toBe("Nora Robertsso far this year");
     expect(chart().getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Nora Roberts10 reads",

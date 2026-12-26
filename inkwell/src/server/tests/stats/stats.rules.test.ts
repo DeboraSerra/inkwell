@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authorBreakdown, currentStreak, lastSevenDays, latestStreak, sortByLatestStart, calendarDays, finishedByMonth, formatBreakdown, genreBreakdown, monthAfter, monthBefore, monthDates, monthWeeks } from "@/server/stats/stats.rules";
+import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, formatBreakdown, genreBreakdown, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -194,5 +194,33 @@ describe("authorBreakdown", () => {
     const { authors, more } = authorBreakdown(Array.from({ length: 21 }, (_, i) => [`Author ${Math.floor(i / 2)}`]));
     expect(authors).toHaveLength(8);
     expect(more).toBe(2);
+  });
+});
+
+describe("yearOptions", () => {
+  const june = new Date("2026-06-01");
+
+  it.each([
+    [new Date("2024-05-01"), june, [2026, 2025, 2024]],
+    [null, june, [2026]],
+    [new Date("2024-05-01"), new Date("2026-12-19T23:59:59Z"), [2026, 2025, 2024]],
+    [new Date("2025-05-01"), new Date("2026-12-20"), [2027, 2026, 2025]],
+    [null, new Date("2026-12-20"), [2027, 2026]],
+    // A date ahead of today doesn't hide this year.
+    [new Date("2027-01-01"), june, [2026]],
+  ])("from %s at %s is %j", (first, now, years) => {
+    expect(yearOptions(first, now)).toEqual(years);
+  });
+});
+
+describe("openingMonth", () => {
+  it.each([[2026, "2026-06"], [2025, "2025-12"], [2027, "2027-01"]])("for %i is %s", (year, month) => {
+    expect(openingMonth(year, new Date("2026-06-15"))).toBe(month);
+  });
+});
+
+describe("wholePercent", () => {
+  it("rounds down, but not a whole number that fell short in a sum", () => {
+    expect([19.9, 45.3 - 30.3, 0].map(wholePercent)).toEqual([19, 15, 0]);
   });
 });

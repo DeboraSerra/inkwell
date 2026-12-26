@@ -2,6 +2,7 @@ import { Frame } from "@/components/common/Frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getAuthorBreakdown } from "@/server/stats/stats.service";
+import { notYet, soFar } from "../year-text";
 
 const TITLE = "Most read authors";
 // The fewest reads a full bar stands for, so two reads alone don't fill it.
@@ -9,11 +10,11 @@ const MIN_SCALE = 5;
 // The share of the track a bar needs for its count to fit inside.
 const FITS_COUNT = 0.4;
 
-// Chart 7 (Phase 9b7), after Fable's: this year's authors with 2 or
+// Chart 7 (Phase 9b7), after Fable's: a year's authors with 2 or
 // more finished reads.
-export async function BooksByAuthor({ className }: Readonly<{ className?: string }>) {
+export async function BooksByAuthor({ year, className }: Readonly<{ year: number; className?: string }>) {
   const user = await requireUser();
-  const { authors, more } = await getAuthorBreakdown(user.id);
+  const { authors, more } = await getAuthorBreakdown(user.id, year);
   const top = authors.at(0);
   const scale = Math.max(MIN_SCALE, top?.count ?? 0);
   return (
@@ -24,7 +25,7 @@ export async function BooksByAuthor({ className }: Readonly<{ className?: string
         top && (
           <p className='-mt-2 flex flex-col text-end'>
             <span className='text-2xl font-bold text-accent'>{top.name}</span>
-            <span className='text-sm text-muted-foreground'>so far this year</span>
+            <span className='text-sm text-muted-foreground'>{soFar(year)}</span>
           </p>
         )
       }
@@ -55,7 +56,7 @@ export async function BooksByAuthor({ className }: Readonly<{ className?: string
           })}
         </ol>
       ) : (
-        <p className='text-sm text-muted-foreground'>No author with 2 or more reads this year yet.</p>
+        <p className='text-sm text-muted-foreground'>No author with 2 or more reads {notYet(year)}.</p>
       )}
       {more > 0 && (
         <p className='text-xs text-muted-foreground'>
