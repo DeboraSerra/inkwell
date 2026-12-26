@@ -143,7 +143,7 @@ function LogBookForm({
             </ul>
           ) : (
             <p className='py-4 text-muted-foreground'>
-              {books.length === 0 ? "No books on Reading or your TBR." : "No books match your search."}
+              {books.length === 0 ? "No books to log on this day." : "No books match your search."}
             </p>
           )}
           {found.length > SHOWN && (
@@ -185,7 +185,8 @@ export function LogBookDialog({
       heading='What did you read?'
       description={
         <>
-          {dayLabel}. A TBR book moves to Reading, started on this day. Unticking a book also removes its progress from
+          {dayLabel}. A TBR book moves to Reading, started on this day. Finished books are here up to the day you
+          finished them. Unticking a book also removes its progress from
           this day.
         </>
       }

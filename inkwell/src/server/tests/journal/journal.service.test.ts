@@ -155,13 +155,55 @@ describe("markRead", () => {
   });
 
   it("refuses a book that isn't theirs, or on another list", async () => {
-    for (const status of ["FINISHED", "DNF", "WISHLIST"]) {
+    for (const status of ["DNF", "WISHLIST"]) {
       tracked({ status });
       await expect(markRead("user-1", "ub-1", date)).rejects.toThrow(ValidationError);
     }
     model.findTrackedBook.mockResolvedValue(null);
     await expect(markRead("user-1", "ub-1", date)).rejects.toThrow(NotFoundError);
     expect(model.createSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("markRead on a finished book", () => {
+  const day = (text: string) => new Date(`2026-12-${text}T00:00:00Z`);
+  const finishedRead = { id: "f1", startedAt: day("10"), startedAtPrecision: "DAY", endedAt: day("16"), endedAtPrecision: "DAY" };
+
+  beforeEach(() => {
+    tracked({ status: "FINISHED", readThroughs: [] });
+    model.findFinishedReads.mockResolvedValue([finishedRead] as never);
+  });
+
+  it("logs the day on its finished read, and leaves it on Finished", async () => {
+    await expect(markRead("user-1", "ub-1", day("12"))).resolves.toEqual({ moved: false });
+    expect(model.findFinishedReads).toHaveBeenCalledWith("user-1", "ub-1", "tx");
+    expect(model.createSession).toHaveBeenCalledWith(
+      { userBookId: "ub-1", readThroughId: "f1", date: day("12"), percent: 0 },
+      "tx",
+    );
+    expect(updateStatus).not.toHaveBeenCalled();
+    expect(updateReadDates).not.toHaveBeenCalled();
+  });
+
+  it("moves its start back for an earlier day, never its end", async () => {
+    await markRead("user-1", "ub-1", day("05"));
+    expect(vi.mocked(updateReadDates).mock.calls).toEqual([
+      ["user-1", "f1", { startedAt: day("05"), startedAtPrecision: "DAY" }, "tx"],
+    ]);
+  });
+
+  it("refuses a day after it was finished", async () => {
+    await expect(markRead("user-1", "ub-1", day("17"))).rejects.toThrow(
+      new ValidationError("A book can't be logged on a day after you finished it."),
+    );
+    expect(model.createSession).not.toHaveBeenCalled();
+    expect(createReads).not.toHaveBeenCalled();
+  });
+
+  it("starts on its next day when the day it started is taken off", async () => {
+    model.findFirstSession.mockResolvedValue({ date: day("12") });
+    await saveLogDay("user-1", day("10"), { added: [], removed: ["ub-1"] });
+    expect(updateReadDates).toHaveBeenCalledWith("user-1", "f1", { startedAt: day("12"), startedAtPrecision: "DAY" }, "tx");
   });
 });
 
@@ -210,18 +252,21 @@ describe("saveLogDay", () => {
 });
 
 describe("listLogBooks", () => {
-  it("puts that day's books first, then Reading, then TBR, with the reader's details", async () => {
+  it("puts that day's books first, then Reading, then Finished, then TBR, with the reader's details", async () => {
     const book = { title: "Dune", authors: ["F. Herbert"], coverUrl: "https://a" };
-    const row = (id: string, status: string, logged = false) =>
-      ({ id, status, authors: [], coverUrl: null, book, sessions: logged ? [{ id: "s" }] : [] }) as never;
+    const ended = (day: string) => [{ endedAt: new Date(day), endedAtPrecision: "DAY" }];
+    const row = (id: string, status: string, logged = false, readThroughs = ended("2026-12-20")) =>
+      ({ id, status, authors: [], coverUrl: null, book, sessions: logged ? [{ id: "s" }] : [], readThroughs }) as never;
     model.listLogBooks.mockResolvedValue([
       row("tbr", "TO_READ"),
+      row("finished-later", "FINISHED", false, ended("2026-12-26")),
+      row("finished-before", "FINISHED"),
       row("reading", "READING"),
       row("finished", "FINISHED", true),
-      { id: "logged", status: "READING", authors: ["Frank Herbert"], coverUrl: "https://b", book, sessions: [{ id: "s" }] },
-    ]);
+      { id: "logged", status: "READING", authors: ["Frank Herbert"], coverUrl: "https://b", book, sessions: [{ id: "s" }], readThroughs: [] },
+    ] as never);
     const books = await listLogBooks("user-1", date);
-    expect(books.map(({ id }) => id)).toEqual(["finished", "logged", "reading", "tbr"]);
+    expect(books.map(({ id }) => id)).toEqual(["finished", "logged", "reading", "finished-later", "tbr"]);
     expect(books[1]).toEqual({
       id: "logged",
       title: "Dune",

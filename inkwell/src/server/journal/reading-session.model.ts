@@ -1,5 +1,5 @@
 import "server-only";
-import { ReadingStatus } from "@/generated/prisma/enums";
+import { ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { Db } from "@/types/server.type";
 
@@ -23,6 +23,13 @@ export function findTrackedBook(userId: string, userBookId: string, db: Db = pri
         select: { id: true, startedAt: true, startedAtPrecision: true },
       },
     },
+  });
+}
+
+export function findFinishedReads(userId: string, userBookId: string, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBookId, userBook: { userId }, outcome: ReadOutcome.FINISHED },
+    select: { id: true, startedAt: true, startedAtPrecision: true, endedAt: true, endedAtPrecision: true },
   });
 }
 
@@ -50,13 +57,14 @@ export function findSessionBy(userId: string, readThroughId: string, date: Date,
 }
 
 // The books of a day in the streak log: those read that day, whatever list
-// they're on now, and those it can be logged for (Reading and TBR).
+// they're on now, and those it can be logged for: Reading, TBR and,
+// depending on when they were finished, Finished.
 export function listLogBooks(userId: string, date: Date, db: Db = prisma) {
   return db.userBook.findMany({
     where: {
       userId,
       OR: [
-        { status: { in: [ReadingStatus.READING, ReadingStatus.TO_READ] } },
+        { status: { in: [ReadingStatus.READING, ReadingStatus.TO_READ, ReadingStatus.FINISHED] } },
         { sessions: { some: { date } } },
       ],
     },
@@ -68,6 +76,10 @@ export function listLogBooks(userId: string, date: Date, db: Db = prisma) {
       coverUrl: true,
       book: { select: { title: true, authors: true, coverUrl: true } },
       sessions: { where: { date }, take: 1, select: { id: true } },
+      readThroughs: {
+        where: { outcome: ReadOutcome.FINISHED },
+        select: { endedAt: true, endedAtPrecision: true },
+      },
     },
   });
 }

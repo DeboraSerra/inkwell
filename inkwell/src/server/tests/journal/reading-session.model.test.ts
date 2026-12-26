@@ -12,7 +12,8 @@ const fakeDb = () => {
     create: vi.fn(async (_args: unknown) => ({})),
     deleteMany: vi.fn(async (_args: unknown) => ({ count: 0 })),
   };
-  return { userBook, readingSession, db: { userBook, readingSession } as never };
+  const readThrough = { findMany: vi.fn(async (_args: unknown) => []) };
+  return { userBook, readingSession, readThrough, db: { userBook, readingSession, readThrough } as never };
 };
 
 describe("reading-session.model", () => {
@@ -24,6 +25,14 @@ describe("reading-session.model", () => {
         where: { id: "ub-1", userId: "user-1" },
         select: expect.objectContaining({ readThroughs: expect.objectContaining({ where: { outcome: null }, take: 1 }) }),
       }),
+    );
+  });
+
+  it("finds only this reader's finished reads of a book", async () => {
+    const { readThrough, db } = fakeDb();
+    await model.findFinishedReads("user-1", "ub-1", db);
+    expect(readThrough.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userBookId: "ub-1", userBook: { userId: "user-1" }, outcome: "FINISHED" } }),
     );
   });
 
@@ -51,7 +60,7 @@ describe("reading-session.model", () => {
     );
   });
 
-  it("lists only this reader's books: Reading, TBR and any read that day", async () => {
+  it("lists only this reader's books: Reading, TBR, Finished and any read that day", async () => {
     const { userBook, db } = fakeDb();
     const date = new Date("2026-12-20");
     await model.listLogBooks("user-1", date, db);
@@ -59,7 +68,7 @@ describe("reading-session.model", () => {
       expect.objectContaining({
         where: {
           userId: "user-1",
-          OR: [{ status: { in: ["READING", "TO_READ"] } }, { sessions: { some: { date } } }],
+          OR: [{ status: { in: ["READING", "TO_READ", "FINISHED"] } }, { sessions: { some: { date } } }],
         },
       }),
     );
