@@ -8,6 +8,8 @@ Goal: the journal itself, on top of the MVP and its read history: reading log, r
 
 Goal: the journal itself, with dated reading log entries and a review when you finish.
 
+**Already built in Phase 9a1 (2026-12-26):** `ReadingSession` with the day and a percentage only (pages and times are converted in `journal/progress.rules.ts`, the user's choice), and the "Track progress" form (`src/server/journal/`). Its columns differ from the ones below; extend that table (note, mood, minutes) rather than adding another.
+
 **Steps**
 
 1. **`ReadingSession` model:**

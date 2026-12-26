@@ -1,10 +1,17 @@
+import type { ReadOutcome } from "@/generated/prisma/enums";
 import { sortReads } from "@/server/library/read-order.rules";
 import * as statsModel from "./stats.model";
-import type { CurrentlyReadingList } from "@/types/stats.type";
-import { sortByLatestStart } from "./stats.rules";
+import type { CurrentlyReadingList, ReadingStreak } from "@/types/stats.type";
+import { dayText, latestStreak, sortByLatestStart } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
+
+// Only the open read's: a finished one's says nothing about this read.
+function latestUpdate(read?: { outcome: ReadOutcome | null; sessions: { percent: number; date: Date }[] }) {
+  const latest = read?.outcome === null ? read.sessions.at(0) : undefined;
+  return { progress: latest?.percent ?? null, lastReadOn: latest ? dayText(latest.date) : null };
+}
 
 // The books being read, the most recently started first, with the reader's
 // details over the catalog's. Counted on each request, never stored.
@@ -13,15 +20,26 @@ export async function listCurrentlyReading(userId: string, limit = READING_NOW_L
   const keyed = rows.map((row) => {
     // The current read: the open one, or else the latest by its dates.
     const current = sortReads(row.readThroughs).at(0);
-    return { id: row.id, addedAt: row.addedAt, startedAt: current?.startedAt ?? null, row };
+    return { id: row.id, addedAt: row.addedAt, startedAt: current?.startedAt ?? null, current, row };
   });
   const books = sortByLatestStart(keyed)
     .slice(0, limit)
-    .map(({ row }) => ({
+    .map(({ row, current }) => ({
       id: row.id,
       title: row.book.title,
       authors: row.authors.length ? row.authors : row.book.authors,
       coverUrl: row.coverUrl ?? row.book.coverUrl,
+      formats: row.formats,
+      pageCount: row.pageCount ?? row.book.pageCount,
+      audioMinutes: row.audioMinutes,
+      trackBy: row.trackBy,
+      ...latestUpdate(current),
     }));
   return { books, total: rows.length };
+}
+
+// The reader's days in a row, from the days any book was read.
+export async function getReadingStreak(userId: string): Promise<ReadingStreak> {
+  const days = await statsModel.listReadingDays(userId);
+  return latestStreak(days.map(({ date }) => dayText(date)));
 }

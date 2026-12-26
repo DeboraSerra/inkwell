@@ -31,13 +31,17 @@ export const Dashboard = async () => {
             />
           </div>
         )}
-        <div className='col-span-12 min-h-50'>
+        <div className='col-span-7 min-h-50'>
           <Suspense fallback={<ReadingNowSkeleton />}>
             <CurrentlyReading />
           </Suspense>
         </div>
-        <div className='col-span-4 border rounded min-h-50'>chart 1</div>
-        <div className='col-span-4 border rounded min-h-50'>chart 2</div>
+        <div className='col-span-5 border rounded min-h-50'>
+          chart 1 - month calendar with read books
+        </div>
+        <div className='col-span-4 border rounded min-h-50'>
+          chart 2 - year calendar with books finished each month
+        </div>
         <div className='col-span-4 border rounded min-h-50'>chart 3</div>
       </div>
     </div>

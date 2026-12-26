@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import * as statsModel from "@/server/stats/stats.model";
-import { listCurrentlyReading } from "@/server/stats/stats.service";
+import { getReadingStreak, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 const model = vi.mocked(statsModel);
@@ -14,6 +14,7 @@ const read = (fields: Partial<Read>): Read => ({
   startedAt: null,
   endedAt: null,
   createdAt: new Date("2026-01-01"),
+  sessions: [],
   ...fields,
 });
 const row = (id: string, fields: Partial<Row> = {}): Row => ({
@@ -21,7 +22,11 @@ const row = (id: string, fields: Partial<Row> = {}): Row => ({
   addedAt: new Date("2026-01-01"),
   authors: [],
   coverUrl: null,
-  book: { title: `Title ${id}`, authors: ["Catalog Author"], coverUrl: "https://covers.openlibrary.org/b/id/1-M.jpg" },
+  formats: [],
+  pageCount: null,
+  audioMinutes: null,
+  trackBy: null,
+  book: { title: `Title ${id}`, authors: ["Catalog Author"], coverUrl: "https://covers.openlibrary.org/b/id/1-M.jpg", pageCount: 320 },
   readThroughs: [],
   ...fields,
 });
@@ -63,10 +68,39 @@ describe("listCurrentlyReading", () => {
     });
   });
 
+  it("has the current read's progress only, and the length it's out of", async () => {
+    const progress = { percent: 25, date: new Date("2026-12-26T00:00:00Z") };
+    model.listReadingBooks.mockResolvedValue([
+      row("now", { formats: ["EBOOK"], trackBy: "PERCENT", readThroughs: [read({ sessions: [progress] })] }),
+      row("reread", {
+        pageCount: 300,
+        readThroughs: [read({ createdAt: new Date("2026-05-01") }), read({ outcome: ReadOutcome.FINISHED, sessions: [progress] })],
+      }),
+      row("closed", { readThroughs: [read({ outcome: ReadOutcome.FINISHED, sessions: [progress] })] }),
+    ]);
+    const { books } = await listCurrentlyReading("user-1");
+    const byId = Object.fromEntries(books.map((book) => [book.id, book]));
+    expect(byId.now).toMatchObject({ formats: ["EBOOK"], pageCount: 320, trackBy: "PERCENT", progress: 25, lastReadOn: "2026-12-26" });
+    expect(byId.reread).toMatchObject({ pageCount: 300, progress: null, lastReadOn: null });
+    expect(byId.closed.progress).toBeNull();
+  });
+
   it("shows at most six, counting them all", async () => {
     model.listReadingBooks.mockResolvedValue(Array.from({ length: 8 }, (_, index) => row(`b${index}`)));
     const { books, total } = await listCurrentlyReading("user-1");
     expect(books).toHaveLength(6);
     expect(total).toBe(8);
+  });
+});
+
+describe("getReadingStreak", () => {
+  it("is the reader's latest run of days", async () => {
+    model.listReadingDays.mockResolvedValue(["2026-12-26", "2026-12-25", "2026-12-20"].map((day) => ({ date: new Date(day) })) as never);
+    await expect(getReadingStreak("user-1")).resolves.toEqual({
+      lastDay: "2026-12-26",
+      length: 2,
+      recent: ["2026-12-26", "2026-12-25", "2026-12-20"],
+    });
+    expect(model.listReadingDays).toHaveBeenCalledWith("user-1");
   });
 });

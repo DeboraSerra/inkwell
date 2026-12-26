@@ -184,6 +184,9 @@ export async function addBookToLibrary(userId: string, input: AddBookInput, oute
   return { userBook: await addFormats(userId, bookId, formats, outerTx, acquired), created: false };
 }
 
+// Reads, or days read whose read is gone, which deleting a document would lose.
+const hasHistory = ({ _count }: OwnDocument) => _count.readThroughs + _count.sessions > 0;
+
 // Swaps one of the reader's own documents for the public book they found
 // (8.3b). The library entry moves to that book, so its list, reads, dates and
 // the reader's own edits stay. When the reader has the public book too, its
@@ -195,7 +198,7 @@ async function replaceDocument(userId: string, documentId: string, bookId: strin
   if (!document) throw new NotFoundError("That document is no longer in your library. Look the book up again.");
   const existing = await libraryModel.findUserBookByBookId(userId, bookId, tx);
   if (existing) {
-    if (document._count.readThroughs > 0) return false;
+    if (hasHistory(document)) return false;
     await libraryModel.deleteUserBook(userId, document.id, tx);
     await addFormats(userId, bookId, document.formats, tx, acquiredOf(document));
   } else {
@@ -258,7 +261,7 @@ async function findReplaceable(
   // One with reads of its own isn't merged into an entry the reader has.
   return matchDocuments(
     found,
-    existing ? documents.filter(({ _count }) => _count.readThroughs === 0) : documents,
+    existing ? documents.filter((document) => !hasHistory(document)) : documents,
   );
 }
 
@@ -682,8 +685,9 @@ export function updateStatus(
   status: ReadingStatus,
   at: Date | null = null,
   today?: Date,
+  outerTx?: Tx,
 ) {
-  return transaction(async (tx) => {
+  return inTransaction(outerTx, async (tx) => {
     const current = await libraryModel.findUserBook(userId, userBookId, tx);
     if (!current) throw new NotFoundError(NOT_IN_LIBRARY);
     const change = readChangeFor(current, status);

@@ -17,7 +17,7 @@ const recorder = () =>
     },
   );
 
-vi.mock("@/server/db", () => ({ prisma: { userBook: recorder() } }));
+vi.mock("@/server/db", () => ({ prisma: { userBook: recorder(), readingSession: recorder() } }));
 
 const model = await import("@/server/stats/stats.model");
 
@@ -30,5 +30,12 @@ describe("stats.model", () => {
     await model.listReadingBooks("user-1");
     expect(calls).toHaveLength(1);
     expect(calls[0].args.where).toEqual({ userId: "user-1", status: ReadingStatus.READING });
+  });
+
+  it("lists each day only this reader read something, once", async () => {
+    await model.listReadingDays("user-1");
+    expect(calls).toEqual([
+      { method: "groupBy", args: { by: ["date"], where: { userBook: { userId: "user-1" } }, orderBy: { date: "desc" } } },
+    ]);
   });
 });

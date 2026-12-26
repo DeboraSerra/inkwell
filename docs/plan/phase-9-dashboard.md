@@ -81,13 +81,33 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 
 ## 9a1 — Reading progress
 
-⏳ Planned, the next step. Asked by the user on 2026-11-28: each book in "Currently reading" shows how far into it the reader is.
+Asked by the user on 2026-11-28: each book in "Currently reading" shows how far into it the reader is.
 
 1. **Progress per book** on the current read (the open `ReadThrough`), so a reread starts again from zero.
 2. **Shown on the dashboard** under the authors: a bar and a label ("120 of 320 pages", "45%", "3 h 10 min of 9 h"), and nothing when no progress has been logged.
 3. **Set from the book's page** (and the dashboard, see open question 9): a small form through a controller, validated with zod (not above the book's length, not negative).
 4. **Data:** stored per user and per read, never on `Book`; a new migration with row-level security on any new table. Computed percentages are never stored.
 5. **Tests:** the rule that turns progress into a label and a percentage, the service (only this reader's open read), the model's `userId` scoping, the schema, and the component (with and without progress, axe).
+
+✅ Built on 2026-12-26 (to check signed in, with its migration applied).
+
+**Asked by the user on 2026-12-26:** four ways to track (page, percentage, time listened, time remaining), dashboard cards like Fable's with the whole cover and the formats under it, and keeping the days a book was read with how much was read each day.
+
+**Outcome**
+
+- `ReadingSession` (migration `20261226200000_add_reading_sessions`, with RLS): one row per update, with only the day and how far into the book the reader was, as a percentage (decided by the user, 2026-12-26: converting pages and times is the backend's job, not the database's). `readThroughId` is set to null when its read is deleted (a book moved back to TBR), so the days read are kept.
+- `src/server/journal/`: `progress.rules.ts` (measures by format, percentages, and `readingDays`, kept for the calendar), `progress.schema.ts`, `reading-session.model.ts`, `journal.service.ts` (`trackProgress`, `markRead`), `journal.controller.ts`. Phase 11 builds on it.
+- Pages for an ebook or physical book, the two times for an audiobook, a percentage always; all four for a book with no format. A missing page count or audiobook length can be typed in the form.
+- Rebuilt the same day after Fable's screens (sent by the user). `common/TrackProgress.tsx`: "Track progress" opens the form in place: "96 / 351" with a menu beside it (Pages, Percentage, Time listened, Time remaining) that converts the number, both numbers editable, "Mark as finished", and "Update". On the dashboard only. **The book's page shows no journal information** beyond the number of reads and their dates (decided by the user, 2026-12-26: book details and the book's journal are separate); the Progress section first built there was removed.
+- The way each book was tracked last is remembered (asked by the user, 2026-12-26): `UserBook.trackBy`, migration `20261226210000_add_user_book_track_by`, saved by "Update". The tracker opens on it. Only this preference is stored; progress stays a percentage.
+- A corrected page count or audiobook length is saved on the reader's copy; past days keep their percentages. "Mark as finished" records 100% and moves the book to Finished, dated that day, in one transaction.
+- The dashboard card (`dashboard/CurrentlyReading/`, split up by the user), reworked on 2026-12-26 as they asked:
+  - **Streak** (`Streak.tsx`, `stats.service.getReadingStreak`, `stats.rules` `latestStreak` / `currentStreak` / `lastSevenDays`): days in a row with something read, worked out from `ReadingSession.date` and never stored. A day not read yet doesn't end it; a whole day missed does. It shows with no book being read too. "Today" is the reader's own day (`hooks/useToday.ts`).
+  - **"I read today" first, then "Track progress"** (`TrackProgress.tsx`), for each book each day. The first click records the day (`journal.controller.markReadToday` → `journal.service.markRead`, a session at the percentage the reader was already on, once per book and day). Every book read on a day is kept, for the calendar.
+  - **Carousel** (shadcn's `ui/carousel.tsx`, `embla-carousel-react` 8.6.0): one whole cover at a time with the edges of the ones either side, and the one in the middle is the one tracked. The last slide, "Add a book", opens the TBR and is the only one with nothing being read. Tab stops at the active slide and the arrow keys change it.
+  - Clicking a cover picks it and opens a menu: "Open reading list", "Open book details".
+- How much was read in a day is worked out, not stored: where the day ended less where the read's day before it ended. So the first update counts everything up to it, and a book marked Finished without a last update leaves its last stretch out.
+- A document with days read isn't deleted when merging it with the public book (8.3b), as one with reads isn't.
 
 ## 9b — Books read by year (chart)
 
@@ -161,9 +181,9 @@ Asked by the user on 2026-11-22, as the first step of this phase, so the dashboa
 4. **Which shelves count in "added"?** Every book, or only owned ones (leaving the wishlist out)?
 5. **Extension card:** Decided on 2026-11-28: dismissible, remembered in a cookie, back from a link in settings.
 6. **Chart ranges:** every year since the first read, or the last N years (and how many)?
-7. **Progress (9a1): what's measured?** Pages, a percentage (Kindle shows one), or either, chosen per book? Audiobooks by time listened? Recommended: pages when the book has a page count, otherwise a percentage; time for audiobooks.
-8. **Progress (9a1): where is it kept?** A column on `ReadThrough` (the latest value only), or the start of Phase 11's reading sessions now (each update a dated row, progress being the latest)? Recommended: Phase 11's session table, so the history isn't lost and the journal builds on it rather than migrating.
-9. **Progress (9a1): where is it updated?** On the book's page only, or also straight from the dashboard card (a quick "update progress")?
+7. **Progress (9a1): what's measured?** Decided on 2026-12-26: page, percentage, time listened or time remaining, by format. Pages, a percentage (Kindle shows one), or either, chosen per book? Audiobooks by time listened? Recommended: pages when the book has a page count, otherwise a percentage; time for audiobooks.
+8. **Progress (9a1): where is it kept?** Decided on 2026-12-26: a sessions table, each update a dated row holding only a percentage. A column on `ReadThrough` (the latest value only), or the start of Phase 11's reading sessions now (each update a dated row, progress being the latest)? Recommended: Phase 11's session table, so the history isn't lost and the journal builds on it rather than migrating.
+9. **Progress (9a1): where is it updated?** Decided on 2026-12-26: on the dashboard only (first both; the book's page stays free of journal information). On the book's page only, or also straight from the dashboard card (a quick "update progress")?
 10. **Suggestions (9g): from where?** Only books already on the TBR ("what to read next"), new books to discover, or both in two rows?
 11. **Suggestions (9g): how are they picked?** Plain rules on genres, tropes and tags (free, instant), Claude (better reasons, a cost per refresh), or rules first with Claude writing the reasons? Recommended: rules for the TBR; Claude only for new books.
 12. **Suggestions (9g): new books from where?** Open Library and Google Books searches by the reader's genres and authors, or Claude's own knowledge checked against them so only real books are shown?

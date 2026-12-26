@@ -238,6 +238,9 @@ model UserBook {
   // An audiobook's length in minutes, per reader: providers don't give it and
   // editions differ. Null when unknown or not owned as an audiobook.
   audioMinutes Int?
+  // How the reader last tracked this book, which the tracker opens on. Only a
+  // preference: progress itself is kept as a percentage (ReadingSession).
+  trackBy      ProgressMeasure?
   // When the reader got the book (Amazon's "acquired" date, or typed in): the
   // earliest known, since a later format doesn't make it newer. Never the same
   // as addedAt, which is when it was added to Inkwell and orders the shelves.
@@ -265,6 +268,7 @@ model UserBook {
   addedAt      DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   readThroughs ReadThrough[]
+  sessions     ReadingSession[]
 
   @@unique([userId, bookId])
   @@index([userId, status])
@@ -291,8 +295,38 @@ model ReadThrough {
   outcome            ReadOutcome?
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
+  sessions           ReadingSession[]
 
   @@index([userBookId])
+}
+
+// The ways to say where you are in a book (Phase 9a1).
+enum ProgressMeasure {
+  PAGE
+  PERCENT
+  TIME_LISTENED
+  TIME_LEFT
+}
+
+// One progress update (Phase 9a1): how far into the book the reader was on a
+// day. Only the percentage is kept: pages and times are converted by
+// journal/progress.rules.ts, and how much was read that day is worked out from
+// the update before it.
+model ReadingSession {
+  id            String       @id @default(uuid())
+  userBook      UserBook     @relation(fields: [userBookId], references: [id], onDelete: Cascade)
+  userBookId    String
+  // Null once that read is gone (a book moved back to TBR): the day was still read.
+  readThrough   ReadThrough? @relation(fields: [readThroughId], references: [id], onDelete: SetNull)
+  readThroughId String?
+  // The reader's calendar day.
+  date          DateTime     @db.Date
+  // 0 to 100, unrounded, so it converts back to the page or time typed.
+  percent       Float
+  createdAt     DateTime     @default(now())
+
+  @@index([userBookId, date])
+  @@index([readThroughId])
 }
 
 enum EnrichmentBatchStatus {

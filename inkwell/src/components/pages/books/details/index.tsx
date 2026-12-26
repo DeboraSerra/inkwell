@@ -86,7 +86,7 @@ function detailRows(book: BookDetails): [string, ReactNode][] {
 export function BookDetailsPage({
   book,
   topics,
-}: Readonly<{ book: BookDetails; topics: TopicLists }>) {
+}: Readonly<{ book: BookDetails; topics: TopicLists; }>) {
   const router = useRouter();
   const { filters, refresh, canGoBack } = useBooksContext();
   // Back to the page that opened the book; with none in this tab (a new tab,

@@ -15,10 +15,30 @@ export function listReadingBooks(userId: string, db: Db = prisma) {
       addedAt: true,
       authors: true,
       coverUrl: true,
-      book: { select: { title: true, authors: true, coverUrl: true } },
+      formats: true,
+      pageCount: true,
+      audioMinutes: true,
+      trackBy: true,
+      book: { select: { title: true, authors: true, coverUrl: true, pageCount: true } },
       readThroughs: {
-        select: { outcome: true, startedAt: true, endedAt: true, createdAt: true },
+        select: {
+          outcome: true,
+          startedAt: true,
+          endedAt: true,
+          createdAt: true,
+          // The latest update, which is where the reader is.
+          sessions: {
+            orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+            take: 1,
+            select: { percent: true, date: true },
+          },
+        },
       },
     },
   });
+}
+
+// Every day this reader read something, on any book, newest first.
+export function listReadingDays(userId: string, db: Db = prisma) {
+  return db.readingSession.groupBy({ by: ["date"], where: { userBook: { userId } }, orderBy: { date: "desc" } });
 }

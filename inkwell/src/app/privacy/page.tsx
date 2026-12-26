@@ -43,7 +43,8 @@ export default function PrivacyPage() {
       <Section title='Your library'>
         <p>
           Inkwell stores the books you add, and for each one the list it’s on, the formats you own,
-          your read dates, when you got it, an audiobook’s length, and any cover, authors, page
+          your read dates, the days you read it and how far you got, when you got it, an audiobook’s
+          length, and any cover, authors, page
           count, genre, trope or tags you edit. Only you can see your library.
         </p>
         <p>

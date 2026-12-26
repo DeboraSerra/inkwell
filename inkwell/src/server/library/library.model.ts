@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import { type DatePrecision, ReadingStatus, type UserBookSource } from "@/generated/prisma/enums";
+import { type DatePrecision, type ProgressMeasure, ReadingStatus, type UserBookSource } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { ReadingState, UserBookFilter, UserBookQuery } from "@/types/library.type";
 import type { Db } from "@/types/server.type";
@@ -48,7 +48,7 @@ const documentFields = {
   acquiredAt: true,
   acquiredAtPrecision: true,
   book: { select: { title: true, authors: true, dedupeKey: true } },
-  _count: { select: { readThroughs: true } },
+  _count: { select: { readThroughs: true, sessions: true } },
 } satisfies Prisma.UserBookSelect;
 
 // This reader's own documents (private books) whose title holds this
@@ -282,6 +282,17 @@ export async function updateHearted(userId: string, userBookId: string, hearted:
     data: { hearted },
   });
   return count === 1;
+}
+
+// How the reader tracks this book, and a length they typed or corrected while
+// tracking it, on their copy.
+export function updateTracking(
+  userId: string,
+  userBookId: string,
+  tracking: { trackBy: ProgressMeasure; pageCount?: number; audioMinutes?: number },
+  db: Db = prisma,
+) {
+  return db.userBook.updateMany({ where: { id: userBookId, userId }, data: tracking });
 }
 
 export function updateUserBookState(

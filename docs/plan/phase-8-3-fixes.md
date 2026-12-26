@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-✅ Built (2026-12-26): 8.3a–8.3c. 8.3c is still to be checked in a browser, with its migration applied. Asked by the user on 2026-12-26. Fixes first (8.3a, 8.3b), then the feature (8.3c). One step at a time; questions answered on 2026-12-26 (at the end).
+✅ Built (2026-12-26): 8.3a–8.3c. Closed by the user on 2026-12-26. Asked by the user on 2026-12-26. Fixes first (8.3a, 8.3b), then the feature (8.3c). One step at a time; questions answered on 2026-12-26 (at the end).
 
 **Applies to every step**
 

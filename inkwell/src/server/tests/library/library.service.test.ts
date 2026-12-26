@@ -50,6 +50,7 @@ const book = (status: ReadingStatus, formats: BookFormat[] = [PHYSICAL], id = "u
   formats,
   pageCount: null,
   audioMinutes: null,
+  trackBy: null,
   acquiredAt: null as Date | null,
   acquiredAtPrecision: "DAY" as const,
   authors: [] as string[],
@@ -1322,11 +1323,11 @@ describe("add by ISBN", () => {
         ...book(FINISHED, [EBOOK], DOC),
         bookId: "doc-1",
         book: { title, authors, dedupeKey: dedupeKey(title, authors) },
-        _count: { readThroughs: 1 },
+        _count: { readThroughs: 1, sessions: 0 },
         ...overrides,
       }) as never;
     const dune = (overrides?: Record<string, unknown>) => document("Dune", ["Frank Herbert"], overrides);
-    const unread = { _count: { readThroughs: 0 } };
+    const unread = { _count: { readThroughs: 0, sessions: 0 } };
     const early = { acquiredAt: new Date("2020-05-01T00:00:00Z"), acquiredAtPrecision: "DAY" };
     const previewOf = async () => {
       const result = await service.previewIsbn(USER, ISBN);

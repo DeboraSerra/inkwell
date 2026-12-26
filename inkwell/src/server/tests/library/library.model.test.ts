@@ -54,6 +54,7 @@ describe("every model function is scoped by userId", () => {
     ["findUserBooksWithCatalog", () => model.findUserBooksWithCatalog(USER, ["ub"])],
     ["listLibraryTopics", () => model.listLibraryTopics(USER)],
     ["updateUserBookState", () => model.updateUserBookState(USER, "ub", state)],
+    ["updateTracking", () => model.updateTracking(USER, "ub", { trackBy: "PAGE", pageCount: 320 })],
     ["updateUserBookStatuses", () => model.updateUserBookStatuses(USER, ["ub"], ReadingStatus.FINISHED)],
     ["findChangeableReads", () => reads.findChangeableReads(USER, ["ub"])],
     ["closeReads", () => reads.closeReads(USER, ["r"], "DNF", null)],

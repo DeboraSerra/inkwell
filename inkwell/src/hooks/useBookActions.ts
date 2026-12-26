@@ -3,6 +3,7 @@
 // Everything a single book's card can do, so the card needs only the book.
 // The book's own page passes what to do after a change (show it again) or a
 // removal (go back to the shelf).
+import { localToday } from "@/components/common/date-input";
 import { toast } from "@/components/ui/toast";
 import type { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
 import { enrichAllLibraryBooks, enrichLibraryBook } from "@/server/enrichment/enrichment.controller";
@@ -14,14 +15,6 @@ import { useOptionalShelfSelection } from "../components/pages/books/shelves/Boo
 import { useBooksContext } from "../components/pages/context";
 import type { BookChangeResult } from "@/types/library.type";
 import type { BookActionsOptions, ChangedBook } from "@/types/ui.type";
-
-// The reader's calendar day, which a move to DNF records as the day it was
-// given up.
-const localToday = () => {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-};
 
 const showError = (description: string) =>
   toast.add({ description, type: "error" });
