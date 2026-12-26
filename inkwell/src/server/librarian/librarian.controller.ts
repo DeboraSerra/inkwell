@@ -4,19 +4,33 @@
 // endpoint, so each one authenticates and validates its own input.
 import { requireUser } from "@/server/auth/auth.guard";
 import { DomainError } from "@/server/errors";
-import type { PickBookResult } from "@/types/librarian.type";
-import { pickedSchema } from "./librarian.schema";
+import type { LibrarianPick, PickBookResult } from "@/types/librarian.type";
+import { answersSchema, pickedSchema } from "./librarian.schema";
 import * as librarianService from "./librarian.service";
 
-export async function pickAnyBook(picked: unknown): Promise<PickBookResult> {
-  const user = await requireUser();
-  const parsed = pickedSchema.safeParse(picked);
-  if (!parsed.success) return { error: "That request isn't valid." };
+const INVALID_REQUEST = "That request isn't valid.";
+
+async function toResult(pick: Promise<LibrarianPick>): Promise<PickBookResult> {
   try {
-    return await librarianService.pickAnyBook(user.id, parsed.data);
+    return await pick;
   } catch (error) {
     // Removed from the library just as it was picked.
     if (error instanceof DomainError) return { error: "That book is gone from your library. Pick again." };
     throw error;
   }
+}
+
+export async function pickAnyBook(picked: unknown): Promise<PickBookResult> {
+  const user = await requireUser();
+  const parsed = pickedSchema.safeParse(picked);
+  if (!parsed.success) return { error: INVALID_REQUEST };
+  return toResult(librarianService.pickAnyBook(user.id, parsed.data));
+}
+
+export async function pickByAnswers(answers: unknown, picked: unknown): Promise<PickBookResult> {
+  const user = await requireUser();
+  const parsedAnswers = answersSchema.safeParse(answers);
+  const parsedPicked = pickedSchema.safeParse(picked);
+  if (!parsedAnswers.success || !parsedPicked.success) return { error: INVALID_REQUEST };
+  return toResult(librarianService.pickByAnswers(user.id, parsedAnswers.data, parsedPicked.data));
 }

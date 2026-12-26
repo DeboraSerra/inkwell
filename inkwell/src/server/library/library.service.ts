@@ -15,7 +15,7 @@ import { canTransition, changeFormats, initialState, notStartedStatusFor, readCh
 import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.rules";
 import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, ReplaceableDocument, SearchResult, ShelfBook, ShelfRead, LibraryCopy } from "@/types/books.type";
 import { matchDocuments } from "./document-match.rules";
-import { shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
+import { catalogTopics, readerTopics, shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
 import { sortByAcquired } from "./acquired-order.rules";
 import { heartedFirst } from "./hearted-order.rules";
 import { sortByLength } from "./length-order.rules";
@@ -23,7 +23,7 @@ import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rul
 import { parsePageSize } from "./shelf-filters";
 import type { ManualBookDetails } from "@/types/books.type";
 import type { PartialDate, ReadDates } from "@/types/dates.type";
-import type { ActedOn, AddBookInput, LibraryCatalogRow, CatalogTopics, JustAddedBook, ReadEdit, ReaderTopics, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, OwnDocument, PastRead, ReadChange, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookEntry, UserBookFilters } from "@/types/library.type";
+import type { ActedOn, AddBookInput, LibraryCatalogRow, JustAddedBook, ReadEdit, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, OwnDocument, PastRead, ReadChange, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookEntry, UserBookFilters } from "@/types/library.type";
 import type { BookMetadata } from "@/types/metadata.type";
 import type { Tx } from "@/types/server.type";
 import type { PageSize, ShelfSort } from "@/types/shelf.type";
@@ -529,29 +529,6 @@ const latestReadValues = (read?: {
         ...toDateValues("ended", read.endedAt, read.endedAtPrecision),
       }
     : {};
-
-const catalogTopics = (book: TopicRows): CatalogTopics => ({
-  genres: book.genres.map(({ genre, source, createdAt }) => ({ name: genre.name, source, createdAt })),
-  tropes: book.tropes.map(({ trope, source, createdAt }) => ({ name: trope.name, source, createdAt })),
-  // The column has no default, so a book without tags can hold NULL.
-  tags: book.tags,
-});
-
-const readerTopics = (row: {
-  genre: { name: string } | null;
-  genreEdited: boolean;
-  trope: { name: string } | null;
-  tropeEdited: boolean;
-  tags: string[] | null;
-  tagsEdited: boolean;
-}): ReaderTopics => ({
-  genre: row.genre?.name ?? null,
-  genreEdited: row.genreEdited,
-  trope: row.trope?.name ?? null,
-  tropeEdited: row.tropeEdited,
-  tags: row.tags ?? [],
-  tagsEdited: row.tagsEdited,
-});
 
 // A reader's genre, trope and tags, stored only where they differ from what the
 // catalog shows (topicEdits). Names are checked against the curated lists.

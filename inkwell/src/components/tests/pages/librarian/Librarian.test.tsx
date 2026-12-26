@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Librarian } from "@/components/pages/librarian";
 import { requireUser } from "@/server/auth/auth.guard";
 import { pickAnyBook } from "@/server/librarian/librarian.controller";
-import { countTbr } from "@/server/librarian/librarian.service";
+import { getTbrTraits } from "@/server/librarian/librarian.service";
 import { changeBookStatus } from "@/server/library/library.controller";
 import type { PickedBook } from "@/types/librarian.type";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
-vi.mock("@/server/librarian/librarian.service", () => ({ countTbr: vi.fn() }));
-vi.mock("@/server/librarian/librarian.controller", () => ({ pickAnyBook: vi.fn() }));
+vi.mock("@/server/librarian/librarian.service", () => ({ getTbrTraits: vi.fn() }));
+vi.mock("@/server/librarian/librarian.controller", () => ({ pickAnyBook: vi.fn(), pickByAnswers: vi.fn() }));
 vi.mock("@/server/library/library.controller", () => ({ changeBookStatus: vi.fn() }));
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -32,7 +32,9 @@ const book = (id: string, fields: Partial<PickedBook> = {}): PickedBook => ({
   ...fields,
 });
 const show = async (count = 206) => {
-  vi.mocked(countTbr).mockResolvedValue(count);
+  // All alike, so there's nothing to ask.
+  const traits = { mood: [], genre: [], trope: [], length: [], format: [], series: [] };
+  vi.mocked(getTbrTraits).mockResolvedValue(Array.from({ length: count }, () => traits));
   return render(await Librarian());
 };
 const click = (name: string) => userEvent.click(screen.getByRole("button", { name }));
@@ -49,16 +51,15 @@ describe("Librarian", () => {
   it("offers a random pick from the reader's TBR", async () => {
     await show();
     expect(screen.getByRole("heading", { level: 1, name: "Librarian" })).toBeTruthy();
-    expect(countTbr).toHaveBeenCalledWith("user-1");
+    expect(getTbrTraits).toHaveBeenCalledWith("user-1");
     const section = within(screen.getByRole("region", { name: "Any book" }));
-    expect(section.getByText(/which has 206 books/)).toBeTruthy();
+    expect(section.getByText(/Get a random book from your TBR/)).toBeTruthy();
     expect(section.getAllByRole("button").map((button) => button.textContent?.trim())).toEqual(["Pick a book"]);
     await expectAccessible();
   });
 
   it("shows the book picked, and keeps the focus to pick another", async () => {
     await show(1);
-    expect(screen.getByText(/which has 1 book\./)).toBeTruthy();
     await click("Pick a book");
     expect(pickAnyBook).toHaveBeenCalledWith([]);
     expect((await screen.findByRole("link", { name: "Title a" })).getAttribute("href")).toBe("/books/a");

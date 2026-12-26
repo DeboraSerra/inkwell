@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as librarianModel from "@/server/librarian/librarian.model";
-import { countTbr, pickAnyBook } from "@/server/librarian/librarian.service";
+import { getTbrTraits, pickAnyBook, pickByAnswers } from "@/server/librarian/librarian.service";
 import { getBookDetails } from "@/server/library/library.service";
 
 vi.mock("@/server/librarian/librarian.model");
@@ -26,10 +26,48 @@ beforeEach(() => {
 });
 
 describe("librarian.service", () => {
-  it("counts the reader's TBR", async () => {
-    model.countTbr.mockResolvedValue(206);
-    await expect(countTbr("user-1")).resolves.toBe(206);
-    expect(model.countTbr).toHaveBeenCalledWith("user-1");
+  // The reader made "b" a Fantasy; the catalog says Romance for both.
+  const row = (id: string, fields = {}) => ({
+    id,
+    formats: ["EBOOK"],
+    authors: [],
+    genre: null,
+    genreEdited: false,
+    trope: null,
+    tropeEdited: false,
+    tags: [],
+    tagsEdited: false,
+    book: {
+      title: id,
+      authors: [`Author ${id}`],
+      lengthCategory: "MEDIUM",
+      tags: null,
+      genres: [{ source: "AI", createdAt: new Date(0), genre: { name: "Romance" } }],
+      tropes: [],
+    },
+    ...fields,
+  });
+  const tbr = [row("a"), row("b", { genre: { name: "Fantasy" }, genreEdited: true })];
+
+  it("gives the questions the genres the reader sees", async () => {
+    model.listTbrBooks.mockResolvedValue(tbr as never);
+    const traits = await getTbrTraits("user-1");
+    expect(traits.map(({ genre }) => genre)).toEqual([["Romance"], ["Fantasy"]]);
+    expect(traits[0].series).toEqual(["STANDALONE"]);
+    expect(model.listTbrBooks).toHaveBeenCalledWith("user-1");
+  });
+
+  it("picks by the reader's answers, with what doesn't match", async () => {
+    model.listTbrBooks.mockResolvedValue(tbr as never);
+    await expect(pickByAnswers("user-1", { genre: "Fantasy", length: "LONG" }, [])).resolves.toEqual({
+      book: shown,
+      startedOver: false,
+      missed: ["length"],
+    });
+    expect(model.listTbrBooks).toHaveBeenCalledWith("user-1");
+    expect(getBookDetails).toHaveBeenCalledWith("user-1", "b");
+    model.listTbrBooks.mockResolvedValue([]);
+    await expect(pickByAnswers("user-1", {}, [])).resolves.toEqual({});
   });
 
   it("picks a book of the reader's TBR, with only what the page shows", async () => {

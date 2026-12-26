@@ -9,6 +9,34 @@ export function listTbrIds(userId: string, db: Db = prisma) {
   return db.userBook.findMany({ where: tbr(userId), select: { id: true }, orderBy: { id: "asc" } });
 }
 
-export function countTbr(userId: string, db: Db = prisma) {
-  return db.userBook.count({ where: tbr(userId) });
+const named = { select: { name: true } } as const;
+const attached = { source: true, createdAt: true } as const;
+
+// The TBR with what the questions ask about.
+export function listTbrBooks(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: tbr(userId),
+    select: {
+      id: true,
+      formats: true,
+      authors: true,
+      genre: named,
+      genreEdited: true,
+      trope: named,
+      tropeEdited: true,
+      tags: true,
+      tagsEdited: true,
+      book: {
+        select: {
+          title: true,
+          authors: true,
+          lengthCategory: true,
+          tags: true,
+          genres: { select: { ...attached, genre: named } },
+          tropes: { select: { ...attached, trope: named } },
+        },
+      },
+    },
+    orderBy: { id: "asc" },
+  });
 }

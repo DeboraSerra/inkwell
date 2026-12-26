@@ -263,7 +263,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 ## 9g — The Librarian page
 
-⏳ In progress: 9g1 ✅ built (2026-12-26); 9g2 and 9g3 planned. First asked by the user on 2026-12-19 as suggestions on the dashboard; **on 2026-12-26 the user made it a page of its own, the Librarian, that picks one book to read next from the TBR.**
+⏳ In progress: 9g1 and 9g2 ✅ built (2026-12-26); 9g3 planned. First asked by the user on 2026-12-19 as suggestions on the dashboard; **on 2026-12-26 the user made it a page of its own, the Librarian, that picks one book to read next from the TBR.**
 
 **Decided by the user**
 
@@ -301,10 +301,22 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 ### 9g2 — The questions
 
-1. One question at a time, each can be skipped, and only answers the TBR can meet are offered.
+1. One question at a time, each with an "Any", and only answers the TBR can meet are offered.
 2. Proposed: mood (question 29), genre, trope (from the genre picked), length, format owned, and a series or a standalone.
 3. A pure rule scores each book by the answers it matches and picks at random among the best, so the same answers don't always give the same book. When nothing matches everything, it gives the closest and says what doesn't match.
 4. **The data allows it:** on the user's local TBR of 206 books (2026-12-26), all have a length category and tags, 191 a genre and 121 a trope. Only 2 have a page count, so length goes by category, never by pages.
+
+✅ Built on 2026-12-26 (to check signed in; no migration).
+
+**Outcome**
+
+- `librarian.rules.ts`: `MOODS` (what each mood stands for), `traitsOf` (the answers each book meets), `questionsFor` and `pickByAnswers`.
+- **Each question offers only what still leaves a match** for the answers before it, and isn't asked once no answer could narrow them. Fixed on 2026-12-26 after the user's check: the answers were offered from the whole TBR, so 98% of random answer sets had no full match and got a merely close book.
+- **The mood and the series weigh the most** (the user, 2026-12-26: "some questions have more weight than others, like standalone or funny"): they're asked first, so no later answer can cost them, and they outweigh the rest when picking the closest.
+- `components/pages/librarian/Questions.tsx`, above "Any book", with an "Any" at the end of each question's options (instead of a Skip button, the user, 2026-12-26), Back, and "Pick a book now" once something is answered. `use-pick.ts`, `PickResult.tsx` and `PickButtons.tsx` are shared with "Any book", for the dice to reuse.
+- "Pick another" stays within the books meeting every answer, then starts over. The closest book, with what it misses, is only for a TBR that changed since the page opened.
+- Length is asked as fast (novella and short), in between (medium) or long.
+- **Series are a guess,** since nothing saves them: a tag ("series", "sequel", "trilogy"…) or the title ("Book 2", "#1") means a series; a "standalone" tag, or no sign of a series and no other TBR book by the author, means a standalone. The rest are unknown and meet neither.
 
 ### 9g3 — The dice
 
@@ -359,7 +371,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 26. **Goals in settings (9b8): what should change?** Decided on 2026-12-26: books per year, books per month and percentage per day, for this year and the next. The user asked to be asked at this step. For example: a goal for each year in a list, or a year select beside the goal; whether past years' goals can be edited; and whether next year's can be set from 20 December.
 27. **A year with no goal (9b8): what does the goal chart show?** Decided on 2026-12-26 as recommended. Only the count for a past year, or the form to set one as for this year? Recommended: only the count for past years, the form for this year and the next.
 28. **Librarian (9g1): in the phone tab bar?** Built on 2026-12-26 as recommended: a tab. A fourth tab beside Home, Shelves and Add, or only under "More"? Recommended: a tab.
-29. **Librarian (9g2): what moods?** Books have no mood saved, so each mood stands for certain genres, tropes and tags. Proposed: Cozy (cozy, small town, sweet romance), Funny (humor, romantic comedy), Romantic (romance, slow burn), Dark or tense (suspense, crime, thrillers), Magical (fantasy, magic, paranormal), Emotional (family drama, coming of age).
+29. **Librarian (9g2): what moods?** Built on 2026-12-26 as proposed. Books have no mood saved, so each mood stands for certain genres, tropes and tags. Proposed: Cozy (cozy, small town, sweet romance), Funny (humor, romantic comedy), Romantic (romance, slow burn), Dark or tense (suspense, crime, thrillers), Magical (fantasy, magic, paranormal), Emotional (family drama, coming of age).
 30. **Librarian (9g3): fewer books than sides?** For example 5 books on a 6-sided die: roll again by itself when it lands on an empty number, or require exactly as many books as sides? Recommended: roll again by itself, as part of the animation.
 31. **Librarian (9g3): how is the die drawn?** Flat illustrated dice in the app's colors that tumble and land (no new dependency), or real 3D dice (needs a 3D library, a much heavier page)? Recommended: illustrated.
 32. **Librarian: remember past picks?** Built on 2026-12-26 as recommended: only in the same visit. So "Pick another" never repeats one in the same visit (nothing stored), or for good, with a "not now" that hides a book for a while (a new table)? Recommended: only in the same visit.

@@ -1,0 +1,52 @@
+import type { BookPick } from "@/types/librarian.type";
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+import { PickedBookCard } from "./PickedBookCard";
+
+const LINK =
+  "rounded-sm underline underline-offset-4 hover:text-foreground focus-ring";
+
+// The book picked, or the note that it's being read now, and what went wrong.
+export function PickResult({
+  pick: { book, reading, startedOver, error },
+  startedOverText,
+}: Readonly<{ pick: BookPick; startedOverText: string }>) {
+  const readingNote = useRef<HTMLParagraphElement>(null);
+
+  // "Start reading" goes once it's used, so the focus moves to what replaces it.
+  useEffect(() => {
+    if (reading) readingNote.current?.focus();
+  }, [reading]);
+
+  return (
+    <>
+      {book && <PickedBookCard book={book} />}
+      {reading && (
+        <p
+          ref={readingNote}
+          tabIndex={-1}
+          className='w-fit rounded-sm wrap-anywhere focus-ring'
+        >
+          <span className='font-semibold'>{reading.title}</span> is on your
+          Reading list now. Track it from{" "}
+          <Link href='/' className={LINK}>
+            Home
+          </Link>
+          .
+        </p>
+      )}
+      <p
+        role='status'
+        className={startedOver ? "text-sm text-muted-foreground" : "sr-only"}
+      >
+        {book && <span className='sr-only'>Picked {book.title}. </span>}
+        {startedOver && startedOverText}
+      </p>
+      {error && (
+        <p role='alert' className='text-sm text-destructive'>
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
