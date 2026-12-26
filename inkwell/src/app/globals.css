@@ -139,7 +139,8 @@
   --muted-foreground: var(--color-abbey-600);
   --accent: var(--color-anzac-600);
   --accent-foreground: var(--color-big-stone-950);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Dark enough for WCAG AA's 4.5:1 as text on the page background (9b1). */
+  --destructive: oklch(0.54 0.23 27.325);
   --border: #d9d4c5;
   --input: #d9d4c5;
   --ring: var(--color-anzac-600);

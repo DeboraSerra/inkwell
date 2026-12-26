@@ -17,7 +17,7 @@ const recorder = () =>
     },
   );
 
-vi.mock("@/server/db", () => ({ prisma: { userBook: recorder(), readingSession: recorder() } }));
+vi.mock("@/server/db", () => ({ prisma: { userBook: recorder(), readingSession: recorder(), readThrough: recorder() } }));
 
 const model = await import("@/server/stats/stats.model");
 
@@ -36,6 +36,17 @@ describe("stats.model", () => {
     await model.listReadingDays("user-1");
     expect(calls).toEqual([
       { method: "groupBy", args: { by: ["date"], where: { userBook: { userId: "user-1" } }, orderBy: { date: "desc" } } },
+    ]);
+  });
+
+  it("counts only this reader's finished reads in a period", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.countFinishedReads("user-1", from, to);
+    expect(calls).toEqual([
+      {
+        method: "count",
+        args: { where: { userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } } },
+      },
     ]);
   });
 });

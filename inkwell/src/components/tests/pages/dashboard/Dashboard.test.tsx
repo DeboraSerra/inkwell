@@ -14,6 +14,11 @@ vi.mock("@/components/pages/dashboard/CurrentlyReading", () => ({
   ReadingNowSkeleton: () => <p>Loading</p>,
 }));
 
+vi.mock("@/components/pages/dashboard/YearGoal", () => ({
+  YearGoal: () => <p>Year goal</p>,
+  YearGoalSkeleton: () => <p>Loading</p>,
+}));
+
 // A Server Component: awaited, then rendered.
 const show = async () => render(await Dashboard());
 
@@ -29,6 +34,7 @@ describe("Dashboard", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome, Ada");
     expect(screen.getByText("Extension guide")).toBeTruthy();
     expect(screen.getByText("Currently reading")).toBeTruthy();
+    expect(screen.getByText("Year goal")).toBeTruthy();
   });
 
   it("leaves the name off when there's none", async () => {

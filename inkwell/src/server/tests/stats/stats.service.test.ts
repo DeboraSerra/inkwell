@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
+import { getYearlyGoal } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getReadingStreak, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getReadingStreak, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
+vi.mock("@/server/goals/goal.service");
 const model = vi.mocked(statsModel);
 
 type Row = Awaited<ReturnType<typeof statsModel.listReadingBooks>>[number];
@@ -102,5 +104,16 @@ describe("getReadingStreak", () => {
       days: ["2026-12-26", "2026-12-25", "2026-12-20"],
     });
     expect(model.listReadingDays).toHaveBeenCalledWith("user-1");
+  });
+});
+
+describe("getYearProgress", () => {
+  it.each([24, null])("counts this year's finished reads against the goal (%s)", async (target) => {
+    const now = new Date("2026-12-26T10:00:00Z");
+    model.countFinishedReads.mockResolvedValue(11);
+    vi.mocked(getYearlyGoal).mockResolvedValue({ year: 2026, target });
+    await expect(getYearProgress("user-1", now)).resolves.toEqual({ year: 2026, finished: 11, goal: target });
+    expect(model.countFinishedReads).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+    expect(getYearlyGoal).toHaveBeenCalledWith("user-1", now);
   });
 });

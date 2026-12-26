@@ -1,7 +1,9 @@
 import type { ReadOutcome } from "@/generated/prisma/enums";
+import { goalYear } from "@/server/goals/goal.rules";
+import { getYearlyGoal } from "@/server/goals/goal.service";
 import { sortReads } from "@/server/library/read-order.rules";
 import * as statsModel from "./stats.model";
-import type { CurrentlyReadingList, ReadingStreak } from "@/types/stats.type";
+import type { CurrentlyReadingList, ReadingStreak, YearProgress } from "@/types/stats.type";
 import { dayText, latestStreak, sortByLatestStart } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
@@ -42,4 +44,14 @@ export async function listCurrentlyReading(userId: string, limit = READING_NOW_L
 export async function getReadingStreak(userId: string): Promise<ReadingStreak> {
   const days = await statsModel.listReadingDays(userId);
   return latestStreak(days.map(({ date }) => dayText(date)));
+}
+
+// The books finished this year against the year's goal, when there is one.
+export async function getYearProgress(userId: string, now = new Date()): Promise<YearProgress> {
+  const { year, startDate, endDate } = goalYear(now);
+  const [finished, { target }] = await Promise.all([
+    statsModel.countFinishedReads(userId, startDate, endDate),
+    getYearlyGoal(userId, now),
+  ]);
+  return { year, finished, goal: target };
 }

@@ -26,6 +26,34 @@ model User {
   ownedBooks Book[]
   userBooks UserBook[]
   rateLimits RateLimit[]
+  goals     ReadingGoal[]
+}
+
+// What a reading goal counts, and over how long. Phase 11 adds the others.
+enum GoalMetric {
+  BOOKS
+}
+
+enum GoalPeriod {
+  YEAR
+}
+
+// A reader's goal for one period, such as 24 books in 2026. Progress is always
+// computed, never stored.
+model ReadingGoal {
+  id        String     @id @default(uuid())
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  metric    GoalMetric
+  period    GoalPeriod
+  // Calendar days, both included.
+  startDate DateTime   @db.Date
+  endDate   DateTime   @db.Date
+  target    Int
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@unique([userId, metric, period, startDate, endDate])
 }
 
 // Personal access tokens, used by the Chrome extension. Only the SHA-256 hash

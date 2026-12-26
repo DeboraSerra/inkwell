@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { CurrentlyReading, ReadingNowSkeleton } from "./CurrentlyReading";
 import { ExtensionGuide } from "./ExtensionGuide";
+import { YearGoal, YearGoalSkeleton } from "./YearGoal";
 
 // A Server Component: each section that loads data streams in on its own
 // inside Suspense, so a slow query doesn't hold up the rest.
@@ -31,18 +32,34 @@ export const Dashboard = async () => {
             />
           </div>
         )}
-        <div className='col-span-7 min-h-50'>
+        <div className='col-span-12 md:col-span-7'>
           <Suspense fallback={<ReadingNowSkeleton />}>
             <CurrentlyReading />
           </Suspense>
         </div>
-        <div className='col-span-5 border rounded min-h-50'>
-          chart 1 - month calendar with read books
+        <div className='col-span-12 md:col-span-5'>
+          <Suspense fallback={<YearGoalSkeleton />}>
+            <YearGoal />
+          </Suspense>
         </div>
-        <div className='col-span-4 border rounded min-h-50'>
-          chart 2 - year calendar with books finished each month
+        <div className='col-span-6 border rounded min-h-50'>
+          chart 2 - percentage read/day
         </div>
-        <div className='col-span-4 border rounded min-h-50'>chart 3</div>
+        <div className='col-span-6 border rounded min-h-50'>
+          chart 3 - month calendar with read books
+        </div>
+        <div className='col-span-6 border rounded min-h-50'>
+          chart 4 - books read by month
+        </div>
+        <div className='col-span-6 border rounded min-h-50'>
+          chart 5 - books read by format (ebook, audiobook, physical)
+        </div>
+        <div className='col-span-6 border rounded min-h-50'>
+          chart 6 - genre breakdown of books read
+        </div>
+        <div className='col-span-6 border rounded min-h-50'>
+          chart 7 - author breakdown of books read
+        </div>
       </div>
     </div>
   );

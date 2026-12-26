@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "What Inkwell and its Kindle import extension collect, and where it goes.",
 };
 
-const LAST_UPDATED = "19 December 2026";
+const LAST_UPDATED = "26 December 2026";
 
 function Section({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   return (
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
           Inkwell stores the books you add, and for each one the list it’s on, the formats you own,
           your read dates, the days you read it and how far you got, when you got it, an audiobook’s
           length, and any cover, authors, page
-          count, genre, trope or tags you edit. Only you can see your library.
+          count, genre, trope or tags you edit. It also stores the reading goal you set for each year. Only you can see your library and goals.
         </p>
         <p>
           When you look up a book by ISBN or search for one, the ISBN or the words you typed are sent

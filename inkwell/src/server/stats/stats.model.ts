@@ -1,5 +1,5 @@
 import "server-only";
-import { ReadingStatus } from "@/generated/prisma/enums";
+import { ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { Db } from "@/types/server.type";
 
@@ -41,4 +41,12 @@ export function listReadingBooks(userId: string, db: Db = prisma) {
 // Every day this reader read something, on any book, newest first.
 export function listReadingDays(userId: string, db: Db = prisma) {
   return db.readingSession.groupBy({ by: ["date"], where: { userBook: { userId } }, orderBy: { date: "desc" } });
+}
+
+// Finished reads that ended on these days, both included, so a reread counts
+// again. A date known only by its month or year is kept as that period's first day.
+export function countFinishedReads(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.count({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+  });
 }

@@ -1,23 +1,14 @@
+import { Frame } from "@/components/common/Frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
 import { shelfPath } from "@/server/library/shelf-filters";
 import { getReadingStreak, listCurrentlyReading } from "@/server/stats/stats.service";
 import { cn } from "cn";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { ReadingTracker } from "./ReadingTracker";
 
 const LINK =
   "rounded-sm text-sm underline underline-offset-4 hover:text-foreground focus-ring";
-
-const Frame = ({ children }: Readonly<{ children: ReactNode }>) => (
-  <section
-    aria-labelledby='reading-now-title'
-    className='flex h-full flex-col gap-3 rounded-lg border p-4'
-  >
-    {children}
-  </section>
-);
 
 // A Server Component, so its query doesn't hold up the rest of the dashboard
 // (Dashboard wraps it in Suspense, with ReadingNowSkeleton meanwhile).
@@ -26,27 +17,23 @@ export async function CurrentlyReading() {
   const [{ books, total }, streak] = await Promise.all([listCurrentlyReading(user.id), getReadingStreak(user.id)]);
 
   return (
-    <Frame>
-      <div className='flex items-baseline justify-between gap-2'>
-        <h2 id='reading-now-title' className='text-lg font-semibold'>
-          Currently reading
-        </h2>
-        {total > 0 && (
+    <Frame
+      title='Currently reading'
+      action={
+        total > 0 && (
           <Link href={shelfPath("reading")} className={LINK}>
             See all{total > books.length ? ` ${total}` : ""}
           </Link>
-        )}
-      </div>
+        )
+      }
+    >
       <ReadingTracker books={books} streak={streak} />
     </Frame>
   );
 }
 
 export const ReadingNowSkeleton = () => (
-  <Frame>
-    <h2 id='reading-now-title' className='text-lg font-semibold'>
-      Currently reading
-    </h2>
+  <Frame title='Currently reading'>
     <div className='flex gap-4' aria-busy='true'>
       <div className='flex grow flex-col items-start gap-3'>
         <div className='flex grow flex-col gap-2'>

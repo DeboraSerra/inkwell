@@ -13,3 +13,6 @@ export type CurrentlyReadingList = { books: ReadingNowBook[]; total: number };
 // how long it is, whether or not it's still going. `days` has every day read,
 // newest first, as "2026-12-26".
 export type ReadingStreak = { lastDay: string | null; length: number; days: string[] };
+
+// The books finished in a year and the goal for it, if set.
+export type YearProgress = { year: number; finished: number; goal: number | null };

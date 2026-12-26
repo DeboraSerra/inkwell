@@ -38,6 +38,7 @@ Key files in `inkwell/`:
 | `src/server/metadata/` | Book details from Open Library and Google Books (Phase 4a): `metadata.service.ts` (`lookupIsbn`, `searchBooks`, `lookupById`), one `*.provider.ts` per source, `sanitize.ts` (pure cleaners for untrusted fields), `http.ts` (timeout, size cap, day-long cache) |
 | `src/server/enrichment/` | AI enrichment (Phase 5b): `enrichment.rules.ts` (request and reply parsing; pure), `enrichment.schema.ts` (zod for the reply), `enrichment.model.ts`, `enrichment.service.ts` (`enrichBook`). The Anthropic client is `src/config/anthropic.ts` |
 | `src/server/journal/` | Reading progress (Phase 9a1): `progress.rules.ts` (measures, percentages, how much was read each day; pure), `progress.schema.ts`, `reading-session.model.ts`, `journal.service.ts`, `journal.controller.ts` |
+| `src/server/goals/` | Reading goals (Phase 9b1, books per year only until Phase 11): `goal.rules.ts` (the goal's year, progress; pure), `goal.schema.ts`, `reading-goal.model.ts`, `goal.service.ts`, `goal.controller.ts` |
 | `src/server/rate-limit/` | Per-user request limits counted in Postgres: `consumeRateLimit` throws `RateLimitError` (HTTP 429) |
 | `src/types/` | **Every named type and interface**, one file per module: `books.type.tsx` (catalog, shelf books, lookups, search, the book form), `library.type.ts`, `shelf.type.ts`, `dates.type.ts`, `imports.type.ts`, `metadata.type.ts`, `auth.type.ts`, `rate-limit.type.ts`, `server.type.ts` (`Db`, `Tx`, error codes), `ui.type.ts` (components and hooks), and `index.tsx` (`ShelfType`, `UserType`). See "Types live in `src/types/`" below. |
 | `prisma/schema.prisma`, `prisma/migrations/` | Database schema and migrations |
@@ -78,6 +79,7 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Phase 9.0 built (2026-11-28): the book's page at `/books/<UserBook id>` (`app/(app)/books/[book]/page.tsx`, `components/pages/books/details/`, `library.service.getBookDetails`), opened by clicking its card. `BookCardMenu`, `BookDialogs/`, `formats.tsx` and `topics-context.tsx` moved to `components/common/`.
 - ✅ Phase 8.3 built (2026-12-26, `docs/plan/phase-8-3-fixes.md`): the title search keeps the typed title, found books replace the reader's matching documents, and hearts on the Wishlist (`UserBook.hearted`, `common/HeartButton.tsx`; hearted books come first, and leaving the Wishlist clears the heart).
 - ✅ Phase 9a1 built (2026-12-26): reading progress (`ReadingSession`, `src/server/journal/`, `common/TrackProgress.tsx`) by page, percentage, time listened or time remaining, on the dashboard only, with the days each book was read and a day streak.
+- ✅ Phase 9b1 built (2026-12-26): the yearly reading goal (`ReadingGoal`, `src/server/goals/`), one per year, set on the dashboard (`dashboard/YearGoal/`) when there's none and changed in Settings → Profile (`common/GoalForm.tsx`).
 - ⏭️ Next: Phase 5, AI enrichment (`docs/plan/phase-5-ai-enrichment.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules

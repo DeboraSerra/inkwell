@@ -42,10 +42,10 @@ Goal: flexible reading goals with progress that's always computed.
 
 **Steps**
 
-1. **`ReadingGoal` model:**
+1. **`ReadingGoal` model** (the table, for books per year only, comes with [Phase 9b1](phase-9-dashboard.md); this step adds the other metrics and periods):
    - Fields: `userId`, `metric` (`BOOKS | PAGES | MINUTES`), `period` (`YEAR | MONTH | CUSTOM`), `startDate`, `endDate`, `target`, `createdAt`.
    - Index on `(userId, startDate, endDate)`. Overlapping goals are allowed, for example a yearly books goal alongside a monthly pages goal.
-2. **Default goal.** On first sign-in, or the first visit in a new year, suggest (don't create) a `BOOKS / YEAR` goal for the current year. The UI in Phase 11 confirms it.
+2. **Default goal** (9b1 already asks for the yearly goal on the dashboard when there's none). On first sign-in, or the first visit in a new year, suggest (don't create) a `BOOKS / YEAR` goal for the current year. The UI in Phase 11 confirms it.
 3. **Progress, `src/server/goals/progress.rules.ts`** (queries in `goal.model.ts`, orchestration in `goal.service.ts`). Computed, never stored:
    - `BOOKS`: the number of finished reads inside the goal's dates, so a reread counts. Reads with no date, such as those from a bulk move, don't count.
    - `PAGES`: pages read in the range, from the sessions. Falls back to `pageCount` for books finished with no sessions.

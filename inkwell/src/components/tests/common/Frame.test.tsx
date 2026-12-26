@@ -1,0 +1,22 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { Frame } from "@/components/common/Frame";
+import { expectAccessible } from "../a11y";
+
+describe("Frame", () => {
+  it("is a section named by its title, each with its own heading id", async () => {
+    render(
+      <>
+        <Frame title='Reading' action={<a href='/books'>See all</a>}>
+          Books
+        </Frame>
+        <Frame title='Goal'>Count</Frame>
+      </>,
+    );
+    const reading = screen.getByRole("region", { name: "Reading" });
+    expect(within(reading).getByRole("heading", { level: 2, name: "Reading" })).toBeTruthy();
+    expect(within(reading).getByRole("link", { name: "See all" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Goal" }).textContent).toBe("GoalCount");
+    await expectAccessible();
+  });
+});
