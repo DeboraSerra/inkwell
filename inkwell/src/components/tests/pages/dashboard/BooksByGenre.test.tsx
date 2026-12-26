@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 
 describe("BooksByGenre", () => {
-  it("names the most read genre and lists each with its books", async () => {
+  it("names the most read genre and lists each", async () => {
     await show({
       finished: 7,
       parts: [
@@ -36,7 +36,7 @@ describe("BooksByGenre", () => {
     });
     expect(getGenreBreakdown).toHaveBeenCalledWith("user-1");
     expect(chart().getByText("so far this year").parentElement?.textContent).toBe("Romanceso far this year");
-    expect(items()).toEqual(["Romance4 books", "Thriller1 book", "Other2 books"]);
+    expect(items()).toEqual(["Romance", "Thriller", "Other"]);
     const arcs = [...document.querySelectorAll(".recharts-pie-sector path")];
     expect(arcs.map((arc) => arc.getAttribute("fill"))).toEqual([
       "var(--color-anzac-600)",
@@ -49,7 +49,7 @@ describe("BooksByGenre", () => {
   it("names none when no finished book has a genre", async () => {
     await show({ finished: 2, parts: [{ genre: null, count: 2 }] });
     expect(chart().getByText("so far this year").parentElement?.textContent).toBe("so far this year");
-    expect(items()).toEqual(["Other2 books"]);
+    expect(items()).toEqual(["Other"]);
   });
 
   it("says when nothing was finished this year", async () => {

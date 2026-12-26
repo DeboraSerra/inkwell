@@ -115,7 +115,7 @@ Asked by the user on 2026-11-28: each book in "Currently reading" shows how far 
 
 ## 9b — Charts
 
-⏳ In progress: 9b1 and 9b3–9b6 ✅ built, 9b2 moved to Phase 11; open question 20 pending, and 6 for 9b7 for the rest. Split by the user on 2026-12-26 into one step per chart, following the places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
+⏳ In progress: 9b1 and 9b3–9b7 ✅ built, 9b2 moved to Phase 11; 9b8 next, with open questions 22–27. Split by the user on 2026-12-26 into one step per chart, following the places marked in `components/pages/dashboard/index.tsx`. **One step at a time, in this order; each stops for the user's go-ahead.** It replaces the first 9b (books read by year) and 9c (books read by genre), now 9b1, 9b4 and 9b6.
 
 **The same in every step**
 
@@ -209,9 +209,32 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 ### 9b7 — Author breakdown (chart 7)
 
-1. Finished reads by author, the reader's own authors over the catalog's. Names are compared normalized (as `authorSearch` does), so "J. R. R. Tolkien" and "J.R.R. Tolkien" are one, and shown as written on the latest read.
-2. A book with two authors counts for both (open question 20), so the bars can add up to more than the total, which the chart says.
-3. Horizontal bars, most read first, the top 8; the rest as one line ("and 12 more authors") rather than an "Other" bar, which would dwarf them. Books with no author are left out.
+✅ Built on 2026-12-26 (to check signed in; no migration).
+
+**Decided by the user,** after Fable's "Most read authors": the most read author as the headline and a bar per author with its number of reads; only authors with 2 or more. Finished reads, so a reread counts as a second. From the plan: a book with several authors counts for each, and the top 8, then "and N more authors".
+
+**Outcome**
+
+- `stats.model.listFinishedAuthors` → `stats.rules.authorBreakdown` → `stats.service.getAuthorBreakdown`: the reader's own authors over the catalog's, this year. Names are joined by `books/dedupe.normalizeAuthorName` and written as on the latest read.
+- `components/pages/dashboard/BooksByAuthor/`: plain bars, no chart library, on a scale of at least 5 reads. The count goes beside a bar too short for it.
+
+### 9b8 — The top line, the year picker and goals by year
+
+⏳ Planned, asked by the user on 2026-12-26. **Ask open questions 22–27 before building it.**
+
+**Decided by the user**
+
+- "Welcome, name" at the top of the dashboard goes, replaced by something else (question 22).
+- On the same line, a select picks the year the dashboard shows. It starts on the current year. The options go from the earliest year a book was read up to the current year, and from 20 December up to the following year too.
+- The goal in settings changes along with it, so goals work by year. What it becomes is asked when the step starts (question 26).
+
+**What it touches**
+
+1. The year reaches `getYearProgress`, `getFinishedByMonth`, `getFormatBreakdown`, `getGenreBreakdown` and `getAuthorBreakdown` (`stats.service.ts`), which all use `goalYear(now)` today. The year sent by the browser is checked on the server against the options.
+2. The earliest year: a new query in `stats.model.ts`, filtered by `userId`, with the list of years as a pure rule (`stats.rules.ts`), tested around 20 December and for a reader with no reads.
+3. Goals: `goal.service` (`getYearlyGoal`, `setYearlyGoal`), `goal.schema.ts`, `goal.controller.ts` and `common/GoalForm.tsx` take a year. `ReadingGoal` already keeps one goal per year by its dates, so no migration is expected.
+4. The texts that say "this year": "so far this year", "No books finished this year yet." and the goal's own.
+5. "Currently reading" and the streak are about today, so they don't follow the year.
 
 ## 9d — Using the extension
 
@@ -268,7 +291,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 3. **"Per type": format or source?** Format (ebook / physical / audiobook / not owned) or how it was added (Amazon import, search, ISBN, manual)? And should a book in two formats count in both? Recommended: format, counting in each.
 4. **Which shelves count in "added"?** Every book, or only owned ones (leaving the wishlist out)?
 5. **Extension card:** Decided on 2026-11-28: dismissible, remembered in a cookie, back from a link in settings.
-6. **Which period for charts 4–7 (9b4–9b7)?** Decided for 9b4 and used for 9b5 and 9b6 on 2026-12-26: this year only. This year only, or a year picker for the four of them together (with "All time")? Recommended: this year first, as 11 of the 13 finished reads in the local library are from 2026; a picker once there is more than one year to look at.
+6. **Which period for charts 4–7 (9b4–9b7)?** Decided for 9b4 and used for 9b5–9b7 on 2026-12-26: this year only. This year only, or a year picker for the four of them together (with "All time")? Recommended: this year first, as 11 of the 13 finished reads in the local library are from 2026; a picker once there is more than one year to look at.
 7. **Progress (9a1): what's measured?** Decided on 2026-12-26: page, percentage, time listened or time remaining, by format. Pages, a percentage (Kindle shows one), or either, chosen per book? Audiobooks by time listened? Recommended: pages when the book has a page count, otherwise a percentage; time for audiobooks.
 8. **Progress (9a1): where is it kept?** Decided on 2026-12-26: a sessions table, each update a dated row holding only a percentage. A column on `ReadThrough` (the latest value only), or the start of Phase 11's reading sessions now (each update a dated row, progress being the latest)? Recommended: Phase 11's session table, so the history isn't lost and the journal builds on it rather than migrating.
 9. **Progress (9a1): where is it updated?** Decided on 2026-12-26: on the dashboard only (first both; the book's page stays free of journal information). On the book's page only, or also straight from the dashboard card (a quick "update progress")?
@@ -282,5 +305,11 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 17. **Percentage per day (now Phase 11): how many days?** Decided on 2026-12-26: 14 on phones, 30 on wider screens. The last 7, the last 30, or this month? Recommended: the last 14 on phones and 30 on wider screens.
 18. **Month calendar (9b3): which books on a day?** Decided on 2026-12-26: the books logged as read that day, with their covers in a pile. Every book read that day (from the streak log), or only the ones finished that day? Recommended: every book read, with finished ones marked.
 19. **By format (9b5): a book owned in several formats?** Decided on 2026-12-26: it counts in each. Count it in each, go by how it was tracked (time means audiobook, but pages could be ebook or physical), or ask which format was read when finishing a book (a new field on `ReadThrough`)? Recommended: count it in each for now, and say so on the chart.
-20. **By author (9b7): books with several authors?** Count for each author, or only the first? Recommended: each.
+20. **By author (9b7): books with several authors?** Built on 2026-12-26 as recommended: each. Count for each author, or only the first? Recommended: each.
 21. **Books added per year (9e):** Decided on 2026-12-26: moved to the journal (Phase 11). keep it as an eighth chart, or drop it? Questions 2–4 only matter if it stays. Recommended: drop it.
+22. **The top line (9b8): what replaces "Welcome, name"?** Options given on 2026-12-26: the picked year as the title ("Your 2026 in books"), a sentence with the year's numbers, a greeting by the time of day, or only "Dashboard". Recommended: the picked year as the title.
+23. **Year picker (9b8): what makes a year "read"?** The earliest finished read, or also books started or logged that year? Recommended: finished, since that's what the charts count.
+24. **Year picker (9b8): does the calendar follow it?** Jump to that year (December, or the current month for this year), or stay on its own arrows? Recommended: jump, and keep the arrows.
+25. **Year picker (9b8): is the picked year kept?** In the address (`?year=2025`, so back and reload keep it) or back to the current year on every visit? The shelf's filters were taken out of the address on purpose, so this needs asking.
+26. **Goals in settings (9b8): what should change?** The user asked to be asked at this step. For example: a goal for each year in a list, or a year select beside the goal; whether past years' goals can be edited; and whether next year's can be set from 20 December.
+27. **A year with no goal (9b8): what does the goal chart show?** Only the count for a past year, or the form to set one as for this year? Recommended: only the count for past years, the form for this year and the next.

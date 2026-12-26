@@ -112,3 +112,13 @@ export function listFinishedGenres(userId: string, from: Date, to: Date, db: Db 
     },
   });
 }
+
+// The authors of each finished read's book, the reader's own and the catalog's,
+// the latest read first. The same reads as countFinishedReads.
+export function listFinishedAuthors(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+    orderBy: [{ endedAt: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+    select: { userBook: { select: { authors: true, book: { select: { authors: true } } } } },
+  });
+}

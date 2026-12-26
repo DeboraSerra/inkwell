@@ -45,3 +45,6 @@ export type FormatBreakdown = { finished: number; parts: { format: BookFormat | 
 // The finished reads by genre, the most read first; null is "Other": the genres
 // past the first few, and books with none.
 export type GenreBreakdown = { finished: number; parts: { genre: string | null; count: number }[] };
+
+// The authors with 2 or more finished reads, and how many more of them there are.
+export type AuthorBreakdown = { authors: { name: string; count: number }[]; more: number };

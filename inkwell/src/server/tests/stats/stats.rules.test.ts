@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentStreak, lastSevenDays, latestStreak, sortByLatestStart, calendarDays, finishedByMonth, formatBreakdown, genreBreakdown, monthAfter, monthBefore, monthDates, monthWeeks } from "@/server/stats/stats.rules";
+import { authorBreakdown, currentStreak, lastSevenDays, latestStreak, sortByLatestStart, calendarDays, finishedByMonth, formatBreakdown, genreBreakdown, monthAfter, monthBefore, monthDates, monthWeeks } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -162,5 +162,37 @@ describe("genreBreakdown", () => {
   it("has no \"Other\" when every read is in a genre shown", () => {
     expect(genreBreakdown(["Romance"])).toEqual({ finished: 1, parts: [{ genre: "Romance", count: 1 }] });
     expect(genreBreakdown([])).toEqual({ finished: 0, parts: [] });
+  });
+});
+
+describe("authorBreakdown", () => {
+  it("counts a book for each author, the most read first and ties by name", () => {
+    const reads = [["Terry Pratchett", "Neil Gaiman"], ["Neil Gaiman"], ["Terry Pratchett"], ["Neil Gaiman"], ["Agatha Christie"], ["Agatha Christie"], []];
+    expect(authorBreakdown(reads)).toEqual({
+      authors: [
+        { name: "Neil Gaiman", count: 3 },
+        { name: "Agatha Christie", count: 2 },
+        { name: "Terry Pratchett", count: 2 },
+      ],
+      more: 0,
+    });
+  });
+
+  it("leaves out authors with a single read", () => {
+    expect(authorBreakdown([["Sara Gruen"], ["Nora Roberts"], ["Nora Roberts"]])).toEqual({
+      authors: [{ name: "Nora Roberts", count: 2 }],
+      more: 0,
+    });
+  });
+
+  it("joins the ways a name is written, as on the first read, once a book", () => {
+    const reads = [["J.R.R. Tolkien"], ["Tolkien, J. R. R."], ["J. R. R. Tolkien", "J R R Tolkien"]];
+    expect(authorBreakdown(reads)).toEqual({ authors: [{ name: "J.R.R. Tolkien", count: 3 }], more: 0 });
+  });
+
+  it("shows 8 and counts the rest", () => {
+    const { authors, more } = authorBreakdown(Array.from({ length: 21 }, (_, i) => [`Author ${Math.floor(i / 2)}`]));
+    expect(authors).toHaveLength(8);
+    expect(more).toBe(2);
   });
 });

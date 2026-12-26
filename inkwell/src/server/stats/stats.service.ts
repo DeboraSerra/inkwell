@@ -4,8 +4,8 @@ import { getYearlyGoal } from "@/server/goals/goal.service";
 import { shownGenre } from "@/server/library/book-topics.rules";
 import { sortReads } from "@/server/library/read-order.rules";
 import * as statsModel from "./stats.model";
-import type { CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingMonth, ReadingStreak, YearProgress } from "@/types/stats.type";
-import { calendarDays, dayText, finishedByMonth, formatBreakdown, genreBreakdown, latestStreak, sortByLatestStart } from "./stats.rules";
+import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingMonth, ReadingStreak, YearProgress } from "@/types/stats.type";
+import { authorBreakdown, calendarDays, dayText, finishedByMonth, formatBreakdown, genreBreakdown, latestStreak, sortByLatestStart } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
@@ -103,4 +103,11 @@ export async function getGenreBreakdown(userId: string, now = new Date()): Promi
       ),
     ),
   );
+}
+
+// The authors of the books finished this year, the reader's own over the catalog's.
+export async function getAuthorBreakdown(userId: string, now = new Date()): Promise<AuthorBreakdown> {
+  const { startDate, endDate } = goalYear(now);
+  const rows = await statsModel.listFinishedAuthors(userId, startDate, endDate);
+  return authorBreakdown(rows.map(({ userBook: { authors, book } }) => (authors.length ? authors : book.authors)));
 }

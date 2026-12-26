@@ -84,6 +84,7 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Phase 9b4 built (2026-12-26): the books finished in each month of this year (`dashboard/BooksByMonth/`, `stats.service.getFinishedByMonth`), bars of covers with no chart library.
 - ✅ Phase 9b5 built (2026-12-26): this year's finished books by format, shadcn's chart as a donut (`dashboard/BooksByFormat/`, `stats.service.getFormatBreakdown`). A book with several formats counts in each. Charts use shadcn's `ui/chart.tsx` and the `--chart-1` to `--chart-5` colors, all from the app's palette.
 - ✅ Phase 9b6 built (2026-12-26): this year's most read genres (`dashboard/BooksByGenre/`, `stats.service.getGenreBreakdown`), the top 4 and "Other". One genre per read, the one its card shows (`library/book-topics.rules.shownGenre`).
+- ✅ Phase 9b7 built (2026-12-26): this year's most read authors (`dashboard/BooksByAuthor/`, `stats.service.getAuthorBreakdown`), only those with 2 or more finished reads.
 - ⏭️ Next: Phase 5, AI enrichment (`docs/plan/phase-5-ai-enrichment.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules

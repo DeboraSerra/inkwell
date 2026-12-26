@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadingStatus } from "@/generated/prisma/enums";
 
 // A fake Prisma client that records every call.
-type Args = { where?: { userId?: string; status?: string } };
+type Args = { where?: { userId?: string; status?: string }; orderBy?: unknown };
 const calls: { method: string; args: Args }[] = [];
 
 const recorder = () =>
@@ -88,5 +88,13 @@ describe("stats.model", () => {
     await model.listFinishedGenres("user-1", from, to);
     expect(calls).toHaveLength(1);
     expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+  });
+
+  it("lists the authors of only this reader's finished reads in a period, the latest first", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listFinishedAuthors("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+    expect(calls[0].args.orderBy).toEqual([{ endedAt: "desc" }, { createdAt: "desc" }, { id: "asc" }]);
   });
 });

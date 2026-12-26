@@ -1,5 +1,6 @@
 import { BookFormat } from "@/generated/prisma/enums";
-import type { CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingStreak } from "@/types/stats.type";
+import { normalizeAuthorName } from "@/server/books/dedupe";
+import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingStreak } from "@/types/stats.type";
 
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
 // without a database.
@@ -119,4 +120,25 @@ export function genreBreakdown(reads: readonly (string | null)[]): GenreBreakdow
     .slice(0, TOP_GENRES);
   const other = reads.length - top.reduce((sum, { count }) => sum + count, 0);
   return { finished: reads.length, parts: other > 0 ? [...top, { genre: null, count: other }] : top };
+}
+
+const TOP_AUTHORS = 8;
+// One read alone doesn't make an author "most read". A reread is a second one.
+const MIN_AUTHOR_READS = 2;
+
+// The finished reads of each author with enough, the most read first and ties by name.
+// A book with several counts for each. "J.R.R. Tolkien" and "J. R. R. Tolkien"
+// are one, written as in the first read given: the latest.
+export function authorBreakdown(reads: readonly (readonly string[])[]): AuthorBreakdown {
+  const byName = new Map<string, { name: string; count: number }>();
+  for (const authors of reads) {
+    const names = new Map(authors.map((name) => [normalizeAuthorName(name), name]));
+    for (const [key, name] of names) {
+      if (key) byName.set(key, { name: byName.get(key)?.name ?? name, count: (byName.get(key)?.count ?? 0) + 1 });
+    }
+  }
+  const sorted = [...byName.values()]
+    .filter(({ count }) => count >= MIN_AUTHOR_READS)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return { authors: sorted.slice(0, TOP_AUTHORS), more: Math.max(0, sorted.length - TOP_AUTHORS) };
 }

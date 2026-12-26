@@ -6,6 +6,7 @@ import {
 } from "@/server/dashboard/extension-guide.rules";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
+import { BooksByAuthor, BooksByAuthorSkeleton } from "./BooksByAuthor";
 import { BooksByFormat, BooksByFormatSkeleton } from "./BooksByFormat";
 import { BooksByGenre, BooksByGenreSkeleton } from "./BooksByGenre";
 import { BooksByMonth, BooksByMonthSkeleton } from "./BooksByMonth";
@@ -25,6 +26,7 @@ const CALENDAR = "col-span-12 @3xl:col-span-7 @3xl:col-start-6 @3xl:row-span-2";
 const MONTHS = "col-span-12 @3xl:col-span-5";
 const FORMATS = "col-span-12 @3xl:col-span-5";
 const GENRES = "col-span-12 @3xl:col-span-6";
+const AUTHORS = "col-span-12 @3xl:col-span-6";
 
 // A Server Component: each section that loads data streams in on its own
 // inside Suspense, so a slow query doesn't hold up the rest.
@@ -66,9 +68,9 @@ export const Dashboard = async () => {
         <Suspense fallback={<BooksByGenreSkeleton className={GENRES} />}>
           <BooksByGenre className={GENRES} />
         </Suspense>
-        <div className='col-span-6 border rounded min-h-50'>
-          chart 7 - author breakdown of books read
-        </div>
+        <Suspense fallback={<BooksByAuthorSkeleton className={AUTHORS} />}>
+          <BooksByAuthor className={AUTHORS} />
+        </Suspense>
       </div>
     </div>
   );

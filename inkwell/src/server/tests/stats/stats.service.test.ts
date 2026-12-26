@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearlyGoal } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getFinishedByMonth, getFormatBreakdown, getGenreBreakdown, getReadingMonth, getReadingStreak, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getFinishedByMonth, getFormatBreakdown, getGenreBreakdown, getReadingMonth, getReadingStreak, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -182,5 +182,19 @@ describe("getGenreBreakdown", () => {
       parts: [{ genre: "Fantasy", count: 1 }, { genre: "Romance", count: 1 }, { genre: null, count: 1 }],
     });
     expect(model.listFinishedGenres).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getAuthorBreakdown", () => {
+  it("counts this year's finished reads by author, the reader's own first", async () => {
+    model.listFinishedAuthors.mockResolvedValue([
+      { userBook: { authors: ["Nora Roberts"], book: { authors: ["J. D. Robb"] } } },
+      { userBook: { authors: [], book: { authors: ["Nora Roberts"] } } },
+    ]);
+    await expect(getAuthorBreakdown("user-1", new Date("2026-12-26T10:00:00Z"))).resolves.toEqual({
+      authors: [{ name: "Nora Roberts", count: 2 }],
+      more: 0,
+    });
+    expect(model.listFinishedAuthors).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
   });
 });
