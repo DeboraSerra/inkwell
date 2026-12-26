@@ -22,6 +22,7 @@ export const BookDialog = ({
   description,
   onConfirm,
   confirmText,
+  cancelText = "Cancel",
   btnVariant = "default",
   children,
   formId,
@@ -33,6 +34,7 @@ export const BookDialog = ({
   description: React.ReactNode;
   onConfirm?: () => void;
   confirmText: string;
+  cancelText?: string;
   btnVariant?: "default" | "outline" | "ghost" | "destructive" | "link";
   children?: React.ReactNode;
   formId?: string;
@@ -77,7 +79,7 @@ export const BookDialog = ({
           </Button>
           <DialogClose
             ref={cancelRef}
-            render={<Button variant='outline'>Cancel</Button>}
+            render={<Button variant='outline'>{cancelText}</Button>}
           />
         </DialogFooter>
       </DialogContent>

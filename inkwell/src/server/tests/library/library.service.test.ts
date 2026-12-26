@@ -9,6 +9,8 @@ import {
   findOrCreateMetadataBook,
   findTopicIds,
 } from "@/server/books/book.service";
+import { deletePrivateBook } from "@/server/books/book.model";
+import { dedupeKey } from "@/server/books/dedupe";
 import { enrichBook } from "@/server/enrichment/enrichment.service";
 import { NotFoundError, RateLimitError, ValidationError } from "@/server/errors";
 import * as libraryModel from "@/server/library/library.model";
@@ -20,6 +22,7 @@ import type { BookMetadata } from "@/types/metadata.type";
 
 import { findPendingBookIds } from "@/server/enrichment/enrichment.model";
 vi.mock("@/server/books/book.service");
+vi.mock("@/server/books/book.model");
 vi.mock("@/server/library/library.model");
 vi.mock("@/server/library/read-through.model");
 vi.mock("@/server/metadata/metadata.service");
@@ -81,6 +84,7 @@ const dated = (id: string, outcome: "FINISHED" | "DNF" | null, ended: string | n
 beforeEach(() => {
   vi.resetAllMocks();
   reads.findChangeableReads.mockResolvedValue([]);
+  model.findOwnDocuments.mockResolvedValue([]);
 });
 
 describe("addBookToLibrary", () => {
@@ -1284,6 +1288,169 @@ describe("add by ISBN", () => {
       lookup.mockResolvedValue({ found: "none", isbn13: ISBN });
       await expect(service.addBookByIsbn(USER, ISBN, { formats: [] })).rejects.toThrow(NotFoundError);
       expect(model.findUserBookByBookId).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("replacing the reader's own document (8.3b)", () => {
+    const DOC = "ub-doc";
+    const document = (title: string, authors: string[], overrides: Record<string, unknown> = {}) =>
+      ({
+        ...book(FINISHED, [EBOOK], DOC),
+        bookId: "doc-1",
+        book: { title, authors, dedupeKey: dedupeKey(title, authors) },
+        _count: { readThroughs: 1 },
+        ...overrides,
+      }) as never;
+    const dune = (overrides?: Record<string, unknown>) => document("Dune", ["Frank Herbert"], overrides);
+    const unread = { _count: { readThroughs: 0 } };
+    const early = { acquiredAt: new Date("2020-05-01T00:00:00Z"), acquiredAtPrecision: "DAY" };
+    const previewOf = async () => {
+      const result = await service.previewIsbn(USER, ISBN);
+      return result.found ? result.preview : undefined;
+    };
+
+    beforeEach(() => {
+      lookup.mockResolvedValue({ found: "provider", metadata });
+      vi.mocked(findExistingBook).mockResolvedValue(null);
+      vi.mocked(findOrCreateMetadataBook).mockResolvedValue(catalogBook());
+    });
+
+    it("shows a sure match as the reader's copy, to be replaced", async () => {
+      model.findOwnDocuments.mockResolvedValue([dune({ ...early, coverUrl: "https://example.com/mine.jpg" })]);
+      const copy = {
+        status: FINISHED,
+        formats: [EBOOK],
+        acquiredValues: expect.objectContaining({ acquiredYear: "2020", acquiredMonth: "05", acquiredDay: "01" }),
+      };
+      expect(await previewOf()).toMatchObject({
+        coverUrl: "https://example.com/mine.jpg",
+        inLibrary: copy,
+        replaces: { id: DOC, title: "Dune", authors: ["Frank Herbert"], copy },
+        closeDocuments: undefined,
+      });
+      expect(model.findOwnDocuments).toHaveBeenCalledWith(USER, "dune");
+    });
+
+    it("leaves a close match for the reader to decide", async () => {
+      model.findOwnDocuments.mockResolvedValue([document("Dune", ["Unknown"], { authors: ["F. H."] })]);
+      expect(await previewOf()).toMatchObject({
+        inLibrary: undefined,
+        replaces: undefined,
+        closeDocuments: [{ id: DOC, title: "Dune", authors: ["F. H."], copy: { status: FINISHED } }],
+      });
+    });
+
+    it("tells the books of a series apart by the subtitle", async () => {
+      const authors = ["Julia Quinn"];
+      lookup.mockResolvedValue({
+        found: "provider",
+        metadata: { ...metadata, title: "The Bridgertons", subtitle: "Happily Ever After", authors },
+      });
+      model.findOwnDocuments.mockResolvedValue([
+        document("Bridgertons 1 - O Duque e Eu - Julia Quinn", authors, { id: "ub-1st" }),
+        document("Bridgertons 9 - The Bridgertons Happily Ever After", authors),
+      ]);
+      expect((await previewOf())?.closeDocuments?.map(({ id }) => id)).toEqual([DOC]);
+    });
+
+    it("previews both copies merged when the public book is in the library too", async () => {
+      vi.mocked(findExistingBook).mockResolvedValue(catalogBook());
+      model.findUserBookByBookId.mockResolvedValue(book(WISHLIST, []));
+      model.findOwnDocuments.mockResolvedValue([dune({ ...unread, ...early })]);
+      expect(await previewOf()).toMatchObject({
+        inLibrary: { status: TO_READ, formats: [EBOOK], acquiredValues: { acquiredYear: "2020" } },
+        replaces: { id: DOC },
+      });
+    });
+
+    it("doesn't offer to merge a document with reads of its own", async () => {
+      vi.mocked(findExistingBook).mockResolvedValue(catalogBook());
+      model.findUserBookByBookId.mockResolvedValue(book(TO_READ));
+      model.findOwnDocuments.mockResolvedValue([dune()]);
+      expect(await previewOf()).toMatchObject({ replaces: undefined, inLibrary: { formats: [PHYSICAL] } });
+    });
+
+    it("looks for no document when the title has no words", async () => {
+      lookup.mockResolvedValue({ found: "provider", metadata: { ...metadata, title: "???" } });
+      expect(await previewOf()).toMatchObject({ replaces: undefined });
+      expect(model.findOwnDocuments).not.toHaveBeenCalled();
+    });
+
+    it("moves the document's entry to the public book, adding only the new formats", async () => {
+      model.findOwnDocument.mockResolvedValue(dune());
+      model.findUserBookByBookId.mockResolvedValueOnce(null).mockResolvedValue(book(FINISHED, [EBOOK], DOC));
+      model.updateUserBookState.mockResolvedValue(book(FINISHED, [EBOOK, PHYSICAL], DOC));
+      const result = await service.addBookByIsbn(USER, ISBN, { formats: [PHYSICAL], documentId: DOC });
+
+      expect(result).toMatchObject({ created: false, replaced: true, userBook: { id: DOC } });
+      expect(model.findOwnDocument).toHaveBeenCalledWith(USER, DOC, "tx");
+      expect(model.changeUserBookBook).toHaveBeenCalledWith(USER, DOC, "book-1", "tx");
+      expect(model.updateUserBookState).toHaveBeenCalledWith(
+        USER,
+        DOC,
+        { status: FINISHED, formats: [EBOOK, PHYSICAL] },
+        "tx",
+      );
+      expect(deletePrivateBook).toHaveBeenCalledWith(USER, "doc-1", "tx");
+      // Its reads stay with the entry, which is neither deleted nor made again.
+      expect(model.deleteUserBook).not.toHaveBeenCalled();
+      expect(model.createUserBook).not.toHaveBeenCalled();
+      expect(reads.createReads).not.toHaveBeenCalled();
+      // The entry moves first: a book still in a library can't be deleted.
+      expect(model.changeUserBookBook.mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(deletePrivateBook).mock.invocationCallOrder[0],
+      );
+    });
+
+    it("does the same for a search result", async () => {
+      vi.mocked(lookupById).mockResolvedValue(metadata);
+      model.findOwnDocument.mockResolvedValue(dune());
+      model.findUserBookByBookId.mockResolvedValueOnce(null).mockResolvedValue(book(FINISHED, [EBOOK], DOC));
+      const ref = { source: "OPEN_LIBRARY" as const, sourceId: "OL1W" };
+      const result = await service.addBookFromProvider(USER, ref, { formats: [], documentId: DOC });
+      expect(result.replaced).toBe(true);
+      expect(model.changeUserBookBook).toHaveBeenCalledWith(USER, DOC, "book-1", "tx");
+    });
+
+    it("merges the document into the public book's own entry", async () => {
+      model.findOwnDocument.mockResolvedValue(dune({ ...unread, ...early }));
+      model.findUserBookByBookId.mockResolvedValue(book(TO_READ, [PHYSICAL]));
+      model.updateAcquired.mockResolvedValue(book(TO_READ, [PHYSICAL]));
+      const result = await service.addBookByIsbn(USER, ISBN, { formats: [], documentId: DOC });
+
+      expect(result.replaced).toBe(true);
+      expect(model.deleteUserBook).toHaveBeenCalledWith(USER, DOC, "tx");
+      expect(model.updateAcquired).toHaveBeenCalledWith(USER, "ub-1", early, "tx");
+      expect(model.updateUserBookState).toHaveBeenCalledWith(
+        USER,
+        "ub-1",
+        { status: TO_READ, formats: [PHYSICAL, EBOOK] },
+        "tx",
+      );
+      expect(deletePrivateBook).toHaveBeenCalledWith(USER, "doc-1", "tx");
+      expect(model.changeUserBookBook).not.toHaveBeenCalled();
+    });
+
+    it("never merges away a document with reads of its own", async () => {
+      model.findOwnDocument.mockResolvedValue(dune());
+      model.findUserBookByBookId.mockResolvedValue(book(TO_READ));
+      const result = await service.addBookByIsbn(USER, ISBN, { formats: [], documentId: DOC });
+      expect(result.replaced).toBe(false);
+      expect(model.deleteUserBook).not.toHaveBeenCalled();
+      expect(deletePrivateBook).not.toHaveBeenCalled();
+    });
+
+    it("refuses a document that isn't the reader's, adding nothing", async () => {
+      model.findOwnDocument.mockResolvedValue(null);
+      await expect(service.addBookByIsbn(USER, ISBN, { formats: [], documentId: DOC })).rejects.toThrow(NotFoundError);
+      expect(model.createUserBook).not.toHaveBeenCalled();
+      expect(deletePrivateBook).not.toHaveBeenCalled();
+    });
+
+    it("replaces nothing unless asked, so both can be kept", async () => {
+      const result = await service.addBookByIsbn(USER, ISBN, { formats: [PHYSICAL] });
+      expect(result).toMatchObject({ created: true, replaced: false });
+      expect(model.findOwnDocument).not.toHaveBeenCalled();
     });
   });
 

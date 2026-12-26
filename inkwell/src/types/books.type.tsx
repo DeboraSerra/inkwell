@@ -64,6 +64,14 @@ export type BookDetails = ShelfBook & {
 // A provider's record, for a search result added without an ISBN.
 export type ProviderRef = { source: MetadataSourceName; sourceId: string };
 
+// The reader's copy of a book: its list, formats and stored acquired date
+// (empty when none), which the form shows instead of today (8.2h).
+export type LibraryCopy = { status: ReadingStatus; formats: BookFormat[]; acquiredValues: Record<string, string> };
+
+// One of the reader's own documents that a found book can replace (8.3b).
+// `id` is its library entry, and `copy` is what the reader has once replaced.
+export type ReplaceableDocument = { id: string; title: string; authors: string[]; copy: LibraryCopy };
+
 export type IsbnPreview = {
   // Missing for a search result with no ISBN, which is added by `ref` instead.
   isbn13?: string;
@@ -77,10 +85,13 @@ export type IsbnPreview = {
   publisher?: string;
   // Where the details shown come from.
   from: "CATALOG" | "OPEN_LIBRARY" | "GOOGLE_BOOKS";
-  // The reader's copy, when the book is already in their library.
-  // Already in the reader's library: its list, formats and stored acquired
-  // date (empty when none), which the form shows instead of today (8.2h).
-  inLibrary?: { status: ReadingStatus; formats: BookFormat[]; acquiredValues: Record<string, string> };
+  // Set when the book is already in the reader's library, or replaces a
+  // document that is.
+  inLibrary?: LibraryCopy;
+  // The document adding this book replaces.
+  replaces?: ReplaceableDocument;
+  // Documents that may be this book, for the reader to decide.
+  closeDocuments?: ReplaceableDocument[];
 };
 
 export type IsbnPreviewResult = { found: true; preview: IsbnPreview } | { found: false; isbn13: string };

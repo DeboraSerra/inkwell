@@ -37,6 +37,43 @@ export function findUserBooksMatching(
   });
 }
 
+const documentFields = {
+  id: true,
+  bookId: true,
+  status: true,
+  formats: true,
+  authors: true,
+  coverUrl: true,
+  pageCount: true,
+  acquiredAt: true,
+  acquiredAtPrecision: true,
+  book: { select: { title: true, authors: true, dedupeKey: true } },
+  _count: { select: { readThroughs: true } },
+} satisfies Prisma.UserBookSelect;
+
+// This reader's own documents (private books) whose title holds this
+// normalized one, oldest first. Whether they're the same book is decided by
+// matchDocuments.
+export function findOwnDocuments(userId: string, normalizedTitle: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId, book: { ownerId: userId, dedupeKey: { contains: normalizedTitle } } },
+    select: documentFields,
+    orderBy: [{ addedAt: "asc" }, { id: "asc" }],
+  });
+}
+
+export function findOwnDocument(userId: string, userBookId: string, db: Db = prisma) {
+  return db.userBook.findFirst({
+    where: { id: userBookId, userId, book: { ownerId: userId } },
+    select: documentFields,
+  });
+}
+
+// Points a library entry at another book, keeping everything else about it.
+export function changeUserBookBook(userId: string, userBookId: string, bookId: string, db: Db = prisma) {
+  return db.userBook.update({ where: { id: userBookId, userId }, data: { bookId } });
+}
+
 export function findUserBook(userId: string, userBookId: string, db: Db = prisma) {
   return db.userBook.findFirst({ where: { id: userBookId, userId } });
 }

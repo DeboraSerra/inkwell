@@ -322,6 +322,73 @@ describe("AddBookForm: lookups", () => {
     expect(data.get("sourceId")).toBe("g1");
   });
 
+  describe("with a document that may be the same book (8.3b)", () => {
+    const document = (id: string, title: string, authors: string[] = []) => ({
+      id,
+      title,
+      authors,
+      copy: { status: "FINISHED" as const, formats: ["EBOOK" as const], acquiredValues: { acquiredYear: "2020" } },
+    });
+    const one = document("ub-doc", "Dune");
+    const send = async (name: string) => {
+      actions.addBookByIsbn.mockResolvedValue({ message: "Done." });
+      await userEvent.click(screen.getByRole("button", { name }));
+      await waitFor(() => expect(actions.addBookByIsbn).toHaveBeenCalled());
+      return actions.addBookByIsbn.mock.calls[0][1] as FormData;
+    };
+    // The page behind an open dialog is hidden from roles, so wait for the
+    // dialog rather than for "Not this book".
+    const lookUpClose = async (closeDocuments: IsbnPreview["closeDocuments"]) => {
+      actions.lookUpIsbn.mockResolvedValue({ preview: { ...preview, closeDocuments } });
+      render(<AddBookForm lookups />);
+      await userEvent.type(field(/^ISBN/), "9780441013593");
+      await userEvent.click(screen.getByRole("button", { name: "Look up" }));
+      return screen.findByRole("dialog");
+    };
+
+    it("replaces a sure match without asking", async () => {
+      await lookUp({ ...preview, inLibrary: one.copy, replaces: one });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect((await send("Replace document")).get("documentId")).toBe("ub-doc");
+    });
+
+    it("asks about a close one, and replaces it on “Replace”", async () => {
+      const dialog = await lookUpClose([one]);
+      expect(dialog.textContent).toContain("close match for “Dune”");
+      expect(dialog.textContent).toContain("Dune, with no author");
+      await expectAccessible();
+      await userEvent.click(screen.getByRole("button", { name: "Replace" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      // Nothing is saved until the form is sent.
+      expect(actions.addBookByIsbn).not.toHaveBeenCalled();
+      expect(screen.getByText(/replaces your document “Dune”/)).toBeTruthy();
+      expect(acquiredDate()).toBe("//2020");
+      await waitFor(() =>
+        expect(globalThis.document.activeElement).toBe(screen.getByRole("region", { name: /Found Dune/ })),
+      );
+      expect((await send("Replace document")).get("documentId")).toBe("ub-doc");
+    });
+
+    it.each([
+      ["“Keep both”", () => userEvent.click(screen.getByRole("button", { name: "Keep both" }))],
+      ["Escape", () => userEvent.keyboard("{Escape}")],
+    ])("adds the book on its own on %s", async (_label, dismiss) => {
+      await lookUpClose([one]);
+      await dismiss();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect((await send("Add book")).get("documentId")).toBeNull();
+    });
+
+    it("lets the reader pick among several", async () => {
+      await lookUpClose([one, document("ub-other", "Dune - Herbert", ["Calibre"])]);
+      await expectAccessible();
+      await userEvent.click(screen.getByRole("radio", { name: "Dune - Herbert, by Calibre" }));
+      await userEvent.click(screen.getByRole("button", { name: "Replace" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect((await send("Replace document")).get("documentId")).toBe("ub-other");
+    });
+  });
+
   it("moves focus to the found book, which the lookup's remount would drop", async () => {
     await lookUp(preview);
     const found = screen.getByRole("region", { name: "Found Dune by Frank Herbert" });

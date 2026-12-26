@@ -42,6 +42,9 @@ describe("every model function is scoped by userId", () => {
     ["findUserBook", () => model.findUserBook(USER, "ub")],
     ["findUserBooks", () => model.findUserBooks(USER, ["ub"])],
     ["findUserBookWithCatalog", () => model.findUserBookWithCatalog(USER, "ub")],
+    ["findOwnDocuments", () => model.findOwnDocuments(USER, "dune")],
+    ["findOwnDocument", () => model.findOwnDocument(USER, "ub")],
+    ["changeUserBookBook", () => model.changeUserBookBook(USER, "ub", "book-2")],
     ["createUserBook", () => model.createUserBook(newBook)],
     ["listUserBooks", () => model.listUserBooks(USER, { take: 10, formats: [BookFormat.EBOOK] })],
     ["countUserBooks", () => model.countUserBooks(USER, { formats: [BookFormat.EBOOK] })],
@@ -61,6 +64,17 @@ describe("every model function is scoped by userId", () => {
     const { where, data } = calls[0].args;
     const scoped = where?.userId ?? where?.userId_bookId?.userId ?? where?.userBook?.userId ?? data?.[0]?.userId;
     expect(scoped).toBe(USER);
+  });
+});
+
+describe("the reader's own documents", () => {
+  it("only finds private books of theirs", async () => {
+    await model.findOwnDocuments(USER, "dune");
+    await model.findOwnDocument(USER, "ub");
+    expect(calls.map(({ args }) => args.where)).toEqual([
+      { userId: USER, book: { ownerId: USER, dedupeKey: { contains: "dune" } } },
+      { id: "ub", userId: USER, book: { ownerId: USER } },
+    ]);
   });
 });
 

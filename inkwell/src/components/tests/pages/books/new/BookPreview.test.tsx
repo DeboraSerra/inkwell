@@ -31,6 +31,14 @@ describe("PreviewHeader", () => {
     expect(context.prepareShelf).toHaveBeenCalledWith({ shelf: "finished", formats: [], search: "" });
   });
 
+  it("says which document it replaces", () => {
+    const copy = { status: "FINISHED" as const, formats: [], acquiredValues: {} };
+    const replaces = { id: "ub-doc", title: "Dune.pdf", authors: [], copy };
+    render(<PreviewHeader preview={{ ...preview, inLibrary: copy, replaces }} />);
+    expect(screen.getByText(/replaces your document “Dune.pdf” with the public book\./)).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("says nothing for a new book", () => {
     const { container } = render(<PreviewHeader preview={preview} />);
     expect(container.textContent).toBe("");

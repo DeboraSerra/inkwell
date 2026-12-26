@@ -6,6 +6,7 @@ import type {
   BookFormBook,
   BookFormResult,
   IsbnPreview,
+  ReplaceableDocument,
 } from "@/types/books.type";
 import Link from "next/link";
 import type { AddAction } from "@/types/ui.type";
@@ -21,6 +22,15 @@ export function PreviewHeader({ preview }: Readonly<{ preview: IsbnPreview }>) {
   const inLibrary = preview.inLibrary;
   const shelf =
     inLibrary && SHELVES.find(({ status }) => status === inLibrary.status);
+
+  const replaces = preview.replaces;
+  if (replaces && shelf) {
+    return (
+      <p className='min-w-0 text-sm wrap-anywhere'>
+        This replaces your document “{replaces.title}” with the public book.
+      </p>
+    );
+  }
 
   return (
     <div className='flex gap-2'>
@@ -57,11 +67,19 @@ export const previewBook = (preview: IsbnPreview): BookFormBook => ({
 });
 
 // Only the ISBN, or the provider's record id, identifies the book: the server
-// looks it up again itself.
-export const previewHidden = (preview: IsbnPreview): Record<string, string> =>
-  preview.ref
-    ? { source: preview.ref.source, sourceId: preview.ref.sourceId }
-    : { isbn: preview.isbn13 ?? "" };
+// looks it up again itself. With it goes the document it replaces, if any.
+export const previewHidden = ({ ref, isbn13, replaces }: IsbnPreview): Record<string, string> => ({
+  ...(ref ? { source: ref.source, sourceId: ref.sourceId } : { isbn: isbn13 ?? "" }),
+  ...(replaces && { documentId: replaces.id }),
+});
+
+// The preview once the reader says a close match is the same book.
+export const replacingDocument = (preview: IsbnPreview, document: ReplaceableDocument): IsbnPreview => ({
+  ...preview,
+  replaces: document,
+  inLibrary: document.copy,
+  closeDocuments: undefined,
+});
 
 // An add action as the book form's `submit`.
 export const actionSubmit =

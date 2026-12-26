@@ -457,6 +457,21 @@ describe("add from search", () => {
       expect(service.addBookByIsbn).not.toHaveBeenCalled();
     });
 
+    it("says when it replaced the reader's document", async () => {
+      const documentId = "3f0c1c3e-6a55-4c0e-9f43-2d5a2a1f7b10";
+      service.addBookFromProvider.mockResolvedValue({
+        ...(added(ReadingStatus.FINISHED, false) as object),
+        replaced: true,
+      } as never);
+      const state = await addSearchBook({}, form({ source: "OPEN_LIBRARY", sourceId: "OL1M", documentId }));
+      expect(state.message).toBe("“The Hobbit” replaced your document, on Finished.");
+      expect(service.addBookFromProvider).toHaveBeenCalledWith(
+        "user-1",
+        { source: "OPEN_LIBRARY", sourceId: "OL1M" },
+        expect.objectContaining({ documentId }),
+      );
+    });
+
     it("adds a result without an ISBN by its provider record", async () => {
       service.addBookFromProvider.mockResolvedValue(added(ReadingStatus.WISHLIST, true));
       const state = await addSearchBook({}, form({ source: "GOOGLE_BOOKS", sourceId: "g1" }));

@@ -3,6 +3,7 @@ import { type BookFormat, DatePrecision, ReadingStatus, ReadOutcome, UserBookSou
 import { fillMissingDescription, fillMissingDetails, fillMissingIsbn, findExistingBook, findOrCreateManualBook, findOrCreateMetadataBook, findTopicIds } from "@/server/books/book.service";
 import { authorSearchText, dedupeKey, normalizeAuthor, normalizeAuthorName, normalizeTagText, normalizeTitle, tagSearchText } from "@/server/books/dedupe";
 import { transaction } from "@/server/db";
+import { deletePrivateBook } from "@/server/books/book.model";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { findPendingBookIds } from "@/server/enrichment/enrichment.model";
 import { enrichBook } from "@/server/enrichment/enrichment.service";
@@ -12,7 +13,8 @@ import * as libraryModel from "./library.model";
 import * as readModel from "./read-through.model";
 import { canTransition, changeFormats, initialState, notStartedStatusFor, readChangeFor } from "./status.rules";
 import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.rules";
-import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, SearchResult, ShelfBook, ShelfRead } from "@/types/books.type";
+import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, ReplaceableDocument, SearchResult, ShelfBook, ShelfRead, LibraryCopy } from "@/types/books.type";
+import { matchDocuments } from "./document-match.rules";
 import { shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
 import { sortByAcquired } from "./acquired-order.rules";
 import { sortByLength } from "./length-order.rules";
@@ -20,7 +22,7 @@ import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rul
 import { parsePageSize } from "./shelf-filters";
 import type { ManualBookDetails } from "@/types/books.type";
 import type { PartialDate, ReadDates } from "@/types/dates.type";
-import type { ActedOn, AddBookInput, LibraryCatalogRow, CatalogTopics, JustAddedBook, ReadEdit, ReaderTopics, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, PastRead, ReadChange, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookFilters } from "@/types/library.type";
+import type { ActedOn, AddBookInput, LibraryCatalogRow, CatalogTopics, JustAddedBook, ReadEdit, ReaderTopics, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, OwnDocument, PastRead, ReadChange, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookEntry, UserBookFilters } from "@/types/library.type";
 import type { BookMetadata } from "@/types/metadata.type";
 import type { Tx } from "@/types/server.type";
 import type { PageSize, ShelfSort } from "@/types/shelf.type";
@@ -121,6 +123,9 @@ const shownDetails = (book: ShownDetails, metadata?: BookMetadata): ShownDetails
 const isEarlierAcquired = (current: Date | null, candidate?: PartialDate) =>
   candidate !== undefined && (current === null || candidate.date.getTime() < current.getTime());
 
+const acquiredOf = (book: { acquiredAt: Date | null; acquiredAtPrecision: DatePrecision }): PartialDate | undefined =>
+  book.acquiredAt ? { date: book.acquiredAt, precision: book.acquiredAtPrecision } : undefined;
+
 const acquiredFields = (acquired?: PartialDate) => ({
   acquiredAt: acquired?.date ?? null,
   acquiredAtPrecision: acquired?.precision ?? DatePrecision.DAY,
@@ -178,6 +183,27 @@ export async function addBookToLibrary(userId: string, input: AddBookInput, oute
   return { userBook: await addFormats(userId, bookId, formats, outerTx, acquired), created: false };
 }
 
+// Swaps one of the reader's own documents for the public book they found
+// (8.3b). The library entry moves to that book, so its list, reads, dates and
+// the reader's own edits stay. When the reader has the public book too, its
+// entry stays instead and takes the document's formats and earlier acquired
+// date; a document with reads of its own is then left alone, so none are lost.
+// The private book goes once nothing uses it. Returns whether it was replaced.
+async function replaceDocument(userId: string, documentId: string, bookId: string, tx: Tx) {
+  const document = await libraryModel.findOwnDocument(userId, documentId, tx);
+  if (!document) throw new NotFoundError("That document is no longer in your library. Look the book up again.");
+  const existing = await libraryModel.findUserBookByBookId(userId, bookId, tx);
+  if (existing) {
+    if (document._count.readThroughs > 0) return false;
+    await libraryModel.deleteUserBook(userId, document.id, tx);
+    await addFormats(userId, bookId, document.formats, tx, acquiredOf(document));
+  } else {
+    await libraryModel.changeUserBookBook(userId, document.id, bookId, tx);
+  }
+  await deletePrivateBook(userId, document.bookId, tx);
+  return true;
+}
+
 // Adds a typed-in book, reusing the catalog entry if the book is already known.
 // Dates are only the ones the user gave, so a read can have none.
 export function addManualBook(
@@ -201,10 +227,45 @@ export function addManualBook(
   });
 }
 
+const libraryCopy = (book: Pick<OwnDocument, "status" | "formats" | "acquiredAt" | "acquiredAtPrecision">): LibraryCopy => ({
+  status: book.status,
+  formats: book.formats,
+  acquiredValues: toDateValues("acquired", book.acquiredAt, book.acquiredAtPrecision),
+});
+
+// What the reader has once the document is replaced, as replaceDocument
+// leaves it: `existing` is their entry for the public book, if any.
+function copyAfterReplacing(document: OwnDocument, existing: UserBookEntry | null): LibraryCopy {
+  if (!existing) return libraryCopy(document);
+  const acquired = isEarlierAcquired(existing.acquiredAt, acquiredOf(document)) ? document : existing;
+  return libraryCopy({
+    ...changeFormats(existing, [...existing.formats, ...document.formats]),
+    acquiredAt: acquired.acquiredAt,
+    acquiredAtPrecision: acquired.acquiredAtPrecision,
+  });
+}
+
+// The reader's own documents this found book can replace (8.3b).
+async function findReplaceable(
+  userId: string,
+  found: { title: string; subtitle?: string; authors: string[] },
+  existing: UserBookEntry | null,
+) {
+  const title = normalizeTitle(found.title);
+  if (!title) return { close: [] };
+  const documents = await libraryModel.findOwnDocuments(userId, title);
+  // One with reads of its own isn't merged into an entry the reader has.
+  return matchDocuments(
+    found,
+    existing ? documents.filter(({ _count }) => _count.readThroughs === 0) : documents,
+  );
+}
+
 // What adding this book would add. A provider's book that matches a catalog
 // book by title and author shows the catalog's details, since adding reuses
 // that book unchanged; and a book already in the library shows the reader's
-// own cover, authors and pages first.
+// own cover, authors and pages first. A document of the reader's that is this
+// book is replaced by it, and close matches are for the reader to decide.
 async function previewLookup(userId: string, lookup: FoundLookup): Promise<IsbnPreview> {
   const metadata = lookup.found === "provider" ? lookup.metadata : null;
   const match = lookup.found === "catalog" ? lookup.book : await findExistingBook(lookup.metadata);
@@ -226,23 +287,29 @@ async function previewLookup(userId: string, lookup: FoundLookup): Promise<IsbnP
     : // A catalog lookup always has a shared book, so only a provider's gets here.
       (metadata as BookMetadata);
 
+  const { perfect, close } = await findReplaceable(userId, details, userBook);
+  const replaceable = (document: OwnDocument): ReplaceableDocument => ({
+    id: document.id,
+    title: document.book.title,
+    authors: document.authors.length ? document.authors : document.book.authors,
+    copy: copyAfterReplacing(document, userBook),
+  });
+  const replaces = perfect && replaceable(perfect);
+  const mine = userBook ?? perfect;
+
   return {
     isbn13: (catalog?.isbn13 ?? metadata?.isbn13) || undefined,
     title: details.title,
     subtitle: details.subtitle,
-    authors: userBook?.authors.length ? userBook.authors : details.authors,
-    coverUrl: userBook?.coverUrl ?? details.coverUrl,
-    pageCount: userBook?.pageCount ?? details.pageCount,
+    authors: mine?.authors.length ? mine.authors : details.authors,
+    coverUrl: mine?.coverUrl ?? details.coverUrl,
+    pageCount: mine?.pageCount ?? details.pageCount,
     publishedYear: details.publishedYear,
     publisher: details.publisher,
     from: catalog ? "CATALOG" : (metadata?.source ?? "CATALOG"),
-    inLibrary: userBook
-      ? {
-          status: userBook.status,
-          formats: userBook.formats,
-          acquiredValues: toDateValues("acquired", userBook.acquiredAt, userBook.acquiredAtPrecision),
-        }
-      : undefined,
+    inLibrary: replaces?.copy ?? (userBook ? libraryCopy(userBook) : undefined),
+    replaces,
+    closeDocuments: close.length > 0 ? close.map(replaceable) : undefined,
   };
 }
 
@@ -298,7 +365,7 @@ export async function searchForLibrary(userId: string, query: string): Promise<S
 // provider said. The lookup runs before the transaction, so no network call
 // holds it open.
 export async function addBookByIsbn(userId: string, isbn: string, choices: LookupChoices) {
-  const { formats, status, dates, audioMinutes, pastReads, acquired, source = UserBookSource.ISBN } = choices;
+  const { formats, status, dates, audioMinutes, pastReads, acquired, documentId, source = UserBookSource.ISBN } = choices;
   const lookup = await lookupIsbn(isbn);
   if (lookup.found === "none") throw new NotFoundError("We couldn't find a book with that ISBN.");
 
@@ -306,12 +373,13 @@ export async function addBookByIsbn(userId: string, isbn: string, choices: Looku
     const metadata = lookup.found === "provider" ? lookup.metadata : undefined;
     const book = lookup.found === "catalog" ? lookup.book : await findOrCreateMetadataBook(lookup.metadata, tx);
     const details = readerDetails(choices, shownDetails(book, metadata));
+    const replaced = documentId ? await replaceDocument(userId, documentId, book.id, tx) : false;
     const result = await addBookToLibrary(
       userId,
       { bookId: book.id, formats, source, status, at: null, dates, audioMinutes, pastReads, acquired, details },
       tx,
     );
-    return { ...result, book };
+    return { ...result, book, replaced };
   });
   if (lookup.found === "provider") {
     await fillMissingIsbn(added.book, lookup.metadata);
@@ -325,13 +393,14 @@ export async function addBookByIsbn(userId: string, isbn: string, choices: Looku
 // so the catalog only holds what the provider said. It dedupes like any
 // provider book: by ISBN if the record has one, then by title and authors.
 export async function addBookFromProvider(userId: string, ref: ProviderRef, choices: LookupChoices) {
-  const { formats, status, dates, audioMinutes, pastReads, acquired } = choices;
+  const { formats, status, dates, audioMinutes, pastReads, acquired, documentId } = choices;
   const metadata = await lookupById(ref.source, ref.sourceId);
   if (!metadata) throw new NotFoundError("That book is no longer available. Try searching again.");
 
   const added = await transaction(async (tx) => {
     const book = await findOrCreateMetadataBook(metadata, tx);
     const details = readerDetails(choices, shownDetails(book, metadata));
+    const replaced = documentId ? await replaceDocument(userId, documentId, book.id, tx) : false;
     const result = await addBookToLibrary(
       userId,
       {
@@ -348,7 +417,7 @@ export async function addBookFromProvider(userId: string, ref: ProviderRef, choi
       },
       tx,
     );
-    return { ...result, book };
+    return { ...result, book, replaced };
   });
   await fillMissingIsbn(added.book, metadata);
   await fillMissingDetails(added.book, metadata);

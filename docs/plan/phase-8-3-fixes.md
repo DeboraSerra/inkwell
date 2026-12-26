@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 8.3a built (2026-12-26); next: 8.3b. Asked by the user on 2026-12-26. Fixes first (8.3a, 8.3b), then the feature (8.3c). One step at a time; questions answered on 2026-12-26 (at the end).
+🚧 In progress: 8.3a and 8.3b built (2026-12-26); next: 8.3c. Asked by the user on 2026-12-26. Fixes first (8.3a, 8.3b), then the feature (8.3c). One step at a time; questions answered on 2026-12-26 (at the end).
 
 **Applies to every step**
 
@@ -33,7 +33,7 @@ Scanning a book the reader already has as a personal document (a private `Book`,
 
 1. **Match** the found book against the reader's own documents only (`ownerId = userId`, in their library), in a pure `*.rules.ts`:
    - **Perfect:** the same dedupe key (title and authors' surnames).
-   - **Close:** the same normalized title with missing or different authors; or a document title that contains the book's whole title, as file names do ("Fourth Wing - Rebecca Yarros"). A one-word title only counts as contained when the author's surname is in the document's title too, so "It" doesn't match everything.
+   - **Close:** the same normalized title with missing or different authors; or a document title that contains the book's whole title, as file names do ("Fourth Wing - Rebecca Yarros"). When the book has a subtitle, documents holding the title and subtitle win over the rest. A title that may just name a series (one word, or one with a subtitle) only counts as contained when nothing but the author is beside it, so "It" or "The Bridgertons" doesn't match everything.
 2. **Perfect match:** used without asking. The found book shows as already in the library, with the document's status, formats and acquired date, and says the document will be replaced by the public book.
 3. **Close match:** once the book is found, a dialog asks "This document is a close match. Do you want to replace it?" and shows the document's title and authors. With several, the reader picks one. "Replace" goes on as a perfect match does; "Keep both" adds the book on its own. Nothing is saved until the form is submitted. The chosen document's id goes with the add, and the server checks again that it's the reader's own document.
 4. **Replace, on add, in one transaction:** the library entry moves to the shared book (`UserBook.bookId`), so its status, reads, dates, `addedAt` and the reader's own edits stay. The ticked formats are added and the earlier acquired date is kept, as adding again does now. The private `Book` is then deleted.
@@ -44,6 +44,18 @@ Scanning a book the reader already has as a personal document (a private `Book`,
 9. Tests: the match rules (perfect, close, short titles, none), the dialog (replace, keep both, several, axe), service (matched and moved, merged, a document with reads left alone, reads and status kept, formats added, private book deleted, another reader's document never matched, no match leaves things as now), models scoped by `userId`, and the preview's wording.
 
 No schema change.
+
+✅ Built (2026-12-26). Not yet checked in a browser.
+
+**Outcome (8.3b)**
+
+- `library/document-match.rules.ts` (`matchDocuments`): perfect or close, at most five close ones. A book and a document that both have no author are only a close match.
+- **Fixed after the user's check (2026-12-26):** "The Bridgertons: Happily Ever After" offered books 1 and 8 of the series and not 9, because only the main title was compared. The subtitle now counts, and two different subtitles are never a perfect match.
+- `library.service`: `previewLookup` returns `replaces` (perfect) or `closeDocuments`; `addBookByIsbn` and `addBookFromProvider` take `documentId` and run `replaceDocument` in the add's transaction. Models: `findOwnDocuments`, `findOwnDocument`, `changeUserBookBook`, `book.model.deletePrivateBook` (only the owner's, and only once no entry uses it).
+- `new/CloseMatchDialog.tsx`, on `BookDialog` (new `cancelText`): "Replace" or "Keep both"; closing it keeps both. The form's button reads "Replace document".
+- Merging into an entry the reader already has drops the document's own edits (cover, authors, pages, topics); its formats and earlier acquired date are kept.
+- A pending enrichment batch holding a deleted document is skipped: `collectEnrichmentBatches` ignores a book it can't find, and its writes are `updateMany`.
+- **Known limit:** a replaced *close* match isn't remembered, so importing Docs from Amazon again adds that document back, since its title or author doesn't match the public book. A perfect match is recognised by the import.
 
 ## 8.3c — Hearts on the wishlist (feature)
 

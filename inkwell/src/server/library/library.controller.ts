@@ -25,10 +25,18 @@ import {
 } from "./shelf-actions.schema";
 import { PAGE_SIZE_COOKIE, parsePageSize, parseShelfFilters, resolvePageSize, TOPIC_SCOPE_COOKIE } from "./shelf-filters";
 import { LIST_NAMES } from "./status.rules";
-import type { AddIsbnBookState, AddManualBookState, BookChangeResult, IsbnLookupResult, LoadShelfResult, SearchPreviewResult } from "@/types/library.type";
+import type { AddedBook, AddIsbnBookState, AddManualBookState, BookChangeResult, IsbnLookupResult, LoadShelfResult, SearchPreviewResult } from "@/types/library.type";
 
 const SHELVES_PATH = "/books/shelves";
 const INVALID_REQUEST = "That request isn't valid.";
+
+const addedMessage = ({ book, userBook, created, replaced }: AddedBook) => {
+  const list = LIST_NAMES[userBook.status];
+  if (replaced) return `“${book.title}” replaced your document, on ${list}.`;
+  return created
+    ? `Added “${book.title}” to ${list}.`
+    : `“${book.title}” is already in your library, on ${list}. Any new formats were added.`;
+};
 
 export async function addManualBook(
   _prev: AddManualBookState,
@@ -52,18 +60,12 @@ export async function addManualBook(
       pastReads,
       acquired,
     );
-    const { book, userBook, created } = added;
     // After the response, so a slow provider or the AI never delays the add: a
     // typed ISBN or a matched catalog book's provider id can find a synopsis,
     // then the shared book is enriched.
     after(() => libraryService.finishAdd(user.id, added));
     revalidatePath(SHELVES_PATH);
-    const list = LIST_NAMES[userBook.status];
-    return {
-      message: created
-        ? `Added “${book.title}” to ${list}.`
-        : `“${book.title}” is already in your library, on ${list}. Any new formats were added.`,
-    };
+    return { message: addedMessage(added) };
   } catch (error) {
     if (error instanceof DomainError) return { error: error.message, values };
     throw error;
@@ -98,17 +100,11 @@ export async function addBookByIsbn(
   try {
     await consumeRateLimit(user.id, "ISBN_LOOKUP");
     const added = await libraryService.addBookByIsbn(user.id, isbn, choices);
-    const { book, userBook, created } = added;
     // After the response, so a slow provider or the AI never delays or fails
     // the add: the synopsis, then the shared book's enrichment.
     after(() => libraryService.finishAdd(user.id, added));
     revalidatePath(SHELVES_PATH);
-    const list = LIST_NAMES[userBook.status];
-    return {
-      message: created
-        ? `Added “${book.title}” to ${list}.`
-        : `“${book.title}” is already in your library, on ${list}. Any new formats were added.`,
-    };
+    return { message: addedMessage(added) };
   } catch (error) {
     if (error instanceof DomainError) return { error: error.message, values };
     throw error;
@@ -146,17 +142,11 @@ export async function addSearchBook(
   try {
     await consumeRateLimit(user.id, "ISBN_LOOKUP");
     const added = await libraryService.addBookFromProvider(user.id, { source, sourceId }, choices);
-    const { book, userBook, created } = added;
     // After the response, so a slow provider or the AI never delays or fails
     // the add: the synopsis, then the shared book's enrichment.
     after(() => libraryService.finishAdd(user.id, added));
     revalidatePath(SHELVES_PATH);
-    const list = LIST_NAMES[userBook.status];
-    return {
-      message: created
-        ? `Added “${book.title}” to ${list}.`
-        : `“${book.title}” is already in your library, on ${list}. Any new formats were added.`,
-    };
+    return { message: addedMessage(added) };
   } catch (error) {
     if (error instanceof DomainError) return { error: error.message, values };
     throw error;
