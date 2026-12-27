@@ -8,6 +8,8 @@ import { expectAccessible } from "../../a11y";
 
 vi.mock("@/server/auth/auth.controller", () => ({ updateProfile: vi.fn() }));
 vi.mock("@/hooks/use-browser-time-zone", () => ({ useBrowserTimeZone: () => "Europe/Madrid" }));
+const screenWidth = vi.hoisted(() => ({ isMobile: false }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => screenWidth.isMobile }));
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 
 const ADA = {
@@ -27,6 +29,7 @@ const sent = () => Object.fromEntries(vi.mocked(updateProfile).mock.calls[0][1])
 
 beforeEach(() => {
   vi.clearAllMocks();
+  screenWidth.isMobile = false;
   vi.mocked(updateProfile).mockResolvedValue({ saved: true });
 });
 
@@ -61,6 +64,30 @@ describe("ProfileDetails", () => {
     await edit();
     expect(field("Photo address").value).toBe(ADA.photoUrl);
     expect(photo()).toBe(ADA.photoUrl);
+  });
+
+  it("asks for the photo beside the form, or after its buttons on phones, keeping what was typed", async () => {
+    const logged = vi.spyOn(console, "error");
+    const { rerender } = render(<ProfileDetails {...ADA} />);
+    await edit();
+    expect(document.activeElement).toBe(field("Name"));
+    const comesAfterSave = () =>
+      Boolean(
+        screen.getByRole("button", { name: "Save" }).compareDocumentPosition(field("Photo address")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    expect(comesAfterSave()).toBe(false);
+    await userEvent.clear(field("Photo address"));
+    await userEvent.type(field("Photo address"), "https://example.com/new.png");
+    screenWidth.isMobile = true;
+    rerender(<ProfileDetails {...ADA} />);
+    expect(comesAfterSave()).toBe(true);
+    await expectAccessible();
+    await save();
+    await waitFor(() => expect(updateProfile).toHaveBeenCalled());
+    expect(sent().photoUrl).toBe("https://example.com/new.png");
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
   });
 
   it("shows what's stored, with no fields until it's edited", async () => {

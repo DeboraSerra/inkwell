@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { DatePrecision } from "@/generated/prisma/enums";
 import { useBrowserTimeZone } from "@/hooks/use-browser-time-zone";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { usePhotoPreview } from "@/hooks/use-photo-preview";
 import { useSmoothHeight } from "@/hooks/use-smooth-height";
 import { birthDateText, timeZoneLabel } from "@/lib/profile-text";
@@ -65,12 +66,13 @@ export const ProfileDetails = ({
     isEditing ? problem : null,
   );
 
+  const isMobile = useIsMobile();
   const photo = usePhotoPreview(photoUrl);
   const shownPhoto = isEditing ? photo.preview : photoUrl;
 
   // What had the focus is gone after each switch.
   useEffect(() => {
-    if (isEditing) form.current?.querySelector("input")?.focus();
+    if (isEditing) form.current?.querySelector<HTMLInputElement>("input[name=name]")?.focus();
     else if (wasEditing.current) editButton.current?.focus();
     wasEditing.current = isEditing;
   }, [isEditing]);
@@ -114,10 +116,27 @@ export const ProfileDetails = ({
     </div>
   );
 
+  // Under the photo, or on a phone in the form, under the email and buttons. It
+  // starts from what was typed, which turning the phone would otherwise lose.
+  const photoField = (
+    <TextField
+      form={`${id}-form`}
+      id={`${id}-photo`}
+      name='photoUrl'
+      label='Photo address'
+      info='The address of an image, starting with https://. Leave it blank for no photo.'
+      defaultValue={photo.typed}
+      autoComplete='off'
+      onChange={(event) => photo.setTyped(event.currentTarget.value)}
+      error={problem.errors?.photoUrl}
+    />
+  );
+
   return (
     <Section
       ref={box}
       title='Profile'
+      className='md:min-h-79.25 lg:min-h-73.5'
       aside={
         <>
           <ProfilePhoto
@@ -125,23 +144,14 @@ export const ProfileDetails = ({
             url={shownPhoto}
             large={isEditing || shownPhoto !== null}
           />
-          {isEditing && (
-            <div className='w-full animate-in fade-in duration-200 motion-reduce:animate-none md:w-52 [&_[data-slot=field-label]]:text-muted-foreground'>
-              <TextField
-                form={`${id}-form`}
-                id={`${id}-photo`}
-                name='photoUrl'
-                label='Photo address'
-                info='The address of an image, starting with https://. Leave it blank for no photo.'
-                defaultValue={photoUrl ?? ""}
-                autoComplete='off'
-                onChange={(event) => photo.setTyped(event.currentTarget.value)}
-                error={problem.errors?.photoUrl}
-              />
+          {isEditing && !isMobile && (
+            <div className='w-52 **:data-[slot=field-label]:text-muted-foreground'>
+              {photoField}
             </div>
           )}
         </>
       }
+      contentClassName='md:max-w-[50%]'
     >
       {isEditing ? (
         <form
@@ -151,7 +161,7 @@ export const ProfileDetails = ({
           noValidate
           aria-label='Edit profile'
           aria-busy={isSaving}
-          className='flex animate-in flex-col gap-3 fade-in duration-200 motion-reduce:animate-none **:data-[slot=field-label]:text-muted-foreground'
+          className='flex flex-col gap-3 **:data-[slot=field-label]:text-muted-foreground'
         >
           {header(
             <>
@@ -161,6 +171,7 @@ export const ProfileDetails = ({
               <Button type='submit'>Save</Button>
             </>,
           )}
+          {isMobile && photoField}
           <TextField
             id={`${id}-name`}
             name='name'
@@ -185,7 +196,7 @@ export const ProfileDetails = ({
           )}
         </form>
       ) : (
-        <div className='flex animate-in flex-col gap-3 fade-in duration-200 motion-reduce:animate-none'>
+        <div className='flex flex-col gap-3'>
           {header(
             <Button
               ref={editButton}

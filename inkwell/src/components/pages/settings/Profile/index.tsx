@@ -22,6 +22,9 @@ export const Profile = async () => {
         birthDate={user.birthDate}
         timeZone={user.timeZone}
       />
+      <Section title='Reset password'>
+        
+      </Section>
       <Section title='Wishlist'>
         <WishlistShareSwitch token={token} />
       </Section>

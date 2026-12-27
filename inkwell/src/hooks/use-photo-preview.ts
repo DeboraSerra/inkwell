@@ -17,5 +17,5 @@ export function usePhotoPreview(saved: string | null) {
     setTyped(saved ?? "");
     setPreview(saved);
   };
-  return { preview, setTyped, reset };
+  return { typed, preview, setTyped, reset };
 }

@@ -158,7 +158,7 @@ Asked by the user on 2026-12-27.
 
 ### Outcome (2026-12-27)
 
-- **`settings/Profile/Profile.tsx`** (`ProfileDetails`): email, name, birthday and timezone as text, with one pencil that opens every field filled in, and one Save and Cancel in the pencil's place. The photo is large, under the section's title (beside it on phones; `ProfilePhoto.tsx`, `Section`'s `aside`). Its address is only a field while editing, under the photo, which previews it once typing pauses (`use-photo-preview.ts`) and goes back to the saved one on Cancel. With no photo, the initial is in gold, and small on phones. Layout "option C", picked by the user from drawings after a first right-aligned version. The section's height changes smoothly (`use-smooth-height.ts`), and at once for readers who ask for less motion. The email is read-only. It replaces the "Welcome" heading.
+- **`settings/Profile/Profile.tsx`** (`ProfileDetails`): email, name, birthday and timezone as text, with one pencil that opens every field filled in, and one Save and Cancel in the pencil's place. The photo is large, under the section's title (beside it on phones; `ProfilePhoto.tsx`, `Section`'s `aside`). Its address is only a field while editing, under the photo (on phones, under the email and buttons), which previews it once typing pauses (`use-photo-preview.ts`) and goes back to the saved one on Cancel. With no photo, the initial is in gold, and small on phones. Layout "option C", picked by the user from drawings after a first right-aligned version. The section's height changes smoothly (`use-smooth-height.ts`), and at once for readers who ask for less motion. The email is read-only. It replaces the "Welcome" heading.
 - **Birthday** is `PartialDateField`, and the server refuses a date without its day, month and year. **Timezone** is a searchable list of the browser's timezones (`TimeZoneField.tsx`); emptying it goes back to the browser's.
 - **Default timezone:** a reader with none gets their browser's stored, on any page of the app (`hooks/use-default-time-zone.ts`, called in `BooksContext` → `auth.controller.saveDefaultTimeZone`). It never replaces one already there.
 - `TextField` and `PartialDateField` take an `error`, shown under the field.
@@ -186,7 +186,7 @@ Asked by the user on 2026-11-22, as name and age.
 - **Only those fields are sent** with the ID token (`signUpFields`), never the email or password. They're stored in the `create` half of `upsertUser`, so signing in again can't change them.
 - **Changed from the plan:** details the server refuses are left out without a message, since the browser has already checked them and a successful sign-in leaves the page.
 - `/privacy` says both can be given at sign-up. No migration.
-- **Show or hide passwords** (asked by the user, 2026-12-27): `common/FormFields/PasswordInput.tsx` on `/login`, and a "Show" button on the token field of the extension's options page, which needs a new extension release.
+- **Show or hide passwords** (asked by the user, 2026-12-27): `common/FormFields/PasswordInput.tsx` on `/login`. Not on the extension's token field: the user removed it there, since the token isn't something to edit.
 
 ## 10d — Reset the password from the profile
 

@@ -8,6 +8,8 @@ export const Section = ({
   aside,
   isLast = false,
   ref,
+  className,
+  contentClassName,
 }: Readonly<{
   children?: React.ReactNode;
   title: string;
@@ -15,6 +17,8 @@ export const Section = ({
   aside?: React.ReactNode;
   isLast?: boolean;
   ref?: React.Ref<HTMLElement>;
+  className?: string;
+  contentClassName?: string;
 }>) => {
   const headingId = useId();
   return (
@@ -23,6 +27,7 @@ export const Section = ({
       className={cn(
         "flex flex-col md:flex-row justify-between gap-3 py-4 md:py-5",
         !isLast && "border-b",
+        className
       )}
       aria-labelledby={headingId}
     >
@@ -32,7 +37,7 @@ export const Section = ({
         </h2>
         {aside}
       </div>
-      <div className='grow md:max-w-[70%]'>{children}</div>
+      <div className={cn('grow md:max-w-[70%]', contentClassName)}>{children}</div>
     </section>
   );
 };
