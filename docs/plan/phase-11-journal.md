@@ -66,6 +66,25 @@ Goal: flexible reading goals with progress that's always computed.
 - **Reading log**: quick entry (current page, percent or time remaining depending on the format, minutes, note, mood).
 - **Percentage read per day** (moved from Phase 9b2 by the user, 2026-12-26: in the journal only, not on the dashboard): a bar per day with a segment for each book, stacked; 14 days on phones and 30 on wider screens. From `journal/progress.rules.readingDays`, which needs each book's whole history, since a day is measured from the update before it. A day read with no progress tracked gets a dot, and a first update, which counts everything up to it, says so.
 - **Books added per year, by type** (moved from Phase 9e by the user, 2026-12-26: in the journal, not on the dashboard): a stacked bar per year, one segment per format (ebook, physical, audiobook, "not owned" for the wishlist), with the year's total above it. The year comes from `acquiredAt`, falling back to `addedAt`; the two stay separate in the data. Still open: [Phase 9](phase-9-dashboard.md)'s questions 2–4 (which date, format or source, which shelves).
+- **Then vs now** (asked by the user, 2026-12-26): a section comparing this year with the previous one, side by side.
+  - **What it compares** (chosen by the user, 2026-12-26): the number of books finished, their total pages, their formats, their genres and their authors. Nothing else.
+  - **The same part of both years** (question 1): on 10 March, last year counts up to 10 March too, or this year would look behind until December. Last year's full total is shown beside it. On 29 February, last year counts up to the 28th.
+  - **Changes in words as well as color:** "4 more than by this day last year", never a green or red arrow alone. Fewer isn't shown as bad.
+  - **Missing data:** a figure last year has nothing for says "No data", not 0. With no finished book last year, the section says what it will compare instead.
+  - **Total pages** are counted as on the dashboard ([Phase 10, 10.0c](phase-10-profile.md)), with the books that have no page count said for each year.
+  - **Where it comes from:** `stats.service`'s yearly functions (10.0c's total, `getYearProgress`, `getGenreBreakdown`, `getAuthorBreakdown`, `getFormatBreakdown`), given an end date, and pure rules for the differences. Reads finished with only a month or a year known count only in the full total. Nothing is stored, and there's no migration.
+  - **Tests:** the same-day cut (29 February, partial dates), the differences (more, fewer, equal, no data), queries scoped by `userId`, and axe on the section.
+- **Challenges** (asked by the user, 2026-12-26): a section for reading challenges. ⏳ **To be defined with the user before any work on it:** nothing about it is decided yet (question 3).
 - **Review**: shown when you finish a book. Rating, text and favorite quote.
 - **Goals**: create or edit goals; the default yearly books goal is suggested on first login.
 - Server Components plus Server Actions for mutations, Tailwind 4, mobile-first (you'll log reading from your phone).
+
+## Open questions
+
+1. **Then vs now, how much of last year:** up to the same day, with its full total beside it (recommended), or always the whole year?
+2. **Then vs now, which years:** always this year and the previous one, as asked (recommended), or a select to compare any two?
+3. **Challenges:** what is a challenge, who creates it (the reader, or ready-made ones), and how does it differ from a reading goal?
+
+### Answered (2026-12-26)
+
+- **Then vs now, what to compare:** the number of books, total pages, book formats, genres and authors.

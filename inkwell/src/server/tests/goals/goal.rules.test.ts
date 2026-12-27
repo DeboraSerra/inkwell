@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentYear, goalKind, goalPercent, goalYear, goalYears } from "@/server/goals/goal.rules";
+import { currentYear, goalKind, goalLoop, goalYear, goalYears } from "@/server/goals/goal.rules";
 
 describe("goalYear", () => {
   it("is the whole calendar year", () => {
@@ -35,13 +35,16 @@ describe("goalKind", () => {
   });
 });
 
-describe("goalPercent", () => {
+describe("goalLoop", () => {
   it.each([
-    [0, 24, 0],
-    [6, 24, 25],
-    [24, 24, 100],
-    [30, 24, 100],
-  ])("%i of %i is %i%%", (done, target, percent) => {
-    expect(goalPercent(done, target)).toBe(percent);
+    [0, 24, 1, 0],
+    [6, 24, 1, 25],
+    [24, 24, 1, 100],
+    [30, 24, 2, 25],
+    [48, 24, 2, 100],
+    [75, 20, 4, 75],
+    [11, 1, 11, 100],
+  ])("%i of %i is loop %i, %i%% full", (done, target, loop, percent) => {
+    expect(goalLoop(done, target)).toEqual({ loop, percent });
   });
 });

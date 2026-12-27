@@ -8,6 +8,55 @@ Goal: the reader can see and edit their profile: everything stored about them ex
 
 **What's stored today** (`User` in `prisma/schema.prisma`): `email`, `name`, `photoUrl` and `age`. `name` and `photoUrl` come from Firebase at sign-in (`auth.service.ts`); `age` is never set. The Settings page already has a "Profile" tab (`components/pages/settings/Profile.tsx`) that only says "Welcome".
 
+## 10.0a — Goal circle: a new color for each loop
+
+✅ Built (2026-12-27); its browser accessibility tests are still to run.
+
+Asked by the user on 2026-12-26, to be done before everything else in this phase. It's a dashboard change (Phase 9 is closed), not part of the profile.
+
+Today the circle stops when the goal is met: `goalPercent` (`src/server/goals/goal.rules.ts`) is capped at 100, so 75% read on a 20% day looks the same as 20%.
+
+1. **Loops:** past the goal the circle starts again, over the full one before it, in the next color. First loop: the current color (`chart-2`). Second: the primary color. Third, fourth and fifth: `chart-3`, `chart-4` and `chart-5`. Then the same five again, from the first.
+2. **Exactly on the goal** is one full circle in the first color; the second loop starts with anything past it. 75% on a 20% goal is three full loops and a fourth at 75%.
+3. **All three goals** use it: books per year, books per month and percentage per day (`dashboard/YearGoal/GoalProgress.tsx`), past years included.
+4. **Rules:** a pure function in `goal.rules.ts` gives the current loop and how full it is, replacing the cap in `goalPercent`.
+5. **Colors** come from the app's palette (theme tokens), in light and dark. Two loops in a row must be easy to tell apart, and each must stand out from the empty track (3:1).
+6. **Never by color alone:** the count and the goal stay written in the middle, with "Goal reached!" under the circle. The circle stays hidden from screen readers.
+7. **Tests:** the rule (nothing read, under, exactly on and past the goal, several loops, colors repeating), the component's color for each loop, and the dashboard's browser accessibility tests.
+
+### Outcome (2026-12-27)
+
+- `goal.rules.goalLoop` replaces `goalPercent`: which loop it is, from 1, and how full. `GoalProgress.tsx` draws it over the loop before, in that loop's color.
+- **Deviation from item 5:** some of the chosen colors are under 3:1 against the empty track (light: `chart-2` 2.97, `chart-5` 1.95; dark: `chart-3` 2.49), and some neighbors are close (as low as 1.52). The colors are kept: only the first loop ever touches the track, and from the second on a thin gap in the page's background color separates the arc's ends from the loop under it.
+- No migration.
+
+## 10.0b — Streak log: books being read that day come first, and fewer years
+
+Asked by the user on 2026-12-26, to be done after 10.0a and before the profile. Also a dashboard change.
+
+Today the books for a day are listed as: those already logged that day, then Reading, then every book finished on that day or later, then the TBR, each by title. So a book read that week is mixed with books finished months later.
+
+1. **New order:** already logged that day; then the books whose read covers the day; then the rest as today (Reading, Finished, TBR), each by title.
+2. **A read covers the day** from its start date to its end date, both included. One still open covers every day from its start on.
+3. **Missing dates:** with no start date, only the end day itself counts; with no dates at all, the book stays in its usual group. A date with only a month or a year covers all of it.
+4. **The read compared is the one the day would be saved to:** the current one for a book on Reading, and `finishedReadOn` for one on Finished. A book on the TBR isn't moved up by an earlier read, since logging it starts a new one.
+5. **Where:** a pure rule in `src/server/journal/`; `reading-session.model.listLogBooks` also loads start dates and open reads; `journal.service.listLogBooks` orders the books. The dialog (`LogBookDialog.tsx`) doesn't change: it shows them as they arrive, and a ticked book still doesn't jump. No migration.
+6. **Fewer years in the calendar:** its year list (`StreakLogDialog.tsx`) goes back to 1900 today. It will start at the reader's first year and end this year, since days to come can't be logged. The first year is the earliest of a read's start or end date and a day already logged (open question 6). A new reader gets this year only.
+7. **Where the first year comes from:** a pure rule and a query scoped by `userId`, next to the dashboard's `yearOptions` and `getDashboardYears` (`src/server/stats/`), passed to the dialog. A day before it is also refused by the server, in `loadLogBooks` and `saveLogDay`.
+8. **Tests:** the rule (first and last day, the day before and after, open reads, missing and partial dates), the service's order, the first year (from a start, an end or a logged day, and with nothing yet), an earlier day refused, and the models scoped by `userId`.
+
+## 10.0c — Total pages on the dashboard
+
+Asked by the user on 2026-12-26, to be done after 10.0b and before the profile. The journal's "Then vs now" (Phase 11) uses the same total.
+
+1. **What it shows:** the pages of the books finished in the year picked in the dashboard's year select. A book finished twice counts twice, as in the other sections.
+2. **Which page count:** the reader's own, then the catalog's.
+3. **Books with no page count** add nothing, and the section says so ("2 books have no page count"), so the total never looks complete when it isn't. With no pages at all, it shows no total.
+4. **Computed, never stored:** a query in `src/server/stats/` scoped by `userId`, and a pure rule for the sum. It returns the total and how many books are missing. No migration.
+5. **Text, not a chart:** the number with its thousands separator ("12,480 pages"), readable by a screen reader as it is.
+6. **Tests:** the sum (own count over the catalog's, rereads, missing counts, none at all), the query's scope and year limits, and the dashboard's browser accessibility tests with books and for a new reader.
+7. **Still to decide:** questions 7–9.
+
 ## 10a — Backend
 
 1. **`user.model.ts`:** `updateUserProfile(userId, data, db)`, an `update` by `id = userId`.
@@ -51,3 +100,11 @@ Asked by the user on 2026-11-22.
 3. **Photo:** a typed image address only (no new service), or an upload (Firebase Storage or Supabase Storage, which `/privacy` would then need to mention)? And should signing in keep refreshing the Google photo until the reader changes it?
 4. **Sync to Firebase:** should a name change also update the Firebase account's display name, or stay only in Inkwell (recommended)?
 5. **More fields:** anything else to add now, for example a reading timezone (useful for Phase 11's goal periods) or a preferred default format for new books?
+6. **First year of the streak calendar (10.0b):** the earliest year with a read's dates or a logged day (recommended), or the dashboard's first year, which only counts finished books? Either way, logging an earlier year means first giving a book a read date in it.
+7. **Total pages, what counts (10.0c):** only finished books (recommended: it matches the other sections, and works for past years), or also the part read of unfinished ones, from the progress tracked?
+8. **Total pages, audiobooks (10.0c):** does a book owned only as an audiobook count its pages? Recommended: yes, when its page count is known, since the book was read either way.
+9. **Total pages, where (10.0c):** under the count of books in the goal's section (recommended), or in a section of its own?
+
+### Answered (2026-12-26)
+
+- **Goal circle colors (10.0a):** after the second loop, `chart-3`, `chart-4` and `chart-5`, then back to the first color.
