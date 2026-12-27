@@ -88,6 +88,7 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Phase 9b7 built (2026-12-26): this year's most read authors (`dashboard/BooksByAuthor/`, `stats.service.getAuthorBreakdown`), only those with 2 or more finished reads.
 - ✅ Phase 9b8 built (2026-12-26): the dashboard's year select (`dashboard/YearView.tsx`, `YearSections.tsx`, `dashboard.controller.loadDashboardYear`; never in the address) and goals by year for books per year, books per month and percentage per day (`YearGoal/GoalTabs.tsx`, `settings/Profile/YearGoals.tsx`). "Currently reading" doesn't follow the year.
 - ✅ Phase 9g built (2026-12-26): the Librarian page at `/librarian` (`components/pages/librarian/`, `src/server/librarian/`), in the sidebar and the phone tab bar, with questions (format, mood, series, genre, trope, length), a random pick, or dice rolled for up to 20 chosen TBR books. Rules only, no AI. Phase 16's chat goes on this page.
+- ✅ Phase 9 closed on 2026-12-26 (`docs/plan/phase-9-dashboard.md`, 9f): `e2e/dashboard.spec.ts` checks every dashboard section and the dice, with books and for a new reader.
 - ⏭️ Next: Phase 5, AI enrichment (`docs/plan/phase-5-ai-enrichment.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules

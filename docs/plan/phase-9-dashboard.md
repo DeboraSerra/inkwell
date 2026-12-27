@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-⏳ Every step built (2026-12-26); one check left before it closes, in [9f](#9f--closing). Asked by the user on 2026-11-21, to come before Phase 11. It replaces the "Welcome" placeholder at `/` (`src/app/(app)/page.tsx`). Phase 11's journal UI later adds the quick "log progress" and goal progress to this page rather than building a second dashboard.
+✅ Closed on 2026-12-26 ([9f](#9f--closing)). Asked by the user on 2026-11-21, to come before Phase 11. It replaces the "Welcome" placeholder at `/` (`src/app/(app)/page.tsx`). Phase 11's journal UI later adds the quick "log progress" and goal progress to this page rather than building a second dashboard.
 
 **Applies to every step**
 
@@ -351,7 +351,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 - The stats tests pass, including rereads, undated reads, year-only dates, reader-edited genres and multi-format books.
 - `npx tsc --noEmit`, `npm run lint`, `npm test` and `npm run build` pass.
 
-⏳ Done on 2026-12-26, except the last check below.
+✅ Done on 2026-12-26.
 
 **Outcome**
 
@@ -359,11 +359,11 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 - Browser tests (`e2e/dashboard.spec.ts`), at desktop and phone sizes: every section with books and for a new reader with none, a book's details opened from the dashboard, and a roll of the dice. All 102 browser tests pass, on Chromium build 1254 (Playwright 1.65.0 asks for 1255, which isn't installed).
 - They found two buttons whose `aria-label` left out text shown inside them, a calendar day and the die. Both now have hidden text instead.
 - Checked signed in on an iPhone simulator with a small test library: every section, the dice, "Start reading" and tracking by page. Two fixes: the page scrolls to the die once the books are chosen, and to the tracking form when it opens; both could open off the screen.
+- `/` and `/librarian` checked by the user with the real library, on a phone and a computer.
 - The dashboard's yearly totals match separate counts of the local database, for its 3 accounts.
 
 **Left, for the user**
 
-- Look at `/` and `/librarian` signed in with the real library, on a phone and a computer.
 - Before deploying, apply the phase's migrations on Supabase, if they aren't yet: `20261226200000_add_reading_sessions`, `20261226210000_add_user_book_track_by`, `20261226220000_add_reading_goals` and `20261226230000_add_month_and_day_goals`.
 
 ## Open questions
