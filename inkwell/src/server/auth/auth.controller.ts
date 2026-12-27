@@ -7,7 +7,8 @@ import { redirect } from "next/navigation";
 import { DomainError } from "@/server/errors";
 import { clearSessionCookie, requireUser, setSessionCookie } from "./auth.guard";
 import * as authService from "./auth.service";
-import type { CreateTokenState } from "@/types/auth.type";
+import { parseProfile } from "./profile.schema";
+import type { CreateTokenState, SaveProfileState } from "@/types/auth.type";
 
 // Only allow same-site relative paths, so `?next=` can't become an open redirect.
 const safeRedirectPath = (path: unknown) =>
@@ -29,6 +30,21 @@ export async function signIn(idToken: string, next?: string) {
 export async function signOut() {
   await clearSessionCookie();
   redirect("/login");
+}
+
+export async function updateProfile(_prev: SaveProfileState, formData: FormData): Promise<SaveProfileState> {
+  const user = await requireUser();
+  const { changes, ...problem } = parseProfile(formData);
+  if (!changes) return problem;
+  try {
+    await authService.updateProfile(user.id, changes);
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message };
+    throw error;
+  }
+  // The sidebar, on every page, shows the name and photo.
+  revalidatePath("/", "layout");
+  return { saved: true };
 }
 
 export async function createApiToken(

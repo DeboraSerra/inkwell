@@ -1,8 +1,9 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { adminAuth } from "@/config/firebase-admin";
-import { UnauthorizedError, ValidationError } from "@/server/errors";
+import { NotFoundError, UnauthorizedError, ValidationError } from "@/server/errors";
 import * as apiTokenModel from "./api-token.model";
+import type { ProfileChanges } from "@/types/auth.type";
 import * as userModel from "./user.model";
 
 // Firebase allows session cookies to last between 5 minutes and 2 weeks.
@@ -32,7 +33,17 @@ export async function createSession(idToken: string) {
     name: decoded.name,
     photoUrl: decoded.picture,
   });
+  if (decoded.picture) await userModel.refreshPhoto(decoded.uid, decoded.picture);
   return sessionCookie;
+}
+
+// Saving the form with the photo as it was doesn't count as changing it, so
+// Google's keeps refreshing.
+export async function updateProfile(userId: string, changes: ProfileChanges) {
+  const user = await userModel.findUserById(userId);
+  if (!user) throw new NotFoundError("Account not found");
+  const photoChanged = changes.photoUrl !== undefined && changes.photoUrl !== user.photoUrl;
+  await userModel.updateProfile(userId, { ...changes, ...(photoChanged && { photoEdited: true }) });
 }
 
 // Returns the user for a valid, non-revoked session cookie, or null.

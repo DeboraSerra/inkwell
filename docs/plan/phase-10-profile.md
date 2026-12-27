@@ -104,13 +104,13 @@ Asked by the user on 2026-12-27.
 
 ## 10.0e — Load Debora's library from the backup into the local reader2
 
-⏳ Planned. Asked by the user on 2026-12-27. A one-off for the local database, to test with a real library; the app doesn't change.
+✅ Done on 2026-12-27, asked by the user that day. A one-off for the local database, to test with a real library; the app doesn't change.
 
 **Checked (2026-12-27), reading only:** the backup (`~/inkwell-backup.dump`, from 2026-12-26) and the local database have the same 25 migrations and Postgres 17, and every genre and trope of the backup exists locally. Debora's account there has 1,516 books (56 are private documents), 129 reads, 170 reading sessions and 3 goals. The local reader2 has 11 books, 7 sessions and 4 goals. The backup also has 3 other accounts, which are never copied.
 
 1. **Local only:** the script refuses to run unless the database's host is this machine. It never connects to Supabase.
 2. **Save the local database first,** with `pg_dump` in its container, to a file outside the repository, so it can be put back.
-3. **Read the backup in a temporary database** in the same container, dropped at the end, even after an error, since it holds the other accounts too.
+3. **Read the backup in memory only,** since it holds the other accounts too.
 4. **Only Debora's data:** the books in the library (`UserBook`), their reads, sessions and goals, and the catalog books they need with their genres and tropes. Not copied: the account itself, API tokens, rate limits, enrichment batches, the public wishlist link, and 40 private documents that aren't in the library.
 5. **The user is replaced:** everything goes to reader2's existing account, which keeps its sign-in. Private documents become reader2's.
 6. **Catalog books already here are reused,** by ASIN, then ISBN-13 (about 130), and left as they are; the others are added. Genres and tropes are matched by name, since their ids differ.
@@ -119,14 +119,32 @@ Asked by the user on 2026-12-27.
 9. **Checks:** the counts above against reader2's afterwards, the other local accounts' counts unchanged, and no row left pointing to another account.
 10. **Private data stays out of the repository:** neither the backup nor anything read from it is committed, and the script holds no email or title.
 
+### Outcome (2026-12-27)
+
+- reader2 has the 1,516 books, 129 reads, 170 sessions and 3 goals, with the 56 private documents now its own. Its earlier 11 books, 8 reads, 7 sessions and 4 goals were deleted.
+- The catalog gained 1,384 books (1,620 now); 132 already here were reused and left as they were. The other local accounts' data is unchanged.
+- **Changed from the plan:** the backup was read in memory instead of through a temporary database, so nothing of the other accounts was written anywhere.
+- **To undo:** the local database from before is in `~/inkwell-local-before-reader2.dump`. Restoring it puts back the whole local database, not only reader2.
+
 ## 10a — Backend
+
+✅ Built on 2026-12-27.
 
 1. **`user.model.ts`:** `updateUserProfile(userId, data, db)`, an `update` by `id = userId`.
 2. **Sign-in must not undo edits:** `upsertUser` already keeps `name` on update, but overwrites `photoUrl` from Firebase on every sign-in. Keep the reader's photo once they've set or removed it (a `photoEdited` flag, or only filling it when empty; see open question 3).
-3. **`profile.schema.ts` (zod):** `name` trimmed, 1–80 characters, or empty to clear; `photoUrl` an `https` address, at most 2,048 characters, or empty; `age` per open question 2. The email is not accepted.
+3. **`profile.schema.ts` (zod):** `name` trimmed, 1–80 characters, or empty to clear; `photoUrl` an `https` address, at most 2,048 characters, or empty; a full birth date (`birthDate`) and an IANA timezone, both optional. The email is not accepted.
 4. **`auth.service.updateProfile(userId, input)`** validates and saves; **`auth.controller.updateProfileAction`** authenticates with `requireUser()`, parses the FormData, maps `ValidationError` to field messages, and revalidates the layout (the sidebar footer shows the name).
 5. **`GET /api/me`** keeps returning the same fields, now with the edited values.
 6. **Tests** in `src/server/tests/auth/`: the schema (lengths, trimming, bad addresses), the service with the model mocked, the model scoped by `userId`, the controller refusing a signed-out call, and sign-in not overwriting an edited name or photo.
+
+### Outcome (2026-12-27)
+
+- **Migration `20261227120000_add_user_profile`:** `User.birthDate` (a date), `timeZone` (an IANA name) and `photoEdited`. Applied to the local database only; Supabase needs it with the next deploy. `User.age` was never filled in and is now unused; it stays, since migrations only add.
+- **`auth.controller.updateProfile`** (a form action), `profile.schema.ts`, `profile.rules.ts` (`ageOn`, `isTimeZone`), `auth.service.updateProfile`, and `updateProfile` and `refreshPhoto` in `user.model.ts`. The form's fields are `name`, `photoUrl`, `timeZone`, and `birthDay`, `birthMonth`, `birthYear` (`PartialDateField` with `name="birth"`). A field that isn't sent isn't changed; a blank one is cleared.
+- **Photo:** Google's keeps refreshing at sign-in until the reader changes or removes theirs. Saving the form with the same address doesn't count as a change.
+- **Birth date:** a full date, for an age from 13 to 120.
+- `GET /api/me` still returns only the id, email and name.
+- **For 10b:** nothing uses the timezone yet, and `/privacy` must name the birth date and timezone when the form can save them.
 
 ## 10b — Profile UI
 
@@ -140,7 +158,7 @@ Asked by the user on 2026-12-27.
 
 Asked by the user on 2026-11-22.
 
-1. **`/login`, "Create an account" only** (`components/pages/login/EmailSignInForm.tsx`): two optional fields, **Name** and **Age**, after email and password. "Sign in" and "Continue with Google" don't show them.
+1. **`/login`, "Create an account" only** (`components/pages/login/EmailSignInForm.tsx`): two optional fields, **Name** and **Birth date** (stored instead of an age, question 2), after email and password. "Sign in" and "Continue with Google" don't show them.
 2. **Saved through the same rules as the profile:** `profile.schema.ts` (10a) validates them; an empty field stores nothing. Age is a whole number in the range of open question 2, stored as that question decides.
 3. **How they reach the server:** `auth.controller.signIn(idToken, next)` gains an optional profile argument, validated, and passed to `upsertUser` only when the account's `User` row is created, so signing in again never overwrites a profile edit. Not sent to Firebase (open question 4).
 4. **Errors:** a bad age shows next to the field before Firebase creates the account; a server-side rejection after it shows a message and still signs in, the fields being optional.
@@ -158,17 +176,17 @@ Asked by the user on 2026-11-22.
 ## Open questions
 
 1. **Where does it live?** The existing Profile tab in `/settings` (recommended, no new route), or its own `/profile` page with Settings keeping only the tokens?
-2. **Age:** keep `age` (a number that goes stale), replace it with a birth date or birth year (a new column, additive migration), or drop it from the profile? Recommended: replace it with an optional birth year, or remove it if nothing will use it. Since 2026-11-22 the user wants an optional age on sign-up (10c), so it stays in the profile; still open is whether it's stored as `age` or as a birth year worked out from it, and the accepted range (for example 13–120).
-3. **Photo:** a typed image address only (no new service), or an upload (Firebase Storage or Supabase Storage, which `/privacy` would then need to mention)? And should signing in keep refreshing the Google photo until the reader changes it?
-4. **Sync to Firebase:** should a name change also update the Firebase account's display name, or stay only in Inkwell (recommended)?
-5. **More fields:** anything else to add now, for example a reading timezone (useful for Phase 11's goal periods) or a preferred default format for new books?
+2. **Age (10a):** answered on 2026-12-27, below.
+3. **Photo (10a):** answered on 2026-12-27, below.
+4. **Sync to Firebase (10a):** answered on 2026-12-27, below.
+5. **More fields (10a):** answered on 2026-12-27, below.
 6. **First year of the streak calendar (10.0b):** answered on 2026-12-27, below.
 7. **Total pages, what counts (10.0c):** answered on 2026-12-27, below.
 8. **Total pages, audiobooks (10.0c):** answered on 2026-12-27, below.
 9. **Total pages, where (10.0c):** answered on 2026-12-27, below.
 10. **Reading streak on phones (10.0d):** answered on 2026-12-27, below.
-11. **reader2's own data (10.0e):** replace reader2's 11 books, sessions and goals with Debora's (recommended: the counts and charts then match the backup), or keep them and add Debora's?
-12. **The script (10.0e):** keep it in `inkwell/prisma/`, to load a newer backup later, or run it once from outside the repository (recommended, since it's a one-off)?
+11. **reader2's own data (10.0e):** answered on 2026-12-27, below.
+12. **The script (10.0e):** answered on 2026-12-27, below.
 
 ### Answered (2026-12-26)
 
@@ -181,3 +199,8 @@ Asked by the user on 2026-11-22.
 - **1 January (10.0b):** the day before can still be logged, by a new reader too.
 - **Reading streak on phones (10.0d, question 10):** the audiobook times, to be written "0:00" instead of "0 h 0 m"; seen on the user's phone, both on the local server and in production.
 - **The books' order (10.0d):** by start date again on the next visit.
+- **Loading the backup (10.0e, questions 11 and 12):** reader2's own books, sessions and goals are replaced; the script runs once, from outside the repository.
+- **Age (10a, question 2):** a full birth date, optional, for ages 13 to 120.
+- **Photo (10a, question 3):** an image address. Uploading a picture moved to [Phase 15](phase-15-subscriptions.md).
+- **Name (10a, question 4):** only in Inkwell, not in Firebase.
+- **More fields (10a, question 5):** a reading timezone.

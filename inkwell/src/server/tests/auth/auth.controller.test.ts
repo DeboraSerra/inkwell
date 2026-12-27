@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { revalidatePath } from "next/cache";
 import { clearSessionCookie, requireUser, setSessionCookie } from "@/server/auth/auth.guard";
 import * as authService from "@/server/auth/auth.service";
-import { UnauthorizedError, ValidationError } from "@/server/errors";
+import { NotFoundError, UnauthorizedError, ValidationError } from "@/server/errors";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // The real redirect throws to end the action; so does this one.
@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/server/auth/auth.guard");
 vi.mock("@/server/auth/auth.service");
 
-const { createApiToken, revokeApiToken, signIn, signOut } = await import("@/server/auth/auth.controller");
+const { createApiToken, revokeApiToken, signIn, signOut, updateProfile } = await import("@/server/auth/auth.controller");
 const service = vi.mocked(authService);
 
 const form = (fields: Record<string, string>) => {
@@ -118,5 +118,32 @@ describe("revokeApiToken", () => {
     vi.mocked(requireUser).mockRejectedValue(new Error("redirect /login"));
     await expect(revokeApiToken(form({ tokenId: "tok-1" }))).rejects.toThrow("redirect /login");
     expect(service.revokeApiToken).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateProfile", () => {
+  it("saves the signed-in reader's changes and refreshes the sidebar", async () => {
+    await expect(updateProfile({}, form({ name: " Ada ", email: "other@example.com" }))).resolves.toEqual({ saved: true });
+    expect(service.updateProfile).toHaveBeenCalledWith("user-1", { name: "Ada" });
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("returns each bad field's message and saves nothing", async () => {
+    const state = await updateProfile({}, form({ name: "Ada", photoUrl: "http://example.com/a.png" }));
+    expect(state.errors).toHaveProperty("photoUrl");
+    expect(service.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("shows a domain error, and rethrows anything else", async () => {
+    service.updateProfile.mockRejectedValueOnce(new NotFoundError("Account not found"));
+    await expect(updateProfile({}, form({ name: "Ada" }))).resolves.toEqual({ error: "Account not found" });
+    service.updateProfile.mockRejectedValueOnce(new Error("database down"));
+    await expect(updateProfile({}, form({ name: "Ada" }))).rejects.toThrow("database down");
+  });
+
+  it("refuses anyone signed out", async () => {
+    vi.mocked(requireUser).mockRejectedValue(new Error("redirect /login"));
+    await expect(updateProfile({}, form({ name: "Ada" }))).rejects.toThrow("redirect /login");
+    expect(service.updateProfile).not.toHaveBeenCalled();
   });
 });

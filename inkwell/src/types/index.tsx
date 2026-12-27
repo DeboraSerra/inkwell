@@ -15,7 +15,8 @@ export interface UserType {
   id: string;
   email: string;
   photoUrl: string | null;
-  age: number | null;
+  birthDate: Date | null;
+  timeZone: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -14,6 +14,15 @@ Moved here from Phase 5b (open question 4), where Haiku 5.5 alone enriches every
 - **Still applies:** catalog books only, never private documents; curated lists only; AI never overwrites a reader's edits.
 - **Open:** since enrichment is per catalog book, a subscriber's retry improves the book for every reader. Decide whether that's fine or whether subscriber results stay per user.
 
+## Profile picture upload
+
+Moved here from Phase 10 (open question 3) on 2026-12-27, where the photo is an image address.
+
+- **What:** the reader uploads a picture instead of pasting an address.
+- **Needs deciding first:** where it's stored (Firebase Storage or Supabase Storage), and whether it's for subscribers only.
+- **On the server:** limits on the file's size and type, checked from its content; the old picture deleted when it's replaced or removed, and with the account.
+- `/privacy` must say where pictures are stored.
+
 ## SonarQube Cloud in CI
 
 Moved here from Phase 6 (suggestion g) on 2026-11-22, to apply if subscriptions are enabled.

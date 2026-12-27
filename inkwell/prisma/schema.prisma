@@ -16,7 +16,14 @@ model User {
   email     String     @unique
   name      String?
   photoUrl  String?
+  // Set once the reader changes or removes their photo, so signing in stops
+  // copying Google's over it (Phase 10a).
+  photoEdited Boolean @default(false)
+  // Never filled in: birthDate replaced it. Kept because migrations only add.
   age       Int?
+  birthDate DateTime? @db.Date
+  // An IANA name, like "Europe/Lisbon", or null when not chosen.
+  timeZone  String?
   // The secret in the reader's public wishlist link (8.2f), or null while it's
   // private. Turning sharing off and on again makes a new one.
   wishlistToken String? @unique
