@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 All steps built (2026-12-27); the build and the browser accessibility tests pass. Left: the user's signed-in checks of the "Done when" list, and Supabase's two migrations. Asked by the user on 2026-11-21, to come after the dashboard (Phase 9) and before Phase 11.
+✅ Closed (2026-12-27): all steps built, the build and the browser accessibility tests pass, and the user did the signed-in checks. Before the next deploy, Supabase needs the migrations `20261227120000_add_user_profile` and `20261227130000_add_user_hidden_sections`, or sign-in fails there. Asked by the user on 2026-11-21, to come after the dashboard (Phase 9) and before Phase 11.
 
 Goal: the reader can see and edit their profile: everything stored about them except the email.
 
@@ -78,7 +78,7 @@ Asked by the user on 2026-12-26, to be done after 10.0b and before the profile. 
 
 ## 10.0d — Fixes to "Currently reading": the streak on phones, and the books' order
 
-✅ Built (2026-12-27); the user is to check it on their phone.
+✅ Built (2026-12-27).
 
 Asked by the user on 2026-12-27.
 

@@ -2,89 +2,663 @@
 
 [← Plan overview](README.md)
 
-Goal: the journal itself, on top of the MVP and its read history: reading log, reviews and goals.
+🚧 In progress: 11a1 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 15 steps in 61 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
-## Journal backend
+Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
-Goal: the journal itself, with dated reading log entries and a review when you finish.
+## Decided (2026-12-27)
 
-**Already built in Phase 9a1 (2026-12-26):** `ReadingSession` with the day and a percentage only (pages and times are converted in `journal/progress.rules.ts`, the user's choice), and the "Track progress" form (`src/server/journal/`). Its columns differ from the ones below; extend that table (note, mood, minutes) rather than adding another.
+- **It looks like a book journal:** yellowish white, dotted paper, with pages that turn, using the Motion library if it suits.
+- **One notebook per year.** Each year is its own notebook, with a way to open past ones. A review is in the year its read ended.
+- **The sidebar's "Journal" group links to each section.**
+- **Sections:** reading list, book reviews with their rating, reading tracker, reading statistics, TBR tracker, series tracker, goal mosaic, book of the month and of the year battle, book matrix, and reading challenges. "Book rating/book review" and "Book reviews" are one section.
+- **Clicking a book in the reading list** turns the notebook to its review.
+- **Collages:** the cover, quotes and built-in decorations first; the reader's own photos in a later step.
+- **Goal mosaic:** a square per book, in four triangles colored by month, days, pages and genre (11i).
+- **Book matrix:** every book against every other, with the wins counted, to rank them (11k).
 
-**Steps**
+## What's there and what's missing
 
-1. **`ReadingSession` model:**
-   - Fields: `userBookId`, `date` (date only), `startPage?`, `endPage?`, `percent?` (0–100), `minutes?`, `note?`, `mood?` (small enum or emoji string), `createdAt`.
-   - Index on `(userBookId, date)`.
-   - Validation: at least one of pages, percent, minutes or note must be set, and `endPage >= startPage`.
-1b. **Current position, by format (all optional),** added at the user's request on 2026-11-08. Each kind of book shows its own measure of progress:
-   - **Physical book or ebook:** the current page, recorded as the session's `endPage`.
-   - **Ebook:** the current percentage, the session's `percent`.
-   - **Audiobook:** the time remaining, in a new optional `ReadingSession.minutesLeft` field. Progress is then (`UserBook.audioMinutes` − `minutesLeft`) ÷ `audioMinutes`. The length comes from Phase 3e.
-   - **Which format is being read:** a book can be owned in several formats, so add `ReadThrough.format BookFormat?`. It's chosen when a read starts, and defaults to the only format owned. The progress fields offered follow it.
-   - **Quick update:** "Update progress" on the dashboard and on a Reading book's card records a session holding just that one value, so the history keeps every update and nothing else needs filling in.
-   - **Validation:** a page no higher than the page count when it's known, a percentage from 0 to 100, and time remaining no more than the audiobook's length. All of them optional.
-2. **`Review` model:**
-   - Fields: `userBookId @unique`, `rating` (integer 1–10, displayed as half stars), `body?`, `favoriteQuote?`, `createdAt`, `updatedAt`.
-   - A rating can only be added when the status is `FINISHED` or `DNF`.
-3. **Progress helper:** `getProgress(userBook)` returns the latest page, percent or time remaining from the sessions, for the read's format. It converts to a percent when the page count (the reader's, then the catalog's) or the audiobook length is known.
-4. **Finish-a-book flow:** one service function sets the status to `FINISHED` (through the status rules) and optionally creates the review and a final reading session, all in one transaction.
-5. **Data access:** `logSession`, `updateSession`, `deleteSession`, `listSessions(userBookId)`, `upsertReview`. Each one checks that the `UserBook` belongs to the user.
-6. **Tests:** session validation, progress calculation (pages vs percent, unknown page count), and that the finish flow is atomic.
+| Section | Already stored | Missing |
+|---|---|---|
+| Reading list | title, authors, read dates | stars |
+| Book reviews | cover, authors, genre, year of the edition, pages, formats, read dates | rating, review, quotes, original language, year first published |
+| Reading tracker | percentage per day (`journal/progress.rules.readingDays`) | nothing |
+| Reading statistics | everything (`stats.service`) | an end date on the yearly functions |
+| TBR tracker | acquired and added dates, read starts | when a book leaves the TBR or is deleted |
+| Series tracker | only a guess from titles, in the Librarian | series name and number |
+| Goal mosaic | goals, finished reads, their dates, pages and genre | nothing |
+| Battles | finished books by month | the reader's picks |
+| Book matrix | finished books, and the books of the month (after 11j) | the winner of each pair |
+| Challenges | titles, genres, tropes, finished books | the challenges and what fills each square |
 
-**Done when**
+## How every substep works
 
-- You can log progress, finish a book with a review, and see the progress value the UI will show, all from tests or a script.
-- `npm run build` passes.
+Each one below is a full step: it can be started, checked and committed by itself, and leaves the app working. What's said here isn't repeated in them.
 
-## Goals backend
+- **Before code:** read the step's intro, ask its open questions if this is its first substep, and check the user's own changes.
+- **Reads and changes:** pages call `requireUser()` and a service; every change goes through a server action that authenticates and validates with zod. All queries filter by `userId`.
+- **New tables** come in a migration that only adds, with row-level security in it, and are deleted with the account. The user applies it on Supabase before deploying.
+- **A reader's value goes over the catalog's,** and nothing is guessed: an unknown detail is left empty or said to be unknown.
+- **Where things go:** pages in `components/pages/journal/<section>/`, hooks in `src/hooks/`, client logic in `src/lib/`, types in `src/types/`, backend in `src/server/<module>/` with its rules pure.
+- **Accessibility:** works by keyboard, at 320px and with zoomed text; nothing by color alone; axe in the component tests.
+- **Empty and loading:** each page has a text for a year with nothing in it, and a skeleton as tall as what it holds.
+- **Tests** listed are what's special to the substep, on top of the usual ones (scope by `userId`, refused input, axe).
+- **To finish:** `tsc`, lint, Knip and all tests pass; it's looked at in a browser at 320, 390 and 1280; the plan gets an Outcome; the user gets a commit message.
 
-Goal: flexible reading goals with progress that's always computed.
+## 11a — The notebook
 
-**Steps**
+The notebook itself, before any section. Questions 1–3 first.
 
-1. **`ReadingGoal` model** (the table comes with [Phase 9b1](phase-9-dashboard.md) and 9b8: books per year, books per month and percentage per day; this step adds the other metrics and periods):
-   - Fields: `userId`, `metric` (`BOOKS | PAGES | MINUTES`), `period` (`YEAR | MONTH | CUSTOM`), `startDate`, `endDate`, `target`, `createdAt`.
-   - Index on `(userId, startDate, endDate)`. Overlapping goals are allowed, for example a yearly books goal alongside a monthly pages goal.
-2. **Default goal** (9b1 already asks for the yearly goal on the dashboard when there's none). On first sign-in, or the first visit in a new year, suggest (don't create) a `BOOKS / YEAR` goal for the current year. The UI in Phase 11 confirms it.
-3. **Progress, `src/server/goals/progress.rules.ts`** (queries in `goal.model.ts`, orchestration in `goal.service.ts`). Computed, never stored:
-   - `BOOKS`: the number of finished reads inside the goal's dates, so a reread counts. Reads with no date, such as those from a bulk move, don't count.
-   - `PAGES`: pages read in the range, from the sessions. Falls back to `pageCount` for books finished with no sessions.
-   - `MINUTES`: the sum of `ReadingSession.minutes` in the range.
-   - Also returns "on track / behind" by comparing progress with the share of the period that has passed.
-4. **Tests:** progress for each metric, including edge cases like books finished on the period boundaries and timezones (store dates as UTC calendar dates), and on-track math.
+**A section appears in the notebook, the contents and the sidebar only once it's built,** so there are never links to empty places. The list grows with each step.
 
-**Done when**
+### 11a1 — The paper
 
-- The goal progress tests pass for all three metrics.
-- `npm run build` passes.
+- **Build:** one page of cream, dotted paper at `/journal/<year>`, with a heading and sample text.
+- **Paper:** the dots are a CSS background, with no image, 18px apart, chosen by the user over 24px and 12px, so only every third line of writing sits on a row of them. It stays cream in dark mode.
+- **Colors:** a `.notebook` scope in `globals.css` redefines the theme's tokens (text, muted text, borders, fields, focus ring, chart colors), so existing components work on it unchanged. Dialogs and menus opened from it keep the app's theme.
+- **Font:** as answered in question 2, loaded with `next/font`.
+- **Tests:** contrast of each token on the paper (4.5:1 for text, 3:1 for the rest).
+- **Done when:** the page looks the same in light and dark mode, and a button, a field, a switch and a chart are readable on it.
 
-## Journal UI
+**Outcome (2026-12-27):** ✅ built. `components/pages/journal/Paper.tsx` is the page, with titles in Caveat and the rest in Geist, loaded only in the journal. The colors are `.notebook` in `globals.css`: the light theme's, with its own where the paper needs them. The app is always in dark mode, so the `dark:` styles are switched off inside the notebook. Contrast is checked by `paper-contrast.test.ts`; field borders and all five chart colors are at least 3:1. Looked at in Chrome at 320, 390 and 1280 with buttons, fields, switches and chart colors. A year outside the reader's is already "not found". Nothing links to it yet (11a4).
 
-- **Dashboard** (built in [Phase 9](phase-9-dashboard.md)): add a quick "log progress" to its currently reading books, progress on the active goal, and recent log entries.
-- **Lists**: on the MVP's TBR and Wishlist, add genre, trope, length and tag filters, sorting, drag-to-reorder priority for TBR (a `position` column on `UserBook`), and a "Pick my next read" random suggestion.
-- **Book page**: metadata, AI tags, status changes (start, finish, DNF), reading log timeline, review.
-- **Reading log**: quick entry (current page, percent or time remaining depending on the format, minutes, note, mood).
-- **Percentage read per day** (moved from Phase 9b2 by the user, 2026-12-26: in the journal only, not on the dashboard): a bar per day with a segment for each book, stacked; 14 days on phones and 30 on wider screens. From `journal/progress.rules.readingDays`, which needs each book's whole history, since a day is measured from the update before it. A day read with no progress tracked gets a dot, and a first update, which counts everything up to it, says so.
-- **Books added per year, by type** (moved from Phase 9e by the user, 2026-12-26: in the journal, not on the dashboard): a stacked bar per year, one segment per format (ebook, physical, audiobook, "not owned" for the wishlist), with the year's total above it. The year comes from `acquiredAt`, falling back to `addedAt`; the two stay separate in the data. Still open: [Phase 9](phase-9-dashboard.md)'s questions 2–4 (which date, format or source, which shelves).
-- **Then vs now** (asked by the user, 2026-12-26): a section comparing this year with the previous one, side by side.
-  - **What it compares** (chosen by the user, 2026-12-26): the number of books finished, their total pages, their formats, their genres and their authors. Nothing else.
-  - **The same part of both years** (question 1): on 10 March, last year counts up to 10 March too, or this year would look behind until December. Last year's full total is shown beside it. On 29 February, last year counts up to the 28th.
-  - **Changes in words as well as color:** "4 more than by this day last year", never a green or red arrow alone. Fewer isn't shown as bad.
-  - **Missing data:** a figure last year has nothing for says "No data", not 0. With no finished book last year, the section says what it will compare instead.
-  - **Total pages** are counted as on the dashboard ([Phase 10, 10.0c](phase-10-profile.md)), with the books that have no page count said for each year.
-  - **Where it comes from:** `stats.service`'s yearly functions (10.0c's total, `getYearProgress`, `getGenreBreakdown`, `getAuthorBreakdown`, `getFormatBreakdown`), given an end date, and pure rules for the differences. Reads finished with only a month or a year known count only in the full total. Nothing is stored, and there's no migration.
-  - **Tests:** the same-day cut (29 February, partial dates), the differences (more, fewer, equal, no data), queries scoped by `userId`, and axe on the section.
-- **Challenges** (asked by the user, 2026-12-26): a section for reading challenges. ⏳ **To be defined with the user before any work on it:** nothing about it is decided yet (question 3).
-- **Review**: shown when you finish a book. Rating, text and favorite quote.
-- **Goals**: create or edit goals; the default yearly books goal is suggested on first login.
-- Server Components plus Server Actions for mutations, Tailwind 4, mobile-first (you'll log reading from your phone).
+### 11a2 — Pages and the contents
+
+- **Build:** the list of sections, a contents page, and Previous and Next buttons that move between pages, with no animation.
+- **Addresses:** `/journal/<year>/<section>`, with `/2`, `/3`… for a section's further pages. `/journal` goes to this year. An unknown section, or a year outside the reader's, is "not found". The years are the dashboard's (`stats.service.getDashboardYears`).
+- **Where:** `src/lib/journal-pages.ts` (pure): the sections in order, their names and addresses, and what comes before and after a page.
+- **Accessibility:** each page is a region named by its heading. The buttons name where they go ("Next: Reading list"), and are left out at the first and last page.
+- **Tests:** the order, the ends, addresses, and not-found cases.
+- **Done when:** every page can be reached from the contents and with the buttons, and a reload stays on it.
+
+### 11a3 — Two pages side by side
+
+- **Build:** a spread with a spine between two pages when the notebook is wide enough, by its own width and not the screen's; one page otherwise.
+- **Moving:** by spreads when there are two, by pages when there's one. A link to a page opens the spread it's in. Changing the window's size keeps the page.
+- **Long sections:** a list says how many lines fit a page, and the rest goes on to numbered pages. A page still grows with its content, so zoomed text is never cut off.
+- **Tests:** which pages share a spread, odd numbers of pages, moving in each mode, and a list of exactly one page and one more line.
+- **Done when:** at 1280 there are two pages, at 390 one, with nothing cut off at 200% zoom.
+
+### 11a4 — Links to the sections
+
+- **Build:** the sidebar's "Journal" group with a link per section, for this year, and "Journal" in the phone tab bar, which opens the contents.
+- **Where:** `layout/Sidebar/Content.tsx` and `MobileTabBar.tsx`, from 11a2's list. The tab bar gets a sixth item, so check that all six fit at 320px; if not, ask which one moves to "More".
+- **The current section is marked** (`aria-current`), also in a past year's notebook or on a further page.
+- **Tests:** the links match the list, the marked one, and the drawer closing on phones.
+- **Done when:** each built section is one click away from anywhere in the app.
+
+### 11a5 — Trying the page turn
+
+- **Build:** a trial, not kept: the same page turning around the spine with Motion and with plain CSS 3D.
+- **Compare:** smoothness on the user's phone with a full page on it, how it looks in the middle of the turn, what it adds to the download, and stopping halfway.
+- **Motion** is added only for the trial, in the latest version at least two weeks old (15.0.2 on 2026-12-27), and removed if it isn't chosen.
+- **Done when:** the user has tried both and picked one. The plan records the choice and why.
+
+### 11a6 — The page turn
+
+- **Build:** the chosen turn between pages and spreads, forward and back. A far link is one turn, not one per page.
+- **How:** the notebook stays mounted in the journal's layout and keeps the old page while the new one comes in, so nothing flashes. A second move during a turn finishes the first at once.
+- **Loaded only in the journal.** The turn is skipped with reduced motion (`lib/prefers-still.ts`).
+- **Accessibility:** what's turning can't be focused or read twice. After it, the focus goes to the new page's heading, which announces it.
+- **Tests:** direction, a move during a turn, reduced motion, and where the focus lands.
+- **Done when:** turning is smooth on the user's phone, and works the same with reduced motion on.
+
+### 11a7 — Arrow keys and swiping
+
+- **Build:** left and right arrows, and a sideways swipe, turn the page.
+- **Never by accident:** arrows do nothing while a field, menu, tab list, slider or dialog has the focus. A swipe is ignored when it's mostly vertical or starts on something that scrolls sideways.
+- **Where:** `src/hooks/use-page-turning.ts`.
+- **Tests:** each of those exceptions, the first and last page, and short swipes.
+- **Done when:** a phone can go through the notebook with a thumb, and typing in a field never turns a page.
+
+### 11a8 — Past years
+
+- **Build:** opening another year's notebook, from the contents page. And the cover with the year, which `/journal` opens on (question 3).
+- **The same section** opens in the other year when it exists there, or the contents.
+- **Every page says its year,** so a past notebook isn't taken for this one, and there's a way back to this year.
+- **Tests:** the years on offer, the section kept, a new reader with only this year, and 1 January.
+- **Done when:** last year's notebook opens, and the browser accessibility tests cover the notebook.
+
+## 11b — Recording what happens to the TBR
+
+Every week without this is history the TBR tracker (11g) can never show, so it comes early. Question 7 first. Nothing to see yet. **11b1 to 11b3 are deployed together,** or some moves would be missed.
+
+A TBR book always has a format, since without one it's on the Wishlist. So a row only needs a book's formats before and after a change, and no formats means "not on the TBR".
+
+### 11b1 — The table and its rules
+
+- **Build:** `TbrEvent`: `userId`, `userBookId` (emptied, not deleted, when the book goes), `date` (the reader's calendar day), `formatsBefore`, `formatsAfter`, `reason` (added, started, finished, stopped, to the wishlist, back, formats, removed, counted), `createdAt`. Indexed by reader and date.
+- **Rules:** `server/tbr/tbr.rules.ts`: whether a change needs a row, and what each row adds and takes away for all books and for each format.
+- **Tests:** every pair of statuses, a format added or removed, and a change that doesn't touch the TBR, which gives no row.
+- **Done when:** the rules cover each status change in `status.rules.ts`, and nothing in the app has changed.
+
+### 11b2 — Recording single changes
+
+- **Build:** a row in the same transaction for `addBookToLibrary`, `updateStatus`, `moveUserBook`, `editUserBook`, `updateFormats` and `removeUserBook`, through one function in `server/tbr/`.
+- **The day** is the reader's own: from their stored timezone, or UTC without one.
+- **Also from the journal:** logging a book as read can start it (`journal.service`), which leaves the TBR.
+- **Tests:** a row for each of these; none when the change fails or is undone; a format added to a TBR book.
+- **Done when:** changing one book in any way leaves the rows equal to the shelf.
+
+### 11b3 — Recording the rest, and the first count
+
+- **Build:** the same for `updateStatuses`, `removeUserBooks`, both imports, and a document replaced by a found book. Written many at a time, so an import of 200 stays fast.
+- **The first count:** a one-time script, safe to run twice, that writes a "counted" row for each book now on the TBR. Run locally, then by the user on Supabase right after the deploy.
+- **Then** `/privacy` says this history is kept.
+- **Tests:** a bulk move over several statuses, an import that only adds formats, running the count twice, and a check that adds up all rows and compares them with the shelf, for each format.
+- **Done when:** that check passes on the local copy of the user's library after moves of every kind.
+
+## 11c — Book reviews
+
+A page for each finished read, first showing what Inkwell knows, then what the reader writes. Questions 4 and 5 first. Written here as one review per read, as recommended.
+
+Reviews are private: only their reader sees them, and they're never sent to the AI.
+
+### 11c1 — The review page
+
+- **Build:** `/journal/<year>/reviews/<read id>`: cover, title, authors, genre, year, pages or audiobook length, format, and start and end dates.
+- **Data:** a new `getReview(userId, readId)` in `server/reviews/`, with the reader's values first. The year in the address must be the one the read ended in; otherwise it goes to the right one.
+- **In the notebook:** the year's reviews are its pages, in the order the books were finished. The section's first page is the year's first review.
+- **Dates** as the book's page writes them (`read-label.rules`), partial ones too.
+- **Tests:** another reader's read is "not found", missing details, a reread with its own dates, and moving between reviews.
+- **Done when:** every read finished in the year has its page.
+
+### 11c2 — The rating
+
+- **Build:** stars on the review page, saved at once.
+- **Data:** `Review`: one per read (`readThroughId` unique), `rating` from 1 to 10 or empty, dates. Deleted with its read.
+- **Stars:** halves if chosen in question 5. One control for mouse, touch and arrow keys, named in words ("3 and a half stars"), that can also be cleared.
+- **Where:** `common/StarRating.tsx`, with a small one that only shows, for the lists.
+- **Tests:** 1 and 10, 0 and 11 refused, clearing, a read still going refused, and a failed save putting the old stars back.
+- **Done when:** a rating given on a phone shows after a reload.
+
+### 11c3 — The review text
+
+- **Build:** a pencil turns the review into a text field on the paper, with Save and Cancel, as in the profile.
+- **Data:** `Review.body`, plain text up to 10,000 characters. Line breaks are kept, and nothing in it is run as HTML.
+- **Not losing text:** leaving the page with unsaved text asks first, by turn, link, reload or closing the tab.
+- **Tests:** the limit, text that looks like HTML, saving an empty one, each way of leaving, and a failed save keeping what was typed.
+- **Done when:** a long review can be written on a phone and read back with its paragraphs.
+
+### 11c4 — Quotes
+
+- **Build:** a section on the review page to add, edit and remove quotes, each with an optional page.
+- **Data:** `Quote`: `readThroughId`, `text` up to 2,000 characters, `page` or empty, `createdAt`. Ordered by page, then by when they were added.
+- **Removing** asks first, since it can't be undone.
+- **Tests:** the order, a page over the book's length refused only when the length is known, an audiobook with no pages, and the limit of 100 quotes a read.
+- **Done when:** three quotes can be added in a row without leaving the keyboard.
+
+### 11c5 — Year first published
+
+- **Now:** `Book.publishedYear` is mixed: a book added by search has the year it was first published, one added by ISBN has its edition's.
+- **Build:** `Book.firstPublishedYear` and the reader's own on `UserBook`, looked up from Open Library's work when a book is added, and edited in `AddBookForm`. The review shows the one chosen in question 5.
+- **Books already there:** a one-time script fills in what Open Library knows, a few at a time to respect its limits, and never writes over a value.
+- **Tests:** the lookup with recorded answers, blanks only, the reader's value first, and a year in the future refused.
+- **Done when:** an old classic in a new edition shows the right year.
+
+### 11c6 — Original language
+
+- **Build:** the same path as 11c5: `Book.originalLanguage` and the reader's own, as a language code, shown by name.
+- **Source:** Open Library often doesn't have it, so empty is normal and the reader picks it from a list in `AddBookForm`. The edition's own language is never taken as the original one.
+- **Tests:** codes that don't exist refused, names shown, and an edition's language not used.
+- **Done when:** it can be set in the form and shows on the review.
+
+### 11c7 — Ways in
+
+- **Build:** "Review" on the book's page for each finished read, showing its stars; and after marking a book as finished, a message with a link to its review. Never a form in the way.
+- **Where:** `books/details/ReadsTimeline.tsx`, `useBookActions`. This adds the rating to what the book's page shows, which `AGENTS.md` limits to the reads and their dates, so its rule is updated with the user's OK.
+- **Then** `/privacy` lists ratings, reviews and quotes.
+- **Tests:** each way in, a bulk move giving no link, and a finish with no known date.
+- **Done when:** finishing a book leads to its review in one click, or can be ignored.
+
+## 11d — Reading list
+
+The year's finished reads as a list, as in a paper journal. Question 4 decides whether DNF books are in it.
+
+### 11d1 — The list
+
+- **Build:** a line per read: title, author, start and end dates, and stars, over as many pages as it needs.
+- **Order:** by the day finished. A read with only a month goes at the end of that month, and one with only a year at the end of the list. A reread has its own line.
+- **On phones** each line folds in two: title and stars, then author and dates.
+- **Data:** `stats.model.listFinishedReads` extended, with the rating.
+- **Tests:** the order with partial dates, rereads, no stars yet, and page breaks.
+- **Done when:** its number of lines is the year's finished count on the dashboard.
+
+### 11d2 — From a line to its review
+
+- **Build:** choosing a line turns the notebook to that review, and Back returns to the same page with the focus on that line.
+- **The whole line is the target,** with the title as the link's name.
+- **Tests:** a line on a further page, Back, and the keyboard.
+- **Done when:** the list can be read review by review, going back each time without losing the place.
+
+## 11e — Reading tracker
+
+How much was read each day (moved from Phase 9b2 by the user, 2026-12-26: only in the journal).
+
+### 11e1 — The latest days
+
+- **Build:** a bar per day with a segment for each book, stacked: 14 days on phones, 30 on wider pages.
+- **Data:** `journal/progress.rules.readingDays`, which needs each book's whole history, since a day is measured from the update before it.
+- **Two special days:** one read with no progress tracked has a dot, and a first update, which counts everything up to it, says so.
+- **In words:** choosing a day lists its books with their percentages; the same is a table for screen readers.
+- **Tests:** two books on a day, a reread starting again, a correction backwards, and both special days.
+- **Done when:** the days with something read are the same as on the dashboard's calendar.
+
+### 11e2 — The whole year and the goal
+
+- **Build:** moving by month through the notebook's year, opening on the latest days (December in a past year), and the daily goal as a line across when there's one.
+- **The goal** is that year's. Days that reach it are said in words too.
+- **Tests:** the first and last months, no goal, and a goal above every bar.
+- **Done when:** any day of the year can be reached, and matches 11e1's rules.
+
+## 11f — Reading statistics
+
+"Then vs now" (asked by the user, 2026-12-26), and two charts over the years. Question 6 first. Charts use shadcn's `ui/chart.tsx` with 11a1's colors.
+
+**Then vs now compares** the number of books, total pages, formats, genres and authors, chosen by the user, and nothing else. It's the notebook's year against the one before it, nothing is stored, and there's no migration.
+
+### 11f1 — Then vs now: the rules
+
+- **Build:** in `server/stats/`, the yearly functions take an end date, and pure rules give the differences.
+- **The same part of both years:** on 10 March, last year counts up to 10 March, with its full total kept beside it. On 29 February, last year counts up to the 28th. A past notebook compares two whole years.
+- **Partial dates:** a read with only a month or a year known counts only in the full total.
+- **Differences in words:** "4 more than by this day last year", "the same", or "No data" when there's nothing to compare, never 0.
+- **Tests:** each of these, and equal years.
+- **Done when:** the rules give every sentence the page needs, with no page yet.
+
+### 11f2 — Then vs now: books and pages
+
+- **Build:** the page, with the two years side by side for books finished and total pages.
+- **Pages** as on the dashboard ([10.0c](phase-10-profile.md)), saying for each year how many books have no page count.
+- **Tone:** fewer isn't shown as bad: no red, no arrows alone.
+- **With nothing the year before,** the page says what it will compare next year.
+- **Tests:** both years, one empty, and missing page counts.
+- **Done when:** this year's numbers are the dashboard's.
+
+### 11f3 — Then vs now: formats, genres and authors
+
+- **Build:** the three other comparisons, on a second page if they don't fit.
+- **Formats:** each with its count in both years; a book in two formats counts in each, and the page says so.
+- **Genres:** the most read of either year, with "Other", using `genreBreakdown` and the genre each card shows.
+- **Authors:** those with two or more reads in either year, saying who is new and who was read in both.
+- **Tests:** a genre in only one year, "Other" on both sides, and ties.
+- **Done when:** the five comparisons the user chose are all there.
+
+### 11f4 — Books per month, by year
+
+- **Build:** a chart with the months across and a line for each year, the notebook's year standing out. This year stops at the current month.
+- **Which years:** the notebook's and up to three before it; others can be turned on, up to five at once so the lines can be told apart.
+- **Not only by color:** each line has its own dash and its year at the end, with a table for screen readers.
+- **Tests:** years with no books, partial dates (a year alone isn't in any month, and the page says how many), and the limit of five.
+- **Done when:** a month's number is the one on the dashboard for that year.
+
+### 11f5 — Books added per year, by type
+
+- **Build:** a stacked bar per year, a segment per format (ebook, physical, audiobook, "not owned" for the wishlist), with the total above (moved from Phase 9e by the user, 2026-12-26).
+- **First:** [Phase 9](phase-9-dashboard.md)'s questions 2–4 (which date, format or source, which shelves).
+- **The year** is from `acquiredAt`, or `addedAt` when it isn't known. The two are never mixed in the data.
+- **Tests:** a book in two formats, no acquired date, and a year with none.
+- **Done when:** the totals add up to the library, by the rule chosen.
+
+## 11g — TBR tracker
+
+How the TBR grows and shrinks, month by month. Needs 11b. Question 8 first.
+
+### 11g1 — The table
+
+- **Build:** a row per month: the number at the start, added, removed, and the new total, which is the next month's start. The year's own totals are under it.
+- **Data:** `server/tbr/` adds up 11b's rows. Months to come are left out, and the current one says "so far".
+- **"Counted" rows** are the starting number, never "added".
+- **Tests:** a book added and started in the same month, one that comes back, a removed one, and a month with nothing.
+- **Done when:** the last total is the number on the TBR shelf.
+
+### 11g2 — By format
+
+- **Build:** a filter over the table: all, ebook, physical, audiobook.
+- **Counting:** a book in two formats is in each, and once in "all", so the formats can add up to more, which the page says. A format added to a TBR book is an addition for that format only.
+- **Not in the address:** a reload starts on "all", as the shelves do.
+- **Tests:** a book in two formats, a format added then removed, and each filter against its shelf.
+- **Done when:** each filter's last total is the TBR shelf's with the same filter.
+
+### 11g3 — Months before the recording
+
+- **Build:** earlier months, worked out backwards from the first count using acquired dates (or the date chosen in question 8) and read starts.
+- **Marked as estimates,** with why: deleted books and moves weren't recorded. A book with no known date is in the earliest total, not in a month.
+- **Tests:** the join with the first recorded month, finished books that were never on the TBR, and unknown dates.
+- **Done when:** a past year shows a full table with every estimated month marked, and the totals meet the first count with no jump.
+
+## 11h — Series tracker
+
+Which books of each series are read, owned or missing. Question 9 first.
+
+### 11h1 — Series on a book
+
+- **Build:** a series name and the book's number in it, in `AddBookForm`, shown on the book's page.
+- **Data:** `seriesName` and `seriesNumber` on `Book`, and on `UserBook` with `seriesEdited`, so a reader can also remove a wrong one, as with genres. Numbers allow 2.5, and a book can have a series with no number.
+- **The same series:** names are compared without case, accents and a leading "The". The field suggests the reader's own series, so one isn't written in two ways.
+- **Tests:** 0, 2.5 and no number, removing one, and names that only look different.
+- **Done when:** three books put in a series by hand are known to be together.
+
+### 11h2 — Looking it up
+
+- **Build:** when a book is added by ISBN or search, its series comes from Open Library when it has one.
+- **Its text is untidy** ("Throne of Glass, #1", "Book 2"): a pure parser takes the name and number, and gives nothing when unsure.
+- **Rules:** fills blanks only, never a private book, never over a reader's value (`books/catalog-blanks.rules.ts`).
+- **Tests:** a set of recorded texts, and one the parser refuses.
+- **Done when:** adding a well-known series book fills both fields.
+
+### 11h3 — The series page
+
+- **Build:** a row per series read in the notebook's year, with all its books in order, whatever year they were read in.
+- **Each book** shows its cover and says finished, reading, on the TBR, wished for or DNF. A missing number is an empty place ("Book 3 isn't in your library").
+- **How many books it has:** the reader can write it (`UserSeries`, one per reader and series), and then the row shows "3 of 7". Never guessed.
+- **Opens** the book's page.
+- **Tests:** gaps, 2.5 between 2 and 3, two books with the same number, and a series with one book.
+- **Done when:** a series read over two years is whole in both notebooks.
+
+### 11h4 — The books already there
+
+- **Build:** filling in series for the library as it is, in the way chosen in question 9.
+- **Step one, free:** titles that say it ("Name (Series Book 2)"), using what the Librarian already looks for (`librarian.rules.ts`), and Open Library by the ids already stored.
+- **The reader confirms** in a list of suggestions, since these are guesses: accept, change or skip each, or accept all.
+- **Step two, only if chosen:** the AI enrichment for what's left, with its cost told first.
+- **Then** the Librarian's series question uses the stored series before its guess.
+- **Tests:** a suggestion never saved without the reader, and running it again only offering what's left.
+- **Done when:** the user's library has its series, and how many are still unknown is written in the Outcome.
+
+## 11i — Goal mosaic
+
+Defined by the user on 2026-12-27, with photos of their paper one: a square for each book in the year's goal, cut into four triangles by its diagonals, each colored by a detail. The key and the mosaic face each other. Nothing is stored. Questions 14 and 15 first.
+
+### 11i1 — The rules
+
+- **Build:** `server/stats/mosaic.rules.ts`: the band of each detail, clockwise from the left.
+  - **1, left, month** it was finished: 12.
+  - **2, top, days** it took: 1 to 11, and 12 or more. The first and last day both count, as on the book's page.
+  - **3, right, pages:** up to 100, 101–150, 151–200, 201–250, 251–300, 301–350, 351–400, 401–450, and more than 450.
+  - **4, bottom, genre:** the one its card shows. The user's own key has Romance, Young Adult, Fantasy, Thriller, Literary Fiction, Classics, Sci-Fi, LGBT and Mystery (question 14).
+- **Unknown:** no page count, no start date or only a year gives no band, never a guess.
+- **Tests:** each band's edges (100 and 101, 450 and 451, 11 and 12 days), one-day reads, and each unknown.
+- **Done when:** any read gives its four bands.
+
+### 11i2 — The key
+
+- **Build:** the key page: the numbered square showing which triangle is which, then the four lists with their colors.
+- **Colors** start from the user's own (reds and oranges to purple over the year, yellows to greens to blues for the days), adjusted to be told apart on the paper. Colors repeat between details, as on paper, since the triangle says which one it is.
+- **Tests:** neighbors in each list are different enough, and each list has all its bands.
+- **Done when:** the user agrees with the colors.
+
+### 11i3 — The mosaic
+
+- **Build:** a square per book in the goal, in rows of 8, on the page facing the key. Each finished read fills the next one, in the order they were finished.
+- **Past the goal,** or with no goal: as answered in question 15.
+- **Drawn as SVG,** so it stays sharp, with a thin outline on every triangle so an unknown one is seen to be empty.
+- **Tests:** none, some, exactly all and more than the goal; rereads; and 104 squares at 320px.
+- **Done when:** the filled squares are the year's finished count.
+
+### 11i4 — Choosing a square
+
+- **Build:** choosing a square shows its book and four details in words, with a link to its review.
+- **Keyboard:** the mosaic is one stop, with the arrow keys moving between squares. That's inside the grid, so the arrows don't turn the page there (11a7).
+- **Screen readers:** each square is named by its book, and an empty one says "not read yet".
+- **Tests:** the keys at the ends of rows, unknown details in words, and closing with Escape.
+- **Done when:** the mosaic can be understood with no colors at all.
+
+## 11j — Book of the month and of the year
+
+The reader's favorite of each month, and then of the year. Question 10 first.
+
+### 11j1 — Picking a month's book
+
+- **Build:** for each month, choosing one of the books finished in it. A month with one book still asks; one with none is skipped.
+- **Data:** `MonthPick`: reader, year, month and read, one per month.
+- **When things change:** if the read is deleted or no longer ends in that month, the pick is gone and the month asks again, rather than showing a wrong book.
+- **Partial dates:** a read with only a year known can't be picked for a month.
+- **Tests:** changing a pick, a book finished in another month refused, another reader's read refused, and a changed date.
+- **Done when:** a pick is kept, and disappears when its read moves to another month.
+
+### 11j2 — The twelve months
+
+- **Build:** the page with twelve places, each with its month and the picked cover. A month without a pick says "Choose", and months to come are empty.
+- **On phones** three across, and four on wider pages.
+- **Opens** the choice for that month, with a link to the picked book's review.
+- **Tests:** this year and a past one, months with no books, and cover fallbacks.
+- **Done when:** the whole year is seen at once, and any month can be changed from it.
+
+### 11j3 — The book of the year
+
+- **After 11k4,** since the year's matrix decides it (recommended in question 10). If the user wants a bracket too, it's planned here before it's built.
+- **Build:** a large place for the winner on 11j2's page, with a link to the matrix. Until every pair is chosen it says how many are left.
+- **Tests:** an unfinished matrix, a finished one, a shared first place, and a pick changed afterwards.
+- **Done when:** finishing the matrix shows the winner here.
+
+## 11k — Book matrix
+
+Defined by the user on 2026-12-27, with photos of their paper one: up to 12 books, every one against every other, one pair at a time, to rank them. A staircase with a row per book: its own letter and color in the row's last square, its title after it, and in every other square the letter of the one the reader liked more. Under it, each letter's number of wins. Needs 11j1. Question 13 first.
+
+### 11k1 — The rules
+
+- **Build:** `server/matrix/matrix.rules.ts`: the pairs of a set of books, the wins of each, and their places.
+- **Counting:** a book's own square doesn't count. With all pairs chosen, the wins add up to the number of pairs (66 for 12 books).
+- **Ties:** two books with the same wins are ordered by the pair between them. When that doesn't settle it (three in a circle), they share the place.
+- **Tests:** the user's own example: 11 books and 55 pairs, with wins 5, 0, 2, 8, 9, 3, 1, 10, 4, 6 and 7 from A to K. Also ties, a circle, one book, and pairs not chosen yet.
+- **Done when:** the example gives *HP*, *Astrid Parker Doesn't Fail* and *Silver Tears* as the first three.
+
+### 11k2 — The year's matrix
+
+- **Build:** the staircase for the year, a row per month from J to D with that month's book, its totals under it, and choosing a square to say which of its two books was liked more.
+- **Data:** `Matrix` (reader, year, kind), `MatrixBook` (its place and read) and `MatrixPair` (the two books and the winner). Totals and places are worked out.
+- **As the year goes:** a month with no pick has an empty row. When a month's book changes, only its pairs are cleared, and the reader is told before.
+- **Letters repeat** (J for January, June and July), so squares are always named in full for screen readers ("June or March: March").
+- **On phones** the staircase fits by shrinking to 12 small columns, and the titles go in a list under it.
+- **Tests:** choosing, changing, a changed month, a book from another year refused, and a table's structure.
+- **Done when:** all pairs so far can be chosen, and the totals are 11k1's.
+
+### 11k3 — Pair after pair
+
+- **Build:** "Continue" shows two covers with "Which did you like more?", then the next pair not chosen yet, until none is left. The easy way on a phone.
+- **With** how many are left, a way back to the last pair, and stopping at any time: each choice is saved at once.
+- **The order** changes books often, so the same one isn't asked about five times in a row.
+- **Tests:** the order, going back, stopping and continuing, a failed save, and the last pair.
+- **Done when:** 66 pairs can be done with one thumb.
+
+### 11k4 — The podium
+
+- **Build:** under the year's matrix, the covers of the first three, first in the middle and highest, as in the user's photo.
+- **"So far"** until every pair is chosen. A shared place shows both covers.
+- **Read in order** (first, second, third) by screen readers, whatever their places on the page.
+- **Tests:** unfinished, shared places, and fewer than three books.
+- **Done when:** the podium follows the matrix as pairs are chosen.
+
+### 11k5 — The A to L matrix
+
+- **Build:** another matrix for up to 12 books, as answered in question 13, lettered A to L, with a title of its own and the places from 1st to 12th under it.
+- **Picking the books** from the reader's finished ones, as the Librarian does for its die. Adding one later adds only its pairs; removing one removes them, after asking.
+- **Shares everything** with the year's: the rules, the staircase and pair after pair.
+- **Tests:** 2 and 12 books, a 13th refused, adding and removing, deleting the matrix, and the same read twice refused.
+- **Done when:** the user's paper example can be made in the app, with the same result.
+
+## 11l — Reading challenges
+
+Cards of squares, each filled by a finished read of the year. One way of storing them, so a new kind is mostly new rules. Built one kind at a time. Questions 11 and 12 first.
+
+### 11l1 — Storing a challenge
+
+- **Build:** the tables and rules, with the alphabet as the first kind.
+- **Data:** `Challenge` (reader, year, kind, title) and `ChallengeSquare` (its place, what it asks for, and the read that fills it, or empty). A square opens again when its read is deleted or leaves the year.
+- **Rules:** `server/challenges/`: what each kind's squares are, which reads fit one, and how far along it is, which is never stored.
+- **The alphabet:** the first letter of the title, skipping "The", "A" and "An" and any accents. A title starting with a number fits no letter.
+- **Tests:** those titles, a read of another year refused, one that doesn't fit refused, and the rule from question 12.
+- **Done when:** a challenge can be made and filled from tests.
+
+### 11l2 — The alphabet page
+
+- **Build:** starting the challenge, then 26 squares with the letter, or the cover of its book.
+- **Filling:** choosing a letter lists the reads that fit. Letters with one waiting are marked in words too.
+- **Progress** is written: "14 of 26". Hard letters can stay empty with nothing lost.
+- **Tests:** none, some and all filled, changing and clearing a square, and a letter nothing fits.
+- **Done when:** a year's reads fill their letters in a few clicks.
+
+### 11l3 — Tropes
+
+- **Build:** a square per trope, for tropes the reader picks from the curated list (12 at first, up to 24).
+- **Fits:** a read whose shown trope is that one. A book has one shown trope, so the reader can also fill a square with any read they say fits.
+- **Tests:** an edited trope, a book with none, changing the picked tropes with squares already filled, and a trope later removed from the list.
+- **Done when:** the challenge works with no new table.
+
+### 11l4 — Bingo: the card
+
+- **Build:** making a 5 × 5 card: its prompts, with a free middle square, shuffled, and seen before starting.
+- **Prompts** come from the answer to question 12: a ready list, the reader's own, or both. Up to 60 characters each, so they fit a square on a phone.
+- **Once started** the prompts stay in place, so lines mean something. Before that they can be changed or shuffled again.
+- **Tests:** 24 different prompts needed, too long refused, and the card the same after a reload.
+- **Done when:** a card can be made and started on a phone.
+
+### 11l5 — Bingo: playing
+
+- **Build:** filling squares with the year's reads, and counting lines: rows, columns and diagonals.
+- **What fits** is up to the reader, except prompts Inkwell can check (a genre, a length, a format), where it suggests books first.
+- **A line** is announced in words and marked with more than color. The free square counts.
+- **Tests:** each kind of line, two at once, a full card, and a line lost when a square is cleared.
+- **Done when:** a line made by the last square is noticed at once.
+
+## 11m — Collages
+
+A space on the review page to decorate, as the user does on paper. Decorations first; own photos in 11n. Needs 11c4 for the quotes.
+
+### 11m1 — The space and the cover
+
+- **Build:** the space, with an Edit button, where the book's cover can be placed and moved.
+- **Data:** `CollageItem`: its read, kind, place, width, angle, order and contents. Places are shares of the space (0 to 1), so it's the same collage on a phone and a laptop.
+- **Moving:** by dragging, with the arrow keys, and with buttons, so dragging is never needed. While editing, a drag doesn't turn the page.
+- **Saved** with Save, all at once, with the same warning as the review text before leaving.
+- **Screen readers:** out of editing it's one picture with a text listing what's in it.
+- **Tests:** places outside the space refused, each way of moving, the limit of 40 items, and Cancel.
+- **Done when:** a cover placed on a laptop is in the same place on a phone.
+
+### 11m2 — Size, angle and order
+
+- **Build:** resizing, turning, bringing to front, sending to back, copying and removing the chosen item.
+- **On a phone** by two fingers on an item, and by buttons everywhere.
+- **Undo** for the last changes while editing.
+- **Tests:** the smallest and largest sizes, angles past a full turn, the order after removing one, and undo at both ends.
+- **Done when:** everything can be done with the keyboard alone.
+
+### 11m3 — Quotes and papers
+
+- **Build:** the read's quotes as pieces of paper, and colored or patterned papers to put behind things, with a short text of the reader's own on them.
+- **A quote stays linked:** editing it on the review changes it here, and deleting it removes its piece, after saying so.
+- **Text** wraps and shrinks to fit its paper, down to a readable size. Each paper's text color is checked for contrast.
+- **Tests:** a very long quote, a deleted one, and the text list including the quotes.
+- **Done when:** a quote can be placed on a paper in three clicks.
+
+### 11m4 — Tape and stickers
+
+- **Build:** a drawer with tape, stickers and stamps, grouped and named.
+- **Where from:** drawn for the app as SVG, or with a license that allows it, listed in the repository. The user approves the set.
+- **Colors** of some can be changed, among the notebook's own.
+- **Loaded** only when the drawer opens, and only the ones used when it's just shown.
+- **Tests:** every sticker has a name, an unknown one refused, and one later removed from the set not breaking a collage.
+- **Done when:** the user can make one like their paper ones.
+
+## 11n — Own photos in collages
+
+Photos need a file storage, which is a new service with a cost and privacy changes. To be confirmed with the user before it starts.
+
+### 11n1 — The storage
+
+- **Decide with the user:** Firebase Storage or Supabase Storage, both already used by the app for other things: their free limits, cost past them, and which side enforces who can open a file.
+- **Build:** the adapter in `src/config/`, private by default, with a local or emulated one for tests. The user makes the bucket and adds the keys, and `.env.example` lists them.
+- **The same choice** serves the profile picture upload in [Phase 15](phase-15-subscriptions.md).
+- **Tests:** a file saved, read and deleted against the emulator, and no address that opens without permission.
+- **Done when:** a test file can only be opened by its owner.
+
+### 11n2 — Uploading safely
+
+- **Build:** an upload route for one photo at a time, with progress and a clear refusal.
+- **On the server:** the type is checked from the content and not the name (JPEG, PNG, WebP), the size is limited, and the picture is made again smaller, which removes the location and other hidden data. HEIC photos from iPhones need an answer: convert them, or say which types work.
+- **Data:** `Photo`: reader, file, size and dates. A limit per reader and a rate limit (`consumeRateLimit`).
+- **Tests:** a renamed file that isn't a picture, one too large, hidden location removed, the limits, and another reader's photo.
+- **Done when:** a photo from the user's phone uploads with no location in the stored file.
+
+### 11n3 — Photos in the collage
+
+- **Build:** adding a photo from the drawer, on a phone also from the camera, and placing it like any other item.
+- **A description** is asked for, optional, and used in the collage's text.
+- **Deleting:** a photo no collage uses is deleted from the storage, also with its book and with the account. A daily check catches what was missed.
+- **Then** `/privacy` says where photos are kept, for how long, and how to delete them.
+- **Tests:** the same photo used twice, each way of deleting, a failed upload while editing, and Cancel after an upload.
+- **Done when:** deleting a collage leaves nothing of it in the storage.
+
+## 11o — Closing
+
+### 11o1 — Browser tests
+
+- **Build:** `e2e/journal.spec.ts`: every page with a library and for a new reader, on desktop and phone, with axe, the keyboard, and reduced motion.
+- **Also:** 320px, 200% zoom, a past year, and the library given ratings, quotes, picks and a matrix in the test setup.
+- **Done when:** `npm run test:a11y` passes with the journal in it.
+
+### 11o2 — Speed and phones
+
+- **Measure** with a few hundred finished books and a year full of sessions: how long each page takes to show, its queries, and what the journal adds to the download.
+- **Fix** what is slow, or write down why it stays.
+- **On the user's phone:** turning pages, the mosaic, the matrix and a collage.
+- **Done when:** no page takes over a second on the local build, or the Outcome says which does and why.
+
+### 11o3 — The user's checks and closing
+
+- **The user** goes through "Done when" signed in, on a laptop and a phone.
+- **Then** the plan, its README and `AGENTS.md` are updated, with the Supabase migrations to apply before the deploy, and the phase is closed.
+
+## From the first plan
+
+- **Kept:** the review's rating as 1–10, percentage read per day, books added per year, then vs now, and challenges, in the steps above.
+- **Already built since:** progress by format (9a1), goals per year, month and day (9b1, 9b8), the finish flow, and the book's page (9.0).
+- **Kept by the user (2026-12-27), still to be placed and written as steps:**
+  - A note, mood and minutes for each reading day. Proposed: after 11e2, since the tracker would show them.
+  - Goals in pages or minutes, or between chosen dates. Proposed: after 11f, on the dashboard and in Settings with the other goals.
+  - Dragging the TBR into the order to read it. Proposed: after 11g. It's on the shelves, not in the notebook.
+
+## Done when
+
+- Every section opens from the sidebar and by turning pages, in this year's notebook and in past ones.
+- A finished book can be rated and reviewed, and is reached from the reading list.
+- The TBR tracker's current total matches the TBR shelf, for each format.
+- The notebook works by keyboard, with a screen reader, at 320px wide and with reduced motion.
+- `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build` and `npm run test:a11y` pass.
 
 ## Open questions
 
-1. **Then vs now, how much of last year:** up to the same day, with its full total beside it (recommended), or always the whole year?
-2. **Then vs now, which years:** always this year and the previous one, as asked (recommended), or a select to compare any two?
-3. **Challenges:** what is a challenge, who creates it (the reader, or ready-made ones), and how does it differ from a reading goal?
+Asked when their step starts.
+
+1. **From the first plan:** answered on 2026-12-27, below.
+2. **The notebook (11a):** answered on 2026-12-27, below.
+3. **The notebook (11a):** answered on 2026-12-27, below.
+4. **Reviews (11c):** one per read, so a reread has its own (recommended, since notebooks are by year), or one per book? Do DNF books get a review and a line in the reading list, marked as DNF?
+5. **Reviews (11c):** whole or half stars (recommended: half)? Is the year shown the one it was first published (recommended) or the edition's?
+6. **Then vs now (11f):** last year up to the same day with its full total beside it (recommended), or always the whole year?
+7. **TBR tracker (11b, 11g):** does a book leave the TBR when it's started (recommended, as on the shelf) or when it's finished?
+8. **TBR tracker (11g):** is a book "added" on the day it was acquired, or the day it was added to Inkwell? A Kindle import puts hundreds of books on one day by the second. Recommended: acquired when known.
+9. **Series (11h):** may the AI enrichment fill in series? It would cost a new run over the catalog, and can be wrong. Recommended: Open Library and the reader first, then see how many are missing.
+10. **Battle (11j):** is the book of the year the winner of the year's matrix (recommended: it settles 12 books fairly, where a bracket can't pair them evenly), or do you want a bracket as well?
+11. **Challenges (11l):** does Inkwell suggest and the reader pick (recommended), or are squares filled by themselves?
+12. **Challenges (11l):** can one book fill squares in several challenges (recommended), and more than one in the same challenge (recommended: no)? Who writes the bingo prompts: a ready list, the reader, or both?
+13. **Book matrix (11k):** what is the second kind, A to L, for: any 12 books the reader picks (recommended), or something specific, such as a season? How many can a year have?
+14. **Mosaic genres (11i):** the app has 28 genres and the key 9, and LGBT isn't one of the app's. A color for each of the reader's most read genres with one for "Other" (recommended), a color for all 28, or the reader picks which genres have one? And is LGBT added to the app's genres?
+15. **Mosaic size (11i):** past the goal, do extra squares appear (recommended)? With no yearly goal, does the page ask for one (recommended) or show only the finished books?
 
 ### Answered (2026-12-26)
 
 - **Then vs now, what to compare:** the number of books, total pages, book formats, genres and authors.
+
+### Answered (2026-12-27)
+
+- **Notebooks:** one per year.
+- **Font (question 2):** handwritten titles and small labels, with a plain font for what's read or typed.
+- **Motion (question 2):** may be added for the trial in 11a5, and stays only if chosen.
+- **Opening (question 3):** `/journal` opens on a cover with the year, then the contents. Links to a section skip the cover.
+- **From the first plan (question 1):** notes per day, other goals and ordering the TBR are kept, see "From the first plan".
+- **Collages:** decorations first, own photos later.
+- **Goal mosaic:** shown by the user in photos of their paper journal, and described in 11i.
+- **Book matrix:** shown by the user in photos of their paper journal, and described in 11k.

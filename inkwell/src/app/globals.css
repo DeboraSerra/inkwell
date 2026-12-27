@@ -2,7 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Not inside the journal's notebook, whose paper stays light (11a1). :where adds
+   no specificity, so dark: utilities win and lose as they did. */
+@custom-variant dark (&:is(.dark *):not(:where(.notebook, .notebook *)));
 
 /* The app's keyboard focus indicator, for elements outside components/ui:
    a solid 2px gold ring, which keeps 3:1 against the background where a
@@ -33,6 +35,8 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-geist-mono);
+  /* Handwriting, loaded only in the journal. */
+  --font-hand: var(--font-caveat);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -124,7 +128,9 @@
   --color-abbey-950: #0b0b0b;
 }
 
-:root {
+/* The light theme, which is also what the notebook starts from. */
+:root,
+.notebook {
   --background: var(--color-merino-100);
   --foreground: var(--color-big-stone-950);
   --card: #fffdf8;
@@ -164,6 +170,31 @@
   --chip-border: var(--color-abbey-600);
   --chip-selected: var(--color-anzac-700);
   --chip-selected-foreground: #ffffff;
+}
+
+/* The journal's paper (11a1): cream with dots, whatever the app's theme. Each
+   color is checked against it in paper-contrast.test.ts. */
+.notebook {
+  --background: #fcf6e1;
+  --accent: var(--color-anzac-700);
+  --accent-foreground: #ffffff;
+  /* Darker, so it can also be read on the pale red of a "Remove" button. */
+  --destructive: oklch(0.47 0.19 27.325);
+  --input: var(--color-merino-600);
+  --border: var(--color-merino-300);
+  --chart-5: var(--color-abbey-500);
+  color-scheme: light;
+}
+
+/* Four dots to every three lines of text (18px and 24px), the spacing the user
+   chose. Every third line stands on a row of dots. */
+@utility paper {
+  --dots: 1.125rem;
+  background-color: var(--background);
+  background-image: radial-gradient(circle, var(--color-merino-300) 0.0625rem, transparent 0.0875rem);
+  background-position: 0 0.075rem;
+  background-size: var(--dots) var(--dots);
+  color: var(--foreground);
 }
 
 .dark {
