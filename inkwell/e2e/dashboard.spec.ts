@@ -12,6 +12,7 @@ const SECTIONS = [
   "Books finished by format",
   "Most read genres",
   "Most read authors",
+  "Total pages",
 ];
 
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
@@ -36,6 +37,7 @@ test.describe("dashboard with a library", () => {
     const errors = await openDashboard(page);
     await expect(section(page, "Currently reading").getByRole("button", { name: /Glass Harbour/ })).toBeVisible();
     await expect(section(page, "Most read authors")).toContainText("Arun Mehta");
+    await expect(section(page, "Total pages")).toContainText("900 pages");
     await expect(page.getByText(/^No books finished/)).toHaveCount(0);
     await expectNoSidewaysScroll(page);
     await expectAccessible(page);
@@ -71,7 +73,7 @@ test.describe("dashboard of a new reader", () => {
   test("shows every section empty", async ({ page }) => {
     const errors = await openDashboard(page);
     await expect(section(page, "Currently reading").getByRole("button", { name: /^Add a book/ })).toBeVisible();
-    for (const name of ["Books finished by format", "Most read genres"]) await expect(section(page, name)).toContainText("No books finished");
+    for (const name of ["Books finished by format", "Most read genres", "Total pages"]) await expect(section(page, name)).toContainText("No books finished");
     await expectNoSidewaysScroll(page);
     await expectAccessible(page);
     expect(errors).toEqual([]);

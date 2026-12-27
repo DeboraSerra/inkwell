@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
+import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, pageTotal, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -237,5 +237,23 @@ describe("openingMonth", () => {
 describe("wholePercent", () => {
   it("rounds down, but not a whole number that fell short in a sum", () => {
     expect([19.9, 45.3 - 30.3, 0].map(wholePercent)).toEqual([19, 15, 0]);
+  });
+});
+
+describe("pageTotal", () => {
+  const read = (title: string, pageCount: number | null) => ({ book: { id: title, title, coverUrl: null }, pageCount });
+
+  it("adds the pages of each read, a reread's again", () => {
+    expect(pageTotal([read("a", 300), read("b", 120), read("a", 300)])).toEqual({ finished: 3, pages: 720, missing: [] });
+  });
+
+  it("lists the books with no page count, each once and by title", () => {
+    const total = pageTotal([read("Emma", null), read("a", 300), read("Dune", 0), read("Emma", null)]);
+    expect(total).toMatchObject({ finished: 4, pages: 300 });
+    expect(total.missing.map(({ title }) => title)).toEqual(["Dune", "Emma"]);
+  });
+
+  it("is nothing with no reads", () => {
+    expect(pageTotal([])).toEqual({ finished: 0, pages: 0, missing: [] });
   });
 });

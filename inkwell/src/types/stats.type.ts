@@ -57,3 +57,7 @@ export type GenreBreakdown = { finished: number; parts: { genre: string | null; 
 
 // The authors with 2 or more finished reads, and how many more of them there are.
 export type AuthorBreakdown = { authors: { name: string; count: number }[]; more: number };
+
+// The pages of a year's finished reads, and the books with no page count, which
+// aren't in the total. `finished` counts the reads.
+export type PageTotal = { finished: number; pages: number; missing: ListedBook[] };

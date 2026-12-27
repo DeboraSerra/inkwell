@@ -1,7 +1,7 @@
 import { BookFormat } from "@/generated/prisma/enums";
 import { normalizeAuthorName } from "@/server/books/dedupe";
 import { currentYear, goalYears } from "@/server/goals/goal.rules";
-import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingStreak } from "@/types/stats.type";
+import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, ListedBook, MonthDates, PageTotal, ReadingStreak } from "@/types/stats.type";
 
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
 // without a database.
@@ -168,4 +168,15 @@ export function authorBreakdown(reads: readonly (readonly string[])[]): AuthorBr
     .filter(({ count }) => count >= MIN_AUTHOR_READS)
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   return { authors: sorted.slice(0, TOP_AUTHORS), more: Math.max(0, sorted.length - TOP_AUTHORS) };
+}
+
+// The pages of the finished reads given, a reread's again. A book with no page
+// count is listed once as missing, however often it was read, by title.
+export function pageTotal(reads: readonly { book: ListedBook; pageCount: number | null }[]): PageTotal {
+  const missing = new Map(reads.filter(({ pageCount }) => !pageCount).map(({ book }) => [book.id, book]));
+  return {
+    finished: reads.length,
+    pages: reads.reduce((sum, { pageCount }) => sum + (pageCount ?? 0), 0),
+    missing: [...missing.values()].sort((a, b) => a.title.localeCompare(b.title)),
+  };
 }

@@ -57,15 +57,24 @@ Today the books for a day are listed as: those already logged that day, then Rea
 
 ## 10.0c — Total pages on the dashboard
 
+✅ Built (2026-12-27); its browser accessibility tests are still to run.
+
 Asked by the user on 2026-12-26, to be done after 10.0b and before the profile. The journal's "Then vs now" (Phase 11) uses the same total.
 
 1. **What it shows:** the pages of the books finished in the year picked in the dashboard's year select. A book finished twice counts twice, as in the other sections.
 2. **Which page count:** the reader's own, then the catalog's.
-3. **Books with no page count** add nothing, and the section says so ("2 books have no page count"), so the total never looks complete when it isn't. With no pages at all, it shows no total.
+3. **Books with no page count** add nothing. "+2 missing" beside the title says how many there are and opens the list of them, each linking to its page, as a day of the calendar does (asked by the user, 2026-12-27). With no pages at all, the total is 0.
 4. **Computed, never stored:** a query in `src/server/stats/` scoped by `userId`, and a pure rule for the sum. It returns the total and how many books are missing. No migration.
 5. **Text, not a chart:** the number with its thousands separator ("12,480 pages"), readable by a screen reader as it is.
 6. **Tests:** the sum (own count over the catalog's, rereads, missing counts, none at all), the query's scope and year limits, and the dashboard's browser accessibility tests with books and for a new reader.
-7. **Still to decide:** questions 7–9.
+7. **Decided on 2026-12-27:** only finished books, audiobooks included when their page count is known, in a section of its own: first at the bottom of the page, then moved by the user above the calendar.
+
+### Outcome (2026-12-27)
+
+- `components/pages/dashboard/TotalPages/`, above the reading calendar. The two together are as tall as "Books finished by month" and "Books finished by format" beside them; on a phone, the pages come right before the calendar. It follows the year select, through `YearSections.tsx`.
+- `stats.model.listFinishedPages`, `stats.rules.pageTotal` and `stats.service.getPageTotal`, for "Then vs now" (Phase 11) to use too.
+- A reread adds its pages again, but a book with no page count is listed once in `missing` (`TotalPages/MissingPages.tsx`, on the shared `BookList.tsx`).
+- No migration.
 
 ## 10.0d — Fixes to "Currently reading": the streak on phones, and the books' order
 
@@ -128,9 +137,9 @@ Asked by the user on 2026-11-22.
 4. **Sync to Firebase:** should a name change also update the Firebase account's display name, or stay only in Inkwell (recommended)?
 5. **More fields:** anything else to add now, for example a reading timezone (useful for Phase 11's goal periods) or a preferred default format for new books?
 6. **First year of the streak calendar (10.0b):** answered on 2026-12-27, below.
-7. **Total pages, what counts (10.0c):** only finished books (recommended: it matches the other sections, and works for past years), or also the part read of unfinished ones, from the progress tracked?
-8. **Total pages, audiobooks (10.0c):** does a book owned only as an audiobook count its pages? Recommended: yes, when its page count is known, since the book was read either way.
-9. **Total pages, where (10.0c):** under the count of books in the goal's section (recommended), or in a section of its own?
+7. **Total pages, what counts (10.0c):** answered on 2026-12-27, below.
+8. **Total pages, audiobooks (10.0c):** answered on 2026-12-27, below.
+9. **Total pages, where (10.0c):** answered on 2026-12-27, below.
 10. **Reading streak on phones (10.0d):** what is broken: how the card looks, the number or days shown, the buttons not responding, or the "Edit streak log" calendar? On which phone and browser, and on the deployed site or the local one?
 
 ### Answered (2026-12-26)
@@ -140,4 +149,5 @@ Asked by the user on 2026-11-22.
 ### Answered (2026-12-27)
 
 - **First year of the streak calendar (10.0b, question 6):** the same years as the dashboard's year select, so from the first finished book.
+- **Total pages (10.0c, questions 7–9):** finished books only; audiobooks count when their page count is known; in an extra section, now above the calendar.
 - **1 January (10.0b):** the day before can still be logged, by a new reader too.

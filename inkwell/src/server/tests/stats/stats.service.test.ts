@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getDashboardYears, getFinishedByMonth, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getDashboardYears, getFinishedByMonth, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -235,5 +235,26 @@ describe("getAuthorBreakdown", () => {
       more: 0,
     });
     expect(model.listFinishedAuthors).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getPageTotal", () => {
+  it("adds this year's finished pages, the reader's own count first", async () => {
+    const book = { title: "Dune", coverUrl: "https://a" };
+    model.listFinishedPages.mockResolvedValue([
+      { userBook: { id: "a", coverUrl: null, pageCount: 310, book: { ...book, pageCount: 280 } } },
+      { userBook: { id: "b", coverUrl: null, pageCount: null, book: { ...book, pageCount: 200 } } },
+      { userBook: { id: "c", coverUrl: "https://b", pageCount: null, book: { ...book, pageCount: null } } },
+      { userBook: { id: "d", coverUrl: null, pageCount: null, book: { ...book, title: "Emma", pageCount: null } } },
+    ]);
+    await expect(getPageTotal("user-1", 2026)).resolves.toEqual({
+      finished: 4,
+      pages: 510,
+      missing: [
+        { id: "c", title: "Dune", coverUrl: "https://b" },
+        { id: "d", title: "Emma", coverUrl: "https://a" },
+      ],
+    });
+    expect(model.listFinishedPages).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
   });
 });

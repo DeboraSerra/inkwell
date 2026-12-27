@@ -98,6 +98,13 @@ describe("stats.model", () => {
     expect(calls[0].args.orderBy).toEqual([{ endedAt: "desc" }, { createdAt: "desc" }, { id: "asc" }]);
   });
 
+  it("lists the pages of only this reader's finished reads in a period", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listFinishedPages("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+  });
+
   it("finds only this reader's first finished read", async () => {
     await model.findFirstFinished("user-1");
     expect(calls[0].method).toBe("findFirst");

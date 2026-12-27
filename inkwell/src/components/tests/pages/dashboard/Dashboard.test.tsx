@@ -45,6 +45,13 @@ vi.mock("@/components/pages/dashboard/BooksByAuthor", () => ({
   },
   BooksByAuthorSkeleton: ({ className }: { className?: string }) => <p className={className}>Loading authors</p>,
 }));
+vi.mock("@/components/pages/dashboard/TotalPages", () => ({
+  TotalPages: ({ className }: { className?: string }) => {
+    if (loading.value) throw new Promise(() => undefined);
+    return <p className={className}>Total pages</p>;
+  },
+  TotalPagesSkeleton: ({ className }: { className?: string }) => <p className={className}>Loading pages</p>,
+}));
 vi.mock("@/components/pages/dashboard/BooksByMonth", () => ({
   BooksByMonth: ({ className }: { className?: string }) => {
     if (loading.value) throw new Promise(() => undefined);
@@ -99,13 +106,16 @@ describe("Dashboard", () => {
   });
 
   it("keeps each section's place in the grid while it loads", async () => {
+    const placeOf = (text: string) => screen.getByText(text).closest("[class*='col-span-']")?.className;
     const { unmount } = await show();
-    const places = ["Currently reading", `Year goal of ${YEAR}`, "Reading calendar", "Books by month", "Books by format", "Books by genre", "Books by author"].map((text) => screen.getByText(text).className);
+    const places = ["Currently reading", `Year goal of ${YEAR}`, "Reading calendar", "Books by month", "Books by format", "Books by genre", "Books by author", "Total pages"].map(placeOf);
+    // Above the calendar, in the same place.
+    expect(screen.getByText("Total pages").nextElementSibling).toBe(screen.getByText("Reading calendar"));
     for (const place of places) expect(place).toContain("col-span-");
     unmount();
     loading.value = true;
     await show();
-    expect(["Loading books", "Loading goal", "Loading month", "Loading months", "Loading formats", "Loading genres", "Loading authors"].map((text) => screen.getByText(text).className)).toEqual(places);
+    expect(["Loading books", "Loading goal", "Loading month", "Loading months", "Loading formats", "Loading genres", "Loading authors", "Loading pages"].map(placeOf)).toEqual(places);
   });
 
   it("leaves the extension guide out once it's hidden", async () => {
