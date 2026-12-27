@@ -13,6 +13,7 @@ import { Corner } from "./Corner";
 import { Cover } from "./Cover";
 import { Leaf } from "./Leaf";
 import { PageLinks } from "./PageLinks";
+import { PageYear } from "./PageYear";
 import { Paper } from "./Paper";
 
 // A year's notebook: its cover, alone, or two pages side by side where there's
@@ -84,11 +85,20 @@ export const Notebook = ({
             title={page.title}
             heading={page.path === current.path ? "h1" : "h2"}
             className={corners}
+            year={year}
+            isLeft={isLeft}
           >
             {contents[page.path]}
           </Paper>
         ) : (
-          <div className={cn("notebook paper rounded-sm shadow-md", corners)} />
+          <div
+            className={cn(
+              "relative notebook paper rounded-sm shadow-md",
+              corners,
+            )}
+          >
+            <PageYear year={year} isLeft={isLeft} />
+          </div>
         )}
         {/* The shade by the spine is the page's own, so it turns and bends with it. */}
         <div

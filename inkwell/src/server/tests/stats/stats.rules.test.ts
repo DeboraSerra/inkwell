@@ -213,6 +213,12 @@ describe("journalYears", () => {
     expect(journalYears([read("2024-05-01", null)], new Date("2026-12-20"))).toEqual([2024, 2026, 2027]);
   });
 
+  it("starts a new notebook on 1 January, and keeps last year's only if it has books", () => {
+    const newYear = new Date("2027-01-01");
+    expect(journalYears([read("2026-12-30", null)], newYear)).toEqual([2026, 2027]);
+    expect(journalYears([], newYear)).toEqual([2027]);
+  });
+
   it("has this year with no books", () => {
     expect(journalYears([], now)).toEqual([2026]);
     expect(journalYears([read(null, null)], now)).toEqual([2026]);

@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a1 to 11a3, 11a4's sidebar, 11a5 to 11a7, 11a9 and 11a8's cover ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a1 to 11a3, 11a4's sidebar and 11a5 to 11a9 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -146,15 +146,16 @@ Asked by the user on 2026-12-27. Built with 11a6.
 
 ### 11a8 — Past years
 
-- **Build:** opening another year's notebook, from the contents page. The sidebar has every year already (11a4).
-- **The same section** opens in the other year when it exists there, or the contents.
-- **Every page says its year,** so a past notebook isn't taken for this one, and there's a way back to this year.
+- **Build:** other years' notebooks open from the sidebar, which has every year and section already (11a4). No other way to switch (chosen by the user, 2026-12-27).
+- **Every page says its year,** so a past notebook isn't taken for this one.
 - **Tests:** the years on offer, the section kept, a new reader with only this year, and 1 January.
 - **Done when:** last year's notebook opens, and the browser accessibility tests cover the notebook.
 
 **Outcome, cover (2026-12-27):** ✅ built early, as asked by the user. Each notebook's address, `/journal/<year>`, is its cover, which stands alone at any width; the contents moved to `/journal/<year>/contents`, and spreads start there. The cover is a blue notebook with a gold elastic band, the year large at the top, then a message and "Reading journal" (chosen by the user from three, for every screen). It keeps a notebook's 3:4 shape and grows for a long message. A pencil on it edits the message (up to 80 characters), shown as it's typed; blank goes back to "My year in books". It's in the new `Notebook` table (`server/notebook/`, one row per reader and year), and `/privacy` says so. **Supabase needs the migration `20261227150000_add_notebook` before the next deploy.** The reader's own image waits for uploads (11n4, chosen by the user).
 
-⏳ **Still to do:** the rest of 11a8, past years.
+**Outcome, past years (2026-12-27):** ✅ built. The year is handwritten in the top outer corner of every page (`PageYear.tsx`, chosen by the user) and turns with it. `e2e/journal.spec.ts` opens and closes this year's notebook and last year's, for which the test library has a read, and checks a new reader has only this year; the keyboard and 320px checks include the journal.
+
+⏳ **To run by the user:** `npm run test:a11y`, which builds the app.
 
 ## 11b — Recording what happens to the TBR
 

@@ -122,6 +122,15 @@ describe("the journal", () => {
     expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
   });
 
+  it.each(["2025", "2026"])("says it's %s on every page, in the outer corner", async (year) => {
+    setNotebookWidth(WIDE);
+    await show(year, "matrix");
+    const [left, right] = screen.getAllByRole("region").map((paper) => within(paper).getByText(year));
+    expect(left.className).toContain("@4xl:left-3");
+    expect(right.className).not.toContain("left-3");
+    expect(right.className).toContain("right-3");
+  });
+
   it("shows only the opened page where two don't fit", async () => {
     await show("2026", "favorites");
     expect(papers()).toEqual(["Book of the month"]);

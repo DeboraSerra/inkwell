@@ -1,0 +1,60 @@
+import { expect, type Page, test } from "@playwright/test";
+import { expectAccessible } from "./expect-accessible";
+import { AUTH_STATE, NEW_AUTH_STATE } from "./global-setup";
+
+// The journal's notebook (Phase 11a), for this year and for last, when the test
+// user read a book too.
+
+const THIS_YEAR = new Date().getUTCFullYear();
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+// The page has landed once nothing of the turning one is left.
+const expectLanded = async (page: Page, name: string) => {
+  await expect(page.locator("[data-strip]")).toHaveCount(0);
+  await expect(title(page)).toHaveText(name);
+  await expect(title(page)).toBeFocused();
+};
+
+test.describe("journal", () => {
+  test.use({ storageState: AUTH_STATE });
+
+  for (const year of [THIS_YEAR, THIS_YEAR - 1]) {
+    test(`opens ${year === THIS_YEAR ? "this" : "last"} year's notebook and closes it`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(`/journal/${year}`);
+      await expect(title(page)).toHaveText("My year in books");
+      await expectAccessible(page);
+
+      await page.getByRole("button", { name: "Next: Contents" }).click();
+      await expectLanded(page, "Contents");
+      await expect(page).toHaveURL(new RegExp(`/journal/${year}/contents$`));
+      await expect(page.getByRole("region", { name: "Contents" })).toContainText(String(year));
+      await expectAccessible(page);
+
+      await page.keyboard.press("ArrowLeft");
+      await expectLanded(page, "My year in books");
+      await expect(page).toHaveURL(new RegExp(`/journal/${year}$`));
+      await expect(page.getByRole("region", { name: "Contents" })).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("changes the page at once with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/journal/${THIS_YEAR}`);
+    await page.getByRole("button", { name: "Next: Contents" }).click();
+    await expectLanded(page, "Contents");
+  });
+});
+
+test.describe("journal of a new reader", () => {
+  test.use({ storageState: NEW_AUTH_STATE });
+
+  test("has only this year", async ({ page }) => {
+    await page.goto("/journal");
+    await expect(page).toHaveURL(new RegExp(`/journal/${THIS_YEAR}$`));
+    await expect(title(page)).toHaveText("My year in books");
+    const response = await page.goto(`/journal/${THIS_YEAR - 1}`);
+    expect(response?.status()).toBe(404);
+  });
+});

@@ -91,6 +91,15 @@ async function seedLibrary(userId: string) {
           [userBook.rows[0].id, outcome ? new Date() : null, outcome],
         );
       }
+      // Read last year too, which gives that year a notebook.
+      if (book.title === "The Ninth Bell") {
+        const lastYear = new Date().getUTCFullYear() - 1;
+        await client.query(
+          `INSERT INTO "ReadThrough" ("id", "userBookId", "startedAt", "endedAt", "outcome", "updatedAt")
+           VALUES (gen_random_uuid()::text, $1, $2, $3, 'FINISHED', now())`,
+          [userBook.rows[0].id, `${lastYear}-07-01`, `${lastYear}-07-20`],
+        );
+      }
       if (book.status === "READING") {
         await client.query(
           `INSERT INTO "ReadingSession" ("id", "userBookId", "date", "percent")
