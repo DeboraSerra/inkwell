@@ -333,7 +333,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 - `components/pages/librarian/Dice/`: `Die.tsx` (the six dice as SVG, in light colors from the palette), `DiceBooksDialog.tsx` and the section itself, below "Any book".
 - `librarian.rules.rollDie` rolls on the server and returns every number, so the die can show the empty ones. After two empty numbers the next roll lands on a book, so nobody waits long; every book stays equally likely.
 - **The die is the button** (the user, 2026-12-26: on a phone the die was too low and its button lower still): tapping it rolls, and the page scrolls to the result when it's off the screen.
-- **The chosen books are a carousel of numbered covers** (`DiceCovers.tsx`, shadcn's `ui/carousel.tsx`), with arrows when they don't all fit, and the title written on generic covers as in the reading tracker. The one rolled is outlined, and the carousel moves to it.
+- **The chosen books are a carousel of numbered covers** (`DiceCovers.tsx`, shadcn's `ui/carousel.tsx`), swiped when they don't all fit, and the title written on generic covers as in the reading tracker. The one rolled is outlined, and the carousel moves to it.
 - **The number of books decides the die** (the user, 2026-12-26: no choosing the die): the reader only chooses 2 to 20 books, and `librarian.rules.dieFor` gives the smallest die with a number for each. This replaces step 1 above. A book being read comes off the die, which can make it a smaller one.
 - `BookSearch.tsx` moved from the dashboard to `components/common/`, shared with the streak log and the TBR dialog.
 - The roll is an `animate-die-roll` animation in `globals.css`; with reduced motion the result shows at once.

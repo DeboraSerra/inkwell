@@ -15,8 +15,9 @@ import { Streak } from "./Streak";
 import { StreakMenu } from "./StreakMenu";
 
 // The carousel is wider than a slide by only the edges of the books either
-// side, so one whole cover shows at a time.
-const SLIDE = "w-22 basis-auto pl-2 max-[359px]:w-16 sm:w-30";
+// side, so one whole cover shows at a time. On a phone it can be squeezed, so
+// a slide is a share of it, or the edges would be the first thing lost.
+const SLIDE = "w-[72%] max-w-22 basis-auto pl-0.5 max-[359px]:w-16 sm:w-30 sm:max-w-none";
 
 // The dashboard's reading card, after Fable's: the streak and the day's button
 // on the left, the books on the right, and the form under both. The book in
@@ -85,7 +86,7 @@ export function ReadingTracker({
               opts={{ align: "center", containScroll: false }}
               className='w-36 min-w-0 sm:w-48'
             >
-              <CarouselContent className='-ml-2'>
+              <CarouselContent className='ml-0'>
                 {books.map((book, index) => (
                   <CarouselItem key={book.id} className={SLIDE}>
                     <PickBook

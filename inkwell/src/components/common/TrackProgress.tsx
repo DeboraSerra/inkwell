@@ -10,6 +10,7 @@ import { markReadToday, trackProgress } from "@/server/journal/journal.controlle
 import { isTime, measuresFor, percentAt, positionIn, shownPercent, startingMeasure, totalFor } from "@/server/journal/progress.rules";
 import type { ProgressMeasure, TrackedBook } from "@/types/journal.type";
 import type { ProgressText } from "@/types/ui.type";
+import { cn } from "cn";
 import { ChevronDown, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useId, useRef, useState, useTransition } from "react";
@@ -270,7 +271,8 @@ export function TrackProgress({
     >
       {readToday ? (
         <>
-          Track progress <ChevronDown aria-hidden className={open ? "rotate-180" : undefined} />
+          {/* No arrow on a phone, where it would take room from the books beside it. */}
+          Track progress <ChevronDown aria-hidden className={cn("max-sm:hidden", open && "rotate-180")} />
         </>
       ) : (
         <>

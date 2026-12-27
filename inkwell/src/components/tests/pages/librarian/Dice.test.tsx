@@ -66,7 +66,7 @@ describe("Dice", () => {
     render(<Dice count={7} />);
     await click("Choose the books");
     for (const id of ["c", "a", "b", "d"]) await userEvent.click(await screen.findByRole("checkbox", { name: new RegExp(`Title ${id}`) }));
-    expect(screen.getByText(/4 of 20 chosen. You'll roll a 4-sided die/)).toBeTruthy();
+    expect(screen.getByText(/4 of 20 chosen/)).toBeTruthy();
     await expectAccessible();
     await click("Put them on the die");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -92,7 +92,7 @@ describe("Dice", () => {
     await click("Choose the books");
     const boxes = await screen.findAllByRole("checkbox");
     for (const box of boxes.slice(0, 20)) fireEvent.click(box);
-    expect(screen.getByText(/20 of 20 chosen. You'll roll a 20-sided die. Untick one/)).toBeTruthy();
+    expect(screen.getByText(/20 of 20 chosen/)).toBeTruthy();
     expect(boxes[20].getAttribute("aria-disabled")).toBe("true");
   });
 

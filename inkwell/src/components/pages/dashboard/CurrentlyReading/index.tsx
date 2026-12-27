@@ -62,7 +62,7 @@ export const ReadingNowSkeleton = ({ className }: Readonly<{ className?: string 
           <div
             key={place}
             className={cn(
-              "flex w-20 shrink-0 flex-col gap-1.5 max-[359px]:w-14 sm:w-28",
+              "flex w-[70%] max-w-20 shrink-0 flex-col gap-1.5 max-[359px]:w-14 sm:w-28 sm:max-w-none",
               place === "before" && "invisible",
             )}
           >

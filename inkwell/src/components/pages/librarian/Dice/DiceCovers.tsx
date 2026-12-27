@@ -1,32 +1,9 @@
 import { BookCover } from "@/components/common/BookCover";
-import {
-  Carousel,
-  type CarouselApi,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-  useCarousel,
-} from "@/components/ui/carousel";
+import { Carousel, type CarouselApi, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import type { ListedBook } from "@/types/books.type";
 import { cn } from "cn";
 import { useEffect, useState } from "react";
 import { prefersStill } from "./prefers-still";
-
-// Only when some covers don't fit. They keep the focus at either end, where
-// they're disabled.
-function Arrow({ to }: Readonly<{ to: "previous" | "next" }>) {
-  const { canScrollPrev, canScrollNext } = useCarousel();
-  if (!canScrollPrev && !canScrollNext) return null;
-  const Button = to === "previous" ? CarouselPrevious : CarouselNext;
-  return (
-    <Button
-      aria-label={`Show the ${to} books`}
-      focusableWhenDisabled
-      className='static my-0 shrink-0 aria-disabled:cursor-default aria-disabled:opacity-50'
-    />
-  );
-}
 
 // The books on the die, as a carousel of covers with their numbers. It moves
 // by as many covers as fit, and to the one rolled.
