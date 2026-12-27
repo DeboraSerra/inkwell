@@ -1,6 +1,7 @@
 import type {
   JournalPage,
   JournalSection,
+  NotebookView,
   OpenedPage,
 } from "@/types/journal.type";
 
@@ -78,6 +79,28 @@ export function openPage(
       next: pages.at(left > 0 ? left + 2 : 1),
     },
   };
+}
+
+// The pages in the spreads before, at and after an address, which are loaded
+// with it so that a turn has nothing to wait for.
+export function nearbyPages(pages: readonly JournalPage[], path: string) {
+  const left = pages.findIndex((page) => page.path === openPage(pages, path)?.spread.left.path);
+  if (left < 0) return [];
+  return pages.slice(Math.max(0, left - 2), left === 0 ? 3 : left + 4);
+}
+
+// What is seen of an open notebook: a spread, or one page, which is always on
+// the right of the spine. So is the cover, with nothing on its left.
+export function viewOf(
+  pages: readonly JournalPage[],
+  path: string,
+  isWide: boolean,
+): NotebookView | undefined {
+  const opened = openPage(pages, path);
+  if (!opened) return undefined;
+  const { page, spread } = opened;
+  if (page.isCover || !isWide) return { place: pages.indexOf(page), isCover: page.isCover, right: page };
+  return { place: pages.indexOf(spread.left), isCover: false, left: spread.left, right: spread.right };
 }
 
 // A long list cut into the lines of each page. One with nothing still has a

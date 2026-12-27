@@ -7,11 +7,17 @@ import { saveCover } from "@/server/notebook/notebook.controller";
 import { DEFAULT_COVER_MESSAGE } from "@/server/notebook/notebook.rules";
 import { Edit } from "lucide-react";
 import { type SubmitEvent, useEffect, useId, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 
 // The closed notebook: the year, the reader's message and what it is. The
 // pencil edits the message, which changes on the cover while it's typed. The
-// cover keeps its colors in both themes, as the paper does.
-export const Cover = ({ year, message }: Readonly<{ year: number; message: string | null }>) => {
+// cover keeps its colors in both themes, as the paper does. It fills the closed
+// notebook, so the form goes to `formPlace`, under it.
+export const Cover = ({
+  year,
+  message,
+  formPlace,
+}: Readonly<{ year: number; message: string | null; formPlace: HTMLElement | null }>) => {
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
@@ -60,11 +66,10 @@ export const Cover = ({ year, message }: Readonly<{ year: number; message: strin
   };
 
   return (
-    <div className='flex w-full grow flex-col justify-center gap-4'>
-      {/* As tall as a notebook is for its width, and taller for a long message. */}
+    <>
       <section
         aria-label={`Cover of the ${year} reading journal`}
-        className='dark @container relative flex aspect-3/4 w-full flex-col justify-between gap-8 rounded-r-xl rounded-l-sm border-l-12 border-big-stone-900 bg-big-stone-700 p-8 pr-16 text-foreground shadow-xl'
+        className='dark @container relative flex min-w-0 flex-col justify-between gap-8 rounded-r-xl border-l-12 border-big-stone-900 bg-big-stone-700 p-8 pr-16 text-foreground shadow-xl @4xl:rounded-l-sm'
       >
         {/* The elastic band that keeps it closed. */}
         <div aria-hidden className='absolute inset-y-0 right-6 w-2.5 bg-primary shadow-md' />
@@ -77,7 +82,7 @@ export const Cover = ({ year, message }: Readonly<{ year: number; message: strin
           </span>
         </p>
         <div>
-          <h1 className='font-hand text-5xl font-bold wrap-anywhere @xs:text-6xl'>{shown}</h1>
+          <h1 tabIndex={-1} className='font-hand text-5xl outline-none font-bold wrap-anywhere @xs:text-6xl'>{shown}</h1>
           <p className='mt-4 tracking-widest uppercase'>Reading journal</p>
         </div>
         {!isEditing && (
@@ -94,7 +99,7 @@ export const Cover = ({ year, message }: Readonly<{ year: number; message: strin
           </Button>
         )}
       </section>
-      {isEditing && (
+      {isEditing && formPlace && createPortal(
         <form
           onSubmit={handleSubmit}
           noValidate
@@ -119,8 +124,9 @@ export const Cover = ({ year, message }: Readonly<{ year: number; message: strin
             </Button>
             <Button type='submit'>Save</Button>
           </div>
-        </form>
+        </form>,
+        formPlace,
       )}
-    </div>
+    </>
   );
 };

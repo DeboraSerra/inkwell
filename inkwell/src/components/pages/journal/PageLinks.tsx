@@ -2,11 +2,17 @@ import { Button } from "@/components/ui/button";
 import type { JournalPage } from "@/types/journal.type";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import type { MouseEvent } from "react";
 
 export const PageLinks = ({
   previous,
   next,
-}: Readonly<{ previous?: JournalPage; next?: JournalPage }>) =>
+  onOpen,
+}: Readonly<{
+  previous?: JournalPage;
+  next?: JournalPage;
+  onOpen: (event: MouseEvent, path: string) => void;
+}>) =>
   (previous || next) && (
     <nav aria-label='Pages' className=' flex flex-wrap justify-between gap-2'>
       {previous && (
@@ -15,7 +21,8 @@ export const PageLinks = ({
           size='sm'
           aria-label={`Previous: ${previous.title}`}
           nativeButton={false}
-          render={<Link href={previous.path} />}
+          render={<Link href={previous.path} scroll={false} />}
+          onClick={(event) => onOpen(event, previous.path)}
         >
           <ChevronLeft aria-hidden />
           {previous.title}
@@ -27,7 +34,8 @@ export const PageLinks = ({
           size='sm'
           aria-label={`Next: ${next.title}`}
           nativeButton={false}
-          render={<Link href={next.path} />}
+          render={<Link href={next.path} scroll={false} />}
+          onClick={(event) => onOpen(event, next.path)}
           className='ml-auto'
         >
           {next.title}

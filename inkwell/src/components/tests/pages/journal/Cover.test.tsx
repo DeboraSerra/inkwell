@@ -1,13 +1,25 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Cover } from "@/components/pages/journal/Cover";
+import { Cover as NotebookCover } from "@/components/pages/journal/Cover";
 import { toast } from "@/components/ui/toast";
 import { saveCover } from "@/server/notebook/notebook.controller";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("@/server/notebook/notebook.controller", () => ({ saveCover: vi.fn() }));
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
+
+// With the place the notebook has under it for the form.
+const Cover = (props: { year: number; message: string | null }) => {
+  const [place, setPlace] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <NotebookCover {...props} formPlace={place} />
+      <div ref={setPlace} />
+    </>
+  );
+};
 
 const message = () => screen.getByRole("heading", { level: 1 }).textContent;
 const field = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Message" });

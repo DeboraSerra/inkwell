@@ -26,7 +26,12 @@ export function Paper({
         className,
       )}
     >
-      <Heading id={headingId} className='mb-6 text-center font-hand text-4xl leading-12 font-bold'>
+      {/* The opened page's title takes the focus after a turn, to be announced. */}
+      <Heading
+        id={headingId}
+        tabIndex={Heading === "h1" ? -1 : undefined}
+        className='mb-6 text-center font-hand text-4xl leading-12 font-bold outline-none'
+      >
         {title}
       </Heading>
       {children}

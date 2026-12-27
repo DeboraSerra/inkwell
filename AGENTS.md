@@ -41,6 +41,7 @@ Key files in `inkwell/`:
 | `src/server/goals/` | Reading goals (Phases 9b1 and 9b8: books per year, books per month and percentage per day, each for one year): `goal.rules.ts` (the kinds, the years open for goals, progress; pure), `goal.schema.ts`, `reading-goal.model.ts`, `goal.service.ts`, `goal.controller.ts` |
 | `src/server/dashboard/` | Which dashboard sections a reader shows (Phase 10e): `sections.rules.ts` (the list; pure), `sections.schema.ts`, `dashboard.service.ts`, `dashboard.controller.ts`. Their places are in `src/lib/dashboard-layout.ts` |
 | `src/server/notebook/` | What a reader makes of a year's journal (Phase 11): `notebook.rules.ts` (the cover's message; pure), `notebook.schema.ts`, `notebook.model.ts`, `notebook.service.ts`, `notebook.controller.ts` |
+| `src/components/pages/journal/` | The journal's notebook (Phase 11). `Notebook.tsx` stays open in `journal/[year]/layout.tsx` through `NotebookContext`; pages hand it their content (`OpenedNotebook.tsx`). Turning: `hooks/use-page-turn.ts`, `Leaf.tsx`, `lib/page-bend.ts` |
 | `src/server/plan/plan.rules.ts` | What a reader's plan leaves out (`lockedSections`), nothing until Phase 15 |
 | `src/server/librarian/` | The Librarian (Phase 9g), which picks one TBR book: `librarian.rules.ts` (the picking, with chance passed in; pure), `librarian.schema.ts`, `librarian.model.ts`, `librarian.service.ts`, `librarian.controller.ts` |
 | `src/server/rate-limit/` | Per-user request limits counted in Postgres: `consumeRateLimit` throws `RateLimitError` (HTTP 429) |

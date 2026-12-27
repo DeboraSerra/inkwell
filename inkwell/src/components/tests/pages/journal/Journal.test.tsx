@@ -1,7 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
+import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
@@ -10,6 +12,7 @@ import { expectAccessible } from "../../a11y";
 
 vi.mock("next/font/google", () => ({ Caveat: () => ({ variable: "font-caveat" }) }));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   notFound: () => {
     throw new Error("not found");
   },
@@ -70,6 +73,22 @@ describe("the journal", () => {
     expect(link("Goal mosaic")).toBe("/journal/2025/mosaic");
     expect(getJournalYears).toHaveBeenCalledWith("user-1");
     await expectAccessible();
+  });
+
+  it("is the same in the HTML the server sends as in the notebook the layout keeps", async () => {
+    const page = await JournalPage(props("2025", "contents"));
+    const server = renderToString(<NotebookLayout>{page}</NotebookLayout>);
+    expect(server).toContain("Goal mosaic");
+    render(<NotebookLayout>{page}</NotebookLayout>);
+    expect(papers()).toEqual(["Contents"]);
+  });
+
+  it("reads the cover's message only when the cover is nearby", async () => {
+    vi.mocked(getCoverMessage).mockClear();
+    await show("2026", "tbr");
+    expect(getCoverMessage).toHaveBeenCalledTimes(1);
+    await show("2026", "reviews");
+    expect(getCoverMessage).toHaveBeenCalledTimes(1);
   });
 
   it("goes from page to page, saying where to", async () => {

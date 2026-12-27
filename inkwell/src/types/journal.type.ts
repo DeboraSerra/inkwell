@@ -1,5 +1,6 @@
 import type { BookFormat, DatePrecision, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import type { PROGRESS_MEASURES } from "@/server/journal/progress.rules";
+import type { ReactNode } from "react";
 
 // How the reader says where they are in a book. The position is stored as a
 // percentage; only which way they used last is kept with the book.
@@ -85,6 +86,58 @@ type PagesBeside = { previous?: JournalPage; next?: JournalPage };
 // The page an address opens, with those beside it, and the spread it's in, with
 // the left page of those beside that.
 export type OpenedPage = PagesBeside & { page: JournalPage; spread: JournalSpread; besideSpread: PagesBeside };
+
+// What an address brings: the page to open, and what's written on it and on
+// those nearby, by path. `coverMessage` is undefined when the cover isn't nearby.
+export type OpenNotebook = {
+  year: number;
+  pages: JournalPage[];
+  path: string;
+  contents: Record<string, ReactNode>;
+  coverMessage?: string | null;
+};
+
+// The notebook the year's layout keeps open, and how a page hands it a new one.
+export type NotebookState = { notebook: OpenNotebook | null; open: (notebook: OpenNotebook) => void };
+
+// `place` tells which of two views comes first.
+export type NotebookView = { place: number; isCover: boolean; left?: JournalPage; right?: JournalPage };
+
+// A page being turned, between two views. `isHeld` while it's in the reader's
+// hand, and `to` is the address it leads to.
+export type PageTurn = {
+  id: number;
+  isForward: boolean;
+  isWide: boolean;
+  isHeld: boolean;
+  lower: NotebookView;
+  upper: NotebookView;
+  to: string;
+};
+
+// A place for a page in the notebook. `role` is what it's for: to be read, only
+// on a notebook wide enough for two pages, out of sight as a side of the turning
+// page, or out of sight to keep the closed notebook as tall as an open one.
+export type NotebookSheet = { page?: JournalPage; isLeft: boolean; role: "shown" | "beside" | "front" | "back" | "sizer" };
+
+export type LeafHandle = {
+  // Puts the outer edge somewhere: 1 is flat on the right, -1 on the left.
+  follow: (edge: number) => void;
+  // Lets the page fall to one side. `speed` is in whole turns a second.
+  settle: (isTurned: boolean, speed: number, done: () => void) => void;
+};
+
+// A corner in the reader's hand. `furthest` is the most it was pulled.
+export type HeldCorner = {
+  turn: PageTurn;
+  startX: number;
+  x: number;
+  furthest: number;
+  time: number;
+  speed: number;
+  isMoved: boolean;
+  listeners: AbortController;
+};
 
 // /journal/<year>, then a section, then its page's number.
 export type JournalRouteProps = Readonly<{ params: Promise<{ year: string; page?: string[] }> }>;

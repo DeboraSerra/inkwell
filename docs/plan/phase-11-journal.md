@@ -2,13 +2,13 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a1 to 11a3, 11a4's sidebar and 11a8's cover ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 15 steps in 63 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a1 to 11a3, 11a4's sidebar, 11a5, 11a6, 11a9 and 11a8's cover ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
 ## Decided (2026-12-27)
 
-- **It looks like a book journal:** yellowish white, dotted paper, with pages that turn, using the Motion library if it suits.
+- **It looks like a book journal:** yellowish white, dotted paper, with pages that turn. Motion was tried and not chosen (11a5).
 - **One notebook per year.** Each year is its own notebook, with a way to open past ones. A review is in the year its read ended.
 - **The sidebar's "Journal" group links to each section.**
 - **Sections:** reading list, book reviews with their rating, reading tracker, reading statistics, TBR tracker, series tracker, goal mosaic, book of the month and of the year battle, book matrix, and reading challenges. "Book rating/book review" and "Book reviews" are one section.
@@ -104,6 +104,8 @@ The notebook itself, before any section. Questions 1–3 first.
 - **Motion** is added only for the trial, in the latest version at least two weeks old (15.0.2 on 2026-12-27), and removed if it isn't chosen.
 - **Done when:** the user has tried both and picked one. The plan records the choice and why.
 
+**Outcome (2026-12-27):** ✅ done. The user found both stiff, so a third was added, a page that bends, and chosen at a softness of 50%. It bends like paper, needs no library (about 3 KB, against Motion's 47 KB) and stays at 60 frames a second in Chrome with the processor slowed 6 times. The trial page and Motion are removed.
+
 ### 11a6 — The page turn
 
 - **Build:** the chosen turn between pages and spreads, forward and back. A far link is one turn, not one per page.
@@ -112,6 +114,10 @@ The notebook itself, before any section. Questions 1–3 first.
 - **Accessibility:** what's turning can't be focused or read twice. After it, the focus goes to the new page's heading, which announces it.
 - **Tests:** direction, a move during a turn, reduced motion, and where the focus lands.
 - **Done when:** turning is smooth on the user's phone, and works the same with reduced motion on.
+
+**Outcome (2026-12-27):** ✅ built, together with 11a9. `[year]/layout.tsx` keeps the notebook open (`contexts/NotebookContext.tsx`), and each address hands it its pages with those of the spreads beside it (`nearbyPages`), so a link turns the page before the server answers. `hooks/use-page-turn.ts` decides what turns, `Leaf.tsx` draws it, and `lib/page-bend.ts` has the maths: 16 strips, the outer edge first. The cover is hard, so it doesn't bend. A turn takes about 0.9 seconds, less on a phone. On phones the notebook is bound on the left, with the page before peeking out. Every page is as tall as the contents, so turning never changes the height (asked by the user).
+
+⏳ **To check by the user:** on their own phone.
 
 ### 11a7 — Arrow keys and swiping
 
@@ -123,7 +129,7 @@ The notebook itself, before any section. Questions 1–3 first.
 
 ### 11a9 — Turning a page by its corner
 
-Asked by the user on 2026-12-27. Built right after 11a7, before 11a8.
+Asked by the user on 2026-12-27. Built with 11a6.
 
 - **Build:** the bottom outer corners of the pages turn them: a click turns the page, and dragging the corner inward lifts it and follows the pointer or finger.
 - **Letting go** past the middle finishes the turn; before it, the page falls back. A quick flick turns it too. Escape, or leaving the window, puts it back.
@@ -133,6 +139,8 @@ Asked by the user on 2026-12-27. Built right after 11a7, before 11a8.
 - **Accessibility:** the links under the notebook do the same, so the corners are hidden from screen readers and skipped by Tab. With reduced motion a click changes the page at once, and there's no drag.
 - **Tests:** a click, a drag let go before and after the middle, a flick, Escape, the first and last pages, a second finger, and reduced motion.
 - **Done when:** a page can be lifted, looked under and put back, with a mouse and on the user's phone.
+
+**Outcome (2026-12-27):** ✅ built. Different from the plan, as the user asked while trying it: 15% of a page is enough to turn it rather than half, and pulling it back a little puts it back. The fold shows only on hover with a mouse and always on touch screens; the cover has none, nor does a phone's left corner, which can still be pulled.
 
 ### 11a8 — Past years
 
@@ -626,22 +634,53 @@ Photos need a file storage, which is a new service with a cost and privacy chang
 - **Tests:** Cancel after choosing one, removing it, a failed upload, and contrast over a white and a black picture.
 - **Done when:** each year's notebook can have its own picture, on a phone and a laptop.
 
-## 11o — Closing
+## 11o — Themes
 
-### 11o1 — Browser tests
+Different looks for the notebook, asked by the user on 2026-12-27. Question 16 first. A theme changes how the notebook looks, never what's in it or where it is. Last before closing, so every section exists to be checked in each one.
 
-- **Build:** `e2e/journal.spec.ts`: every page with a library and for a new reader, on desktop and phone, with axe, the keyboard, and reduced motion.
+### 11o1 — What a theme is
+
+- **Build:** `src/lib/journal-themes.ts`: the list of themes, each with a name, its cover (color, spine, band, text), its paper (color, pattern and its color), its font and its colors for text, accents and charts. Today's look is the first one, and the default.
+- **How:** each theme is a set of the tokens `.notebook` already has in `globals.css`, chosen with `data-theme` on the notebook. `Cover.tsx` takes its colors from tokens too, instead of naming them. No section's code knows about themes.
+- **What must follow it:** anything built with a fixed color since 11a, such as the mosaic's bands, the tracker's segments and the collage's papers. Those that carry a meaning keep it in every theme.
+- **Tests:** `paper-contrast.test.ts` run over every theme and its cover: 4.5:1 for text, 3:1 for large text, borders and charts.
+- **Done when:** the notebook looks exactly as before, with all of its colors coming from the theme.
+
+### 11o2 — The themes
+
+- **Build:** the themes answered in question 16, one at a time, each shown to the user before the next.
+- **Papers:** dotted, lined, squared or plain, in CSS with no images. Lines sit under the writing.
+- **Fonts:** loaded only for the theme in use. Each is checked with accents, numbers and long reviews, and has its own size, since handwriting runs small.
+- **Looked at** with every section in it, at 320, 390 and 1280.
+- **Tests:** each theme has every token, and the mosaic's and charts' neighbors can still be told apart.
+- **Done when:** the user likes each theme on their phone and laptop.
+
+### 11o3 — Choosing one
+
+- **Build:** the theme picker, from the cover's pencil: a small cover and page for each theme, seen on the notebook at once, kept with Save and undone with Cancel.
+- **Data:** `Notebook.theme`, a name, or empty for the default, in a migration that only adds. Each year has its own, or as answered in question 16. A name that no longer exists shows the default.
+- **Also in the sidebar:** the small notebooks of the narrow sidebar take their theme's color.
+- **Accessibility:** a group of radio buttons, each named in words and marked with more than color.
+- **Later plans:** Phase 15 may keep some themes for a paid plan, so a locked one can be shown disabled, as the dashboard's sections are (`plan.rules.ts`).
+- **Tests:** a theme that doesn't exist refused, Cancel, another year's theme left alone, and the cover, pages and page turn all in the same theme.
+- **Done when:** two years' notebooks can look different, and still do after a reload.
+
+## 11p — Closing
+
+### 11p1 — Browser tests
+
+- **Build:** `e2e/journal.spec.ts`: every page with a library and for a new reader, on desktop and phone, with axe, the keyboard, and reduced motion. Axe runs in every theme.
 - **Also:** 320px, 200% zoom, a past year, and the library given ratings, quotes, picks and a matrix in the test setup.
 - **Done when:** `npm run test:a11y` passes with the journal in it.
 
-### 11o2 — Speed and phones
+### 11p2 — Speed and phones
 
 - **Measure** with a few hundred finished books and a year full of sessions: how long each page takes to show, its queries, and what the journal adds to the download.
 - **Fix** what is slow, or write down why it stays.
 - **On the user's phone:** turning pages, the mosaic, the matrix and a collage.
 - **Done when:** no page takes over a second on the local build, or the Outcome says which does and why.
 
-### 11o3 — The user's checks and closing
+### 11p3 — The user's checks and closing
 
 - **The user** goes through "Done when" signed in, on a laptop and a phone.
 - **Then** the plan, its README and `AGENTS.md` are updated, with the Supabase migrations to apply before the deploy, and the phase is closed.
@@ -682,6 +721,7 @@ Asked when their step starts.
 13. **Book matrix (11k):** what is the second kind, A to L, for: any 12 books the reader picks (recommended), or something specific, such as a season? How many can a year have?
 14. **Mosaic genres (11i):** the app has 28 genres and the key 9, and LGBT isn't one of the app's. A color for each of the reader's most read genres with one for "Other" (recommended), a color for all 28, or the reader picks which genres have one? And is LGBT added to the app's genres?
 15. **Mosaic size (11i):** past the goal, do extra squares appear (recommended)? With no yearly goal, does the page ask for one (recommended) or show only the finished books?
+16. **Themes (11o):** which looks: a few ready-made ones (recommended: today's, a dark one, a plain lined one and a floral or pastel one), or can the reader also mix their own cover color, paper and font? Is the theme chosen for each year (recommended) or for all notebooks at once?
 
 ### Answered (2026-12-26)
 
@@ -690,7 +730,7 @@ Asked when their step starts.
 ### Answered (2026-12-27)
 
 - **Notebooks:** one per year.
-- **Order of the sections (asked by the user on 2026-12-27):** as a reading year goes: TBR tracker, Series tracker, Reading tracker, Goal mosaic, Reading challenges, Book of the month, Book matrix, Reading statistics, Reading list, Book reviews. The steps are still built from 11b to 11o.
+- **Order of the sections (asked by the user on 2026-12-27):** as a reading year goes: TBR tracker, Series tracker, Reading tracker, Goal mosaic, Reading challenges, Book of the month, Book matrix, Reading statistics, Reading list, Book reviews. The steps are still built from 11b to 11p.
 - **Font (question 2):** handwritten, titles and text alike (changed by the user on 2026-12-27; it was titles only). Text is 20px, since the font is small for its size.
 - **Motion (question 2):** may be added for the trial in 11a5, and stays only if chosen.
 - **Opening (question 3):** `/journal` opens on a cover with the year, then the contents. Links to a section skip the cover. The cover has a message the reader can change, and later an image of their own (11n4).

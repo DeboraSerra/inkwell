@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPageOpen, JOURNAL_SECTIONS, journalPages, journalPath, linesByPage, openPage, shownSections } from "@/lib/journal-pages";
+import { isPageOpen, JOURNAL_SECTIONS, journalPages, journalPath, linesByPage, nearbyPages, openPage, shownSections, viewOf } from "@/lib/journal-pages";
 
 const built = (slug: string) => ({ slug, title: slug.toUpperCase(), isBuilt: true });
 const pages = journalPages(2026, [built("list"), built("tbr")], { list: 3 });
@@ -96,5 +96,41 @@ describe("linesByPage", () => {
     expect(linesByPage([1, 2, 3], 3)).toEqual([[1, 2, 3]]);
     expect(linesByPage([1, 2, 3, 4], 3)).toEqual([[1, 2, 3], [4]]);
     expect(linesByPage([], 3)).toEqual([[]]);
+  });
+});
+
+describe("nearbyPages", () => {
+  const many = journalPages(2026, [built("list")], { list: 9 });
+  const near = (index: number) => nearbyPages(many, many[index].path).map((page) => many.indexOf(page));
+
+  it("has the spreads before and after, from either page of one", () => {
+    expect(near(5)).toEqual([3, 4, 5, 6, 7, 8]);
+    expect(near(6)).toEqual([3, 4, 5, 6, 7, 8]);
+  });
+
+  it("stops at the cover and at the last page", () => {
+    expect(near(0)).toEqual([0, 1, 2]);
+    expect(near(2)).toEqual([0, 1, 2, 3, 4]);
+    expect(near(10)).toEqual([7, 8, 9, 10]);
+    expect(nearbyPages(many, "/journal/2026/nope")).toEqual([]);
+  });
+});
+
+describe("viewOf", () => {
+  const seen = (path: string, isWide: boolean) => {
+    const view = viewOf(pages, path, isWide);
+    return view && [view.place, view.left?.title, view.right?.title];
+  };
+
+  it("is a spread, the same from both of its pages, or the page by itself", () => {
+    expect(seen("/journal/2026/contents", true)).toEqual([1, "Contents", "LIST"]);
+    expect(seen("/journal/2026/list", true)).toEqual([1, "Contents", "LIST"]);
+    expect(seen("/journal/2026/list", false)).toEqual([2, undefined, "LIST"]);
+  });
+
+  it("has nothing beside the cover", () => {
+    expect(seen("/journal/2026", true)).toEqual([0, undefined, "Cover"]);
+    expect(viewOf(pages, "/journal/2026", false)?.isCover).toBe(true);
+    expect(viewOf(pages, "/journal/2026/nope", true)).toBeUndefined();
   });
 });
