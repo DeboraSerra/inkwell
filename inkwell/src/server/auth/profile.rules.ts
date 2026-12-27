@@ -22,3 +22,8 @@ export function isTimeZone(name: string) {
     return false;
   }
 }
+
+export function isPhotoUrl(value: string) {
+  const url = URL.parse(value);
+  return url?.protocol === "https:" && !url.username && !url.password;
+}

@@ -8,6 +8,7 @@
 // stays mounted. A layout can't load the books on the server, since it never
 // sees the query string.
 import { toast } from "@/components/ui/toast";
+import { useDefaultTimeZone } from "@/hooks/use-default-time-zone";
 import { loadShelf } from "@/server/library/library.controller";
 import { parseShelfFilters, searchParamsRecord, shelfHref, shelfPath } from "@/server/library/shelf-filters";
 import type { ShelfType, UserType } from "@/types";
@@ -33,6 +34,8 @@ const carriedTo = (shelf: string, { shelf: from, params }: ShelfViewState): Shel
 export const booksContext = createContext<BooksContextProps | null>(null);
 
 export const BooksContext = ({ user, children }: Readonly<{ user: UserType; children: ReactNode }>) => {
+  // Here because this is on every page of the app and has the user.
+  useDefaultTimeZone(user.timeZone);
   const router = useRouter();
   const pathname = usePathname();
   const onShelves = pathname === SHELVES_PATH;

@@ -56,6 +56,10 @@ export async function getUserFromSession(sessionCookie: string) {
   }
 }
 
+export async function setDefaultTimeZone(userId: string, timeZone: string) {
+  await userModel.setDefaultTimeZone(userId, timeZone);
+}
+
 // Tokens are 256 bits of randomness, so a fast hash is enough; no salt or
 // slow KDF is needed the way it would be for passwords.
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");

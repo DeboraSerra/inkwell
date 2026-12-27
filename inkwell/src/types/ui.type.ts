@@ -65,3 +65,5 @@ export type ProgressText = Record<
   "value" | "hours" | "minutes" | "totalPages" | "audioHours" | "audioMinutes",
   string
 >;
+
+export type ProfileDetailsProps = Pick<UserType, "name" | "email" | "photoUrl" | "birthDate" | "timeZone">;

@@ -16,7 +16,7 @@ import {
 } from "@/lib/date-input";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { DateParts, DatePart } from "@/types/dates.type";
@@ -44,11 +44,17 @@ export function PartialDateField({
   legend,
   values,
   labelClassName,
+  hidePartLabels = false,
+  error,
 }: Readonly<{
   name: string;
   legend: string;
   values?: Record<string, string | string[] | undefined>;
   labelClassName?: string;
+  // Day, Month and Year are then only read by screen readers.
+  hidePartLabels?: boolean;
+  // Shown under the parts, which it marks as invalid.
+  error?: string;
 }>) {
   // Unique per form: the add page keeps several forms mounted at once.
   const uid = useId();
@@ -144,7 +150,7 @@ export function PartialDateField({
           const value = values?.[field];
           return (
             <Field key={id} className={width}>
-              <FieldLabel htmlFor={id} className='font-normal'>
+              <FieldLabel htmlFor={id} className={hidePartLabels ? "sr-only" : "font-normal"}>
                 {label}
               </FieldLabel>
               <Input
@@ -161,6 +167,8 @@ export function PartialDateField({
                 data-bwignore
                 placeholder={placeholder}
                 maxLength={PART_LENGTH[part]}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${uid}-error` : undefined}
                 defaultValue={typeof value === "string" ? value : undefined}
                 onKeyDown={handleKeyDown(part)}
                 onChange={handleChange(part)}
@@ -191,6 +199,7 @@ export function PartialDateField({
           </PopoverContent>
         </Popover>
       </div>
+      <FieldError id={`${uid}-error`}>{error}</FieldError>
     </FieldSet>
   );
 }

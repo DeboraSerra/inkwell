@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { DomainError } from "@/server/errors";
 import { clearSessionCookie, requireUser, setSessionCookie } from "./auth.guard";
 import * as authService from "./auth.service";
-import { parseProfile } from "./profile.schema";
+import { parseProfile, parseTimeZone } from "./profile.schema";
 import type { CreateTokenState, SaveProfileState } from "@/types/auth.type";
 
 // Only allow same-site relative paths, so `?next=` can't become an open redirect.
@@ -45,6 +45,14 @@ export async function updateProfile(_prev: SaveProfileState, formData: FormData)
   // The sidebar, on every page, shows the name and photo.
   revalidatePath("/", "layout");
   return { saved: true };
+}
+
+// Sent by the app's layout for a reader with no timezone. A bad one is ignored:
+// the reader didn't type it.
+export async function saveDefaultTimeZone(value: unknown): Promise<void> {
+  const user = await requireUser();
+  const timeZone = parseTimeZone(value);
+  if (timeZone) await authService.setDefaultTimeZone(user.id, timeZone);
 }
 
 export async function createApiToken(

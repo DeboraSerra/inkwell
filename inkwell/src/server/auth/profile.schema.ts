@@ -5,7 +5,7 @@ import { z } from "zod";
 import { DatePrecision } from "@/generated/prisma/enums";
 import { parsePartialDate } from "@/server/library/partial-date.rules";
 import type { ProfileChanges, SaveProfileState } from "@/types/auth.type";
-import { ageOn, isTimeZone, MAX_AGE, MIN_AGE } from "./profile.rules";
+import { ageOn, isPhotoUrl, isTimeZone, MAX_AGE, MIN_AGE } from "./profile.rules";
 
 const MAX_NAME = 80;
 const MAX_URL = 2048;
@@ -16,10 +16,6 @@ const orNull = (value: string) => value || null;
 
 const name = z.string().trim().max(MAX_NAME, `Use up to ${MAX_NAME} characters.`).transform(orNull);
 
-const isPhotoUrl = (value: string) => {
-  const url = URL.parse(value);
-  return url?.protocol === "https:" && !url.username && !url.password;
-};
 const photoUrl = z
   .string()
   .trim()
@@ -34,16 +30,19 @@ const timeZone = z
   .refine((value) => !value || isTimeZone(value), "Choose a timezone from the list.")
   .transform(orNull);
 
+// The browser's timezone, or null when it isn't one.
+export const parseTimeZone = (value: unknown) => timeZone.safeParse(value).data ?? null;
+
 function parseBirthDate(formData: FormData, now: Date): { value?: Date | null; error?: string } {
   const parts = [formData.get("birthDay"), formData.get("birthMonth"), formData.get("birthYear")];
   if (parts.every((part) => part === null)) return {};
   const [day, month, year] = parts.map((part) => (typeof part === "string" ? part : ""));
-  const { value, error } = parsePartialDate("Birth date", { day, month, year }, now);
+  const { value, error } = parsePartialDate("Birthday", { day, month, year }, now);
   if (error) return { error };
   if (!value) return { value: null };
-  if (value.precision !== DatePrecision.DAY) return { error: "Birth date: enter the day, month and year." };
+  if (value.precision !== DatePrecision.DAY) return { error: "Birthday: enter the day, month and year." };
   const age = ageOn(value.date, now);
-  if (age < MIN_AGE || age > MAX_AGE) return { error: `Birth date: the age must be from ${MIN_AGE} to ${MAX_AGE}.` };
+  if (age < MIN_AGE || age > MAX_AGE) return { error: `Birthday: the age must be from ${MIN_AGE} to ${MAX_AGE}.` };
   return { value: value.date };
 }
 

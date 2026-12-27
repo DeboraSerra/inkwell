@@ -205,6 +205,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 - `stats.model.listFinishedGenres` → `library/book-topics.rules.shownGenre` (taken out of `shownTopics`) → `stats.rules.genreBreakdown` → `stats.service.getGenreBreakdown`: the same reads as the goal's count. Ties go by name.
 - `components/pages/dashboard/BooksByGenre/`, with each genre's books in the legend. `Donut.tsx` moved up to `dashboard/`, shared with the format chart. Colors go by place, not by genre.
+- **What's in "Other"** (asked by the user, 2026-12-27): hovering or tapping "Other" in the legend lists its genres, the most read first, with "No genre" last (`GenreBreakdown.other`).
 - One local book ("The MacGregors") had two genres: it was enriched on 2026-11-21, minutes before the limit went from 3 genres to 1 (`559f72e`). Historical Fiction was removed from it locally on 2026-12-26 (the user kept Romance). Supabase wasn't checked for others.
 
 ### 9b7 — Author breakdown (chart 7)

@@ -1,7 +1,7 @@
 import { requireUser } from "@/server/auth/auth.guard";
 import { getOpenGoals } from "@/server/goals/goal.service";
-import { ownerDisplayName } from "@/server/wishlist/wishlist.rules";
 import { getWishlistShare } from "@/server/wishlist/wishlist.service";
+import { ProfileDetails } from "./Profile";
 import { Section } from "./Section";
 import { WishlistShareSwitch } from "./WishlistShareSwitch";
 import { YearGoals } from "./YearGoals";
@@ -15,8 +15,13 @@ export const Profile = async () => {
 
   return (
     <div>
-      {/* The name, or the email without its provider when there's none. */}
-      <Section title={`Welcome, ${ownerDisplayName(user.name, user.email)}`} />
+      <ProfileDetails
+        name={user.name}
+        email={user.email}
+        photoUrl={user.photoUrl}
+        birthDate={user.birthDate}
+        timeZone={user.timeZone}
+      />
       <Section title='Wishlist'>
         <WishlistShareSwitch token={token} />
       </Section>

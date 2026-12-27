@@ -1,6 +1,6 @@
 import { Info } from "lucide-react";
 import type { ChangeEventHandler, KeyboardEventHandler, Ref } from "react";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { TapTooltip } from "@/components/common/TapTooltip";
 
@@ -11,6 +11,7 @@ export function TextField({
   defaultValue,
   required = false,
   invalid = false,
+  error,
   inputMode,
   info = null,
   id = name,
@@ -18,14 +19,17 @@ export function TextField({
   onChange,
   onKeyDown,
   autoComplete,
-  disabled = false
+  disabled = false,
+  form,
 }: Readonly<{
   name: string;
-  label: string;
+  label?: string;
   hint?: string;
   defaultValue?: string;
   required?: boolean;
   invalid?: boolean;
+  // Shown under the field, which it marks as invalid.
+  error?: string;
   inputMode?: "numeric";
   info?: React.ReactNode;
   // Defaults to the name. Pass one when two fields on a page share a name,
@@ -35,15 +39,18 @@ export function TextField({
   onChange?: ChangeEventHandler<HTMLInputElement>;
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
   autoComplete?: string;
-  disabled?: boolean
+  disabled?: boolean;
+  // The id of the form it belongs to, when it's outside of it.
+  form?: string;
 }>) {
   const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
   // With an ⓘ button in the label, the field is named by the label's text
   // alone, or it would read "Subtitle About Subtitle".
   const labelTextId = `${id}-label`;
   return (
     <Field>
-      <FieldLabel htmlFor={id}>
+      {label && <FieldLabel htmlFor={id}>
         <span id={labelTextId}>{label}</span>
         {required ? (
           <span className='font-normal text-muted-foreground'>*</span>
@@ -53,24 +60,26 @@ export function TextField({
             <Info size={16} />
           </TapTooltip>
         )}
-      </FieldLabel>
+      </FieldLabel>}
       <Input
         id={id}
         ref={ref}
         name={name}
         required={required}
-        aria-invalid={invalid || undefined}
+        aria-invalid={invalid || Boolean(error) || undefined}
         className='dark:aria-invalid:border-destructive'
         defaultValue={defaultValue}
         inputMode={inputMode}
         autoComplete={autoComplete}
         onChange={onChange}
         onKeyDown={onKeyDown}
-        aria-describedby={hint ? hintId : undefined}
+        aria-describedby={[hint && hintId, error && errorId].filter(Boolean).join(" ") || undefined}
         aria-labelledby={info ? labelTextId : undefined}
         disabled={disabled}
+        form={form}
       />
       {hint && <FieldDescription id={hintId}>{hint}</FieldDescription>}
+      <FieldError id={errorId}>{error}</FieldError>
     </Field>
   );
 }

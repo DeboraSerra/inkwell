@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "What Inkwell and its Kindle import extension collect, and where it goes.",
 };
 
-const LAST_UPDATED = "26 December 2026";
+const LAST_UPDATED = "27 December 2026";
 
 function Section({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   return (
@@ -37,6 +37,12 @@ export default function PrivacyPage() {
           You sign in with Google or with an email and password, through Firebase Authentication.
           Inkwell keeps your email address, and your name and profile photo when Google provides
           them, so it can show who’s signed in. Your session is kept in a secure cookie.
+        </p>
+        <p>
+          In settings you can change or remove your name and photo, and add your birthday if you want
+          to. Inkwell also stores your timezone, taken from your browser until you choose another
+          there. These stay in Inkwell and are deleted with your account. A photo is only stored as the address of an image, which your browser loads
+          from the site it’s on.
         </p>
       </Section>
 

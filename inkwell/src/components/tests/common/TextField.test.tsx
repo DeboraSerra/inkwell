@@ -1,10 +1,11 @@
+import { TextField } from "@/components/common/FormFields/TextField";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { TextField } from "@/components/common/FormFields/TextField";
 import { expectAccessible } from "../a11y";
 
-const input = (name: RegExp | string) => screen.getByRole("textbox", { name }) as HTMLInputElement;
+const input = (name: RegExp | string) =>
+  screen.getByRole("textbox", { name }) as HTMLInputElement;
 
 describe("TextField", () => {
   it("labels its input, using the name as the id by default", async () => {
@@ -27,8 +28,19 @@ describe("TextField", () => {
   });
 
   it("describes the field with its hint", async () => {
-    render(<TextField name='authors' id='a-authors' label='Authors' hint='Separate with a semicolon.' />);
-    expect(screen.getByRole("textbox", { description: "Separate with a semicolon." })).toBe(input("Authors"));
+    render(
+      <TextField
+        name='authors'
+        id='a-authors'
+        label='Authors'
+        hint='Separate with a semicolon.'
+      />,
+    );
+    expect(
+      screen.getByRole("textbox", {
+        description: "Separate with a semicolon.",
+      }),
+    ).toBe(input("Authors"));
     await expectAccessible();
   });
 
@@ -42,10 +54,19 @@ describe("TextField", () => {
   it("passes typing and keys on, and can be disabled", async () => {
     const onChange = vi.fn();
     const onKeyDown = vi.fn();
-    const { rerender } = render(<TextField name='isbn' label='ISBN' onChange={onChange} onKeyDown={onKeyDown} />);
+    const { rerender } = render(
+      <TextField
+        name='isbn'
+        label='ISBN'
+        onChange={onChange}
+        onKeyDown={onKeyDown}
+      />,
+    );
     await userEvent.type(input("ISBN"), "9{Enter}");
     expect(onChange).toHaveBeenCalled();
-    expect(onKeyDown).toHaveBeenCalledWith(expect.objectContaining({ key: "Enter" }));
+    expect(onKeyDown).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "Enter" }),
+    );
     rerender(<TextField name='isbn' label='ISBN' disabled />);
     expect(input("ISBN").disabled).toBe(true);
   });

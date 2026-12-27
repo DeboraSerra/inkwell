@@ -13,6 +13,7 @@ vi.mock("@/components/pages/settings/Profile/WishlistShareSwitch", () => ({
 }));
 
 vi.mock("@/server/goals/goal.service", () => ({ getOpenGoals: vi.fn() }));
+vi.mock("@/server/auth/auth.controller", () => ({ updateProfile: vi.fn() }));
 vi.mock("@/server/goals/goal.controller", () => ({ saveGoals: vi.fn() }));
 
 beforeEach(() => {
@@ -22,11 +23,15 @@ beforeEach(() => {
 
 // A Server Component: awaited, then rendered.
 describe("Profile", () => {
-  it("welcomes the user by name, and has the wishlist switch", async () => {
+  it("has the reader's details and the wishlist switch", async () => {
     vi.mocked(requireUser).mockResolvedValue({ id: "user-1", name: "Ada", email: "ada@example.com" } as never);
     vi.mocked(getWishlistShare).mockResolvedValue("tok");
     render(await Profile());
-    expect(screen.getByRole("heading", { level: 2, name: "Welcome, Ada" })).toBeTruthy();
+    const details = within(screen.getByRole("region", { name: "Profile" }));
+    expect(details.getByText("Ada")).toBeTruthy();
+    expect(details.getByText("ada@example.com")).toBeTruthy();
+    // The photo's place, with the name's initial.
+    expect(details.getByText("A")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Wishlist" })).toBeTruthy();
     expect(screen.getByText("Wishlist switch tok")).toBeTruthy();
     expect(getWishlistShare).toHaveBeenCalledWith("user-1");
@@ -45,11 +50,5 @@ describe("Profile", () => {
     expect(goals.getByText("24")).toBeTruthy();
     expect(getOpenGoals).toHaveBeenCalledWith("user-1");
     await expectAccessible();
-  });
-
-  it("welcomes a user with no name by their email, without the provider", async () => {
-    vi.mocked(requireUser).mockResolvedValue({ id: "user-1", name: null, email: "ada.l@example.com" } as never);
-    render(await Profile());
-    expect(screen.getByRole("heading", { level: 2, name: "Welcome, ada.l" })).toBeTruthy();
   });
 });

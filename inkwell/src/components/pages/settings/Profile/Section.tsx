@@ -5,25 +5,34 @@ import { useId } from "react";
 export const Section = ({
   children,
   title,
+  aside,
   isLast = false,
+  ref,
 }: Readonly<{
   children?: React.ReactNode;
   title: string;
+  // Under the title, or beside it on a phone.
+  aside?: React.ReactNode;
   isLast?: boolean;
+  ref?: React.Ref<HTMLElement>;
 }>) => {
   const headingId = useId();
   return (
     <section
+      ref={ref}
       className={cn(
-        "flex justify-between gap-3 py-4 md:py-5",
+        "flex flex-col md:flex-row justify-between gap-3 py-4 md:py-5",
         !isLast && "border-b",
       )}
       aria-labelledby={headingId}
     >
-      <h2 id={headingId} className='text-lg font-semibold'>
-        {title}
-      </h2>
-      <div className='max-w-[70%]'>{children}</div>
+      <div className='flex flex-wrap items-center justify-between gap-x-5 gap-y-4 md:flex-col md:flex-nowrap md:items-start md:justify-start'>
+        <h2 id={headingId} className='text-lg font-semibold'>
+          {title}
+        </h2>
+        {aside}
+      </div>
+      <div className='grow md:max-w-[70%]'>{children}</div>
     </section>
   );
 };

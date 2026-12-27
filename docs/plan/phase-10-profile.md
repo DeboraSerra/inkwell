@@ -148,11 +148,23 @@ Asked by the user on 2026-12-27.
 
 ## 10b — Profile UI
 
+✅ Built on 2026-12-27, from the user's own draft (to check signed in).
+
 1. The existing "Profile" tab in `/settings` (reachable as `/settings?tab=profile`, from 9d) becomes a form: photo preview, name, the open-question fields, and the email shown read-only with a note that it comes from the sign-in account.
 2. shadcn components (`Input`, `Field`, `Button`, `Avatar`), the same field components as the book form where they fit, Server Action submit with pending state and inline errors.
 3. The sidebar footer's "Settings" item can also be labelled "Profile" (see open question 1).
 4. `/privacy` says the profile fields are stored and editable, and that they're deleted with the account.
 5. Check it signed in, on a phone and a desktop width; mark the phase done here and in `README.md`, with an "Outcome" section.
+
+### Outcome (2026-12-27)
+
+- **`settings/Profile/Profile.tsx`** (`ProfileDetails`): email, name, birthday and timezone as text, with one pencil that opens every field filled in, and one Save and Cancel in the pencil's place. The photo is large, under the section's title (beside it on phones; `ProfilePhoto.tsx`, `Section`'s `aside`). Its address is only a field while editing, under the photo, which previews it once typing pauses (`use-photo-preview.ts`) and goes back to the saved one on Cancel. With no photo, the initial is in gold, and small on phones. Layout "option C", picked by the user from drawings after a first right-aligned version. The section's height changes smoothly (`use-smooth-height.ts`), and at once for readers who ask for less motion. The email is read-only. It replaces the "Welcome" heading.
+- **Birthday** is `PartialDateField`, and the server refuses a date without its day, month and year. **Timezone** is a searchable list of the browser's timezones (`TimeZoneField.tsx`); emptying it goes back to the browser's.
+- **Default timezone:** a reader with none gets their browser's stored, on any page of the app (`hooks/use-default-time-zone.ts`, called in `BooksContext` → `auth.controller.saveDefaultTimeZone`). It never replaces one already there.
+- `TextField` and `PartialDateField` take an `error`, shown under the field.
+- The settings page is at most 768px wide, as the book's page is (`max-w-3xl`).
+- The sidebar's account menu says "Profile" instead of "Settings"; the page is still titled "Settings".
+- `/privacy` covers the name, photo, birthday and timezone.
 
 ## 10c — Name and age when creating an account
 
@@ -175,7 +187,7 @@ Asked by the user on 2026-11-22.
 
 ## Open questions
 
-1. **Where does it live?** The existing Profile tab in `/settings` (recommended, no new route), or its own `/profile` page with Settings keeping only the tokens?
+1. **Where does it live (10b)?** Answered on 2026-12-27, below.
 2. **Age (10a):** answered on 2026-12-27, below.
 3. **Photo (10a):** answered on 2026-12-27, below.
 4. **Sync to Firebase (10a):** answered on 2026-12-27, below.
@@ -204,3 +216,5 @@ Asked by the user on 2026-11-22.
 - **Photo (10a, question 3):** an image address. Uploading a picture moved to [Phase 15](phase-15-subscriptions.md).
 - **Name (10a, question 4):** only in Inkwell, not in Firebase.
 - **More fields (10a, question 5):** a reading timezone.
+- **Where it lives (10b, question 1):** the Profile tab in `/settings`, with the account menu's item renamed to "Profile".
+- **The form (10b):** one pencil for every field; photo and timezone are on it; no welcome line. The timezone is stored from the browser when none is set.

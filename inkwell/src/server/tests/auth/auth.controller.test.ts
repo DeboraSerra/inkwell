@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/server/auth/auth.guard");
 vi.mock("@/server/auth/auth.service");
 
-const { createApiToken, revokeApiToken, signIn, signOut, updateProfile } = await import("@/server/auth/auth.controller");
+const { createApiToken, revokeApiToken, saveDefaultTimeZone, signIn, signOut, updateProfile } = await import("@/server/auth/auth.controller");
 const service = vi.mocked(authService);
 
 const form = (fields: Record<string, string>) => {
@@ -145,5 +145,23 @@ describe("updateProfile", () => {
     vi.mocked(requireUser).mockRejectedValue(new Error("redirect /login"));
     await expect(updateProfile({}, form({ name: "Ada" }))).rejects.toThrow("redirect /login");
     expect(service.updateProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveDefaultTimeZone", () => {
+  it("stores the browser's timezone for the signed-in reader", async () => {
+    await saveDefaultTimeZone("Europe/Lisbon");
+    expect(service.setDefaultTimeZone).toHaveBeenCalledWith("user-1", "Europe/Lisbon");
+  });
+
+  it.each([["an unknown one", "Mars/Olympus"], ["an empty one", ""], ["something else", { zone: 1 }]])("ignores %s", async (_label, value) => {
+    await saveDefaultTimeZone(value);
+    expect(service.setDefaultTimeZone).not.toHaveBeenCalled();
+  });
+
+  it("refuses anyone signed out", async () => {
+    vi.mocked(requireUser).mockRejectedValue(new Error("redirect /login"));
+    await expect(saveDefaultTimeZone("Europe/Lisbon")).rejects.toThrow("redirect /login");
+    expect(service.setDefaultTimeZone).not.toHaveBeenCalled();
   });
 });

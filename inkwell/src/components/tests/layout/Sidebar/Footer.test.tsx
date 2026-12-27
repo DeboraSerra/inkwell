@@ -34,10 +34,10 @@ describe("Sidebar Footer", () => {
     expect(screen.getByRole("button", { name: /reader@example.com/ })).toBeTruthy();
   });
 
-  it("opens a menu with Settings and Sign out", async () => {
+  it("opens a menu with Profile and Sign out", async () => {
     await show({ name: "Ada", email: "ada@example.com", photoUrl: null });
     await userEvent.click(screen.getByRole("button", { name: /Ada/ }));
-    expect((await screen.findByRole("menuitem", { name: "Settings" })).getAttribute("href")).toBe("/settings");
+    expect((await screen.findByRole("menuitem", { name: "Profile" })).getAttribute("href")).toBe("/settings");
     await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
     await waitFor(() => expect(signOut).toHaveBeenCalledWith());
     await expectAccessible();

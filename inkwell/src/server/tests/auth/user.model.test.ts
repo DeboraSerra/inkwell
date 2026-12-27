@@ -35,6 +35,16 @@ describe("refreshPhoto", () => {
   });
 });
 
+describe("setDefaultTimeZone", () => {
+  it("only sets it for the user themselves, and only when they have none", async () => {
+    await model.setDefaultTimeZone("user-1", "Europe/Lisbon");
+    expect(user.updateMany).toHaveBeenCalledWith({
+      where: { id: "user-1", timeZone: null },
+      data: { timeZone: "Europe/Lisbon" },
+    });
+  });
+});
+
 describe("updateProfile", () => {
   it("changes only the user with that id", async () => {
     await model.updateProfile("user-1", { name: "Ada" });

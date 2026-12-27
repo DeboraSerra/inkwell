@@ -21,7 +21,7 @@ const openingTab = (tab?: string) => PAGES.find((it) => it.slug === tab)?.slug ?
 
 export const Settings = ({ tab }: Readonly<{ tab?: string }>) => {
   return (
-    <div className='flex flex-col gap-4'>
+    <div className='flex max-w-3xl flex-col gap-4'>
       <h1 className='text-2xl font-semibold'>Settings</h1>
       <Tabs defaultValue={openingTab(tab)}>
         <ScrollingTabsList aria-label='Settings'>

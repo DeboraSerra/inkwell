@@ -44,7 +44,7 @@ export const Footer = async () => {
         <AccountMenuContent>
           <DropdownMenuGroup>
             <DropdownMenuItem render={<SidebarLink href="/settings" />}>
-              Settings
+              Profile
             </DropdownMenuItem>
             <SignOutItem />
           </DropdownMenuGroup>
