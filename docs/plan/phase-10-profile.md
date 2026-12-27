@@ -212,7 +212,7 @@ Asked by the user on 2026-11-22, as name and age.
 
 ## 10e — Choose what the dashboard shows
 
-⏳ Planned. Asked by the user on 2026-12-27.
+✅ Built (2026-12-27); its browser accessibility tests are still to run, and Supabase needs its migration. Asked by the user on 2026-12-27.
 
 1. **A "Dashboard" section in Settings → Profile,** with a switch for each dashboard section: currently reading (with the reading streak), reading goal, total pages, reading calendar, books per month, book formats, most read genres and most read authors. All are on by default.
 2. **Stored per user, as the hidden ones** (`User.hiddenSections`, a list, empty by default; a migration that only adds). A section added to the app later then shows for everyone. The names are checked against a fixed list on the server.
@@ -224,6 +224,14 @@ Asked by the user on 2026-11-22, as name and age.
 8. **Accessibility:** each switch is named by its section and announces a failed save, as the wishlist's does (`WishlistShareSwitch.tsx`).
 9. **Tests:** the rules (unknown names refused), the service and model by user, the switches, the dashboard with sections hidden, one at a time and all of them, and `e2e/dashboard.spec.ts`.
 10. `/privacy` changes only if the choice counts as something it should list.
+
+### Outcome (2026-12-27)
+
+- **Settings → Dashboard,** a tab the user added, with the goals (moved from Profile) and "Available stats": a switch for each section, saved at once. "Currently reading" and its streak have none and always show.
+- **Stored** in `User.hiddenSections` (migration `20261227130000_add_user_hidden_sections`). The names are in `dashboard/sections.rules.ts`, read and saved by `dashboard.service.ts` and `dashboard.controller.setSectionShown`. A hidden section isn't loaded, for any year. With all of them hidden there's no year select.
+- **Ready for plans (Phase 15):** `plan/plan.rules.lockedSections` lists what a plan leaves out, nothing for now. A locked section is off the dashboard and refused by the server; its switch is off and disabled, with "Upgrade plan" beside it, and the reader's own choice is kept.
+- **Places by what's shown** (`lib/dashboard-layout.ts`): a short section takes the place of a hidden one, and the last of an odd number has its row. All 128 combinations were checked in Chrome at 1280 and 390: no gaps, overlaps or sideways scrolling.
+- `/privacy` lists the choice.
 
 **Done when**
 
@@ -251,10 +259,10 @@ Asked by the user on 2026-11-22, as name and age.
 13. **How to reset (10d):** answered on 2026-12-27, below.
 14. **Google-only accounts (10d):** answered on 2026-12-27, below.
 15. **Other devices (10d):** answered on 2026-12-27, below.
-16. **Saving (10e):** each switch saves at once, as the wishlist's does (recommended), or with a Save button?
-17. **Currently reading (10e):** can it be hidden too? Tracking progress is only on the dashboard, so hiding it leaves nowhere to log reading. Recommended: always shown, with a separate switch for the streak alone.
-18. **Everything hidden (10e):** show a short note with a link to the profile (recommended), or keep at least one section on? Only needed if "Currently reading" can be hidden.
-19. **Order (10e):** only show or hide (recommended for now), or reorder the sections too?
+16. **Saving (10e):** answered on 2026-12-27, below.
+17. **Currently reading (10e):** answered on 2026-12-27, below.
+18. **Everything hidden (10e):** answered on 2026-12-27, below.
+19. **Order (10e):** answered on 2026-12-27, below.
 
 ### Answered (2026-12-26)
 
@@ -269,6 +277,7 @@ Asked by the user on 2026-11-22, as name and age.
 - **The books' order (10.0d):** by start date again on the next visit.
 - **Loading the backup (10.0e, questions 11 and 12):** reader2's own books, sessions and goals are replaced; the script runs once, from outside the repository.
 - **Password reset (10d, questions 13–15):** typed in the profile, current and new; hidden for Google-only accounts; this device stays signed in and the others sign in again (first answered as every device, then changed by the user).
+- **Dashboard sections (10e, questions 16–19):** each switch saves at once; "Currently reading" always shows with its streak, with no switch, so the dashboard is never empty; only show and hide, no reordering, with places that follow what's shown; a section outside the plan has its switch off and disabled with an "Upgrade plan" flag.
 - **At sign-up (10c):** the full birthday, as in the profile. A birthday under 13 shows the error, and the account can still be created with it empty.
 - **Age (10a, question 2):** a full birth date, optional, for ages 13 to 120.
 - **Photo (10a, question 3):** an image address. Uploading a picture moved to [Phase 15](phase-15-subscriptions.md).

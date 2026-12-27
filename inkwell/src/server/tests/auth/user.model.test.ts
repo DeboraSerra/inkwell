@@ -55,6 +55,13 @@ describe("updateProfile", () => {
   });
 });
 
+describe("setHiddenSections", () => {
+  it("changes only the user with that id", async () => {
+    await model.setHiddenSections("user-1", ["goals"]);
+    expect(user.update).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { hiddenSections: ["goals"] } });
+  });
+});
+
 describe("findUserById", () => {
   it("looks the user up by id", async () => {
     await model.findUserById("user-1");

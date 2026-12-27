@@ -24,8 +24,8 @@ import {
   useState,
   useTransition,
 } from "react";
+import { Section } from "../Section";
 import { ProfilePhoto } from "./ProfilePhoto";
-import { Section } from "./Section";
 import { TimeZoneField } from "./TimeZoneField";
 
 const Detail = ({
@@ -72,7 +72,10 @@ export const ProfileDetails = ({
 
   // What had the focus is gone after each switch.
   useEffect(() => {
-    if (isEditing) form.current?.querySelector<HTMLInputElement>("input[name=name]")?.focus();
+    if (isEditing)
+      form.current
+        ?.querySelector<HTMLInputElement>("input[name=name]")
+        ?.focus();
     else if (wasEditing.current) editButton.current?.focus();
     wasEditing.current = isEditing;
   }, [isEditing]);

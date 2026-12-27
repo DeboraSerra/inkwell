@@ -1,18 +1,15 @@
 import { requireUser } from "@/server/auth/auth.guard";
 import { hasPassword } from "@/server/auth/auth.service";
-import { getOpenGoals } from "@/server/goals/goal.service";
 import { getWishlistShare } from "@/server/wishlist/wishlist.service";
+import { Section } from "../Section";
 import { ProfileDetails } from "./Profile";
 import { ResetPasswordForm } from "./ResetPasswordForm";
-import { Section } from "./Section";
 import { WishlistShareSwitch } from "./WishlistShareSwitch";
-import { YearGoals } from "./YearGoals";
 
 export const Profile = async () => {
   const user = await requireUser();
-  const [token, years, canResetPassword] = await Promise.all([
+  const [token, canResetPassword] = await Promise.all([
     getWishlistShare(user.id),
-    getOpenGoals(user.id),
     hasPassword(user.id),
   ]);
 
@@ -33,11 +30,6 @@ export const Profile = async () => {
       )}
       <Section title='Wishlist'>
         <WishlistShareSwitch token={token} />
-      </Section>
-      <Section title='Goals' isLast contentClassName="md:max-w-fit">
-        {years.map(({ year, goals }) => (
-          <YearGoals key={year} year={year} goals={goals} />
-        ))}
       </Section>
     </div>
   );

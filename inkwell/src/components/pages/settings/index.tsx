@@ -1,7 +1,8 @@
 import { ScrollingTabsList } from "@/components/common/ScrollingTabsList";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
-import { Tokens } from "./Tokens";
+import { Dashboard } from "./Dashboard";
 import { Profile } from "./Profile";
+import { Tokens } from "./Tokens";
 
 const PAGES = [
   {
@@ -14,10 +15,16 @@ const PAGES = [
     label: "Extension tokens",
     Component: Tokens,
   },
+  {
+    slug: "dashboard",
+    label: "Dashboard",
+    Component: Dashboard,
+  },
 ];
 
 // The tab a link opens on (`?tab=tokens`); anything else opens Profile.
-const openingTab = (tab?: string) => PAGES.find((it) => it.slug === tab)?.slug ?? PAGES[0].slug;
+const openingTab = (tab?: string) =>
+  PAGES.find((it) => it.slug === tab)?.slug ?? PAGES[0].slug;
 
 export const Settings = ({ tab }: Readonly<{ tab?: string }>) => {
   return (
@@ -32,7 +39,11 @@ export const Settings = ({ tab }: Readonly<{ tab?: string }>) => {
           ))}
         </ScrollingTabsList>
         {PAGES.map((it) => (
-          <TabsContent className='rounded-md focus-ring' key={`${it.slug}-content`} value={it.slug}>
+          <TabsContent
+            className='rounded-md focus-ring'
+            key={`${it.slug}-content`}
+            value={it.slug}
+          >
             <it.Component />
           </TabsContent>
         ))}

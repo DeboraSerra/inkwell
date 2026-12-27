@@ -25,6 +25,10 @@ export function updateProfile(id: string, data: ProfileChanges & { photoEdited?:
   return db.user.update({ where: { id }, data });
 }
 
+export function setHiddenSections(id: string, hiddenSections: string[], db: Db = prisma) {
+  return db.user.update({ where: { id }, data: { hiddenSections } });
+}
+
 export function findUserById(id: string, db: Db = prisma) {
   return db.user.findUnique({ where: { id } });
 }
