@@ -112,14 +112,38 @@ describe("ReadingTracker", () => {
     expect(page()).toBe("160");
   });
 
-  it("stays on the active book when the order changes, and moves on when it leaves", () => {
+  const titles = () =>
+    [...document.querySelectorAll("[data-slide]")].flatMap((slide) => slide.textContent?.match(/Hobbit|Dune|Emma/) ?? []);
+
+  it("keeps the books in place when one is marked as read, until the next visit", () => {
+    const undated = { ...dune, lastReadOn: null };
+    const { rerender, unmount } = render(<ReadingTracker books={[hobbit, undated]} streak={streak} firstYear={2026} />);
+    slideTo(1);
+    // Started today, so the server now puts it first.
+    rerender(<ReadingTracker books={[dune, hobbit]} streak={streak} firstYear={2026} />);
+    expect(titles()).toEqual(["Hobbit", "Dune"]);
+    expect(carousel.selectedScrollSnap()).toBe(1);
+    expect(cover(/Dune/).getAttribute("aria-current")).toBe("true");
+    expect(screen.getByRole("button", { name: "Track progress" })).toBeTruthy();
+    unmount();
+    render(<ReadingTracker books={[dune, hobbit]} streak={streak} firstYear={2026} />);
+    expect(titles()).toEqual(["Dune", "Hobbit"]);
+  });
+
+  it("stays on the active book when another is added before it", () => {
     const { rerender } = render(<ReadingTracker books={[hobbit, dune]} streak={streak} firstYear={2026} />);
     slideTo(1);
-    rerender(<ReadingTracker books={[dune, hobbit]} streak={streak} firstYear={2026} />);
-    expect(carousel.selectedScrollSnap()).toBe(0);
+    rerender(<ReadingTracker books={[book("ub-3", "Emma"), hobbit, dune]} streak={streak} firstYear={2026} />);
+    expect(titles()).toEqual(["Emma", "Hobbit", "Dune"]);
+    expect(carousel.selectedScrollSnap()).toBe(2);
     expect(cover(/Dune/).getAttribute("aria-current")).toBe("true");
-    rerender(<ReadingTracker books={[hobbit]} streak={streak} firstYear={2026} />);
-    expect(cover(/Hobbit/).getAttribute("aria-current")).toBe("true");
+  });
+
+  it("moves on to the next book when the active one leaves", () => {
+    const { rerender } = render(<ReadingTracker books={[hobbit, dune]} streak={streak} firstYear={2026} />);
+    rerender(<ReadingTracker books={[dune]} streak={streak} firstYear={2026} />);
+    expect(titles()).toEqual(["Dune"]);
+    expect(cover(/Dune/).getAttribute("aria-current")).toBe("true");
   });
 
   it("asks about today first, for each book on its own", () => {

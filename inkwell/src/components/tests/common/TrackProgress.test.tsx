@@ -92,12 +92,27 @@ describe("TrackProgress", () => {
     expect(value("Percentage read")).toBe("25");
     await trackBy("Time listened");
     expect([value("Hours listened"), value("Minutes listened")]).toEqual(["2", "30"]);
-    expect([value("Audiobook's length, hours"), value("Audiobook's length, minutes")]).toEqual(["10", "0"]);
+    expect([value("Audiobook's length, hours"), value("Audiobook's length, minutes")]).toEqual(["10", "00"]);
     await trackBy("Time remaining");
     expect([value("Hours remaining"), value("Minutes remaining")]).toEqual(["7", "30"]);
     await expectAccessible();
     await update();
     expect(sent()).toMatchObject({ measure: "TIME_LEFT", hours: "7", minutes: "30", audioHours: "10" });
+  });
+
+  it("shows times as 0:00, with two digits for the minutes", async () => {
+    await open({ trackBy: "TIME_LISTENED", audioMinutes: 605, progress: 20 });
+    expect(screen.getByRole("group", { name: "Progress" }).textContent).toBe(":/:");
+    expect([value("Hours listened"), value("Minutes listened")]).toEqual(["2", "01"]);
+    expect([value("Audiobook's length, hours"), value("Audiobook's length, minutes")]).toEqual(["10", "05"]);
+    await retype("Minutes listened", "5");
+    // Not while it's being typed, which could be the start of 50.
+    expect(value("Minutes listened")).toBe("5");
+    await userEvent.tab();
+    expect(value("Minutes listened")).toBe("05");
+    await expectAccessible();
+    await update();
+    expect(sent()).toMatchObject({ hours: "2", minutes: "05", audioHours: "10", audioMinutes: "05" });
   });
 
   it("opens on the way the book was tracked last", async () => {
@@ -126,6 +141,22 @@ describe("TrackProgress", () => {
     await open({ formats: ["PHYSICAL"] });
     await userEvent.click(screen.getByRole("combobox", { name: "Track by" }));
     expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Pages", "Percentage"]);
+  });
+
+  it("leaves pages and times blank at 0%, with the total filled in", async () => {
+    vi.mocked(trackProgress).mockResolvedValue({ error: "Enter the hours, the minutes or both." });
+    await open({ trackBy: "TIME_LEFT", progress: 0 });
+    expect([value("Hours remaining"), value("Minutes remaining")]).toEqual(["", ""]);
+    expect([value("Audiobook's length, hours"), value("Audiobook's length, minutes")]).toEqual(["10", "00"]);
+    // Sent blank, which is refused, rather than as nothing remaining.
+    await update();
+    expect(sent()).toMatchObject({ measure: "TIME_LEFT", hours: "", minutes: "" });
+    await trackBy("Time listened");
+    expect([value("Hours listened"), value("Minutes listened")]).toEqual(["", ""]);
+    await trackBy("Pages");
+    expect([value("Page you're on"), value("Pages in the book")]).toEqual(["", "320"]);
+    await trackBy("Percentage");
+    expect(value("Percentage read")).toBe("0");
   });
 
   it("starts empty for a book with no progress or length", async () => {

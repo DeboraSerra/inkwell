@@ -54,6 +54,24 @@ test.describe("dashboard with a library", () => {
     await expect(page.getByRole("button", { name: /^Actions for / })).toBeVisible();
   });
 
+  test("keeps an audiobook's times on one line with the way it's tracked", async ({ page }) => {
+    await openDashboard(page);
+    const reading = section(page, "Currently reading");
+    // The other project may have logged today first, on the same library.
+    const readToday = reading.getByRole("button", { name: "I read today" });
+    if (await readToday.isVisible()) await readToday.click();
+    await reading.getByRole("button", { name: "Track progress" }).click();
+    const trackBy = reading.getByRole("combobox", { name: "Track by" });
+    await trackBy.click();
+    await page.getByRole("option", { name: "Time remaining" }).click();
+    await expect(reading.getByLabel("Hours remaining")).toBeVisible();
+    const times = await reading.getByRole("group", { name: "Progress" }).boundingBox();
+    const select = await trackBy.boundingBox();
+    expect(Math.abs((times?.y ?? 0) - (select?.y ?? Number.POSITIVE_INFINITY))).toBeLessThan(2);
+    await expectNoSidewaysScroll(page);
+    await expectAccessible(page);
+  });
+
   test("rolls a die for a TBR book", async ({ page }) => {
     await page.goto("/librarian");
     await page.getByRole("button", { name: "Choose the books" }).click();

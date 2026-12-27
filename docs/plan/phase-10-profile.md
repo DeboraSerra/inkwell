@@ -78,9 +78,11 @@ Asked by the user on 2026-12-26, to be done after 10.0b and before the profile. 
 
 ## 10.0d — Fixes to "Currently reading": the streak on phones, and the books' order
 
+✅ Built (2026-12-27); its browser accessibility tests are still to run, and the user is to check it on their phone.
+
 Asked by the user on 2026-12-27.
 
-**The streak on phones.** ⏳ Cause not found yet: what breaks is open question 10.
+**The streak on phones.** Cause found (2026-12-27): the "Track progress" form for an audiobook. Its times ("16 h 4 m / 21 h 25 m") left no room for the "Time remaining" select, which fell to a second line up to 390px wide.
 
 1. **Checked so far (2026-12-27):** a copy of the reading card's layout with made-up data, from 320 to 430px wide: the streak, its seven days and the buttons fit, with nothing overlapping or cut off. Not checked: the real card signed in, "Edit streak log" and its book list, and a real phone.
 2. **Reproduce it first,** signed in at a phone's width, then fix the cause (`CurrentlyReading/Streak.tsx`, `ReadingTracker.tsx`, `StreakMenu.tsx`, `StreakLogDialog.tsx` or `LogBookDialog.tsx`).
@@ -92,6 +94,30 @@ Asked by the user on 2026-12-27.
 2. **The fix:** the order stays by start date, and `ReadingTracker.tsx` keeps the books where they are while the page is open. A book just added goes to its place by start date, and one that leaves Reading is taken out. The next visit or reload orders them by start date again, so a book first marked that day moves to the front then.
 3. **Not changed:** marking a book still sets its missing start date. No migration.
 4. **Tests:** the order kept after marking a book with no start date and after a day is logged earlier than a book's start, the picked book staying in the middle, a book added and one removed, and a new visit ordered by start date.
+
+### Outcome (2026-12-27)
+
+- **Times as "0:00"** (chosen by the user), with two digits for the minutes, in `common/TrackProgress.tsx` (`TimeInput`). They and the select stay on one line from 320px, where the select's text is cut short below 360px.
+- **Blank at 0%** (asked by the user, 2026-12-27): pages and times start empty until there's progress, with the total filled in; a percentage still shows 0. "Update" with nothing typed asks for a number.
+- **Order:** `CurrentlyReading/keep-order.ts`, used by `ReadingTracker.tsx`. On the next visit the books are ordered by start date again, as the user confirmed.
+- No migration.
+
+## 10.0e — Load Debora's library from the backup into the local reader2
+
+⏳ Planned. Asked by the user on 2026-12-27. A one-off for the local database, to test with a real library; the app doesn't change.
+
+**Checked (2026-12-27), reading only:** the backup (`~/inkwell-backup.dump`, from 2026-12-26) and the local database have the same 25 migrations and Postgres 17, and every genre and trope of the backup exists locally. Debora's account there has 1,516 books (56 are private documents), 129 reads, 170 reading sessions and 3 goals. The local reader2 has 11 books, 7 sessions and 4 goals. The backup also has 3 other accounts, which are never copied.
+
+1. **Local only:** the script refuses to run unless the database's host is this machine. It never connects to Supabase.
+2. **Save the local database first,** with `pg_dump` in its container, to a file outside the repository, so it can be put back.
+3. **Read the backup in a temporary database** in the same container, dropped at the end, even after an error, since it holds the other accounts too.
+4. **Only Debora's data:** the books in the library (`UserBook`), their reads, sessions and goals, and the catalog books they need with their genres and tropes. Not copied: the account itself, API tokens, rate limits, enrichment batches, the public wishlist link, and 40 private documents that aren't in the library.
+5. **The user is replaced:** everything goes to reader2's existing account, which keeps its sign-in. Private documents become reader2's.
+6. **Catalog books already here are reused,** by ASIN, then ISBN-13 (about 130), and left as they are; the others are added. Genres and tropes are matched by name, since their ids differ.
+7. **New ids** for every copied row, all in one transaction: everything is copied or nothing is. The other local accounts, Debora's too, aren't touched.
+8. **A dry run first** shows the counts, and the real run waits for the user's go-ahead.
+9. **Checks:** the counts above against reader2's afterwards, the other local accounts' counts unchanged, and no row left pointing to another account.
+10. **Private data stays out of the repository:** neither the backup nor anything read from it is committed, and the script holds no email or title.
 
 ## 10a — Backend
 
@@ -140,7 +166,9 @@ Asked by the user on 2026-11-22.
 7. **Total pages, what counts (10.0c):** answered on 2026-12-27, below.
 8. **Total pages, audiobooks (10.0c):** answered on 2026-12-27, below.
 9. **Total pages, where (10.0c):** answered on 2026-12-27, below.
-10. **Reading streak on phones (10.0d):** what is broken: how the card looks, the number or days shown, the buttons not responding, or the "Edit streak log" calendar? On which phone and browser, and on the deployed site or the local one?
+10. **Reading streak on phones (10.0d):** answered on 2026-12-27, below.
+11. **reader2's own data (10.0e):** replace reader2's 11 books, sessions and goals with Debora's (recommended: the counts and charts then match the backup), or keep them and add Debora's?
+12. **The script (10.0e):** keep it in `inkwell/prisma/`, to load a newer backup later, or run it once from outside the repository (recommended, since it's a one-off)?
 
 ### Answered (2026-12-26)
 
@@ -151,3 +179,5 @@ Asked by the user on 2026-11-22.
 - **First year of the streak calendar (10.0b, question 6):** the same years as the dashboard's year select, so from the first finished book.
 - **Total pages (10.0c, questions 7–9):** finished books only; audiobooks count when their page count is known; in an extra section, now above the calendar.
 - **1 January (10.0b):** the day before can still be logged, by a new reader too.
+- **Reading streak on phones (10.0d, question 10):** the audiobook times, to be written "0:00" instead of "0 h 0 m"; seen on the user's phone, both on the local server and in production.
+- **The books' order (10.0d):** by start date again on the next visit.

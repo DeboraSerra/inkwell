@@ -3,17 +3,41 @@
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { useToday } from "@/hooks/useToday";
-import { markReadToday, trackProgress } from "@/server/journal/journal.controller";
-import { isTime, measuresFor, percentAt, positionIn, shownPercent, startingMeasure, totalFor } from "@/server/journal/progress.rules";
+import {
+  markReadToday,
+  trackProgress,
+} from "@/server/journal/journal.controller";
+import {
+  isTime,
+  measuresFor,
+  percentAt,
+  positionIn,
+  shownPercent,
+  startingMeasure,
+  totalFor,
+} from "@/server/journal/progress.rules";
 import type { ProgressMeasure, TrackedBook } from "@/types/journal.type";
 import type { ProgressText } from "@/types/ui.type";
 import { cn } from "cn";
 import { ChevronDown, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type SubmitEvent, useEffect, useId, useRef, useState, useTransition } from "react";
+import {
+  type SubmitEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useBooksContext } from "../pages/context";
 import { localToday } from "./date-input";
 import { prefersStill } from "./prefers-still";
@@ -25,22 +49,43 @@ const MEASURE_LABELS: Record<ProgressMeasure, string> = {
   TIME_LEFT: "Time remaining",
 };
 
-const ROW = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-3";
+const ROW =
+  "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-3";
 
-const hoursOf = (minutes?: number | null) => (minutes ? String(Math.floor(minutes / 60)) : "");
-const minutesOf = (minutes?: number | null) => (minutes ? String(minutes % 60) : "");
-const toMinutes = (hours: string, minutes: string) => Number(hours) * 60 + Number(minutes);
+const hoursOf = (minutes?: number | null) =>
+  minutes ? String(Math.floor(minutes / 60)) : "";
+// Two digits, as in "2:05".
+const twoDigits = (minutes: number | string) =>
+  String(minutes).padStart(2, "0");
+const minutesOf = (minutes?: number | null) =>
+  minutes ? twoDigits(minutes % 60) : "";
+const toMinutes = (hours: string, minutes: string) =>
+  Number(hours) * 60 + Number(minutes);
 
-// The position's fields by one measure; the book's length is kept as typed.
-function positionText(measure: ProgressMeasure, percent: number | null, total: number | null) {
-  const position = percent === null ? undefined : positionIn(measure, percent, total);
+// The position's fields by one measure; the book's length is kept as typed. Pages
+// and times are blank at the start of a book, where all of it would be remaining.
+function positionText(
+  measure: ProgressMeasure,
+  percent: number | null,
+  total: number | null,
+) {
+  const blank = percent === null || (percent === 0 && measure !== "PERCENT");
+  const position = blank ? undefined : positionIn(measure, percent, total);
   if (position === undefined) return { value: "", hours: "", minutes: "" };
-  return { value: String(position), hours: String(Math.floor(position / 60)), minutes: String(position % 60) };
+  return {
+    value: String(position),
+    hours: String(Math.floor(position / 60)),
+    minutes: twoDigits(position % 60),
+  };
 }
 
 const typedTotal = (measure: ProgressMeasure, text: ProgressText) => {
   if (measure === "PERCENT") return null;
-  return (isTime(measure) ? toMinutes(text.audioHours, text.audioMinutes) : Number(text.totalPages)) || null;
+  return (
+    (isTime(measure)
+      ? toMinutes(text.audioHours, text.audioMinutes)
+      : Number(text.totalPages)) || null
+  );
 };
 
 // A number inside the progress box, which has the border for all of them.
@@ -50,7 +95,9 @@ const NumberInput = ({
   text,
   onType,
   disabled,
-  className = "w-12",
+  className = "w-12 px-1",
+  placeholder = "0",
+  onBlur,
 }: Readonly<{
   name: keyof ProgressText;
   label: string;
@@ -58,6 +105,8 @@ const NumberInput = ({
   onType: (name: keyof ProgressText, value: string) => void;
   disabled: boolean;
   className?: string;
+  placeholder?: string;
+  onBlur?: () => void;
 }>) => (
   <Input
     name={name}
@@ -68,24 +117,76 @@ const NumberInput = ({
     data-lpignore='true'
     data-bwignore
     maxLength={name === "value" || name === "totalPages" ? 5 : 3}
-    placeholder='0'
+    placeholder={placeholder}
     value={text[name]}
     disabled={disabled}
     onFocus={(event) => event.currentTarget.select()}
+    onBlur={onBlur}
     onChange={(event) => onType(name, event.target.value)}
-    className={`${className} h-7 shrink-0 border-0 bg-transparent px-1 text-center dark:bg-transparent`}
+    className={cn(
+      "h-7 shrink-0 border-0 bg-transparent text-center dark:bg-transparent",
+      className,
+    )}
   />
+);
+
+// Hours and minutes as "0:00", narrow enough for two of them and the select to
+// share a line on a phone. Only 100 hours or more need a wider field.
+const TimeInput = ({
+  hours,
+  minutes,
+  labels,
+  ...field
+}: Readonly<{
+  hours: keyof ProgressText;
+  minutes: keyof ProgressText;
+  labels: { hours: string; minutes: string };
+  text: ProgressText;
+  onType: (name: keyof ProgressText, value: string) => void;
+  disabled: boolean;
+}>) => (
+  <>
+    <NumberInput
+      name={hours}
+      label={labels.hours}
+      className={cn(
+        "px-0 text-right",
+        field.text[hours].length > 2 ? "w-8" : "w-5",
+      )}
+      {...field}
+    />
+    {/* Closer than the font's own spacing. */}
+    <span className='-mx-0.5'>:</span>
+    <NumberInput
+      name={minutes}
+      label={labels.minutes}
+      className='w-5 px-0 text-left'
+      placeholder='00'
+      // "2:5" could be read as 2:50.
+      onBlur={() =>
+        field.text[minutes].length === 1 &&
+        field.onType(minutes, twoDigits(field.text[minutes]))
+      }
+      {...field}
+    />
+  </>
 );
 
 // Where the reader is in a book (9a1), set as Fable does: "96 / 351" with a
 // menu beside it for pages, percentage, time listened or time remaining, both
 // numbers editable, and "Mark as finished". Switching the menu converts the
 // number. Only the percentage is saved.
-function ProgressForm({ id, book, onSaved }: Readonly<{ id: string; book: TrackedBook; onSaved: () => void }>) {
+function ProgressForm({
+  id,
+  book,
+  onSaved,
+}: Readonly<{ id: string; book: TrackedBook; onSaved: () => void }>) {
   const uid = useId();
   const router = useRouter();
   const { refresh } = useBooksContext();
-  const [measure, setMeasure] = useState<ProgressMeasure>(() => startingMeasure(book));
+  const [measure, setMeasure] = useState<ProgressMeasure>(() =>
+    startingMeasure(book),
+  );
   // Kept exact while switching, so pages → percentage → pages loses nothing.
   const [percent, setPercent] = useState(book.progress);
   const [text, setText] = useState<ProgressText>(() => {
@@ -94,17 +195,25 @@ function ProgressForm({ id, book, onSaved }: Readonly<{ id: string; book: Tracke
       audioHours: hoursOf(book.audioMinutes),
       audioMinutes: minutesOf(book.audioMinutes),
     };
-    return { ...lengths, ...positionText(measure, book.progress, totalFor(measure, book)) };
+    return {
+      ...lengths,
+      ...positionText(measure, book.progress, totalFor(measure, book)),
+    };
   });
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
-  const items = measuresFor(book.formats).map((value) => ({ value, label: MEASURE_LABELS[value] }));
+  const items = measuresFor(book.formats).map((value) => ({
+    value,
+    label: MEASURE_LABELS[value],
+  }));
 
   const type = (name: keyof ProgressText, value: string) => {
     const next = { ...text, [name]: value };
     setText(next);
-    const position = isTime(measure) ? toMinutes(next.hours, next.minutes) : Number(next.value);
+    const position = isTime(measure)
+      ? toMinutes(next.hours, next.minutes)
+      : Number(next.value);
     const empty = isTime(measure) ? !next.hours && !next.minutes : !next.value;
     const total = typedTotal(measure, next);
     if (empty) setPercent(null);
@@ -116,7 +225,10 @@ function ProgressForm({ id, book, onSaved }: Readonly<{ id: string; book: Tracke
 
   const switchTo = (next: ProgressMeasure) => {
     setMeasure(next);
-    setText({ ...text, ...positionText(next, percent, typedTotal(next, text)) });
+    setText({
+      ...text,
+      ...positionText(next, percent, typedTotal(next, text)),
+    });
     setError(undefined);
   };
 
@@ -130,7 +242,10 @@ function ProgressForm({ id, book, onSaved }: Readonly<{ id: string; book: Tracke
     formData.set("today", localToday());
     if (finished) formData.set("finished", "1");
     startTransition(async () => {
-      const { error: problem, percent: saved } = await trackProgress(book.id, formData);
+      const { error: problem, percent: saved } = await trackProgress(
+        book.id,
+        formData,
+      );
       if (saved === undefined) {
         setError(problem);
         return;
@@ -139,14 +254,21 @@ function ProgressForm({ id, book, onSaved }: Readonly<{ id: string; book: Tracke
       router.refresh();
       // The shelves are kept in the app-wide context, and the book left Reading.
       if (finished) refresh();
-      toast.add({ description: finished ? "Moved to Finished." : `Progress saved: ${shownPercent(saved)}%.` });
+      toast.add({
+        description: finished
+          ? "Moved to Finished."
+          : `Progress saved: ${shownPercent(saved)}%.`,
+      });
     });
   };
 
   // It opens under the button, which on a phone can be off the screen.
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    form.current?.scrollIntoView?.({ block: "nearest", behavior: prefersStill() ? "auto" : "smooth" });
+    form.current?.scrollIntoView?.({
+      block: "nearest",
+      behavior: prefersStill() ? "auto" : "smooth",
+    });
   }, []);
 
   const field = { text, onType: type, disabled: finished };
@@ -164,10 +286,10 @@ function ProgressForm({ id, book, onSaved }: Readonly<{ id: string; book: Tracke
         <span id={`${uid}-progress`} className='text-sm font-medium'>
           Progress
         </span>
-        <div className='flex min-w-0 grow flex-wrap justify-end'>
+        <div className='flex min-w-0 grow justify-end'>
           <fieldset
             aria-labelledby={`${uid}-progress`}
-            className='flex h-9 shrink-0 items-center justify-center rounded-l-lg border px-1 text-sm'
+            className='flex h-9 shrink-0 items-center justify-center rounded-l-lg border px-2 text-sm'
           >
             {measure === "PERCENT" && (
               <>
@@ -177,24 +299,46 @@ function ProgressForm({ id, book, onSaved }: Readonly<{ id: string; book: Tracke
             {measure === "PAGE" && (
               <>
                 <NumberInput name='value' label="Page you're on" {...field} />/
-                <NumberInput name='totalPages' label='Pages in the book' {...field} />
+                <NumberInput
+                  name='totalPages'
+                  label='Pages in the book'
+                  {...field}
+                />
               </>
             )}
             {isTime(measure) && (
               <>
-                <NumberInput name='hours' label={`Hours ${kind}`} className='w-8' {...field} />h
-                <NumberInput name='minutes' label={`Minutes ${kind}`} className='w-8' {...field} />m
-                <span className='pl-1.5'>/</span>
-                <NumberInput name='audioHours' label="Audiobook's length, hours" className='w-8' {...field} />h
-                <NumberInput name='audioMinutes' label="Audiobook's length, minutes" className='w-8' {...field} />m
+                <TimeInput
+                  hours='hours'
+                  minutes='minutes'
+                  labels={{
+                    hours: `Hours ${kind}`,
+                    minutes: `Minutes ${kind}`,
+                  }}
+                  {...field}
+                />
+                /
+                <TimeInput
+                  hours='audioHours'
+                  minutes='audioMinutes'
+                  labels={{
+                    hours: "Audiobook's length, hours",
+                    minutes: "Audiobook's length, minutes",
+                  }}
+                  {...field}
+                />
               </>
             )}
           </fieldset>
-          <Select items={items} value={measure} onValueChange={(value) => value && switchTo(value)}>
+          <Select
+            items={items}
+            value={measure}
+            onValueChange={(value) => value && switchTo(value)}
+          >
             <SelectTrigger
               aria-label='Track by'
               disabled={finished}
-              className='rounded-l-none bg-muted data-[size=default]:h-9'
+              className='min-w-0 rounded-l-none bg-muted data-[size=default]:h-9'
             >
               <SelectValue />
             </SelectTrigger>
@@ -209,10 +353,17 @@ function ProgressForm({ id, book, onSaved }: Readonly<{ id: string; book: Tracke
         </div>
       </div>
       <div className={ROW}>
-        <label htmlFor={`${uid}-finished`} className='grow cursor-pointer text-sm font-medium'>
+        <label
+          htmlFor={`${uid}-finished`}
+          className='grow cursor-pointer text-sm font-medium'
+        >
           Mark as finished
         </label>
-        <Checkbox id={`${uid}-finished`} checked={finished} onCheckedChange={setFinished} />
+        <Checkbox
+          id={`${uid}-finished`}
+          checked={finished}
+          onCheckedChange={setFinished}
+        />
       </div>
       <div className='flex flex-col gap-2 border-t pt-3'>
         {error && (
@@ -238,7 +389,10 @@ export function TrackProgress({
 }: Readonly<{
   // Without one the button is disabled.
   book?: TrackedBook;
-  children: (parts: { button: React.ReactNode; form: React.ReactNode }) => React.ReactNode;
+  children: (parts: {
+    button: React.ReactNode;
+    form: React.ReactNode;
+  }) => React.ReactNode;
 }>) {
   const formId = useId();
   const router = useRouter();
@@ -281,12 +435,15 @@ export function TrackProgress({
       aria-expanded={readToday ? open : undefined}
       aria-controls={open ? formId : undefined}
       aria-busy={isMarking}
-      onClick={readToday ? () => setOpenFor(open || !book ? null : book.id) : markRead}
+      className='min-w-37'
+      onClick={
+        readToday ? () => setOpenFor(open || !book ? null : book.id) : markRead
+      }
     >
       {readToday ? (
         <>
-          {/* No arrow on a phone, where it would take room from the books beside it. */}
-          Track progress <ChevronDown aria-hidden className={cn("max-sm:hidden", open && "rotate-180")} />
+          Track progress{" "}
+          <ChevronDown aria-hidden className={cn(open && "rotate-180")} />
         </>
       ) : (
         <>
@@ -295,6 +452,8 @@ export function TrackProgress({
       )}
     </Button>
   );
-  const form = open && book && <ProgressForm key={book.id} id={formId} book={book} onSaved={close} />;
+  const form = open && book && (
+    <ProgressForm key={book.id} id={formId} book={book} onSaved={close} />
+  );
   return children({ button, form });
 }

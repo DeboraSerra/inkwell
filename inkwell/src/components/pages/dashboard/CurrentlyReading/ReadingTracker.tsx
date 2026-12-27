@@ -10,6 +10,7 @@ import {
 import type { ReadingNowBook, ReadingStreak } from "@/types/stats.type";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddBook } from "./AddBook";
+import { keepOrder } from "./keep-order";
 import { PickBook } from "./PickBook";
 import { Streak } from "./Streak";
 import { StreakMenu } from "./StreakMenu";
@@ -26,15 +27,23 @@ const SLIDE = "w-[72%] max-w-22 basis-auto pl-0.5 max-[359px]:w-16 sm:w-30 sm:ma
 // active slide alone and the arrow keys change it: tabbing through every cover
 // would pick each one on the way back to the button.
 export function ReadingTracker({
-  books,
+  books: latest,
   streak,
   firstYear,
 }: Readonly<{ books: ReadingNowBook[]; streak: ReadingStreak; firstYear: number }>) {
+  // Marking a book as read can give it its first start date, which the books are
+  // ordered by. They stay in place meanwhile; the next visit orders them again.
+  const [given, setGiven] = useState(latest);
+  const [books, setBooks] = useState(latest);
+  if (given !== latest) {
+    setGiven(latest);
+    setBooks(keepOrder(books, latest));
+  }
   const [api, setApi] = useState<CarouselApi>();
   const [active, setActive] = useState(0);
   // Missing on the "Add a book" slide.
   const picked = books.at(active);
-  // The book in the middle, to stay on it when the order changes, and the
+  // The book in the middle, to stay on it when one is added or leaves, and the
   // books as last placed. One just added is followed to its place.
   const following = useRef<string>(undefined);
   const placed = useRef(books);
@@ -72,8 +81,8 @@ export function ReadingTracker({
     <TrackProgress book={picked}>
       {({ button, form }) => (
         <>
-          <div className='flex gap-4'>
-            <div className='flex grow flex-col items-start gap-3'>
+          <div className='flex @max-2xs:flex-wrap @max-2xs:justify-center gap-2 md:gap-4'>
+            <div className='flex grow flex-col items-start @max-2xs:items-center gap-3'>
               <Streak streak={streak} />
               <div className='flex min-h-7 items-center gap-1'>
                 {button}

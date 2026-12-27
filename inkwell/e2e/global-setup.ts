@@ -42,7 +42,7 @@ const BOOKS: { title: string; authors: string[]; status: string; formats: string
   { title: "The Quiet Orchard", authors: ["Mara Lind"], status: "TO_READ", formats: ["EBOOK"], tags: ["slow burn", "found family"] },
   { title: "Salt and Lanterns", authors: ["Ines Okafor", "Tom Vale"], status: "TO_READ", formats: ["PHYSICAL", "AUDIO"], tags: [] },
   { title: "A Map of Small Hours", authors: ["June Park"], status: "WISHLIST", formats: [], tags: ["epistolary"] },
-  { title: "Glass Harbour", authors: ["Petra Novak"], status: "READING", formats: ["EBOOK"], tags: [] },
+  { title: "Glass Harbour", authors: ["Petra Novak"], status: "READING", formats: ["EBOOK", "AUDIO"], tags: [] },
   { title: "The Ninth Bell", authors: ["Arun Mehta"], status: "FINISHED", formats: ["PHYSICAL"], tags: ["heist"] },
   { title: "Winter Ledger", authors: ["Cleo Hart"], status: "DNF", formats: ["EBOOK"], tags: [] },
   { title: "The Tenth Bell", authors: ["Arun Mehta"], status: "FINISHED", formats: ["EBOOK", "AUDIO"], tags: [] },

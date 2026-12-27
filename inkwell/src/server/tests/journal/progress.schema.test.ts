@@ -15,6 +15,8 @@ describe("parseProgress", () => {
     [{ measure: "PAGE", value: "120", totalPages: "320" }, { value: 120, total: 320 }],
     [{ measure: "PERCENT", value: "45" }, { value: 45, total: undefined }],
     [{ measure: "TIME_LISTENED", hours: "3", minutes: "10" }, { value: 190, total: undefined }],
+    [{ measure: "TIME_LISTENED", hours: "3", minutes: "05", audioHours: "10", audioMinutes: "00" }, { value: 185, total: 600 }],
+    [{ measure: "TIME_LEFT", hours: "0", minutes: "00" }, { value: 0, total: undefined }],
     [{ measure: "TIME_LEFT", hours: "0", minutes: "0" }, { value: 0, total: undefined }],
     [{ measure: "TIME_LEFT", hours: "1", minutes: "", audioHours: "9" }, { value: 60, total: 540 }],
   ])("reads %j", (fields, entry) => {

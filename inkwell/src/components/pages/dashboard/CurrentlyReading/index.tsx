@@ -11,12 +11,11 @@ import { cn } from "cn";
 import Link from "next/link";
 import { ReadingTracker } from "./ReadingTracker";
 
-const LINK =
-  "rounded-sm text-sm underline underline-offset-4 hover:text-foreground focus-ring";
-
 // A Server Component, so its query doesn't hold up the rest of the dashboard
 // (Dashboard wraps it in Suspense, with ReadingNowSkeleton meanwhile).
-export async function CurrentlyReading({ className }: Readonly<{ className?: string }>) {
+export async function CurrentlyReading({
+  className,
+}: Readonly<{ className?: string }>) {
   const user = await requireUser();
   const [{ books, total }, streak, firstYear] = await Promise.all([
     listCurrentlyReading(user.id),
@@ -30,7 +29,10 @@ export async function CurrentlyReading({ className }: Readonly<{ className?: str
       className={className}
       action={
         total > 0 && (
-          <Link href={shelfPath("reading")} className={LINK}>
+          <Link
+            href={shelfPath("reading")}
+            className='rounded-sm text-sm underline md:no-underline md:hover:underline underline-offset-4 hover:text-foreground focus-ring'
+          >
             See all{total > books.length ? ` ${total}` : ""}
           </Link>
         )
@@ -41,7 +43,9 @@ export async function CurrentlyReading({ className }: Readonly<{ className?: str
   );
 }
 
-export const ReadingNowSkeleton = ({ className }: Readonly<{ className?: string }>) => (
+export const ReadingNowSkeleton = ({
+  className,
+}: Readonly<{ className?: string }>) => (
   <Frame title='Currently reading' className={className}>
     <div className='flex gap-4' aria-busy='true'>
       <div className='flex grow flex-col items-start gap-3'>
