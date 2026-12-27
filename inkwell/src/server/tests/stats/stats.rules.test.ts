@@ -146,22 +146,23 @@ describe("formatBreakdown", () => {
 
 describe("genreBreakdown", () => {
   it("puts the most read first, ties by name, and adds up the rest with the books with none", () => {
-    const reads = ["Romance", "Mystery", "Romance", "Thriller", null, "Children", "Fantasy", "Thriller"];
+    const reads = ["Romance", "Mystery", "Romance", "Thriller", null, "Children", "Fantasy", "Thriller", "Poetry", "Poetry", "Poetry", "Sci-Fi"];
     expect(genreBreakdown(reads)).toEqual({
-      finished: 8,
+      finished: 12,
       parts: [
+        { genre: "Poetry", count: 3 },
         { genre: "Romance", count: 2 },
         { genre: "Thriller", count: 2 },
         { genre: "Children", count: 1 },
-        { genre: "Fantasy", count: 1 },
-        { genre: null, count: 2 },
+        { genre: null, count: 4 },
       ],
+      other: ["Fantasy", "Mystery", "Sci-Fi", null],
     });
   });
 
   it("has no \"Other\" when every read is in a genre shown", () => {
-    expect(genreBreakdown(["Romance"])).toEqual({ finished: 1, parts: [{ genre: "Romance", count: 1 }] });
-    expect(genreBreakdown([])).toEqual({ finished: 0, parts: [] });
+    expect(genreBreakdown(["Romance"])).toEqual({ finished: 1, parts: [{ genre: "Romance", count: 1 }], other: [] });
+    expect(genreBreakdown([])).toEqual({ finished: 0, parts: [], other: [] });
   });
 });
 

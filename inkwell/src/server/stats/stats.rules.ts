@@ -141,12 +141,14 @@ const TOP_GENRES = 4;
 export function genreBreakdown(reads: readonly (string | null)[]): GenreBreakdown {
   const counts = new Map<string, number>();
   for (const genre of reads) if (genre) counts.set(genre, (counts.get(genre) ?? 0) + 1);
-  const top = [...counts]
+  const ranked = [...counts]
     .map(([genre, count]) => ({ genre, count }))
-    .sort((a, b) => b.count - a.count || a.genre.localeCompare(b.genre))
-    .slice(0, TOP_GENRES);
-  const other = reads.length - top.reduce((sum, { count }) => sum + count, 0);
-  return { finished: reads.length, parts: other > 0 ? [...top, { genre: null, count: other }] : top };
+    .sort((a, b) => b.count - a.count || a.genre.localeCompare(b.genre));
+  const top = ranked.slice(0, TOP_GENRES);
+  const other: (string | null)[] = ranked.slice(TOP_GENRES).map(({ genre }) => genre);
+  if (reads.some((genre) => !genre)) other.push(null);
+  const count = reads.length - top.reduce((sum, part) => sum + part.count, 0);
+  return { finished: reads.length, parts: count > 0 ? [...top, { genre: null, count }] : top, other };
 }
 
 const TOP_AUTHORS = 8;

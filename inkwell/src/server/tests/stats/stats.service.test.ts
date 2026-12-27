@@ -219,6 +219,7 @@ describe("getGenreBreakdown", () => {
     await expect(getGenreBreakdown("user-1", 2026)).resolves.toEqual({
       finished: 3,
       parts: [{ genre: "Fantasy", count: 1 }, { genre: "Romance", count: 1 }, { genre: null, count: 1 }],
+      other: [null],
     });
     expect(model.listFinishedGenres).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
   });
