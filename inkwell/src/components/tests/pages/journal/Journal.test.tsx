@@ -4,6 +4,7 @@ import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
 import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
+import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { getJournalYears } from "@/server/stats/stats.service";
 import { expectAccessible } from "../../a11y";
 
@@ -18,14 +19,28 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn() }));
+vi.mock("@/server/notebook/notebook.service", () => ({ getCoverMessage: vi.fn() }));
+vi.mock("@/server/notebook/notebook.controller", () => ({ saveCover: vi.fn() }));
 
 const props = (year: string, ...page: string[]) => ({ params: Promise.resolve({ year, page: page.length ? page : undefined }) });
+// Tailwind's classes as a narrow notebook and one with room for two pages have them.
+const NARROW = ".hidden { display: none }";
+const WIDE = String.raw`.\@4xl\:hidden { display: none }`;
+const setNotebookWidth = (css: string) => {
+  const style = document.createElement("style");
+  style.id = "width";
+  style.textContent = css;
+  document.querySelector("#width")?.remove();
+  document.head.append(style);
+};
+const papers = () => screen.getAllByRole("region").map((paper) => within(paper).getByRole("heading").textContent);
 const show = async (year: string, ...page: string[]) => render(await JournalPage(props(year, ...page)));
 const link = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
 // Links with the look of a button, which Base UI gives a button's role.
 const pageLink = (name: string) => screen.getByRole("button", { name }).getAttribute("href");
 
 beforeEach(() => {
+  setNotebookWidth(NARROW);
   vi.unstubAllEnvs();
   // Every section, built or not.
   vi.stubEnv("NODE_ENV", "development");
@@ -34,9 +49,22 @@ beforeEach(() => {
 });
 
 describe("the journal", () => {
-  it("opens a year's notebook on its contents, with a link to each section", async () => {
+  it.each([NARROW, WIDE])("opens a year's notebook on its cover, alone", async (width) => {
+    setNotebookWidth(width);
+    vi.mocked(getCoverMessage).mockResolvedValue("Dragons, mostly");
     await show("2025");
-    const paper = screen.getByRole("region", { name: "Reading journal 2025" });
+    expect(getCoverMessage).toHaveBeenCalledWith("user-1", 2025);
+    const cover = within(screen.getByRole("region", { name: "Cover of the 2025 reading journal" }));
+    expect(cover.getByRole("heading", { level: 1 }).textContent).toBe("Dragons, mostly");
+    expect(screen.getAllByRole("region")).toHaveLength(1);
+    expect(pageLink("Next: Contents")).toBe("/journal/2025/contents");
+    expect(screen.queryByRole("button", { name: /^Previous/ })).toBeNull();
+    await expectAccessible();
+  });
+
+  it("has a link to each section in the contents", async () => {
+    await show("2025", "contents");
+    const paper = screen.getByRole("region", { name: "Contents" });
     expect(paper.className).toContain("notebook");
     expect(within(paper).getAllByRole("link")).toHaveLength(10);
     expect(link("Goal mosaic")).toBe("/journal/2025/mosaic");
@@ -52,20 +80,40 @@ describe("the journal", () => {
     await expectAccessible();
   });
 
-  it("has nothing before the contents or after the last page", async () => {
-    const { unmount } = await show("2026");
+  it("goes back to the cover, and has nothing after the last page", async () => {
+    const { unmount } = await show("2026", "contents");
     expect(pageLink("Next: TBR tracker")).toBe("/journal/2026/tbr");
-    expect(screen.queryByRole("button", { name: /^Previous/ })).toBeNull();
+    expect(pageLink("Previous: Cover")).toBe("/journal/2026");
     unmount();
     await show("2026", "reviews");
     expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
   });
 
+  it("shows two pages where they fit, and moves by two", async () => {
+    setNotebookWidth(WIDE);
+    const { unmount } = await show("2026", "matrix");
+    expect(papers()).toEqual(["Book of the month", "Book matrix"]);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Book matrix");
+    expect(pageLink("Previous: Goal mosaic")).toBe("/journal/2026/mosaic");
+    expect(pageLink("Next: Reading statistics")).toBe("/journal/2026/statistics");
+    await expectAccessible();
+    unmount();
+    await show("2026", "reviews");
+    expect(papers()).toEqual(["Book reviews"]);
+    expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
+  });
+
+  it("shows only the opened page where two don't fit", async () => {
+    await show("2026", "favorites");
+    expect(papers()).toEqual(["Book of the month"]);
+    expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
+  });
+
   it("leaves out what isn't built once deployed", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    await show("2026");
+    await show("2026", "contents");
     expect(screen.getByText("The first pages are still being written.")).toBeTruthy();
-    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
     await expect(JournalPage(props("2026", "mosaic"))).rejects.toThrow("not found");
   });
 

@@ -37,6 +37,7 @@ model User {
   userBooks UserBook[]
   rateLimits RateLimit[]
   goals     ReadingGoal[]
+  notebooks Notebook[]
 }
 
 // What a reading goal counts, and over how long. Phase 11 adds the others.
@@ -67,6 +68,21 @@ model ReadingGoal {
   updatedAt DateTime   @updatedAt
 
   @@unique([userId, metric, period, startDate, endDate])
+}
+
+// What a reader made of a year's journal (Phase 11). A year with no row has the
+// ready-made cover.
+model Notebook {
+  id           String   @id @default(uuid())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String
+  year         Int
+  // Null for the ready-made one.
+  coverMessage String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, year])
 }
 
 // Personal access tokens, used by the Chrome extension. Only the SHA-256 hash

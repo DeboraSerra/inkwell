@@ -38,8 +38,9 @@ describe("Sidebar Content", () => {
     await user.click(year("2024"));
     expect(year("2024").getAttribute("aria-expanded")).toBe("true");
     expect(year("2026").getAttribute("aria-expanded")).toBe("false");
-    expect(list.getAllByRole("link")).toHaveLength(11);
-    expect(list.getByRole("link", { name: "Contents" }).getAttribute("href")).toBe("/journal/2024");
+    expect(list.getAllByRole("link")).toHaveLength(12);
+    expect(list.getByRole("link", { name: "Cover" }).getAttribute("href")).toBe("/journal/2024");
+    expect(list.getByRole("link", { name: "Contents" }).getAttribute("href")).toBe("/journal/2024/contents");
     expect(list.getByRole("link", { name: "Goal mosaic" }).getAttribute("href")).toBe("/journal/2024/mosaic");
     await expectAccessible();
   });
@@ -73,10 +74,10 @@ describe("Sidebar Content", () => {
     await expectAccessible();
   });
 
-  it("has only the contents until a section is built, once deployed", () => {
+  it("has only the cover and contents until a section is built, once deployed", () => {
     vi.stubEnv("NODE_ENV", "production");
     pathname = "/journal/2026";
     show();
-    expect(within(screen.getByRole("list", { name: "Journals" })).getAllByRole("link").map((link) => link.textContent)).toEqual(["Contents"]);
+    expect(within(screen.getByRole("list", { name: "Journals" })).getAllByRole("link").map((link) => link.textContent)).toEqual(["Cover", "Contents"]);
   });
 });

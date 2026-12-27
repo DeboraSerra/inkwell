@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a1, 11a2 and 11a4's sidebar ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 15 steps in 61 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a1 to 11a3, 11a4's sidebar and 11a8's cover ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 15 steps in 63 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -82,6 +82,8 @@ The notebook itself, before any section. Questions 1–3 first.
 - **Tests:** which pages share a spread, odd numbers of pages, moving in each mode, and a list of exactly one page and one more line.
 - **Done when:** at 1280 there are two pages, at 390 one, with nothing cut off at 200% zoom.
 
+**Outcome (2026-12-27):** ✅ built. Two pages show where the notebook is at least 56rem wide (`@4xl`, a container query), and CSS alone chooses, so both pages of a spread always come from the server. Spreads are the pages two by two from the contents, so Book of the month faces the Book matrix. The last page faces a blank one. Of the two, the page in the address has the `h1`. `openPage` gives the page, its spread and what's beside each. `linesByPage` cuts a long list into pages, first used by the reading list (11d1). Measured in Chrome at 320 to 1280 and with 200% zoom and text: nothing cut off, no sideways scrolling.
+
 ### 11a4 — Links to the sections
 
 - **Build:** the sidebar's "Journal" group with a link per section, for this year, and "Journal" in the phone tab bar, which opens the contents.
@@ -97,6 +99,7 @@ The notebook itself, before any section. Questions 1–3 first.
 ### 11a5 — Trying the page turn
 
 - **Build:** a trial, not kept: the same page turning around the spine with Motion and with plain CSS 3D.
+- **By hand too:** in both, the page can be dragged by its bottom corner and let go halfway (11a9), since that may be what decides.
 - **Compare:** smoothness on the user's phone with a full page on it, how it looks in the middle of the turn, what it adds to the download, and stopping halfway.
 - **Motion** is added only for the trial, in the latest version at least two weeks old (15.0.2 on 2026-12-27), and removed if it isn't chosen.
 - **Done when:** the user has tried both and picked one. The plan records the choice and why.
@@ -118,13 +121,30 @@ The notebook itself, before any section. Questions 1–3 first.
 - **Tests:** each of those exceptions, the first and last page, and short swipes.
 - **Done when:** a phone can go through the notebook with a thumb, and typing in a field never turns a page.
 
+### 11a9 — Turning a page by its corner
+
+Asked by the user on 2026-12-27. Built right after 11a7, before 11a8.
+
+- **Build:** the bottom outer corners of the pages turn them: a click turns the page, and dragging the corner inward lifts it and follows the pointer or finger.
+- **Letting go** past the middle finishes the turn; before it, the page falls back. A quick flick turns it too. Escape, or leaving the window, puts it back.
+- **Seen as something to grab:** the corner curls a little on hover and focus, and is slightly folded on phones, where there's no hover. At least 44px to touch.
+- **On one page** (phones), the right corner goes on and the left one goes back. The cover has only its right corner, and the last page only its left one.
+- **Never in the way:** it's over the paper's margin, so it covers no text or control, and a drag that starts on the page itself still selects text or scrolls.
+- **Accessibility:** the links under the notebook do the same, so the corners are hidden from screen readers and skipped by Tab. With reduced motion a click changes the page at once, and there's no drag.
+- **Tests:** a click, a drag let go before and after the middle, a flick, Escape, the first and last pages, a second finger, and reduced motion.
+- **Done when:** a page can be lifted, looked under and put back, with a mouse and on the user's phone.
+
 ### 11a8 — Past years
 
-- **Build:** opening another year's notebook, from the contents page. And the cover with the year, which `/journal` opens on (question 3).
+- **Build:** opening another year's notebook, from the contents page. The sidebar has every year already (11a4).
 - **The same section** opens in the other year when it exists there, or the contents.
 - **Every page says its year,** so a past notebook isn't taken for this one, and there's a way back to this year.
 - **Tests:** the years on offer, the section kept, a new reader with only this year, and 1 January.
 - **Done when:** last year's notebook opens, and the browser accessibility tests cover the notebook.
+
+**Outcome, cover (2026-12-27):** ✅ built early, as asked by the user. Each notebook's address, `/journal/<year>`, is its cover, which stands alone at any width; the contents moved to `/journal/<year>/contents`, and spreads start there. The cover is a blue notebook with a gold elastic band, the year large at the top, then a message and "Reading journal" (chosen by the user from three, for every screen). It keeps a notebook's 3:4 shape and grows for a long message. A pencil on it edits the message (up to 80 characters), shown as it's typed; blank goes back to "My year in books". It's in the new `Notebook` table (`server/notebook/`, one row per reader and year), and `/privacy` says so. **Supabase needs the migration `20261227150000_add_notebook` before the next deploy.** The reader's own image waits for uploads (11n4, chosen by the user).
+
+⏳ **Still to do:** the rest of 11a8, past years.
 
 ## 11b — Recording what happens to the TBR
 
@@ -597,6 +617,15 @@ Photos need a file storage, which is a new service with a cost and privacy chang
 - **Tests:** the same photo used twice, each way of deleting, a failed upload while editing, and Cancel after an upload.
 - **Done when:** deleting a collage leaves nothing of it in the storage.
 
+### 11n4 — An image on the cover
+
+- **Asked by the user on 2026-12-27,** who chose to wait for uploads rather than use an image address.
+- **Build:** on the cover's pencil (`journal/Cover.tsx`), choosing, changing and removing an image, seen on the cover before saving. Without one the cover stays as it is.
+- **Data:** the photo on `Notebook`, uploaded as in 11n2. Deleted from the storage when it's changed or removed, and with the account.
+- **The message and year stay readable** over any picture, light or dark, with a panel behind them.
+- **Tests:** Cancel after choosing one, removing it, a failed upload, and contrast over a white and a black picture.
+- **Done when:** each year's notebook can have its own picture, on a phone and a laptop.
+
 ## 11o — Closing
 
 ### 11o1 — Browser tests
@@ -664,7 +693,7 @@ Asked when their step starts.
 - **Order of the sections (asked by the user on 2026-12-27):** as a reading year goes: TBR tracker, Series tracker, Reading tracker, Goal mosaic, Reading challenges, Book of the month, Book matrix, Reading statistics, Reading list, Book reviews. The steps are still built from 11b to 11o.
 - **Font (question 2):** handwritten, titles and text alike (changed by the user on 2026-12-27; it was titles only). Text is 20px, since the font is small for its size.
 - **Motion (question 2):** may be added for the trial in 11a5, and stays only if chosen.
-- **Opening (question 3):** `/journal` opens on a cover with the year, then the contents. Links to a section skip the cover.
+- **Opening (question 3):** `/journal` opens on a cover with the year, then the contents. Links to a section skip the cover. The cover has a message the reader can change, and later an image of their own (11n4).
 - **From the first plan (question 1):** notes per day, other goals and ordering the TBR are kept, see "From the first plan".
 - **Collages:** decorations first, own photos later.
 - **Goal mosaic:** shown by the user in photos of their paper journal, and described in 11i.

@@ -28,8 +28,8 @@ import { useState } from "react";
 import { SidebarLink } from "./SidebarLink";
 
 // A year's notebook, folded until the reader is in it or opens it: its
-// contents, then the first page of each section. The narrow sidebar has a small
-// notebook instead, which opens the contents.
+// cover and contents, then the first page of each section. The narrow sidebar has a small
+// notebook instead, which opens the cover.
 export const JournalYear = ({ year }: Readonly<{ year: number }>) => {
   const pathname = usePathname();
   const { state, isMobile } = useSidebar();

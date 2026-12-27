@@ -1,6 +1,7 @@
 import { Journal } from "@/components/pages/journal";
 import { journalPages, openPage, shownSections } from "@/lib/journal-pages";
 import { requireUser } from "@/server/auth/auth.guard";
+import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { getJournalYears } from "@/server/stats/stats.service";
 import type { JournalRouteProps } from "@/types/journal.type";
 import type { Metadata } from "next";
@@ -36,5 +37,12 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     (option) => String(option) === year,
   );
   if (!known || !opened) notFound();
-  return <Journal year={known} pages={pages} opened={opened} />;
+  return (
+    <Journal
+      year={known}
+      pages={pages}
+      opened={opened}
+      coverMessage={opened.page.isCover ? await getCoverMessage(user.id, known) : null}
+    />
+  );
 }

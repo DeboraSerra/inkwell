@@ -33,44 +33,58 @@ export function journalPath(year: number, slug?: string, number = 1) {
   return parts.filter((part) => part !== undefined).join("/");
 }
 
-// A year's pages: the contents, then each section's. `counts` has how many a
+// A year's pages: the cover, the contents, then each section's. `counts` has how many a
 // section takes when it's more than one.
 export function journalPages(
   year: number,
   sections: readonly JournalSection[],
   counts: Readonly<Record<string, number>> = {},
 ): JournalPage[] {
-  const contents = {
-    section: null,
-    number: 1,
-    title: "Contents",
-    path: journalPath(year),
-  };
+  const front = { section: null, number: 1 };
+  const cover = { ...front, isCover: true, title: "Cover", path: journalPath(year) };
+  const contents = { ...front, isCover: false, title: "Contents", path: journalPath(year, "contents") };
   const rest = sections.flatMap((section) =>
     Array.from({ length: counts[section.slug] ?? 1 }, (_, index) => ({
       section,
+      isCover: false,
       number: index + 1,
       title: index > 0 ? `${section.title}, page ${index + 1}` : section.title,
       path: journalPath(year, section.slug, index + 1),
     })),
   );
-  return [contents, ...rest];
+  return [cover, contents, ...rest];
 }
 
 // Whether an address is a page's section, on any of its pages.
 export const isPageOpen = ({ section, path }: JournalPage, pathname: string) =>
   pathname === path || (section !== null && pathname.startsWith(`${path}/`));
 
-// The page an address opens, with those before and after it, or undefined.
+// The page an address opens, alone and in its spread, or undefined. The cover
+// stands alone, and spreads are the pages after it, two by two.
 export function openPage(
   pages: readonly JournalPage[],
   path: string,
 ): OpenedPage | undefined {
   const index = pages.findIndex((page) => page.path === path);
   if (index < 0) return undefined;
+  const left = index === 0 ? 0 : index - ((index - 1) % 2);
   return {
     page: pages[index],
     previous: index > 0 ? pages[index - 1] : undefined,
     next: pages.at(index + 1),
+    spread: { left: pages[left], right: left > 0 ? pages.at(left + 1) : undefined },
+    besideSpread: {
+      previous: left > 0 ? pages[Math.max(left - 2, 0)] : undefined,
+      next: pages.at(left > 0 ? left + 2 : 1),
+    },
   };
+}
+
+// A long list cut into the lines of each page. One with nothing still has a
+// page, to say so.
+export function linesByPage<T>(lines: readonly T[], perPage: number): T[][] {
+  const count = Math.max(1, Math.ceil(lines.length / perPage));
+  return Array.from({ length: count }, (_, index) =>
+    lines.slice(index * perPage, (index + 1) * perPage),
+  );
 }

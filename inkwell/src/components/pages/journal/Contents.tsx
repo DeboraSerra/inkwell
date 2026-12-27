@@ -1,10 +1,11 @@
 import type { JournalPage } from "@/types/journal.type";
 import Link from "next/link";
 
-// The notebook's first page: a line per section, dotted across to its page.
+// The page after the cover: a line per section, dotted across to its page. The
+// cover isn't counted.
 export const Contents = ({ pages }: Readonly<{ pages: JournalPage[] }>) => {
   const lines = pages.flatMap(({ section, number, path }, index) =>
-    section && number === 1 ? [{ title: section.title, path, place: index + 1 }] : [],
+    section && number === 1 ? [{ title: section.title, path, place: index }] : [],
   );
   if (lines.length === 0) {
     return <p className='text-center'>The first pages are still being written.</p>;

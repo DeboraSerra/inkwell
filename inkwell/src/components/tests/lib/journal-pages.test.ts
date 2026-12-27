@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPageOpen, JOURNAL_SECTIONS, journalPages, journalPath, openPage, shownSections } from "@/lib/journal-pages";
+import { isPageOpen, JOURNAL_SECTIONS, journalPages, journalPath, linesByPage, openPage, shownSections } from "@/lib/journal-pages";
 
 const built = (slug: string) => ({ slug, title: slug.toUpperCase(), isBuilt: true });
 const pages = journalPages(2026, [built("list"), built("tbr")], { list: 3 });
@@ -21,9 +21,10 @@ describe("shownSections", () => {
 });
 
 describe("journalPages", () => {
-  it("has the contents first, then every page of each section", () => {
+  it("has the cover and the contents first, then every page of each section", () => {
     expect(pages.map(({ title, path }) => [title, path])).toEqual([
-      ["Contents", "/journal/2026"],
+      ["Cover", "/journal/2026"],
+      ["Contents", "/journal/2026/contents"],
       ["LIST", "/journal/2026/list"],
       ["LIST, page 2", "/journal/2026/list/2"],
       ["LIST, page 3", "/journal/2026/list/3"],
@@ -33,13 +34,14 @@ describe("journalPages", () => {
 });
 
 describe("isPageOpen", () => {
-  it("is open on any page of its section, and the contents only on its own", () => {
-    const [contents, list] = pages;
+  it("is open on any page of its section, and the cover only on its own", () => {
+    const [cover, contents, list] = pages;
     expect(isPageOpen(list, "/journal/2026/list")).toBe(true);
     expect(isPageOpen(list, "/journal/2026/list/2")).toBe(true);
     expect(isPageOpen(list, "/journal/2026/listing")).toBe(false);
-    expect(isPageOpen(contents, "/journal/2026")).toBe(true);
-    expect(isPageOpen(contents, "/journal/2026/list")).toBe(false);
+    expect(isPageOpen(cover, "/journal/2026")).toBe(true);
+    expect(isPageOpen(cover, "/journal/2026/list")).toBe(false);
+    expect(isPageOpen(contents, "/journal/2026/contents")).toBe(true);
   });
 });
 
@@ -61,4 +63,38 @@ describe("openPage", () => {
       expect(openPage(pages, path)).toBeUndefined();
     },
   );
+});
+
+describe("spreads", () => {
+  // Cover | contents, list | list 2, list 3 | tbr
+  const paths = (path: string) => {
+    const opened = openPage(pages, path);
+    return {
+      spread: [opened?.spread.left.path, opened?.spread.right?.path],
+      beside: [opened?.besideSpread.previous?.path, opened?.besideSpread.next?.path],
+    };
+  };
+
+  it("opens the same spread from either of its pages", () => {
+    const middle = {
+      spread: ["/journal/2026/list/2", "/journal/2026/list/3"],
+      beside: ["/journal/2026/contents", "/journal/2026/tbr"],
+    };
+    expect(paths("/journal/2026/list/2")).toEqual(middle);
+    expect(paths("/journal/2026/list/3")).toEqual(middle);
+  });
+
+  it("has the cover alone, and the last page when they're odd", () => {
+    expect(paths("/journal/2026")).toEqual({ spread: ["/journal/2026", undefined], beside: [undefined, "/journal/2026/contents"] });
+    expect(paths("/journal/2026/list")).toEqual({ spread: ["/journal/2026/contents", "/journal/2026/list"], beside: ["/journal/2026", "/journal/2026/list/2"] });
+    expect(paths("/journal/2026/tbr")).toEqual({ spread: ["/journal/2026/tbr", undefined], beside: ["/journal/2026/list/2", undefined] });
+  });
+});
+
+describe("linesByPage", () => {
+  it("starts another page only when a line doesn't fit", () => {
+    expect(linesByPage([1, 2, 3], 3)).toEqual([[1, 2, 3]]);
+    expect(linesByPage([1, 2, 3, 4], 3)).toEqual([[1, 2, 3], [4]]);
+    expect(linesByPage([], 3)).toEqual([[]]);
+  });
 });

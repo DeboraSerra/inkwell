@@ -65,12 +65,31 @@ export type LogRead = FinishedRead & {
 // A section of the notebook. `isBuilt` once its page exists (11a2).
 export type JournalSection = { slug: string; title: string; isBuilt: boolean };
 
-// A page of a year's notebook, in order. The contents page has no section, and
-// a long section goes on to pages 2, 3 and so on.
-export type JournalPage = { section: JournalSection | null; number: number; title: string; path: string };
+// A page of a year's notebook, in order. The cover and the contents have no
+// section, and a long section goes on to pages 2, 3 and so on.
+export type JournalPage = {
+  section: JournalSection | null;
+  isCover: boolean;
+  number: number;
+  title: string;
+  path: string;
+};
 
-// The page an address opens, and those beside it.
-export type OpenedPage = { page: JournalPage; previous?: JournalPage; next?: JournalPage };
+// Two pages side by side (11a3). The cover stands alone, and the last has no
+// right one when they're odd.
+type JournalSpread = { left: JournalPage; right?: JournalPage };
+
+// Where the links beside a page go.
+type PagesBeside = { previous?: JournalPage; next?: JournalPage };
+
+// The page an address opens, with those beside it, and the spread it's in, with
+// the left page of those beside that.
+export type OpenedPage = PagesBeside & { page: JournalPage; spread: JournalSpread; besideSpread: PagesBeside };
 
 // /journal/<year>, then a section, then its page's number.
 export type JournalRouteProps = Readonly<{ params: Promise<{ year: string; page?: string[] }> }>;
+
+// A year's cover. Null is the ready-made message.
+export type NotebookCover = { year: number; message: string | null };
+
+export type SaveCoverResult = { error?: string };
