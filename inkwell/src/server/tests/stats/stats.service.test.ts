@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getDashboardYears, getFinishedByMonth, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getDashboardYears, getFinishedByMonth, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -114,6 +114,14 @@ describe("getDashboardYears", () => {
     await expect(getDashboardYears("user-1", now)).resolves.toEqual([2026, 2025, 2024]);
     await expect(getDashboardYears("user-1", now)).resolves.toEqual([2026]);
     expect(model.findFirstFinished).toHaveBeenCalledWith("user-1");
+  });
+});
+
+describe("getJournalYears", () => {
+  it("has the years of this reader's reads", async () => {
+    model.listReadDates.mockResolvedValueOnce([{ startedAt: new Date("2023-12-30"), endedAt: new Date("2024-01-02") }]);
+    await expect(getJournalYears("user-1", new Date("2026-06-01"))).resolves.toEqual([2023, 2024, 2026]);
+    expect(model.listReadDates).toHaveBeenCalledWith("user-1");
   });
 });
 

@@ -1,7 +1,7 @@
 import { Journal } from "@/components/pages/journal";
 import { journalPages, openPage, shownSections } from "@/lib/journal-pages";
 import { requireUser } from "@/server/auth/auth.guard";
-import { getDashboardYears } from "@/server/stats/stats.service";
+import { getJournalYears } from "@/server/stats/stats.service";
 import type { JournalRouteProps } from "@/types/journal.type";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -9,17 +9,32 @@ import { notFound } from "next/navigation";
 const open = async (params: JournalRouteProps["params"]) => {
   const { year, page = [] } = await params;
   const pages = journalPages(Number(year), shownSections());
-  return { year, pages, opened: openPage(pages, ["/journal", year, ...page].join("/")) };
+  return {
+    year,
+    pages,
+    opened: openPage(pages, ["/journal", year, ...page].join("/")),
+  };
 };
 
-export async function generateMetadata({ params }: JournalRouteProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: JournalRouteProps): Promise<Metadata> {
   const { year, opened } = await open(params);
-  return { title: opened ? `${opened.page.title} · Journal ${year} · Inkwell` : "Journal · Inkwell" };
+  return {
+    title: opened
+      ? `${opened.page.title} · Journal ${year} · Inkwell`
+      : "Journal · Inkwell",
+  };
 }
 
 export default async function JournalPageRoute({ params }: JournalRouteProps) {
-  const [user, { year, pages, opened }] = await Promise.all([requireUser(), open(params)]);
-  const known = (await getDashboardYears(user.id)).find((option) => String(option) === year);
+  const [user, { year, pages, opened }] = await Promise.all([
+    requireUser(),
+    open(params),
+  ]);
+  const known = (await getJournalYears(user.id)).find(
+    (option) => String(option) === year,
+  );
   if (!known || !opened) notFound();
   return <Journal year={known} pages={pages} opened={opened} />;
 }

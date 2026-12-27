@@ -4,7 +4,7 @@ import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
 import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
-import { getDashboardYears } from "@/server/stats/stats.service";
+import { getJournalYears } from "@/server/stats/stats.service";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("next/font/google", () => ({ Caveat: () => ({ variable: "font-caveat" }) }));
@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
-vi.mock("@/server/stats/stats.service", () => ({ getDashboardYears: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn() }));
 
 const props = (year: string, ...page: string[]) => ({ params: Promise.resolve({ year, page: page.length ? page : undefined }) });
 const show = async (year: string, ...page: string[]) => render(await JournalPage(props(year, ...page)));
@@ -30,7 +30,7 @@ beforeEach(() => {
   // Every section, built or not.
   vi.stubEnv("NODE_ENV", "development");
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
-  vi.mocked(getDashboardYears).mockResolvedValue([2026, 2025]);
+  vi.mocked(getJournalYears).mockResolvedValue([2025, 2026]);
 });
 
 describe("the journal", () => {
@@ -40,7 +40,7 @@ describe("the journal", () => {
     expect(paper.className).toContain("notebook");
     expect(within(paper).getAllByRole("link")).toHaveLength(10);
     expect(link("Goal mosaic")).toBe("/journal/2025/mosaic");
-    expect(getDashboardYears).toHaveBeenCalledWith("user-1");
+    expect(getJournalYears).toHaveBeenCalledWith("user-1");
     await expectAccessible();
   });
 

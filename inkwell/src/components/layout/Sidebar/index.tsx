@@ -2,14 +2,16 @@ import {
   Sidebar,
   SidebarHeader,
   SidebarMenuButton,
-  SidebarRail
+  SidebarRail,
 } from "@/components/ui/sidebar";
 import Image from "next/image";
 import { Content } from "./Content";
 import { Footer } from "./Footer";
 import { SidebarLink } from "./SidebarLink";
 
-export function AppSidebar() {
+export function AppSidebar({
+  journalYears,
+}: Readonly<{ journalYears: number[] }>) {
   return (
     <Sidebar collapsible='icon' aria-label='Sidebar'>
       <SidebarHeader className='flex-row items-center gap-1'>
@@ -18,7 +20,7 @@ export function AppSidebar() {
           <span>Inkwell</span>
         </SidebarMenuButton>
       </SidebarHeader>
-      <Content />
+      <Content journalYears={journalYears} />
       <Footer />
       <SidebarRail />
     </Sidebar>

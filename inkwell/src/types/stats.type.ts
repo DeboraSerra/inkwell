@@ -66,3 +66,6 @@ export type AuthorBreakdown = { authors: { name: string; count: number }[]; more
 // The pages of a year's finished reads, and the books with no page count, which
 // aren't in the total. `finished` counts the reads.
 export type PageTotal = { finished: number; pages: number; missing: ListedBook[] };
+
+// When a read started and ended, as stored.
+export type ReadSpan = { startedAt: Date | null; endedAt: Date | null };

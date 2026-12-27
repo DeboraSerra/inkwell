@@ -150,6 +150,14 @@ export function findFirstFinished(userId: string, db: Db = prisma) {
   });
 }
 
+// The dates of this reader's reads, for the years with any.
+export function listReadDates(userId: string, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, OR: [{ startedAt: { not: null } }, { endedAt: { not: null } }] },
+    select: { startedAt: true, endedAt: true },
+  });
+}
+
 // Every update of the reads with one since a day: how much was read on a day
 // depends on where the reader was before it.
 export function listSessionsOfReadsSince(userId: string, since: Date, db: Db = prisma) {

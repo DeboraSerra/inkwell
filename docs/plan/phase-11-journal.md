@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a1 and 11a2 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 15 steps in 61 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a1, 11a2 and 11a4's sidebar ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 15 steps in 61 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -66,7 +66,7 @@ The notebook itself, before any section. Questions 1–3 first.
 ### 11a2 — Pages and the contents
 
 - **Build:** the list of sections, a contents page, and Previous and Next buttons that move between pages, with no animation.
-- **Addresses:** `/journal/<year>/<section>`, with `/2`, `/3`… for a section's further pages. `/journal` goes to this year. An unknown section, or a year outside the reader's, is "not found". The years are the dashboard's (`stats.service.getDashboardYears`).
+- **Addresses:** `/journal/<year>/<section>`, with `/2`, `/3`… for a section's further pages. `/journal` goes to this year. An unknown section, or a year outside the reader's, is "not found". The years are the sidebar's (`stats.service.getJournalYears`, 11a4).
 - **Where:** `src/lib/journal-pages.ts` (pure): the sections in order, their names and addresses, and what comes before and after a page.
 - **Accessibility:** each page is a region named by its heading. The buttons name where they go ("Next: Reading list"), and are left out at the first and last page.
 - **Tests:** the order, the ends, addresses, and not-found cases.
@@ -89,6 +89,10 @@ The notebook itself, before any section. Questions 1–3 first.
 - **The current section is marked** (`aria-current`), also in a past year's notebook or on a further page.
 - **Tests:** the links match the list, the marked one, and the drawer closing on phones.
 - **Done when:** each built section is one click away from anywhere in the app.
+
+**Outcome, sidebar (2026-12-27):** ✅ built, on the user's draft: a "Journals" group with a folding notebook for each year (`Sidebar/JournalYear.tsx`), instead of only this year's. **The years are the ones with books** (asked by the user): any with a book started or ended in it, plus this one, which `/journal` opens, and the next from 20 December, as with goals (`stats.service.getJournalYears`). The journal's addresses use the same years, not the dashboard's, so a year without books is "not found". The notebook being read is unfolded and its section marked. The narrow sidebar has a small notebook for each year, with its last two digits, which opens its contents (asked by the user).
+
+⏳ **Still to do:** "Journal" in the phone tab bar.
 
 ### 11a5 — Trying the page turn
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, pageTotal, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
+import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, pageTotal, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -195,6 +195,27 @@ describe("authorBreakdown", () => {
     const { authors, more } = authorBreakdown(Array.from({ length: 21 }, (_, i) => [`Author ${Math.floor(i / 2)}`]));
     expect(authors).toHaveLength(8);
     expect(more).toBe(2);
+  });
+});
+
+describe("journalYears", () => {
+  const now = new Date("2026-12-19");
+  const read = (startedAt: string | null, endedAt: string | null) => ({
+    startedAt: startedAt ? new Date(startedAt) : null,
+    endedAt: endedAt ? new Date(endedAt) : null,
+  });
+
+  it("skips years with no books, and has each one once", () => {
+    expect(journalYears([read("2026-01-02", "2026-02-01"), read("2021-05-01", "2021-05-03"), read(null, "2021-01-01"), read("2023-03-01", null)], now)).toEqual([2021, 2023, 2026]);
+  });
+
+  it("has the next year from 20 December", () => {
+    expect(journalYears([read("2024-05-01", null)], new Date("2026-12-20"))).toEqual([2024, 2026, 2027]);
+  });
+
+  it("has this year with no books", () => {
+    expect(journalYears([], now)).toEqual([2026]);
+    expect(journalYears([read(null, null)], now)).toEqual([2026]);
   });
 });
 

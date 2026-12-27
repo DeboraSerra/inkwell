@@ -120,4 +120,10 @@ describe("stats.model", () => {
       readThrough: { sessions: { some: { date: { gte: since } } } },
     });
   });
+
+  it("lists the dates of only this reader's reads with any", async () => {
+    await model.listReadDates("user-1");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, OR: [{ startedAt: { not: null } }, { endedAt: { not: null } }] });
+  });
 });

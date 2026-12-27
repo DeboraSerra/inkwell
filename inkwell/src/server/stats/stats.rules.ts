@@ -1,7 +1,7 @@
 import { BookFormat } from "@/generated/prisma/enums";
 import { normalizeAuthorName } from "@/server/books/dedupe";
 import { currentYear, goalYears } from "@/server/goals/goal.rules";
-import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, ListedBook, MonthDates, PageTotal, ReadingStreak } from "@/types/stats.type";
+import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, ListedBook, MonthDates, PageTotal, ReadingStreak, ReadSpan } from "@/types/stats.type";
 
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
 // without a database.
@@ -28,6 +28,15 @@ export function yearOptions(first: Date | null, now = new Date()): number[] {
   const last = Math.max(...goalYears(now));
   const earliest = Math.min(first?.getUTCFullYear() ?? last, currentYear(now));
   return Array.from({ length: last - earliest + 1 }, (_, index) => last - index);
+}
+
+// The years with a notebook, oldest first: each with a book started or ended in
+// it, this one, which /journal opens, and the next once its goals can be set.
+export function journalYears(reads: readonly ReadSpan[], now = new Date()): number[] {
+  const years = reads.flatMap(({ startedAt, endedAt }) =>
+    [startedAt, endedAt].flatMap((date) => (date ? [date.getUTCFullYear()] : [])),
+  );
+  return [...new Set([...years, ...goalYears(now)])].sort((a, b) => a - b);
 }
 
 // The first year of the streak log's calendar: the first the dashboard shows. On

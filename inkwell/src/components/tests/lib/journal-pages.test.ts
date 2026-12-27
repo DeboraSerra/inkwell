@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JOURNAL_SECTIONS, journalPages, journalPath, openPage, shownSections } from "@/lib/journal-pages";
+import { isPageOpen, JOURNAL_SECTIONS, journalPages, journalPath, openPage, shownSections } from "@/lib/journal-pages";
 
 const built = (slug: string) => ({ slug, title: slug.toUpperCase(), isBuilt: true });
 const pages = journalPages(2026, [built("list"), built("tbr")], { list: 3 });
@@ -29,6 +29,17 @@ describe("journalPages", () => {
       ["LIST, page 3", "/journal/2026/list/3"],
       ["TBR", "/journal/2026/tbr"],
     ]);
+  });
+});
+
+describe("isPageOpen", () => {
+  it("is open on any page of its section, and the contents only on its own", () => {
+    const [contents, list] = pages;
+    expect(isPageOpen(list, "/journal/2026/list")).toBe(true);
+    expect(isPageOpen(list, "/journal/2026/list/2")).toBe(true);
+    expect(isPageOpen(list, "/journal/2026/listing")).toBe(false);
+    expect(isPageOpen(contents, "/journal/2026")).toBe(true);
+    expect(isPageOpen(contents, "/journal/2026/list")).toBe(false);
   });
 });
 
