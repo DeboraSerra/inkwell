@@ -1353,7 +1353,7 @@ describe("add by ISBN", () => {
         replaces: { id: DOC, title: "Dune", authors: ["Frank Herbert"], copy },
         closeDocuments: undefined,
       });
-      expect(model.findOwnDocuments).toHaveBeenCalledWith(USER, "dune");
+      expect(model.findOwnDocuments).toHaveBeenCalledWith(USER, ["dune"]);
     });
 
     it("leaves a close match for the reader to decide", async () => {

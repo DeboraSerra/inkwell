@@ -51,12 +51,12 @@ const documentFields = {
   _count: { select: { readThroughs: true, sessions: true } },
 } satisfies Prisma.UserBookSelect;
 
-// This reader's own documents (private books) whose title holds this
-// normalized one, oldest first. Whether they're the same book is decided by
+// This reader's own documents (private books) whose title holds one
+// of these normalized ones, oldest first. Whether they're the same book is decided by
 // matchDocuments.
-export function findOwnDocuments(userId: string, normalizedTitle: string, db: Db = prisma) {
+export function findOwnDocuments(userId: string, normalizedTitles: string[], db: Db = prisma) {
   return db.userBook.findMany({
-    where: { userId, book: { ownerId: userId, dedupeKey: { contains: normalizedTitle } } },
+    where: { userId, book: { ownerId: userId, OR: normalizedTitles.map((title) => ({ dedupeKey: { contains: title } })) } },
     select: documentFields,
     orderBy: [{ addedAt: "asc" }, { id: "asc" }],
   });
