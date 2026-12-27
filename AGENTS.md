@@ -232,6 +232,7 @@ inkwell/src/
   - `fast-xml-parser` 5.12.1 (raised from 5.12.0 on 2026-12-19): fixes GHSA-474x-hrwr-fgx4 and GHSA-7cfw-w2rf-f3jc, through `firebase-admin` → `@google-cloud/storage`.
 - **`vite` 8.3.7 (exact, 2026-12-19)** fixes GHSA-p4f5-76q4-ffq7 in the 8.3.4 that `vitest` brings (dev-only). Pinned because 8.4.x wasn't two weeks old; drop it once `vitest`'s range resolves to a fixed release that is.
 - **`tar` 8.1.2 (exact, 2026-12-19)** fixes the high `tar` 7 findings (GHSA-25mm-r35j-6hgm and others) that failed CI's `npm audit --audit-level=high`. `firebase-tools` asks for `^7.5.21` but only loads it for App Hosting deploys (`lib/deploy/apphosting/util.js`), never for the emulator, and tar 8 still ships CommonJS. Drop it once `firebase-tools` depends on tar 8.
+- **`mysql2` 3.26.6 (exact, 2026-12-26)** fixes GHSA-f763-mv98-7rv9 (high) in the copy that `prisma` pins, which failed CI's audit. Only the Prisma CLI has it; the app uses `pg`. Drop it once `prisma` ships a fixed one.
 - **`uuid` ^11.1.1 (2026-11-22)** fixes GHSA-w5hq-g745-h8pq in the 9.0.1 that `firebase-tools` → `gaxios` brings (dev-only; gaxios only calls `v4`). Drop it once `gaxios` moves past uuid 9.
 - Never run `npm audit fix --force` without asking: it can silently downgrade packages. It once replaced ESLint 9 with 4.0.0 and broke linting, and today it would downgrade Prisma 7 to 6.12.
 - zod is approved for input validation (Phase 3), a direct dependency (`^4.6.7`) since Phase 6h.
