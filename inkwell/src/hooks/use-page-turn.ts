@@ -2,6 +2,7 @@ import { openPage, viewOf } from "@/lib/journal-pages";
 import { prefersStill } from "@/lib/prefers-still";
 import type { HeldCorner, LeafHandle, NotebookView, OpenNotebook, PageTurn } from "@/types/journal.type";
 import { useRouter } from "next/navigation";
+import { usePageGestures } from "./use-page-gestures";
 import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 // Pixels per millisecond that count as a flick, the part of a page to pull for
@@ -157,7 +158,7 @@ export function usePageTurn(notebook: OpenNotebook) {
     const spine = wide ? box.left + box.width / 2 : box.left + (box.width - page) / 2;
     const edge = (x - spine) / page;
     // The closed notebook slides from the middle as its cover opens (Leaf).
-    return Math.min(1, Math.max(-1, wide && lower.isCover ? (edge + 0.25) / 0.75 : edge));
+    return wide && lower.isCover ? (edge + 0.25) / 0.75 : edge;
   };
 
   const move = (corner: HeldCorner, event: PointerEvent) => {
@@ -168,7 +169,7 @@ export function usePageTurn(notebook: OpenNotebook) {
     corner.x = event.clientX;
     corner.time = event.timeStamp;
     corner.furthest = Math.max(corner.furthest, (corner.x - corner.startX) * (corner.turn.isForward ? -1 : 1));
-    leaf.current?.follow(edgeAt(corner.x, corner.turn));
+    leaf.current?.follow(Math.min(1, Math.max(-1, edgeAt(corner.x, corner.turn) + corner.shift)));
   };
 
   const release = (corner: HeldCorner, time: number, isCancelled = false) => {
@@ -198,14 +199,24 @@ export function usePageTurn(notebook: OpenNotebook) {
     return isWide() ? opened?.besideSpread : opened;
   };
 
-  // Takes a corner. Without motion, or when the next page isn't loaded, there's
-  // nothing to lift, and the click that follows changes the page.
-  const grab = (event: ReactPointerEvent<HTMLElement>, side: "previous" | "next") => {
+  // Puts a page in the reader's hand, by its corner or from anywhere on it.
+  // Without motion, or when the next page isn't loaded, there's nothing to lift,
+  // and the page changes on the click or after the swipe.
+  const lift = (
+    event: Pick<PointerEvent, "pointerId" | "isPrimary" | "clientX" | "timeStamp">,
+    side: "previous" | "next",
+    by: "corner" | "swipe",
+    holder: HTMLElement | null,
+  ) => {
     const to = besides()?.[side]?.path;
-    if (!to || held.current || !event.isPrimary || event.button !== 0 || prefersStill()) return;
+    if (!to || held.current || !event.isPrimary || prefersStill()) return false;
     const moving = turnTo(to, true);
-    if (!moving || !isLoaded(moving.isForward ? moving.upper : moving.lower)) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    if (!moving || !isLoaded(moving.isForward ? moving.upper : moving.lower)) return false;
+    holder?.setPointerCapture(event.pointerId);
+    // Lying flat, its edge is on the right, or on the left: past the spine, which
+    // is all there is to see on one page.
+    const flat = moving.isForward ? 1 : moving.isWide ? -1 : 0;
+    const isSwipe = by === "swipe";
     const { pointerId, clientX, timeStamp } = event;
     const listeners = new AbortController();
     const corner: HeldCorner = {
@@ -215,7 +226,8 @@ export function usePageTurn(notebook: OpenNotebook) {
       furthest: 0,
       time: timeStamp,
       speed: 0,
-      isMoved: false,
+      isMoved: isSwipe,
+      shift: isSwipe ? flat - edgeAt(clientX, moving) : 0,
       listeners,
     };
     held.current = corner;
@@ -233,21 +245,31 @@ export function usePageTurn(notebook: OpenNotebook) {
     listen("pointercancel", (lost) => release(corner, lost.timeStamp, true));
     globalThis.addEventListener("blur", (left) => release(corner, left.timeStamp, true), { signal });
     globalThis.addEventListener("keydown", (key) => key.key === "Escape" && release(corner, key.timeStamp, true), { signal });
+    return true;
+  };
+
+  const step = (side: "previous" | "next") => {
+    const to = besides()?.[side]?.path;
+    if (!to || held.current) return;
+    follow(to);
+    router.push(to, { scroll: false });
   };
 
   const grabbed = useRef(false);
   const corner = (side: "previous" | "next") => ({
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
-      grab(event, side);
-      grabbed.current = held.current !== null;
+      grabbed.current = event.button === 0 && lift(event, side, "corner", event.currentTarget);
     },
     onClick: () => {
-      const to = besides()?.[side]?.path;
-      if (grabbed.current || !to) return;
-      follow(to);
-      router.push(to, { scroll: false });
+      if (!grabbed.current) step(side);
     },
   });
 
-  return { frame, stage, leaf, at, turn, loaded, follow, corner };
+  const swipe = usePageGestures({
+    stage,
+    step,
+    lift: (event, side) => lift(event, side, "swipe", stage.current),
+  });
+
+  return { frame, stage, leaf, at, turn, loaded, follow, corner, swipe };
 }

@@ -1,6 +1,6 @@
 import type { BookFormat, DatePrecision, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import type { PROGRESS_MEASURES } from "@/server/journal/progress.rules";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 // How the reader says where they are in a book. The position is stored as a
 // percentage; only which way they used last is kept with the book.
@@ -127,7 +127,8 @@ export type LeafHandle = {
   settle: (isTurned: boolean, speed: number, done: () => void) => void;
 };
 
-// A corner in the reader's hand. `furthest` is the most it was pulled.
+// A page in the reader's hand. `furthest` is the most it was pulled, and `shift`
+// is from the finger to the page's edge, for one not taken by its corner.
 export type HeldCorner = {
   turn: PageTurn;
   startX: number;
@@ -136,7 +137,16 @@ export type HeldCorner = {
   time: number;
   speed: number;
   isMoved: boolean;
+  shift: number;
   listeners: AbortController;
+};
+
+// What turns a page without a link or a corner (use-page-gestures.ts). `lift`
+// says whether there was a page to put in the reader's hand.
+export type PageGestures = {
+  stage: RefObject<HTMLDivElement | null>;
+  step: (side: "previous" | "next") => void;
+  lift: (event: PointerEvent, side: "previous" | "next") => boolean;
 };
 
 // /journal/<year>, then a section, then its page's number.

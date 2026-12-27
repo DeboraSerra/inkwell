@@ -55,6 +55,7 @@ const pointer = (type: string, target: Element | Window, x: number, init: Partia
   Object.defineProperties(event, {
     pointerId: { value: init.pointerId ?? 1 },
     isPrimary: { value: init.isPrimary ?? true },
+    pointerType: { value: init.pointerType ?? "mouse" },
     timeStamp: { value: performance.now() },
   });
   act(() => {
@@ -87,6 +88,7 @@ beforeEach(() => {
   setWide(false);
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   HTMLElement.prototype.setPointerCapture = vi.fn();
+  HTMLElement.prototype.scrollIntoView = vi.fn();
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(PAGE);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, PAGE, 600));
 });
@@ -376,5 +378,149 @@ describe("turning a page by its corner", () => {
       expect(corner(side).tabIndex).toBe(-1);
       expect(corner(side).getAttribute("aria-hidden")).toBe("true");
     }
+  });
+});
+
+describe("turning a page with the arrow keys", () => {
+  const key = (name: string, target: Element = document.body, init = {}) => fireEvent.keyDown(target, { key: name, ...init });
+
+  it("goes on and back", () => {
+    openAt(3);
+    key("ArrowRight");
+    expect(push).toHaveBeenLastCalledWith(pathOf(4), { scroll: false });
+    pass(1000);
+    arrive(4);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "List, page 3" }));
+    key("ArrowLeft", document.activeElement ?? undefined);
+    expect(push).toHaveBeenLastCalledWith(pathOf(3), { scroll: false });
+    pass(1000);
+    expect(title()).toBe("List, page 2");
+  });
+
+  it("does nothing before the cover, or after the last page", () => {
+    openAt(0);
+    key("ArrowLeft");
+    arrive(9);
+    pass(1000);
+    key("ArrowRight");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it.each(["altKey", "ctrlKey", "metaKey", "shiftKey", "repeat"])("leaves the arrows alone with %s", (name) => {
+    openAt(3);
+    key("ArrowRight", document.body, { [name]: true });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("leaves an arrow alone that something else has used, or with a page in the hand", () => {
+    openAt(3);
+    const used = (event: Event) => event.preventDefault();
+    document.body.addEventListener("keydown", used);
+    key("ArrowRight");
+    document.body.removeEventListener("keydown", used);
+    pull("next", 390, [300]);
+    key("ArrowRight");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("does nothing while writing the cover's message", () => {
+    openAt(0);
+    press("Edit cover");
+    key("ArrowRight", screen.getByRole("textbox"));
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("turning a page by swiping", () => {
+  const touch = { pointerType: "touch" };
+  const page = () => screen.getByRole("heading", { level: 1 });
+  const swipe = (places: [number, number][], ms = 300, target: Element = page()) => {
+    pointer("pointerdown", target, places[0][0], { ...touch, clientY: places[0][1] });
+    for (const [x, y] of places.slice(1)) {
+      pass(ms);
+      pointer("pointermove", globalThis as unknown as Window, x, { ...touch, clientY: y });
+    }
+  };
+  const lift = (x: number) => {
+    pass(200);
+    pointer("pointerup", globalThis as unknown as Window, x, touch);
+    pass(1000);
+  };
+
+  it("lifts the page from anywhere on it, and turns it", () => {
+    openAt(3);
+    swipe([[250, 100], [230, 102], [120, 110]]);
+    expect(leaf()).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+    lift(120);
+    expect(push).toHaveBeenCalledWith(pathOf(4), { scroll: false });
+    expect(title()).toBe("List, page 3");
+  });
+
+  it.each([false, true])("goes back the other way (wide: %s)", (isWide) => {
+    setWide(isWide);
+    openAt(5);
+    swipe([[100, 100], [120, 100], [260, 100]]);
+    lift(260);
+    expect(push).toHaveBeenCalledWith(pathOf(isWide ? 3 : 4), { scroll: false });
+  });
+
+  it("puts the page back after a short swipe, or one taken back", () => {
+    openAt(3);
+    swipe([[250, 100], [230, 100], [210, 100]]);
+    lift(210);
+    swipe([[250, 100], [230, 100], [100, 100], [180, 100]]);
+    lift(180);
+    expect(push).not.toHaveBeenCalled();
+    expect(leaf()).toBeNull();
+    expect(title()).toBe("List, page 2");
+  });
+
+  it("leaves scrolling, a second finger and the mouse alone", () => {
+    openAt(3);
+    swipe([[250, 100], [245, 130], [100, 200]]);
+    expect(leaf()).toBeNull();
+    pointer("pointerup", globalThis as unknown as Window, 100, touch);
+    pointer("pointerdown", page(), 250, touch);
+    pointer("pointerdown", page(), 100, { ...touch, pointerId: 2, isPrimary: false });
+    pointer("pointermove", globalThis as unknown as Window, 100, touch);
+    expect(leaf()).toBeNull();
+    pointer("pointerdown", page(), 250);
+    pointer("pointermove", globalThis as unknown as Window, 100);
+    expect(leaf()).toBeNull();
+  });
+
+  it("does nothing past the first and last pages", () => {
+    openAt(0);
+    swipe([[100, 100], [130, 100], [300, 100]]);
+    lift(300);
+    arrive(9);
+    pass(1000);
+    swipe([[300, 100], [270, 100], [100, 100]]);
+    lift(100);
+    expect(push).not.toHaveBeenCalled();
+    expect(leaf()).toBeNull();
+  });
+
+  it("changes the page after the swipe when motion is reduced", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    openAt(3);
+    swipe([[250, 100], [230, 100], [210, 100]]);
+    lift(210);
+    expect(push).not.toHaveBeenCalled();
+    swipe([[250, 100], [230, 100], [120, 100]]);
+    expect(leaf()).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+    lift(120);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(title()).toBe("List, page 3");
+  });
+
+  it("leaves a zoomed page to be moved around", () => {
+    vi.stubGlobal("visualViewport", { scale: 2, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    openAt(3);
+    swipe([[250, 100], [230, 100], [120, 100]]);
+    lift(120);
+    expect(push).not.toHaveBeenCalled();
   });
 });

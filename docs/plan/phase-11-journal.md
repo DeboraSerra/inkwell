@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a1 to 11a3, 11a4's sidebar, 11a5, 11a6, 11a9 and 11a8's cover ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a1 to 11a3, 11a4's sidebar, 11a5 to 11a7, 11a9 and 11a8's cover ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -123,9 +123,11 @@ The notebook itself, before any section. Questions 1–3 first.
 
 - **Build:** left and right arrows, and a sideways swipe, turn the page.
 - **Never by accident:** arrows do nothing while a field, menu, tab list, slider or dialog has the focus. A swipe is ignored when it's mostly vertical or starts on something that scrolls sideways.
-- **Where:** `src/hooks/use-page-turning.ts`.
+- **Where:** `src/hooks/use-page-gestures.ts`.
 - **Tests:** each of those exceptions, the first and last page, and short swipes.
 - **Done when:** a phone can go through the notebook with a thumb, and typing in a field never turns a page.
+
+**Outcome (2026-12-27):** ✅ built. The page follows the finger from anywhere on it, as by its corner (chosen by the user), and `lib/page-gestures.ts` says what keeps the arrows and swipes for itself. Only touches swipe: a mouse still selects text. A swipe is left alone while the page is zoomed in, when sideways moves around it, and an arrow while it's held down or with another key. With reduced motion the page changes after the swipe.
 
 ### 11a9 — Turning a page by its corner
 
