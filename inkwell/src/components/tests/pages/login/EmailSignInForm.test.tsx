@@ -82,6 +82,55 @@ describe("EmailSignInForm", () => {
     await expectAccessible();
   });
 
+  it("sends the name and birthday of a new account, and never the password with them", async () => {
+    runSignIn();
+    render(<EmailSignInForm next='/settings' />);
+    expect(screen.queryByLabelText("Name (optional)")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Birthday (optional)" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Create an account" }));
+    await fill("new@example.com", "long enough");
+    await userEvent.type(screen.getByLabelText("Name (optional)"), "Ada");
+    await userEvent.type(screen.getByLabelText("Day"), "10");
+    await userEvent.type(screen.getByLabelText("Month"), "12");
+    await userEvent.type(screen.getByLabelText("Year"), "1990");
+    await expectAccessible();
+    await submit("Create account");
+    await waitFor(() => expect(createUserWithEmailAndPassword).toHaveBeenCalled());
+    const [, next, details] = vi.mocked(signInWithFirebase).mock.calls[0];
+    expect(next).toBe("/settings");
+    expect(Object.fromEntries(details as FormData)).toEqual({ name: "Ada", birthDay: "10", birthMonth: "12", birthYear: "1990" });
+  });
+
+  it("explains a bad birthday before creating the account, which can go ahead without it", async () => {
+    runSignIn();
+    render(<EmailSignInForm />);
+    await userEvent.click(screen.getByRole("button", { name: "Create an account" }));
+    await fill("new@example.com", "long enough");
+    const year = screen.getByLabelText("Year");
+    await userEvent.type(year, String(new Date().getFullYear() - 5));
+    await submit("Create account");
+    expect(await screen.findByText("Birthday: enter the day, month and year.")).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Day"), "01");
+    await userEvent.type(screen.getByLabelText("Month"), "01");
+    await submit("Create account");
+    expect(await screen.findByText("Birthday: the age must be from 13 to 120.")).toBeTruthy();
+    expect(signInWithFirebase).not.toHaveBeenCalled();
+    await expectAccessible();
+    for (const part of ["Day", "Month", "Year"]) await userEvent.clear(screen.getByLabelText(part));
+    await submit("Create account");
+    await waitFor(() => expect(createUserWithEmailAndPassword).toHaveBeenCalled());
+    expect(screen.queryByText(/the age must be/)).toBeNull();
+  });
+
+  it("sends no details when signing in", async () => {
+    runSignIn();
+    render(<EmailSignInForm />);
+    await fill("reader@example.com", "password1");
+    await submit("Sign in");
+    await waitFor(() => expect(signInWithFirebase).toHaveBeenCalled());
+    expect(vi.mocked(signInWithFirebase).mock.calls[0][2]).toBeUndefined();
+  });
+
   it("says an email is taken on sign-up", async () => {
     vi.mocked(signInWithFirebase).mockRejectedValue({ code: "auth/email-already-in-use" });
     render(<EmailSignInForm />);

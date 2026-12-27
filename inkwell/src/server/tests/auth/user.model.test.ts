@@ -19,9 +19,12 @@ describe("upsertUser", () => {
     });
   });
 
-  it("never overwrites a name on sign-in", async () => {
-    await model.upsertUser({ id: "user-1", email: "reader@example.com", name: "Google name" });
-    expect(user.upsert.mock.calls[0][0].update).not.toHaveProperty("name");
+  it("stores a name and birthday only when the user is created", async () => {
+    const birthDate = new Date(Date.UTC(1990, 11, 10));
+    await model.upsertUser({ id: "user-1", email: "reader@example.com", name: "Ada", birthDate });
+    const { create, update } = user.upsert.mock.calls[0][0];
+    expect(create).toMatchObject({ name: "Ada", birthDate });
+    expect(update).toEqual({ email: "reader@example.com" });
   });
 });
 

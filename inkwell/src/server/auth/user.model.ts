@@ -3,10 +3,10 @@ import { prisma } from "@/server/db";
 import type { ProfileChanges, UserProfile } from "@/types/auth.type";
 import type { Db } from "@/types/server.type";
 
-export function upsertUser({ id, email, name, photoUrl }: UserProfile, db: Db = prisma) {
+export function upsertUser({ id, email, name, photoUrl, birthDate }: UserProfile, db: Db = prisma) {
   return db.user.upsert({
     where: { id },
-    create: { id, email, name, photoUrl },
+    create: { id, email, name, photoUrl, birthDate },
     update: { email },
   });
 }

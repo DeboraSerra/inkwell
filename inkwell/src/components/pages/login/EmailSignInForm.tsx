@@ -6,11 +6,16 @@ import {
   signInWithEmailAndPassword,
 } from "firebase/auth";
 import { useState, useTransition } from "react";
+import { PartialDateField } from "@/components/common/FormFields/PartialDateField";
+import { PasswordInput } from "@/components/common/FormFields/PasswordInput";
+import { TextField } from "@/components/common/FormFields/TextField";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { auth } from "@/config/firebase";
 import { signInWithFirebase } from "@/config/firebase-session";
+import { parseProfile, signUpFields } from "@/server/auth/profile.schema";
+import type { SaveProfileState } from "@/types/auth.type";
 import type { SignInMode } from "@/types/ui.type";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -78,6 +83,7 @@ async function sendResetLink(email: string) {
 export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
   const [mode, setMode] = useState<SignInMode>("signIn");
   const [error, setError] = useState<string | null>(null);
+  const [detailErrors, setDetailErrors] = useState<SaveProfileState["errors"]>();
   const [notice, setNotice] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const isSignUp = mode === "signUp";
@@ -85,6 +91,7 @@ export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
 
   const switchMode = (to: SignInMode) => {
     setError(null);
+    setDetailErrors(undefined);
     setNotice(null);
     setMode(to);
   };
@@ -96,10 +103,13 @@ export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
     const password = String(form.get("password") ?? "");
     setError(null);
     setNotice(null);
-    if (isSignUp && password.length < MIN_PASSWORD_LENGTH) {
-      setError(errorMessage("auth/weak-password", mode));
-      return;
-    }
+    // Checked before Firebase creates the account, while it can still be fixed.
+    const details = isSignUp ? signUpFields(form) : undefined;
+    const { errors } = details ? parseProfile(details) : {};
+    setDetailErrors(errors);
+    const isWeak = isSignUp && password.length < MIN_PASSWORD_LENGTH;
+    if (isWeak) setError(errorMessage("auth/weak-password", mode));
+    if (isWeak || errors) return;
     startTransition(async () => {
       try {
         if (isReset) {
@@ -113,6 +123,7 @@ export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
               ? createUserWithEmailAndPassword(auth, email, password)
               : signInWithEmailAndPassword(auth, email, password),
           next,
+          details,
         );
         if (result?.error) setError(result.error);
       } catch (e) {
@@ -155,16 +166,26 @@ export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
                 </Button>
               )}
             </div>
-            <Input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
               autoComplete={isSignUp ? "new-password" : "current-password"}
               minLength={isSignUp ? MIN_PASSWORD_LENGTH : undefined}
               maxLength={128}
               required
             />
           </Field>
+        )}
+        {isSignUp && (
+          <>
+            <TextField name="name" label="Name (optional)" autoComplete="name" error={detailErrors?.name} />
+            <PartialDateField
+              name="birth"
+              legend="Birthday (optional)"
+              hidePartLabels
+              error={detailErrors?.birthDate}
+            />
+          </>
         )}
       </FieldGroup>
       <FieldError>{error}</FieldError>

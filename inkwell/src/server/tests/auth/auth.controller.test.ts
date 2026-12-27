@@ -32,8 +32,32 @@ beforeEach(() => {
 describe("signIn", () => {
   it("sets the session cookie and redirects to the next page", async () => {
     await expect(signIn("id-token", "/books/shelves?shelf=tbr")).rejects.toThrow("redirect /books/shelves?shelf=tbr");
-    expect(service.createSession).toHaveBeenCalledWith("id-token");
+    expect(service.createSession).toHaveBeenCalledWith("id-token", undefined);
     expect(setSessionCookie).toHaveBeenCalledWith("session-cookie");
+  });
+
+  it("passes on a new account's name and birthday, and nothing else sent with them", async () => {
+    const details = form({
+      name: " Ada ",
+      birthDay: "10",
+      birthMonth: "12",
+      birthYear: "1990",
+      photoUrl: "https://example.com/a.png",
+      email: "other@example.com",
+    });
+    await expect(signIn("id-token", "/", details)).rejects.toThrow("redirect /");
+    expect(service.createSession).toHaveBeenCalledWith("id-token", {
+      name: "Ada",
+      birthDate: new Date(Date.UTC(1990, 11, 10)),
+    });
+  });
+
+  it.each([
+    ["a bad birthday", form({ name: "Ada", birthDay: "", birthMonth: "", birthYear: "1990" })],
+    ["something that isn't a form", { name: "Ada" } as never],
+  ])("still signs in with %s, leaving the details out", async (_label, details) => {
+    await expect(signIn("id-token", "/", details)).rejects.toThrow("redirect /");
+    expect(service.createSession).toHaveBeenCalledWith("id-token", undefined);
   });
 
   it.each([

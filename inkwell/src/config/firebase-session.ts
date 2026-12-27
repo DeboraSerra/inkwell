@@ -13,10 +13,11 @@ import { auth } from "./firebase";
 export async function signInWithFirebase(
   firebaseSignIn: () => Promise<UserCredential>,
   next?: string,
+  details?: FormData,
 ) {
   await setPersistence(auth, inMemoryPersistence);
   const { user } = await firebaseSignIn();
   const idToken = await user.getIdToken();
   await firebaseSignOut(auth);
-  return signIn(idToken, next);
+  return signIn(idToken, next, details);
 }

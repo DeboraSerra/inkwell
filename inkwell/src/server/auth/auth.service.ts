@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { adminAuth } from "@/config/firebase-admin";
 import { NotFoundError, UnauthorizedError, ValidationError } from "@/server/errors";
 import * as apiTokenModel from "./api-token.model";
-import type { ProfileChanges } from "@/types/auth.type";
+import type { ProfileChanges, SignUpDetails } from "@/types/auth.type";
 import * as userModel from "./user.model";
 
 // Firebase allows session cookies to last between 5 minutes and 2 weeks.
@@ -14,8 +14,9 @@ const TOKEN_PREFIX = "ink_";
 const MAX_TOKEN_NAME_LENGTH = 100;
 
 // Verifies a fresh Firebase ID token, makes sure the user exists, and returns
-// a session cookie value for the controller to set.
-export async function createSession(idToken: string) {
+// a session cookie value for the controller to set. The details are only stored
+// when this creates the user, so a later sign-in can't undo a profile edit.
+export async function createSession(idToken: string, details: SignUpDetails = {}) {
   const decoded = await adminAuth.verifyIdToken(idToken, true).catch(() => {
     throw new UnauthorizedError("Invalid sign-in token");
   });
@@ -30,7 +31,8 @@ export async function createSession(idToken: string) {
   await userModel.upsertUser({
     id: decoded.uid,
     email: decoded.email,
-    name: decoded.name,
+    name: details.name ?? decoded.name,
+    birthDate: details.birthDate,
     photoUrl: decoded.picture,
   });
   if (decoded.picture) await userModel.refreshPhoto(decoded.uid, decoded.picture);

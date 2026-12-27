@@ -30,7 +30,7 @@ async function signIn(user: TestUser, state: string) {
   const page = await browser.newPage();
   await page.goto(`${BASE_URL}/login`);
   await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill(user.password);
+  await page.getByLabel("Password", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL(`${BASE_URL}/`);
   mkdirSync("e2e/.auth", { recursive: true });

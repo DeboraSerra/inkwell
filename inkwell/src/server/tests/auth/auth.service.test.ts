@@ -33,6 +33,14 @@ describe("createSession", () => {
     expect(users.refreshPhoto).not.toHaveBeenCalled();
   });
 
+  it("passes on the name and birthday given for a new account", async () => {
+    const birthDate = new Date(Date.UTC(1990, 11, 10));
+    adminAuth.verifyIdToken.mockResolvedValue({ uid: "user-1", email: USER.email, auth_time: nowSeconds() });
+    adminAuth.createSessionCookie.mockResolvedValue("session-cookie");
+    await service.createSession("id-token", { name: "Ada", birthDate });
+    expect(users.upsertUser).toHaveBeenCalledWith({ id: "user-1", email: USER.email, name: "Ada", birthDate });
+  });
+
   it("refreshes Google's photo", async () => {
     const picture = "https://example.com/new.png";
     adminAuth.verifyIdToken.mockResolvedValue({ uid: "user-1", email: USER.email, auth_time: nowSeconds(), picture });

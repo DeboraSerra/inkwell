@@ -166,9 +166,11 @@ Asked by the user on 2026-12-27.
 - The sidebar's account menu says "Profile" instead of "Settings"; the page is still titled "Settings".
 - `/privacy` covers the name, photo, birthday and timezone.
 
-## 10c — Name and age when creating an account
+## 10c — Name and birthday when creating an account
 
-Asked by the user on 2026-11-22.
+✅ Built on 2026-12-27 (to check with a real new account).
+
+Asked by the user on 2026-11-22, as name and age.
 
 1. **`/login`, "Create an account" only** (`components/pages/login/EmailSignInForm.tsx`): two optional fields, **Name** and **Birth date** (stored instead of an age, question 2), after email and password. "Sign in" and "Continue with Google" don't show them.
 2. **Saved through the same rules as the profile:** `profile.schema.ts` (10a) validates them; an empty field stores nothing. Age is a whole number in the range of open question 2, stored as that question decides.
@@ -178,10 +180,48 @@ Asked by the user on 2026-11-22.
 6. **Tests:** the form (fields only when creating, sent trimmed, empty sends nothing, bad age blocked), the controller (validated, ignored for an existing user), the service and model (only on create, scoped by `userId`).
 7. `/privacy` says the name and age given at sign-up are stored and editable (with 10b's change).
 
+### Outcome (2026-12-27)
+
+- **`EmailSignInForm.tsx`:** "Name (optional)" and "Birthday (optional)", only on "Create an account". They're checked in the browser with the profile's own rules (`profile.schema.ts`) before Firebase creates the account; an error can be fixed or the field emptied.
+- **Only those fields are sent** with the ID token (`signUpFields`), never the email or password. They're stored in the `create` half of `upsertUser`, so signing in again can't change them.
+- **Changed from the plan:** details the server refuses are left out without a message, since the browser has already checked them and a successful sign-in leaves the page.
+- `/privacy` says both can be given at sign-up. No migration.
+- **Show or hide passwords** (asked by the user, 2026-12-27): `common/FormFields/PasswordInput.tsx` on `/login`, and a "Show" button on the token field of the extension's options page, which needs a new extension release.
+
+## 10d — Reset the password from the profile
+
+⏳ Planned. Asked by the user on 2026-12-27.
+
+**Already there:** "Forgot password?" on `/login`, under "Sign in" (`EmailSignInForm.tsx`, `sendPasswordResetEmail`). It emails a link to choose a new password, and says the same whether or not the account exists.
+
+1. **"Reset password" in Settings → Profile,** for readers who sign in with an email and password.
+2. **Whether the account has a password** comes from Firebase on the server (the account's sign-in providers), never from the browser.
+3. **The account is always the signed-in one:** its email is read from the session, never from the request.
+4. **Accessibility:** the result is announced, and the button says what it does.
+5. **Tests:** an account with a password, one with Google only, a signed-out call, Firebase failing, and the "Forgot password?" flow still passing.
+6. `/privacy` changes only if what's stored or sent does.
+
+## 10e — Choose what the dashboard shows
+
+⏳ Planned. Asked by the user on 2026-12-27.
+
+1. **A "Dashboard" section in Settings → Profile,** with a switch for each dashboard section: currently reading (with the reading streak), reading goal, total pages, reading calendar, books per month, book formats, most read genres and most read authors. All are on by default.
+2. **Stored per user, as the hidden ones** (`User.hiddenSections`, a list, empty by default; a migration that only adds). A section added to the app later then shows for everyone. The names are checked against a fixed list on the server.
+3. **Backend:** a pure list of the sections in `src/server/dashboard/` (`*.rules.ts`), a service and a controller action that authenticate, validate and save, scoped by `userId`.
+4. **A hidden section isn't loaded at all,** so its queries don't run, for this year or another one (`YearSections.tsx`, `dashboard.controller.loadDashboardYear`).
+5. **No gaps in the grid:** the sections have fixed places today (total pages and the calendar share a column as tall as the two charts beside them), so the layout must close up for any combination, on phones and desktop.
+6. **Hiding deletes nothing:** goals, streaks and progress keep counting, and come back when the section is shown again.
+7. **The extension guide isn't in the list:** it already has its own way to be dismissed.
+8. **Accessibility:** each switch is named by its section and announces a failed save, as the wishlist's does (`WishlistShareSwitch.tsx`).
+9. **Tests:** the rules (unknown names refused), the service and model by user, the switches, the dashboard with sections hidden, one at a time and all of them, and `e2e/dashboard.spec.ts`.
+10. `/privacy` changes only if the choice counts as something it should list.
+
 **Done when**
 
 - The reader can change and clear their name, photo and the other fields, and the change shows in the sidebar and survives signing out and back in.
 - A new email account can give a name and age, or skip both; they appear in the profile, and signing in again doesn't change them.
+- A reader with a password can reset it from the profile, and one who forgot it can from the login page.
+- The reader can hide and show each dashboard section from the profile, and the dashboard has no gaps.
 - The email can't be changed by any request.
 - `npx tsc --noEmit`, `npm run lint`, `npm test` and `npm run build` pass.
 
@@ -199,6 +239,13 @@ Asked by the user on 2026-11-22.
 10. **Reading streak on phones (10.0d):** answered on 2026-12-27, below.
 11. **reader2's own data (10.0e):** answered on 2026-12-27, below.
 12. **The script (10.0e):** answered on 2026-12-27, below.
+13. **How to reset (10d):** email a link, as "Forgot password?" does (recommended: nothing new to secure), or type the current and new passwords in the profile?
+14. **Google-only accounts (10d):** hide it (recommended), or let them add a password?
+15. **Other devices (10d):** after a reset, Firebase ends the account's other sessions, so the reader signs in again everywhere, here too. Is that fine, or should this device stay signed in?
+16. **Saving (10e):** each switch saves at once, as the wishlist's does (recommended), or with a Save button?
+17. **Currently reading (10e):** can it be hidden too? Tracking progress is only on the dashboard, so hiding it leaves nowhere to log reading. Recommended: always shown, with a separate switch for the streak alone.
+18. **Everything hidden (10e):** show a short note with a link to the profile (recommended), or keep at least one section on? Only needed if "Currently reading" can be hidden.
+19. **Order (10e):** only show or hide (recommended for now), or reorder the sections too?
 
 ### Answered (2026-12-26)
 
@@ -212,6 +259,7 @@ Asked by the user on 2026-11-22.
 - **Reading streak on phones (10.0d, question 10):** the audiobook times, to be written "0:00" instead of "0 h 0 m"; seen on the user's phone, both on the local server and in production.
 - **The books' order (10.0d):** by start date again on the next visit.
 - **Loading the backup (10.0e, questions 11 and 12):** reader2's own books, sessions and goals are replaced; the script runs once, from outside the repository.
+- **At sign-up (10c):** the full birthday, as in the profile. A birthday under 13 shows the error, and the account can still be created with it empty.
 - **Age (10a, question 2):** a full birth date, optional, for ages 13 to 120.
 - **Photo (10a, question 3):** an image address. Uploading a picture moved to [Phase 15](phase-15-subscriptions.md).
 - **Name (10a, question 4):** only in Inkwell, not in Firebase.

@@ -7,19 +7,23 @@ import { redirect } from "next/navigation";
 import { DomainError } from "@/server/errors";
 import { clearSessionCookie, requireUser, setSessionCookie } from "./auth.guard";
 import * as authService from "./auth.service";
-import { parseProfile, parseTimeZone } from "./profile.schema";
+import { parseProfile, parseTimeZone, signUpFields } from "./profile.schema";
 import type { CreateTokenState, SaveProfileState } from "@/types/auth.type";
 
 // Only allow same-site relative paths, so `?next=` can't become an open redirect.
 const safeRedirectPath = (path: unknown) =>
   typeof path === "string" && path.startsWith("/") && !path.startsWith("//") ? path : "/";
 
-export async function signIn(idToken: string, next?: string) {
+// `details` is the optional part of the "Create an account" form. The form checks
+// it before the account exists, so here a bad one is left out: the reader is
+// signed in and can fill it in on their profile.
+export async function signIn(idToken: string, next?: string, details?: FormData) {
   if (typeof idToken !== "string" || idToken.length > 4096) {
     return { error: "Invalid sign-in request." };
   }
+  const changes = details instanceof FormData ? parseProfile(signUpFields(details)).changes : undefined;
   try {
-    await setSessionCookie(await authService.createSession(idToken));
+    await setSessionCookie(await authService.createSession(idToken, changes));
   } catch (error) {
     console.error("Failed to create session", error);
     return { error: "Couldn't sign you in. Please try again." };

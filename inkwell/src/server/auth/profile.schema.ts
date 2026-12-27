@@ -46,6 +46,19 @@ function parseBirthDate(formData: FormData, now: Date): { value?: Date | null; e
   return { value: value.date };
 }
 
+const SIGN_UP_FIELDS = ["name", "birthDay", "birthMonth", "birthYear"];
+
+// Only what "Create an account" asks for the profile, so the email and password
+// typed beside it are never sent to the server.
+export function signUpFields(formData: FormData) {
+  const fields = new FormData();
+  for (const field of SIGN_UP_FIELDS) {
+    const value = formData.get(field);
+    if (value !== null) fields.set(field, value);
+  }
+  return fields;
+}
+
 // Only the fields the form sent are changed.
 export function parseProfile(formData: FormData, now = new Date()): SaveProfileState & { changes?: ProfileChanges } {
   const changes: ProfileChanges = {};

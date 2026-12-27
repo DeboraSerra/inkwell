@@ -39,8 +39,8 @@ export default function PrivacyPage() {
           them, so it can show who’s signed in. Your session is kept in a secure cookie.
         </p>
         <p>
-          In settings you can change or remove your name and photo, and add your birthday if you want
-          to. Inkwell also stores your timezone, taken from your browser until you choose another
+          When you create an account with an email, you can also give your name and birthday. Both are
+          optional. In settings you can add, change or remove your name, photo and birthday. Inkwell also stores your timezone, taken from your browser until you choose another
           there. These stay in Inkwell and are deleted with your account. A photo is only stored as the address of an image, which your browser loads
           from the site it’s on.
         </p>
