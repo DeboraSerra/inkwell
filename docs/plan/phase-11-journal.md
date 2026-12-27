@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a1 to 11a3, 11a4's sidebar and 11a5 to 11a9 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -86,15 +86,15 @@ The notebook itself, before any section. Questions 1–3 first.
 
 ### 11a4 — Links to the sections
 
-- **Build:** the sidebar's "Journal" group with a link per section, for this year, and "Journal" in the phone tab bar, which opens the contents.
-- **Where:** `layout/Sidebar/Content.tsx` and `MobileTabBar.tsx`, from 11a2's list. The tab bar gets a sixth item, so check that all six fit at 320px; if not, ask which one moves to "More".
+- **Build:** the sidebar's "Journal" group with a link per section, for this year, and "Journal" in the phone tab bar, which opens this year's cover.
+- **Where:** `layout/Sidebar/Content.tsx` and `MobileTabBar.tsx`, from 11a2's list. The tab bar keeps five items: Journal takes the Librarian's place, which is in "More" (chosen by the user).
 - **The current section is marked** (`aria-current`), also in a past year's notebook or on a further page.
 - **Tests:** the links match the list, the marked one, and the drawer closing on phones.
 - **Done when:** each built section is one click away from anywhere in the app.
 
 **Outcome, sidebar (2026-12-27):** ✅ built, on the user's draft: a "Journals" group with a folding notebook for each year (`Sidebar/JournalYear.tsx`), instead of only this year's. **The years are the ones with books** (asked by the user): any with a book started or ended in it, plus this one, which `/journal` opens, and the next from 20 December, as with goals (`stats.service.getJournalYears`). The journal's addresses use the same years, not the dashboard's, so a year without books is "not found". The notebook being read is unfolded and its section marked. The narrow sidebar has a small notebook for each year, with its last two digits, which opens its contents (asked by the user).
 
-⏳ **Still to do:** "Journal" in the phone tab bar.
+**Outcome, phone tab (2026-12-27):** ✅ built. The tab is marked on every page of any year's notebook. All five fit at 320px.
 
 ### 11a5 — Trying the page turn
 
