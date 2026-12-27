@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { findUserById } from "@/server/auth/user.model";
+import { listReadBooks } from "@/server/library/library.model";
 import { createTbrEvents, listTbrEvents } from "@/server/tbr/tbr-event.model";
 import { getTbrYears, recordTbrChanges } from "@/server/tbr/tbr.service";
 import type { ReadingState } from "@/types/library.type";
 
 vi.mock("@/server/auth/user.model");
+vi.mock("@/server/library/library.model");
 vi.mock("@/server/tbr/tbr-event.model");
 
 const tbr: ReadingState = { status: "TO_READ", formats: ["EBOOK"] };
@@ -55,18 +57,28 @@ describe("getTbrYears", () => {
     const event = { formatsBefore: [], formatsAfter: ["EBOOK"], reason: "ADDED" };
     vi.mocked(listTbrEvents).mockResolvedValue([
       { ...event, userBookId: "a", date: new Date("2026-11-05"), userBook: null },
-      { ...event, userBookId: "b", date: new Date("2026-12-05"), userBook: { acquiredAt: new Date("2026-11-20"), acquiredAtPrecision: "DAY" } },
-      { ...event, userBookId: "c", date: new Date("2026-12-05"), userBook: { acquiredAt: null, acquiredAtPrecision: "DAY" } },
+      { ...event, userBookId: "b", date: new Date("2026-12-05"), userBook: { acquiredAt: new Date("2026-11-20"), acquiredAtPrecision: "DAY", addedAt: new Date("2026-12-05") } },
+      { ...event, userBookId: "c", date: new Date("2026-12-05"), userBook: { acquiredAt: null, acquiredAtPrecision: "DAY", addedAt: new Date("2026-12-05") } },
+    ] as never);
+    // Got in October and started in December, before anything was recorded about it.
+    vi.mocked(listReadBooks).mockResolvedValue([
+      {
+        id: "d",
+        formats: ["AUDIO"],
+        acquiredAt: new Date("2026-10-02"),
+        acquiredAtPrecision: "DAY",
+        addedAt: new Date("2026-12-06"),
+        readThroughs: [{ startedAt: new Date("2026-12-03"), startedAtPrecision: "DAY", endedAt: null, endedAtPrecision: "DAY" }],
+      },
     ] as never);
     const years = await getTbrYears("user-1", 2026);
-    expect(years.EBOOK).toEqual(years.ALL);
-    expect(years.AUDIO.months.at(-1)).toEqual({ initial: 0, added: 0, removed: 0, total: 0 });
-    expect(years.ALL).toEqual({
-      began: "2026-11",
-      isCurrent: false,
-      months: [...Array(10).fill(null), { initial: 0, added: 2, removed: 0, total: 2 }, { initial: 2, added: 1, removed: 0, total: 3 }],
-    });
-    expect((await getTbrYears("user-1", 2027)).ALL.months[0]).toEqual({ initial: 3, added: 0, removed: 0, total: 3 });
+    const month = (initial: number, added: number, removed: number, isEstimate = false) => ({ initial, added, removed, total: initial + added - removed, isEstimate });
+    expect(years.ALL).toEqual([...Array(9).fill(null), month(0, 1, 0, true), month(1, 2, 0), month(3, 1, 1)]);
+    expect(years.EBOOK.slice(9)).toEqual([month(0, 0, 0, true), month(0, 2, 0), month(2, 1, 0)]);
+    expect(years.AUDIO.slice(9)).toEqual([month(0, 1, 0, true), month(1, 0, 0), month(1, 0, 1)]);
+    expect(years.PHYSICAL.at(-1)).toEqual(month(0, 0, 0));
+    expect((await getTbrYears("user-1", 2027)).ALL[0]).toEqual(month(3, 0, 0));
     expect(listTbrEvents).toHaveBeenCalledWith("user-1");
+    expect(listReadBooks).toHaveBeenCalledWith("user-1");
   });
 });

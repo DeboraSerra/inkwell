@@ -246,6 +246,21 @@ export function listUserBookAcquiredDates(userId: string, query: UserBookFilter,
 }
 
 // These books with their catalog details, in no particular order.
+// The owned books with a read, and their dates, for the TBR tracker's past (11c3).
+export function listReadBooks(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId, formats: { isEmpty: false }, readThroughs: { some: {} } },
+    select: {
+      id: true,
+      formats: true,
+      acquiredAt: true,
+      acquiredAtPrecision: true,
+      addedAt: true,
+      readThroughs: { select: { startedAt: true, startedAtPrecision: true, endedAt: true, endedAtPrecision: true } },
+    },
+  });
+}
+
 export function findUserBooksWithCatalog(userId: string, userBookIds: string[], db: Db = prisma) {
   return db.userBook.findMany({ where: { id: { in: userBookIds }, userId }, include: withCatalog });
 }

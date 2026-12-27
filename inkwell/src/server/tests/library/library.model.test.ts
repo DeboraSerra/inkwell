@@ -359,3 +359,10 @@ describe("the rest of the queries", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+it("listReadBooks reads only this user's owned books that were read", async () => {
+  await model.listReadBooks(USER);
+  expect(calls).toEqual([
+    { method: "findMany", args: expect.objectContaining({ where: { userId: USER, formats: { isEmpty: false }, readThroughs: { some: {} } } }) },
+  ]);
+});

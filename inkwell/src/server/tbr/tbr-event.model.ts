@@ -9,7 +9,7 @@ export function createTbrEvents(userId: string, events: NewTbrEvent[], db: Db = 
   return db.tbrEvent.createMany({ data: events.map((event) => ({ ...event, userId })) });
 }
 
-// All of a reader's, oldest first, each with when they got its book.
+// All of a reader's, oldest first, each with when they got and added its book.
 export function listTbrEvents(userId: string, db: Db = prisma) {
   return db.tbrEvent.findMany({
     where: { userId },
@@ -19,7 +19,7 @@ export function listTbrEvents(userId: string, db: Db = prisma) {
       formatsBefore: true,
       formatsAfter: true,
       reason: true,
-      userBook: { select: { acquiredAt: true, acquiredAtPrecision: true } },
+      userBook: { select: { acquiredAt: true, acquiredAtPrecision: true, addedAt: true } },
     },
     orderBy: [{ date: "asc" }, { createdAt: "asc" }],
   });

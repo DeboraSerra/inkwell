@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c1 and 11c2 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -215,7 +215,7 @@ How the TBR grows and shrinks, month by month. Needs 11b. Question 8 first.
 **Outcome (2026-12-27):** ✅ built, drawn like a photo of the user's own page: a row of inked boxes for every month with an amber edge, and the names highlighted from below. The title is handwritten like every other, highlighted like the months (`isHighlighted`, the `highlighter` utility); the photo's typed label was a fix to the paper journal, not part of the design. Its strip of tape was drawn too, then taken off and kept for the themes (11m2), as asked by the user.
 
 - **When a book is added (question 8, answered by the user):** the month they got it, or the one it was added to Inkwell when that isn't known. A year alone isn't a month, so it counts as not known. The date is also passed over when it would have the book on the TBR twice, or gone before it came.
-- **Changed by the photo:** all twelve months are there, with empty boxes for those to come or before the recording. The year's totals are a sentence under the boxes, which says "so far".
+- **Changed by the photo:** all twelve months are there, with empty boxes for those to come or before the recording. The year's totals were a sentence under the boxes, which the user then took off (2026-12-27), with 11c2's note on books in two formats.
 - **Got before the recording began:** part of the first month's initial number, until 11c3, which spreads them by the date acquired and counts a book read since as removed (asked again by the user on 2026-12-27).
 - **A deleted book** loses the date the reader got it, so its addition moves to the month it was added to Inkwell.
 - **On phones** every page of the notebook, cover included, is at least 31.5rem tall, so turning to this one doesn't change the height.
@@ -229,7 +229,7 @@ How the TBR grows and shrinks, month by month. Needs 11b. Question 8 first.
 - **Tests:** a book in two formats, a format added then removed, and each filter against its shelf.
 - **Done when:** each filter's last total is the TBR shelf's with the same filter.
 
-**Outcome (2026-12-27):** ✅ built as a page for each format instead of a filter, chosen by the user and like their paper journal: Ebook, Physical and Audiobook TBR come after the page with all books, at `/tbr/2` to `/tbr/4`. That page says a book in two formats counts once there. The four totals are the shelf's for every reader in the local database.
+**Outcome (2026-12-27):** ✅ built as a page for each format instead of a filter, chosen by the user and like their paper journal: Ebook, Physical and Audiobook TBR come after the page with all books, at `/tbr/2` to `/tbr/4`. The four totals are the shelf's for every reader in the local database.
 
 - **A section's fixed pages** have their titles in `more` (`lib/journal-pages.ts`). The contents and the sidebar link only to a section's first page.
 - **Which sections face each other has changed,** and will again as sections get more pages: Book of the month no longer faces the Book matrix. 11f needs the key and the mosaic to face each other, so it has to see to that itself.
@@ -241,6 +241,14 @@ How the TBR grows and shrinks, month by month. Needs 11b. Question 8 first.
 - **Marked as estimates,** with why: deleted books and moves weren't recorded. A book with no known date is in the earliest total, not in a month.
 - **Tests:** the join with the first recorded month, finished books that were never on the TBR, and unknown dates.
 - **Done when:** a past year shows a full table with every estimated month marked, and the totals meet the first count with no jump.
+
+**Outcome (2026-12-27):** ✅ built (`tbr.rules.tbrHistory`). Books are added in the month the reader got them, back to the first one, and one read since left in the month it was started. Every total still ends on the shelf's for every reader in the local database.
+
+- **Marked in lighter ink,** chosen by the user, with no text on the page; screen readers hear "(estimated)" after the month. The month of the first count is an estimate too, since what happened before it that month wasn't recorded.
+- **No known date for getting a book:** the month it was added to Inkwell (question 8's answer), not the earliest total. Only a counted book deleted since is there from the start.
+- **When a book left:** its first read with a known month, by its start, or its end when the start isn't known.
+- **Left out, as never on the TBR:** books read before or on the day they were got, those with no known month for any read, and those with no format now.
+- **Added already read, after the recording began:** counted by the same dates, so a recorded month can still change when such a book is added.
 
 ## 11d — Series tracker
 

@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.stubEnv("NODE_ENV", "development");
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
   vi.mocked(getJournalYears).mockResolvedValue([2025, 2026]);
-  const tbr = (total: number) => ({ began: "2025-01", isCurrent: false, months: Array(12).fill({ initial: total, added: 0, removed: 0, total }) });
+  const tbr = (total: number) => Array(12).fill({ initial: total, added: 0, removed: 0, total, isEstimate: false });
   vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
 });
 
@@ -114,7 +114,6 @@ describe("the journal", () => {
     await show("2025", ...page);
     const paper = within(screen.getByRole("region", { name: title }));
     expect(within(paper.getByRole("row", { name: /^May/ })).getAllByRole("cell").at(-1)?.textContent).toBe(total);
-    expect(paper.queryByText("A book in two formats counts once here.") !== null).toBe(title === "TBR tracker");
   });
 
   it("goes from page to page, saying where to", async () => {

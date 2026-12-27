@@ -2,8 +2,9 @@
 // it when it's started, as on the shelf. Pure functions.
 import { BookFormat, DatePrecision, ReadingStatus, TbrReason } from "@/generated/prisma/enums";
 import { isTimeZone } from "@/server/auth/profile.rules";
+import type { PartialDate } from "@/types/dates.type";
 import type { ReadingState } from "@/types/library.type";
-import type { CountedBook, RecordedChange, TbrChange, TbrEffect, TbrMonth, TbrView, TbrYear, TrackedTbrRow } from "@/types/tbr.type";
+import type { CountedBook, ReadBook, RecordedChange, TbrChange, TbrEffect, TbrHistory, TbrMonth, TbrView, TbrYear, TrackedTbrRow } from "@/types/tbr.type";
 
 const FORMATS = Object.values(BookFormat);
 
@@ -97,59 +98,111 @@ const monthOf = (date: Date) => date.toISOString().slice(0, 7);
 
 const earlierMonth = (a: string, b: string) => (a.localeCompare(b) < 0 ? a : b);
 
+const dayOf = (date: Date) => date.toISOString().slice(0, 10);
+
+// A year alone says neither the month nor the day.
+const knownDate = (date: PartialDate | null | undefined) =>
+  date && date.precision !== DatePrecision.YEAR ? date.date : null;
+
 // The month each row counts in: a new book's is the one the reader got it in
 // (their choice, 11c), when it's known. That can't be before the book was last
 // on the TBR, nor after it left or after today, or a month's total would be of
-// books that weren't there; then it's the month it was added to Inkwell.
-function countedMonths(rows: readonly TrackedTbrRow[], today: string): string[] {
+// books that weren't there; then it's the month it was added to Inkwell. A book
+// counted when the recording began came earlier, by the same dates; with
+// neither (it's deleted), its month is unknown.
+function countedMonths(rows: readonly TrackedTbrRow[], today: string): (string | null)[] {
   const own = rows.map(({ date }) => earlierMonth(monthOf(date), today));
   const rowsOf = Map.groupBy(rows.keys(), (index) => rows[index].userBookId);
-  return rows.map(({ userBookId, reason, acquired }, index) => {
-    if (reason !== TbrReason.ADDED || !acquired || acquired.precision === DatePrecision.YEAR) return own[index];
+  return rows.map(({ userBookId, reason, acquired, addedAt }, index) => {
+    const known = knownDate(acquired);
+    const got = known && monthOf(known);
+    if (reason === TbrReason.COUNTED) {
+      if (got && got <= own[index]) return got;
+      return addedAt && earlierMonth(monthOf(addedAt), own[index]);
+    }
+    if (reason !== TbrReason.ADDED || !got) return own[index];
     const same = rowsOf.get(userBookId) ?? [];
     const place = same.indexOf(index);
-    const got = monthOf(acquired.date);
     const earliest = place > 0 ? own[same[place - 1]] : got;
     const latest = place + 1 < same.length ? own[same[place + 1]] : today;
     return got >= earliest && got <= latest ? got : own[index];
   });
 }
 
-// A year of the TBR tracker. `rows` are all of the reader's, oldest first. What
-// was there when the recording began, or was got before that month, is part of
-// the first month's initial number and never "added". In a format's view, a book
-// that gained or lost that format came or went too.
-export function tbrYear(rows: readonly TrackedTbrRow[], year: number, now: Date, view: TbrView = "ALL"): TbrYear {
-  const today = monthOf(now);
-  const isCurrent = now.getUTCFullYear() === year;
-  const first = rows.at(0);
-  if (!first) return { began: null, isCurrent, months: Array.from({ length: 12 }, () => null) };
-  const began = earlierMonth(monthOf(first.date), today);
-  const counted = countedMonths(rows, today);
+// The day a book was first read, as far as is known: the end stands in for a
+// missing start.
+const firstRead = ({ reads }: ReadBook) =>
+  reads
+    .flatMap(({ started, ended }) => knownDate(started) ?? knownDate(ended) ?? [])
+    .map(dayOf)
+    .sort((a, b) => a.localeCompare(b))
+    .at(0);
 
+// The books that were on the TBR and read with no row to say so, because it was
+// before the recording, or they were added already read. Each came when the
+// reader got it and left when they started it, if that was later.
+function unrecordedStays(rows: readonly TrackedTbrRow[], books: readonly ReadBook[], now: Date) {
+  const firstRows = new Map<string | null, TrackedTbrRow>();
+  for (const row of rows) if (!firstRows.has(row.userBookId)) firstRows.set(row.userBookId, row);
+  return books.flatMap((book) => {
+    const first = firstRows.get(book.userBookId);
+    // Any other first row already says when the book came, or will once counted.
+    if (first && first.reason !== TbrReason.BACK) return [];
+    const came = knownDate(book.acquired) ?? book.addedAt;
+    const read = firstRead(book);
+    if (!came || !read || read <= dayOf(came) || read > dayOf(first?.date ?? now)) return [];
+    return [
+      { month: monthOf(came), effect: tbrEffect({ formatsBefore: [], formatsAfter: book.formats }) },
+      { month: read.slice(0, 7), effect: tbrEffect({ formatsBefore: book.formats, formatsAfter: [] }) },
+    ];
+  });
+}
+
+// Everything that came to and left a reader's TBR. `rows` are all of theirs,
+// oldest first. The month the recording began is an estimate too when books were
+// counted in it: what happened earlier that month wasn't recorded.
+export function tbrHistory(rows: readonly TrackedTbrRow[], books: readonly ReadBook[], now: Date): TbrHistory {
+  const today = monthOf(now);
+  const months = countedMonths(rows, today);
+  const began = rows.at(0)?.date ?? null;
+  const wasCounted = rows.some(({ reason }) => reason === TbrReason.COUNTED);
+  const lastEstimate = began && !wasCounted ? new Date(Date.UTC(began.getUTCFullYear(), began.getUTCMonth() - 1)) : began;
+  return {
+    today,
+    estimatedUntil: monthOf(lastEstimate ?? now),
+    changes: [
+      ...rows.map((row, index) => ({ month: months[index], effect: tbrEffect(row) })),
+      ...unrecordedStays(rows, books, now),
+    ],
+  };
+}
+
+// A year of the TBR tracker. Books that came in an unknown month are there from
+// the start. In a format's view, a book that gained or lost that format came or
+// went too.
+export function tbrYear({ today, estimatedUntil, changes }: TbrHistory, year: number, view: TbrView = "ALL"): TbrYear {
+  const first = changes.reduce((earliest, { month }) => (month ? earlierMonth(earliest, month) : earliest), today);
   let total = 0;
-  const changes = new Map<string, { added: number; removed: number }>();
-  for (const [index, row] of rows.entries()) {
-    const change = tbrEffect(row)[view];
-    const month = counted[index];
-    if (row.reason === TbrReason.COUNTED || month < began || month < `${year}-01`) {
+  const inYear = new Map<string, { added: number; removed: number }>();
+  for (const { month, effect } of changes) {
+    const change = effect[view];
+    if (!month || month < `${year}-01`) {
       total += change;
       continue;
     }
-    const inMonth = changes.get(month) ?? { added: 0, removed: 0 };
-    if (change > 0) inMonth.added++;
-    if (change < 0) inMonth.removed++;
-    changes.set(month, inMonth);
+    const counts = inYear.get(month) ?? { added: 0, removed: 0 };
+    if (change > 0) counts.added++;
+    if (change < 0) counts.removed++;
+    inYear.set(month, counts);
   }
-  const months = Array.from({ length: 12 }, (_, index): TbrMonth | null => {
+  return Array.from({ length: 12 }, (_, index): TbrMonth | null => {
     const month = `${year}-${String(index + 1).padStart(2, "0")}`;
-    if (month < began || month > today) return null;
-    const { added, removed } = changes.get(month) ?? { added: 0, removed: 0 };
+    if (changes.length === 0 || month < first || month > today) return null;
+    const { added, removed } = inYear.get(month) ?? { added: 0, removed: 0 };
     const initial = total;
     total += added - removed;
-    return { initial, added, removed, total };
+    return { initial, added, removed, total, isEstimate: month <= estimatedUntil };
   });
-  return { began, isCurrent, months };
 }
 
 // The calendar day somewhere, held as UTC like every other day. In UTC when the

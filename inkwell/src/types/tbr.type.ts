@@ -1,5 +1,5 @@
 import type { BookFormat, TbrReason } from "@/generated/prisma/enums";
-import type { PartialDate } from "./dates.type";
+import type { PartialDate, ReadDates } from "./dates.type";
 import type { ReadingState } from "./library.type";
 
 // A change to what's on the TBR, as TbrEvent stores it. No formats means the
@@ -23,17 +23,28 @@ export type TbrView = "ALL" | BookFormat;
 export type RecordedChange = { userBookId: string | null; formatsBefore: BookFormat[]; formatsAfter: BookFormat[] };
 export type CountedBook = { userBookId: string | null; formats: BookFormat[] };
 
-// A row as the tracker reads it (11c), with when the reader got the book, if known.
-export type TrackedTbrRow = TbrChange & { userBookId: string | null; date: Date; acquired: PartialDate | null };
+// When the reader got a book, if known, and when it was added to Inkwell (null
+// once it's deleted).
+type BookArrival = { acquired: PartialDate | null; addedAt: Date | null };
+
+// A row as the tracker reads it (11c).
+export type TrackedTbrRow = TbrChange & BookArrival & { userBookId: string | null; date: Date };
+
+// A book that was read, for the time it was on the TBR with no row to say so (11c3).
+export type ReadBook = BookArrival & { userBookId: string; formats: BookFormat[]; reads: ReadDates[] };
+
+// Every change to a reader's TBR by the month it counts in ("2026-12"), or null
+// when that can't be known. Months up to `estimatedUntil` are worked out from
+// the books' dates. `today` is the reader's month.
+export type TbrHistory = { today: string; estimatedUntil: string; changes: { month: string | null; effect: TbrEffect }[] };
 
 // A month of the TBR tracker: how many books it began with, what came and went,
-// and how many it ended with.
-export type TbrMonth = { initial: number; added: number; removed: number; total: number };
+// and how many it ended with. An estimate was worked out from the books' dates.
+export type TbrMonth = { initial: number; added: number; removed: number; total: number; isEstimate: boolean };
 
 // A year of it, from January. A month is null when it's still to come, or was
-// before the recording began, in `began` ("2026-12", or null with no rows yet).
-// `isCurrent` is whether the reader is in that year, so its last month isn't over.
-export type TbrYear = { began: string | null; isCurrent: boolean; months: (TbrMonth | null)[] };
+// before the reader's first book.
+export type TbrYear = (TbrMonth | null)[];
 
 // A page of the tracker each (11c2).
 export type TbrYears = Record<TbrView, TbrYear>;

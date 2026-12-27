@@ -8,15 +8,13 @@ import { TbrTracker } from "./tbr/TbrTracker";
 
 // What's written on a page.
 const PageContent = ({
-  year,
   pages,
   page,
   tbr,
-}: Readonly<{ year: number; pages: JournalPage[]; page: JournalPage; tbr?: TbrYears }>) => {
+}: Readonly<{ pages: JournalPage[]; page: JournalPage; tbr?: TbrYears }>) => {
   if (!page.section) return <Contents pages={pages} />;
   if (page.section.slug === "tbr" && tbr) {
-    const view = TBR_VIEWS[page.number - 1];
-    return <TbrTracker year={year} tbr={tbr[view]} isAll={view === "ALL"} />;
+    return <TbrTracker tbr={tbr[TBR_VIEWS[page.number - 1]]} />;
   }
   return <p className='text-center'>This page is still to be written.</p>;
 };
@@ -39,7 +37,7 @@ export const Journal = ({
   const nearby = nearbyPages(pages, path);
   const inside = pages.filter((page) => !page.isCover && (!page.section || nearby.includes(page)));
   const contents = Object.fromEntries(
-    inside.map((page) => [page.path, <PageContent key={page.path} year={year} pages={pages} page={page} tbr={tbr} />]),
+    inside.map((page) => [page.path, <PageContent key={page.path} pages={pages} page={page} tbr={tbr} />]),
   );
   return <OpenedNotebook notebook={{ year, pages, path, contents, coverMessage }} />;
 };
