@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-⏳ Planned. Asked by the user on 2026-11-21, to come after the dashboard (Phase 9) and before Phase 11.
+🚧 All steps built (2026-12-27); the build and the browser accessibility tests pass. Left: the user's signed-in checks of the "Done when" list, and Supabase's two migrations. Asked by the user on 2026-11-21, to come after the dashboard (Phase 9) and before Phase 11.
 
 Goal: the reader can see and edit their profile: everything stored about them except the email.
 
@@ -10,7 +10,7 @@ Goal: the reader can see and edit their profile: everything stored about them ex
 
 ## 10.0a — Goal circle: a new color for each loop
 
-✅ Built (2026-12-27); its browser accessibility tests are still to run.
+✅ Built (2026-12-27).
 
 Asked by the user on 2026-12-26, to be done before everything else in this phase. It's a dashboard change (Phase 9 is closed), not part of the profile.
 
@@ -32,7 +32,7 @@ Today the circle stops when the goal is met: `goalPercent` (`src/server/goals/go
 
 ## 10.0b — Streak log: books being read that day come first, and fewer years
 
-✅ Built (2026-12-27); its browser accessibility tests are still to run.
+✅ Built (2026-12-27).
 
 Asked by the user on 2026-12-26, to be done after 10.0a and before the profile. Also a dashboard change.
 
@@ -57,7 +57,7 @@ Today the books for a day are listed as: those already logged that day, then Rea
 
 ## 10.0c — Total pages on the dashboard
 
-✅ Built (2026-12-27); its browser accessibility tests are still to run.
+✅ Built (2026-12-27).
 
 Asked by the user on 2026-12-26, to be done after 10.0b and before the profile. The journal's "Then vs now" (Phase 11) uses the same total.
 
@@ -78,7 +78,7 @@ Asked by the user on 2026-12-26, to be done after 10.0b and before the profile. 
 
 ## 10.0d — Fixes to "Currently reading": the streak on phones, and the books' order
 
-✅ Built (2026-12-27); its browser accessibility tests are still to run, and the user is to check it on their phone.
+✅ Built (2026-12-27); the user is to check it on their phone.
 
 Asked by the user on 2026-12-27.
 
@@ -212,7 +212,7 @@ Asked by the user on 2026-11-22, as name and age.
 
 ## 10e — Choose what the dashboard shows
 
-✅ Built (2026-12-27); its browser accessibility tests are still to run, and Supabase needs its migration. Asked by the user on 2026-12-27.
+✅ Built (2026-12-27); Supabase needs its migration. Asked by the user on 2026-12-27.
 
 1. **A "Dashboard" section in Settings → Profile,** with a switch for each dashboard section: currently reading (with the reading streak), reading goal, total pages, reading calendar, books per month, book formats, most read genres and most read authors. All are on by default.
 2. **Stored per user, as the hidden ones** (`User.hiddenSections`, a list, empty by default; a migration that only adds). A section added to the app later then shows for everyone. The names are checked against a fixed list on the server.

@@ -64,6 +64,8 @@ test.describe("dashboard with a library", () => {
     const trackBy = reading.getByRole("combobox", { name: "Track by" });
     await trackBy.click();
     await page.getByRole("option", { name: "Time remaining" }).click();
+    // It fades out, and what is still open fails the accessibility check below.
+    await expect(page.getByRole("listbox")).toHaveCount(0);
     await expect(reading.getByLabel("Hours remaining")).toBeVisible();
     const times = await reading.getByRole("group", { name: "Progress" }).boundingBox();
     const select = await trackBy.boundingBox();
