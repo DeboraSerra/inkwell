@@ -1485,8 +1485,8 @@ describe("add by ISBN", () => {
     it("marks the results already in the reader's library, by ISBN or by title and authors", async () => {
       vi.mocked(searchBooks).mockResolvedValue([metadata, old, { ...old, sourceId: "g2", title: "Other" }]);
       model.findUserBooksMatching.mockResolvedValue([
-        { status: FINISHED, book: { isbn13: ISBN, dedupeKey: "something else|x" } },
-        { status: TO_READ, book: { isbn13: null, dedupeKey: "old book|author" } },
+        { status: FINISHED, book: { isbn13: ISBN, dedupeKey: "something else|x", ownerId: null } },
+        { status: TO_READ, book: { isbn13: null, dedupeKey: "old book|author", ownerId: null } },
       ]);
       const results = await service.searchForLibrary(USER, "dune");
       expect(model.findUserBooksMatching).toHaveBeenCalledWith(USER, {
@@ -1504,7 +1504,19 @@ describe("add by ISBN", () => {
         publishedYear: 2005,
         isbn13: ISBN,
         inLibrary: FINISHED,
+        isDocument: false,
       });
+    });
+
+    it("tells a document of the reader's from the published book, which comes first", async () => {
+      vi.mocked(searchBooks).mockResolvedValue([old]);
+      const document = { status: TO_READ, book: { isbn13: null, dedupeKey: "old book|author", ownerId: USER } };
+      model.findUserBooksMatching.mockResolvedValue([document]);
+      expect(await service.searchForLibrary(USER, "old")).toMatchObject([{ inLibrary: TO_READ, isDocument: true }]);
+
+      const published = { status: FINISHED, book: { ...document.book, ownerId: null } };
+      model.findUserBooksMatching.mockResolvedValue([document, published]);
+      expect(await service.searchForLibrary(USER, "old")).toMatchObject([{ inLibrary: FINISHED, isDocument: false }]);
     });
 
     it("doesn't query the library when nothing is found", async () => {

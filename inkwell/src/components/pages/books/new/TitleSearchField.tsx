@@ -93,7 +93,7 @@ function ResultRow({ result }: Readonly<{ result: SearchResult }>) {
         )}
         {result.inLibrary && (
           <span className='w-fit rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground'>
-            In your library · {LIST_NAMES[result.inLibrary]}
+            {result.isDocument ? "Your document" : "In your library"} · {LIST_NAMES[result.inLibrary]}
           </span>
         )}
       </span>

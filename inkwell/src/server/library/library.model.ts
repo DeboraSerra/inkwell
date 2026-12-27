@@ -33,7 +33,7 @@ export function findUserBooksMatching(
 ) {
   return db.userBook.findMany({
     where: { userId, book: { OR: [{ isbn13: { in: isbn13s } }, { dedupeKey: { in: dedupeKeys } }] } },
-    select: { status: true, book: { select: { isbn13: true, dedupeKey: true } } },
+    select: { status: true, book: { select: { isbn13: true, dedupeKey: true, ownerId: true } } },
   });
 }
 

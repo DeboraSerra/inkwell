@@ -346,9 +346,11 @@ export async function searchForLibrary(userId: string, query: string): Promise<S
   const owned = await libraryModel.findUserBooksMatching(userId, { isbn13s: isbns, dedupeKeys: keys });
 
   return results.map((result, index) => {
-    const mine = owned.find(
+    const matches = owned.filter(
       ({ book }) => (result.isbn13 && book.isbn13 === result.isbn13) || book.dedupeKey === keys[index],
     );
+    // The published book first, when the reader has it and a document of it.
+    const mine = matches.find(({ book }) => !book.ownerId) ?? matches.at(0);
     return {
       source: result.source,
       sourceId: result.sourceId,
@@ -359,6 +361,7 @@ export async function searchForLibrary(userId: string, query: string): Promise<S
       publishedYear: result.publishedYear,
       isbn13: result.isbn13,
       inLibrary: mine?.status,
+      isDocument: Boolean(mine?.book.ownerId),
     };
   });
 }

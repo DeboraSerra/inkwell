@@ -56,6 +56,13 @@ describe("TitleSearchField", () => {
     await expectAccessible();
   });
 
+  it("says when what the reader has is a document", async () => {
+    respond(200, { results: [{ ...results[1], isDocument: true }] });
+    show();
+    await userEvent.type(title(), "dune");
+    expect((await screen.findByRole("option")).textContent).toBe("Dune MessiahYour document · Finished");
+  });
+
   it("opens a picked result and hands it on with the typed title", async () => {
     vi.mocked(previewSearchResult).mockResolvedValue({ preview });
     const onFound = show();
