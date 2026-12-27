@@ -11,7 +11,7 @@ import { CalendarDays, Ellipsis } from "lucide-react";
 import { useRef, useState } from "react";
 import { StreakLogDialog } from "./StreakLogDialog";
 
-export const StreakMenu = ({ days }: Readonly<{ days: string[] }>) => {
+export const StreakMenu = ({ days, firstYear }: Readonly<{ days: string[]; firstYear: number }>) => {
   const [editing, setEditing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -30,7 +30,13 @@ export const StreakMenu = ({ days }: Readonly<{ days: string[] }>) => {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <StreakLogDialog days={days} open={editing} onOpenChange={setEditing} returnFocus={trigger} />
+      <StreakLogDialog
+        days={days}
+        firstYear={firstYear}
+        open={editing}
+        onOpenChange={setEditing}
+        returnFocus={trigger}
+      />
     </>
   );
 };

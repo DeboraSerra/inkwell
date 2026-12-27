@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
 import { shelfPath } from "@/server/library/shelf-filters";
 import {
+  getFirstLogYear,
   getReadingStreak,
   listCurrentlyReading,
 } from "@/server/stats/stats.service";
@@ -17,9 +18,10 @@ const LINK =
 // (Dashboard wraps it in Suspense, with ReadingNowSkeleton meanwhile).
 export async function CurrentlyReading({ className }: Readonly<{ className?: string }>) {
   const user = await requireUser();
-  const [{ books, total }, streak] = await Promise.all([
+  const [{ books, total }, streak, firstYear] = await Promise.all([
     listCurrentlyReading(user.id),
     getReadingStreak(user.id),
+    getFirstLogYear(user.id),
   ]);
 
   return (
@@ -34,7 +36,7 @@ export async function CurrentlyReading({ className }: Readonly<{ className?: str
         )
       }
     >
-      <ReadingTracker books={books} streak={streak} />
+      <ReadingTracker books={books} streak={streak} firstYear={firstYear} />
     </Frame>
   );
 }

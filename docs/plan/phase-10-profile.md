@@ -32,6 +32,8 @@ Today the circle stops when the goal is met: `goalPercent` (`src/server/goals/go
 
 ## 10.0b — Streak log: books being read that day come first, and fewer years
 
+✅ Built (2026-12-27); its browser accessibility tests are still to run.
+
 Asked by the user on 2026-12-26, to be done after 10.0a and before the profile. Also a dashboard change.
 
 Today the books for a day are listed as: those already logged that day, then Reading, then every book finished on that day or later, then the TBR, each by title. So a book read that week is mixed with books finished months later.
@@ -41,9 +43,17 @@ Today the books for a day are listed as: those already logged that day, then Rea
 3. **Missing dates:** with no start date, only the end day itself counts; with no dates at all, the book stays in its usual group. A date with only a month or a year covers all of it.
 4. **The read compared is the one the day would be saved to:** the current one for a book on Reading, and `finishedReadOn` for one on Finished. A book on the TBR isn't moved up by an earlier read, since logging it starts a new one.
 5. **Where:** a pure rule in `src/server/journal/`; `reading-session.model.listLogBooks` also loads start dates and open reads; `journal.service.listLogBooks` orders the books. The dialog (`LogBookDialog.tsx`) doesn't change: it shows them as they arrive, and a ticked book still doesn't jump. No migration.
-6. **Fewer years in the calendar:** its year list (`StreakLogDialog.tsx`) goes back to 1900 today. It will start at the reader's first year and end this year, since days to come can't be logged. The first year is the earliest of a read's start or end date and a day already logged (open question 6). A new reader gets this year only.
+6. **Fewer years in the calendar:** its year list (`StreakLogDialog.tsx`) goes back to 1900 today. It will start at the first year of the dashboard's year select and end this year, since days to come can't be logged. A new reader gets this year only, and on 1 January the year before too, so the day before can be logged.
 7. **Where the first year comes from:** a pure rule and a query scoped by `userId`, next to the dashboard's `yearOptions` and `getDashboardYears` (`src/server/stats/`), passed to the dialog. A day before it is also refused by the server, in `loadLogBooks` and `saveLogDay`.
 8. **Tests:** the rule (first and last day, the day before and after, open reads, missing and partial dates), the service's order, the first year (from a start, an end or a logged day, and with nothing yet), an earlier day refused, and the models scoped by `userId`.
+
+### Outcome (2026-12-27)
+
+- **Order:** `journal/log-books.rules.ts` (`readToLog`, `readCovers`), used by `journal.service.listLogBooks`.
+- **Years:** `stats.rules.firstLogYear` and `stats.service.getFirstLogYear`, passed from `CurrentlyReading` to `StreakLogDialog`. `loadLogBooks` and `saveLogDay` refuse an earlier day ("Pick a day from 2024 on.").
+- **What the choice of year means:** days in a year before the first finished book can't be logged or edited, even when a book was already being read then.
+- A finished read with a start but no end covers only its start, as one with only an end covers only that.
+- No migration.
 
 ## 10.0c — Total pages on the dashboard
 
@@ -56,6 +66,23 @@ Asked by the user on 2026-12-26, to be done after 10.0b and before the profile. 
 5. **Text, not a chart:** the number with its thousands separator ("12,480 pages"), readable by a screen reader as it is.
 6. **Tests:** the sum (own count over the catalog's, rereads, missing counts, none at all), the query's scope and year limits, and the dashboard's browser accessibility tests with books and for a new reader.
 7. **Still to decide:** questions 7–9.
+
+## 10.0d — Fixes to "Currently reading": the streak on phones, and the books' order
+
+Asked by the user on 2026-12-27.
+
+**The streak on phones.** ⏳ Cause not found yet: what breaks is open question 10.
+
+1. **Checked so far (2026-12-27):** a copy of the reading card's layout with made-up data, from 320 to 430px wide: the streak, its seven days and the buttons fit, with nothing overlapping or cut off. Not checked: the real card signed in, "Edit streak log" and its book list, and a real phone.
+2. **Reproduce it first,** signed in at a phone's width, then fix the cause (`CurrentlyReading/Streak.tsx`, `ReadingTracker.tsx`, `StreakMenu.tsx`, `StreakLogDialog.tsx` or `LogBookDialog.tsx`).
+3. **Tests:** one that fails without the fix; for a layout problem, in `e2e/dashboard.spec.ts`, which also runs at a phone's size.
+
+**The books keep their order when one is marked as read.** Cause found (2026-12-27):
+
+1. **Why it changes:** the books are already ordered by start date, latest first, and those with no start date go last (`stats.rules.sortByLatestStart`). "I read today" gives a book with no start date today's (`journal.service.markReadToday`), so it jumps from the end to the front.
+2. **The fix:** the order stays by start date, and `ReadingTracker.tsx` keeps the books where they are while the page is open. A book just added goes to its place by start date, and one that leaves Reading is taken out. The next visit or reload orders them by start date again, so a book first marked that day moves to the front then.
+3. **Not changed:** marking a book still sets its missing start date. No migration.
+4. **Tests:** the order kept after marking a book with no start date and after a day is logged earlier than a book's start, the picked book staying in the middle, a book added and one removed, and a new visit ordered by start date.
 
 ## 10a — Backend
 
@@ -100,11 +127,17 @@ Asked by the user on 2026-11-22.
 3. **Photo:** a typed image address only (no new service), or an upload (Firebase Storage or Supabase Storage, which `/privacy` would then need to mention)? And should signing in keep refreshing the Google photo until the reader changes it?
 4. **Sync to Firebase:** should a name change also update the Firebase account's display name, or stay only in Inkwell (recommended)?
 5. **More fields:** anything else to add now, for example a reading timezone (useful for Phase 11's goal periods) or a preferred default format for new books?
-6. **First year of the streak calendar (10.0b):** the earliest year with a read's dates or a logged day (recommended), or the dashboard's first year, which only counts finished books? Either way, logging an earlier year means first giving a book a read date in it.
+6. **First year of the streak calendar (10.0b):** answered on 2026-12-27, below.
 7. **Total pages, what counts (10.0c):** only finished books (recommended: it matches the other sections, and works for past years), or also the part read of unfinished ones, from the progress tracked?
 8. **Total pages, audiobooks (10.0c):** does a book owned only as an audiobook count its pages? Recommended: yes, when its page count is known, since the book was read either way.
 9. **Total pages, where (10.0c):** under the count of books in the goal's section (recommended), or in a section of its own?
+10. **Reading streak on phones (10.0d):** what is broken: how the card looks, the number or days shown, the buttons not responding, or the "Edit streak log" calendar? On which phone and browser, and on the deployed site or the local one?
 
 ### Answered (2026-12-26)
 
 - **Goal circle colors (10.0a):** after the second loop, `chart-3`, `chart-4` and `chart-5`, then back to the first color.
+
+### Answered (2026-12-27)
+
+- **First year of the streak calendar (10.0b, question 6):** the same years as the dashboard's year select, so from the first finished book.
+- **1 January (10.0b):** the day before can still be logged, by a new reader too.

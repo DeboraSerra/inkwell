@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getDashboardYears, getFinishedByMonth, getFormatBreakdown, getGenreBreakdown, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getDashboardYears, getFinishedByMonth, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -113,6 +113,16 @@ describe("getDashboardYears", () => {
     const now = new Date("2026-06-01");
     await expect(getDashboardYears("user-1", now)).resolves.toEqual([2026, 2025, 2024]);
     await expect(getDashboardYears("user-1", now)).resolves.toEqual([2026]);
+    expect(model.findFirstFinished).toHaveBeenCalledWith("user-1");
+  });
+});
+
+describe("getFirstLogYear", () => {
+  it("is the reader's first finished book's, or this year without one", async () => {
+    model.findFirstFinished.mockResolvedValueOnce({ endedAt: new Date("2024-03-01") }).mockResolvedValueOnce(null);
+    const now = new Date("2026-06-01");
+    await expect(getFirstLogYear("user-1", now)).resolves.toBe(2024);
+    await expect(getFirstLogYear("user-1", now)).resolves.toBe(2026);
     expect(model.findFirstFinished).toHaveBeenCalledWith("user-1");
   });
 });

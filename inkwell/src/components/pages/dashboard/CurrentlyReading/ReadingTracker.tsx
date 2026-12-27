@@ -28,7 +28,8 @@ const SLIDE = "w-[72%] max-w-22 basis-auto pl-0.5 max-[359px]:w-16 sm:w-30 sm:ma
 export function ReadingTracker({
   books,
   streak,
-}: Readonly<{ books: ReadingNowBook[]; streak: ReadingStreak }>) {
+  firstYear,
+}: Readonly<{ books: ReadingNowBook[]; streak: ReadingStreak; firstYear: number }>) {
   const [api, setApi] = useState<CarouselApi>();
   const [active, setActive] = useState(0);
   // Missing on the "Add a book" slide.
@@ -76,7 +77,7 @@ export function ReadingTracker({
               <Streak streak={streak} />
               <div className='flex min-h-7 items-center gap-1'>
                 {button}
-                <StreakMenu days={streak.days} />
+                <StreakMenu days={streak.days} firstYear={firstYear} />
               </div>
             </div>
             <Carousel

@@ -30,6 +30,12 @@ export function yearOptions(first: Date | null, now = new Date()): number[] {
   return Array.from({ length: last - earliest + 1 }, (_, index) => last - index);
 }
 
+// The first year of the streak log's calendar: the first the dashboard shows. On
+// 1 January the day before can still be logged, which is also today for a reader
+// whose timezone is behind the server's.
+export const firstLogYear = (first: Date | null, now = new Date()) =>
+  Math.min(...yearOptions(first, now), currentYear(new Date(now.getTime() - DAY_MS)));
+
 // The month the calendar opens on: this one, the last of a past year, or the
 // first of the next.
 export function openingMonth(year: number, now = new Date()): string {

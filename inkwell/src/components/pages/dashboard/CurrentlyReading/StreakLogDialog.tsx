@@ -6,7 +6,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { type RefObject, useRef, useState } from "react";
 import { LogBookDialog } from "./LogBookDialog";
 
-const FIRST_YEAR = 1900;
 // Calendar's own is a new component on each render, so its days would be drawn
 // again, and lose the focus, once a day is logged.
 const COMPONENTS = { DayButton: CalendarDayButton };
@@ -18,11 +17,13 @@ const longDay = (date: Date) =>
 // the books read on it; the calendar stays open for the next one.
 export function StreakLogDialog({
   days,
+  firstYear,
   open,
   onOpenChange,
   returnFocus,
 }: Readonly<{
   days: string[];
+  firstYear: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   // The menu's button: its item that opened this is gone by the time it closes.
@@ -49,7 +50,7 @@ export function StreakLogDialog({
           <Calendar
             className='mx-auto bg-transparent [--cell-size:--spacing(9)] max-[359px]:[--cell-size:--spacing(8)]'
             captionLayout='dropdown'
-            startMonth={new Date(FIRST_YEAR, 0)}
+            startMonth={new Date(firstYear, 0)}
             endMonth={new Date()}
             disabled={{ after: new Date() }}
             showOutsideDays={false}

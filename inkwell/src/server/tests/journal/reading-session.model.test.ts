@@ -70,6 +70,12 @@ describe("reading-session.model", () => {
           userId: "user-1",
           OR: [{ status: { in: ["READING", "TO_READ", "FINISHED"] } }, { sessions: { some: { date } } }],
         },
+        select: expect.objectContaining({
+          readThroughs: expect.objectContaining({
+            where: { OR: [{ outcome: null }, { outcome: "FINISHED" }] },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          }),
+        }),
       }),
     );
   });

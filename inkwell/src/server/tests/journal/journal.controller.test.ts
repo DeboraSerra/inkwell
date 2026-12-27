@@ -115,6 +115,10 @@ describe("the streak log", () => {
     expect(service.saveLogDay).not.toHaveBeenCalled();
     service.saveLogDay.mockRejectedValue(new ValidationError("Not on those lists."));
     await expect(saveLogDay("2026-12-20", changes)).resolves.toEqual({ error: "Not on those lists." });
+    service.listLogBooks.mockRejectedValueOnce(new ValidationError("Pick a day from 2026 on."));
+    await expect(loadLogBooks("2025-12-20")).resolves.toEqual({ error: "Pick a day from 2026 on." });
+    service.listLogBooks.mockRejectedValueOnce(new Error("database down"));
+    await expect(loadLogBooks("2026-12-20")).rejects.toThrow("database down");
     vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
     await expect(loadLogBooks("2026-12-20")).rejects.toThrow("redirect");
     await expect(saveLogDay("2026-12-20", changes)).rejects.toThrow("redirect");

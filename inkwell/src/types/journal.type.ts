@@ -1,4 +1,4 @@
-import type { BookFormat, DatePrecision, ReadingStatus } from "@/generated/prisma/enums";
+import type { BookFormat, DatePrecision, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import type { PROGRESS_MEASURES } from "@/server/journal/progress.rules";
 
 // How the reader says where they are in a book. The position is stored as a
@@ -54,3 +54,10 @@ export type LogDayResult = { error?: string; moved?: boolean };
 
 // When a finished read ended, as far as it's known.
 export type FinishedRead = { endedAt: Date | null; endedAtPrecision: DatePrecision };
+
+// A read as the streak log orders its books by. No outcome means it's still open.
+export type LogRead = FinishedRead & {
+  startedAt: Date | null;
+  startedAtPrecision: DatePrecision;
+  outcome: ReadOutcome | null;
+};

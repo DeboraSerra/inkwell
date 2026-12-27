@@ -1,6 +1,6 @@
 import { CurrentlyReading, ReadingNowSkeleton } from "@/components/pages/dashboard/CurrentlyReading";
 import { requireUser } from "@/server/auth/auth.guard";
-import { getReadingStreak, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getFirstLogYear, getReadingStreak, listCurrentlyReading } from "@/server/stats/stats.service";
 import type { ReadingNowBook, ReadingStreak } from "@/types/stats.type";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,14 +8,15 @@ import { expectAccessible } from "../../a11y";
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({
+  getFirstLogYear: vi.fn(),
   getReadingStreak: vi.fn(),
   listCurrentlyReading: vi.fn(),
 }));
 
 // Tested on its own.
 vi.mock("@/components/pages/dashboard/CurrentlyReading/ReadingTracker", () => ({
-  ReadingTracker: ({ books, streak }: { books: ReadingNowBook[]; streak: ReadingStreak }) => (
-    <p>Streak of {streak.length}, tracking {books.map(({ title }) => title).join(", ")}</p>
+  ReadingTracker: ({ books, streak, firstYear }: { books: ReadingNowBook[]; streak: ReadingStreak; firstYear: number }) => (
+    <p data-first-year={firstYear}>Streak of {streak.length}, tracking {books.map(({ title }) => title).join(", ")}</p>
   ),
 }));
 
@@ -42,6 +43,7 @@ const show = async () => render(await CurrentlyReading({ className: "col-span-7"
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getReadingStreak).mockResolvedValue({ lastDay: "2026-12-26", length: 3, days: [] });
+  vi.mocked(getFirstLogYear).mockResolvedValue(2024);
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
 });
 
@@ -54,6 +56,8 @@ describe("CurrentlyReading", () => {
     await show();
     expect(listCurrentlyReading).toHaveBeenCalledWith("user-1");
     expect(getReadingStreak).toHaveBeenCalledWith("user-1");
+    expect(getFirstLogYear).toHaveBeenCalledWith("user-1");
+    expect(document.querySelector("[data-first-year='2024']")).toBeTruthy();
     expect(
       within(
         screen.getByRole("region", { name: "Currently reading" }),

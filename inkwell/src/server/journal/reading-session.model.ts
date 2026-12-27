@@ -76,9 +76,11 @@ export function listLogBooks(userId: string, date: Date, db: Db = prisma) {
       coverUrl: true,
       book: { select: { title: true, authors: true, coverUrl: true } },
       sessions: { where: { date }, take: 1, select: { id: true } },
+      // The reads a day can be saved to: the open one and the finished ones.
       readThroughs: {
-        where: { outcome: ReadOutcome.FINISHED },
-        select: { endedAt: true, endedAtPrecision: true },
+        where: { OR: [{ outcome: null }, { outcome: ReadOutcome.FINISHED }] },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { outcome: true, startedAt: true, startedAtPrecision: true, endedAt: true, endedAtPrecision: true },
       },
     },
   });

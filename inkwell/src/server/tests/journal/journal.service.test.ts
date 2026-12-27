@@ -4,6 +4,7 @@ import * as sessionModel from "@/server/journal/reading-session.model";
 import { updateTracking } from "@/server/library/library.model";
 import { updateStatus } from "@/server/library/library.service";
 import { createReads, findNewestRead, updateReadDates } from "@/server/library/read-through.model";
+import { getFirstLogYear } from "@/server/stats/stats.service";
 import type { ProgressEntry } from "@/types/journal.type";
 
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
@@ -11,6 +12,7 @@ vi.mock("@/server/journal/reading-session.model");
 vi.mock("@/server/library/library.model");
 vi.mock("@/server/library/library.service");
 vi.mock("@/server/library/read-through.model");
+vi.mock("@/server/stats/stats.service");
 
 const { listLogBooks, markRead, markReadToday, saveLogDay, trackProgress } = await import("@/server/journal/journal.service");
 const model = vi.mocked(sessionModel);
@@ -31,6 +33,7 @@ const tracked = (fields: Record<string, unknown> = {}) =>
 beforeEach(() => {
   vi.resetAllMocks();
   tracked();
+  vi.mocked(getFirstLogYear).mockResolvedValue(2026);
 });
 
 describe("trackProgress", () => {
@@ -239,6 +242,16 @@ describe("saveLogDay", () => {
     tracked({ readThroughs: [{ id: "r1", startedAt, startedAtPrecision }] });
   const remove = () => saveLogDay("user-1", date, { added: [], removed: ["ub-1"] });
 
+  it("refuses a day before the reader's first year, and takes its first day", async () => {
+    await expect(saveLogDay("user-1", new Date("2025-12-31"), { added: ["ub-1"], removed: ["ub-2"] })).rejects.toThrow(
+      new ValidationError("Pick a day from 2026 on."),
+    );
+    expect(getFirstLogYear).toHaveBeenCalledWith("user-1");
+    expect(model.deleteDaySessions).not.toHaveBeenCalled();
+    expect(model.createSession).not.toHaveBeenCalled();
+    await expect(saveLogDay("user-1", new Date("2026-01-01"), { added: [], removed: [] })).resolves.toEqual({ moved: false });
+  });
+
   it("adds and removes books in one transaction, saying if one moved", async () => {
     tracked({ status: "TO_READ", readThroughs: [] });
     vi.mocked(findNewestRead).mockResolvedValue({ id: "r-new", startedAt: date } as never);
@@ -280,12 +293,12 @@ describe("saveLogDay", () => {
 describe("listLogBooks", () => {
   it("puts that day's books first, then Reading, then Finished, then TBR, with the reader's details", async () => {
     const book = { title: "Dune", authors: ["F. Herbert"], coverUrl: "https://a" };
-    const ended = (day: string) => [{ endedAt: new Date(day), endedAtPrecision: "DAY" }];
+    const ended = (day: string) => [{ outcome: "FINISHED", startedAt: null, endedAt: new Date(day), endedAtPrecision: "DAY" }];
     const row = (id: string, status: string, logged = false, readThroughs = ended("2026-12-20")) =>
       ({ id, status, authors: [], coverUrl: null, book, sessions: logged ? [{ id: "s" }] : [], readThroughs }) as never;
     model.listLogBooks.mockResolvedValue([
       row("tbr", "TO_READ"),
-      row("finished-later", "FINISHED", false, ended("2026-12-26")),
+      row("finished-later", "FINISHED", false, ended("2026-12-28")),
       row("finished-before", "FINISHED"),
       row("reading", "READING"),
       row("finished", "FINISHED", true),
@@ -303,5 +316,42 @@ describe("listLogBooks", () => {
     });
     expect(books[2]).toMatchObject({ authors: ["F. Herbert"], coverUrl: "https://a", logged: false });
     expect(model.listLogBooks).toHaveBeenCalledWith("user-1", date);
+  });
+
+  it("puts the books being read by that day after those logged, by title", async () => {
+    const row = (id: string, status: string, startedAt: string | null, endedAt: string | null, logged = false) => ({
+      id,
+      status,
+      authors: [],
+      coverUrl: null,
+      book: { title: id, authors: [], coverUrl: null },
+      sessions: logged ? [{ id: "s" }] : [],
+      readThroughs: [
+        {
+          outcome: endedAt ? "FINISHED" : null,
+          startedAt: startedAt && new Date(startedAt),
+          startedAtPrecision: "DAY",
+          endedAt: endedAt && new Date(endedAt),
+          endedAtPrecision: "DAY",
+        },
+      ],
+    });
+    // By title, as the model gives them.
+    model.listLogBooks.mockResolvedValue([
+      row("a finished months later", "FINISHED", "2027-02-01", "2027-03-01"),
+      row("b being read, then finished", "FINISHED", "2026-12-20", "2026-12-30"),
+      row("c read before, on the TBR", "TO_READ", "2026-12-20", "2026-12-30"),
+      row("d started after", "READING", "2026-12-27", null),
+      row("e being read", "READING", "2026-12-26", null),
+      row("f no dates", "READING", null, null),
+      row("g logged", "READING", "2026-12-01", null, true),
+    ] as never);
+    const books = await listLogBooks("user-1", date);
+    expect(books.map(({ id }) => id[0]).join("")).toBe("gbedfac");
+  });
+
+  it("refuses a day before the reader's first year", async () => {
+    await expect(listLogBooks("user-1", new Date("2025-12-31"))).rejects.toThrow("Pick a day from 2026 on.");
+    expect(model.listLogBooks).not.toHaveBeenCalled();
   });
 });

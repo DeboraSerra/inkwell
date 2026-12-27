@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, formatBreakdown, genreBreakdown, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
+import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -210,6 +210,21 @@ describe("yearOptions", () => {
     [new Date("2027-01-01"), june, [2026]],
   ])("from %s at %s is %j", (first, now, years) => {
     expect(yearOptions(first, now)).toEqual(years);
+  });
+});
+
+describe("firstLogYear", () => {
+  it.each([
+    [new Date("2024-03-01"), "2026-06-15T12:00:00Z", 2024],
+    [null, "2026-06-15T12:00:00Z", 2026],
+    // Next year is open for goals by then, but not for logging.
+    [null, "2026-12-27T12:00:00Z", 2026],
+    // The day before can be logged on 1 January, and only then.
+    [null, "2027-01-01T23:59:59Z", 2026],
+    [null, "2027-01-02T00:00:00Z", 2027],
+    [new Date("2024-03-01"), "2027-01-01T12:00:00Z", 2024],
+  ])("from %s at %s is %i", (first, now, year) => {
+    expect(firstLogYear(first, new Date(now))).toBe(year);
   });
 });
 
