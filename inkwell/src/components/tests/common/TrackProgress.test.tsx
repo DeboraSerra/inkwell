@@ -78,6 +78,14 @@ describe("TrackProgress", () => {
     expect(toast.add).toHaveBeenCalledWith({ description: "Progress saved: 50%." });
   });
 
+  it("scrolls to the form when it opens, which can be below a phone's screen", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    await open();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole("form"));
+  });
+
   it("converts the number between the four ways", async () => {
     await open();
     await trackBy("Percentage");

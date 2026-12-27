@@ -2,35 +2,39 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import pg from "pg";
-import { APP_ENV, assertTestEnv, BASE_URL, DATABASE_URL, EMULATOR_HOST, PROJECT_ID, TEST_USER } from "./env";
+import { APP_ENV, assertTestEnv, BASE_URL, DATABASE_URL, EMULATOR_HOST, NEW_USER, PROJECT_ID, TEST_USER } from "./env";
 
 export const AUTH_STATE = "e2e/.auth/user.json";
+export const NEW_AUTH_STATE = "e2e/.auth/new-user.json";
+
+type TestUser = typeof TEST_USER;
 
 const emulator = (path: string, init?: RequestInit) =>
   fetch(`http://${EMULATOR_HOST}${path}`, { ...init, headers: { "content-type": "application/json", authorization: "Bearer owner" } });
 
-// A fresh emulator account each run, so its uid and password are always known.
-async function createTestUser() {
-  await emulator(`/emulator/v1/projects/${PROJECT_ID}/accounts`, { method: "DELETE" });
+// Fresh emulator accounts each run, so their uids and passwords are always known.
+const removeAccounts = () => emulator(`/emulator/v1/projects/${PROJECT_ID}/accounts`, { method: "DELETE" });
+
+async function createUser(user: TestUser) {
   const response = await emulator(`/identitytoolkit.googleapis.com/v1/accounts:signUp?key=${APP_ENV.NEXT_PUBLIC_FIREBASE_API_KEY}`, {
     method: "POST",
-    body: JSON.stringify({ email: TEST_USER.email, password: TEST_USER.password, displayName: TEST_USER.name }),
+    body: JSON.stringify({ email: user.email, password: user.password, displayName: user.name }),
   });
   if (!response.ok) throw new Error(`The Auth emulator refused the test user: ${await response.text()}`);
   return ((await response.json()) as { localId: string }).localId;
 }
 
 // Through the real login page, which also creates the User row.
-async function signIn() {
+async function signIn(user: TestUser, state: string) {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await page.goto(`${BASE_URL}/login`);
-  await page.getByLabel("Email").fill(TEST_USER.email);
-  await page.getByLabel("Password").fill(TEST_USER.password);
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password").fill(user.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL(`${BASE_URL}/`);
   mkdirSync("e2e/.auth", { recursive: true });
-  await page.context().storageState({ path: AUTH_STATE });
+  await page.context().storageState({ path: state });
   await browser.close();
 }
 
@@ -41,6 +45,7 @@ const BOOKS: { title: string; authors: string[]; status: string; formats: string
   { title: "Glass Harbour", authors: ["Petra Novak"], status: "READING", formats: ["EBOOK"], tags: [] },
   { title: "The Ninth Bell", authors: ["Arun Mehta"], status: "FINISHED", formats: ["PHYSICAL"], tags: ["heist"] },
   { title: "Winter Ledger", authors: ["Cleo Hart"], status: "DNF", formats: ["EBOOK"], tags: [] },
+  { title: "The Tenth Bell", authors: ["Arun Mehta"], status: "FINISHED", formats: ["EBOOK", "AUDIO"], tags: [] },
 ];
 
 // The test user's library, replaced on every run. Shared catalog rows are keyed by id, so reruns reuse them.
@@ -57,7 +62,9 @@ async function seedLibrary(userId: string) {
       const bookId = `e2e-book-${index + 1}`;
       await client.query(
         `INSERT INTO "Book" ("id", "title", "authors", "dedupeKey", "tags", "pageCount", "metadataSource", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, 'MANUAL', now()) ON CONFLICT ("id") DO NOTHING`,
+         VALUES ($1, $2, $3, $4, $5, $6, 'MANUAL', now())
+         ON CONFLICT ("id") DO UPDATE SET "title" = excluded."title", "authors" = excluded."authors",
+           "dedupeKey" = excluded."dedupeKey", "tags" = excluded."tags", "pageCount" = excluded."pageCount"`,
         [bookId, book.title, book.authors, `e2e ${book.title.toLowerCase()}`, book.tags, 200 + index * 50],
       );
       if (topic) {
@@ -84,19 +91,27 @@ async function seedLibrary(userId: string) {
           [userBook.rows[0].id, outcome ? new Date() : null, outcome],
         );
       }
+      if (book.status === "READING") {
+        await client.query(
+          `INSERT INTO "ReadingSession" ("id", "userBookId", "date", "percent")
+           VALUES (gen_random_uuid()::text, $1, $2::date - 1, 20), (gen_random_uuid()::text, $1, $2::date, 35)`,
+          // This machine's day, which the browser is on too; the database's can be ahead.
+          [userBook.rows[0].id, new Date().toLocaleDateString("en-CA")],
+        );
+      }
     }
   } finally {
     await client.end();
   }
 }
 
-// Each run's emulator account has a new uid, so last run's User row (same email)
-// would block signing in. Its library, tokens and limits go with it.
-async function removeLastTestUser() {
+// Each run's emulator accounts have new uids, so last run's User rows (same emails)
+// would block signing in. Their libraries, tokens and limits go with them.
+async function removeLastTestUsers() {
   const client = new pg.Client({ connectionString: DATABASE_URL });
   await client.connect();
   try {
-    await client.query('DELETE FROM "User" WHERE "email" = $1', [TEST_USER.email]);
+    await client.query('DELETE FROM "User" WHERE "email" = ANY($1)', [[TEST_USER.email, NEW_USER.email]]);
   } finally {
     await client.end();
   }
@@ -107,8 +122,11 @@ export default async function globalSetup() {
   const env = { ...process.env, ...APP_ENV };
   execFileSync("npx", ["prisma", "migrate", "deploy"], { env, stdio: "inherit" });
   execFileSync("npx", ["prisma", "db", "seed"], { env, stdio: "inherit" });
-  await removeLastTestUser();
-  const userId = await createTestUser();
-  await signIn();
+  await removeLastTestUsers();
+  await removeAccounts();
+  const userId = await createUser(TEST_USER);
+  await createUser(NEW_USER);
+  await signIn(TEST_USER, AUTH_STATE);
+  await signIn(NEW_USER, NEW_AUTH_STATE);
   await seedLibrary(userId);
 }

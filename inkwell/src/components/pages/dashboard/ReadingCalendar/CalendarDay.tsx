@@ -35,7 +35,6 @@ export function CalendarDay({
   return (
     <Popover>
       <PopoverTrigger
-        aria-label={`${longDay(day)}: ${summary(books)}`}
         // The focus ring is gold too, so it stands off the tile.
         className={cn(
           tile,
@@ -43,12 +42,14 @@ export function CalendarDay({
           !today && "border-anzac-600",
         )}
       >
-        {number}
+        {/* Not an aria-label, which would have to include the titles on the covers. */}
+        <span className='sr-only'>{`${longDay(day)}: ${summary(books)}`}</span>
+        <span aria-hidden>{number}</span>
         {/* Under the date on a phone, where they don't fit side by side. */}
         {books.length > PILE && (
-          <span className='absolute top-4 right-1 @md:top-0.5'>+{books.length - PILE}</span>
+          <span aria-hidden className='absolute top-4 right-1 @md:top-0.5'>+{books.length - PILE}</span>
         )}
-        <span className='absolute right-0.5 bottom-0.5 flex @md:right-1 @md:bottom-1'>
+        <span aria-hidden className='absolute right-0.5 bottom-0.5 flex @md:right-1 @md:bottom-1'>
           {pile.map((book) => (
             <BookCover
               key={book.id}

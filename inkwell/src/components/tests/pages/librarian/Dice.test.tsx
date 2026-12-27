@@ -26,6 +26,7 @@ const picked = (id: string): PickedBook => ({
   audioMinutes: null,
 });
 const button = (name: string) => screen.getByRole("button", { name });
+const shown = (name: string) => button(name).querySelector("svg")?.textContent;
 const click = (name: string) => userEvent.click(button(name));
 const onDie = () =>
   within(screen.getByRole("region", { name: "Books on the die" }))
@@ -80,9 +81,9 @@ describe("Dice", () => {
     expect(screen.getByText("1 chosen. You need at least 2.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Roll the die" })).toBeNull();
     await choose("b");
-    expect(button("Roll the die").textContent).toBe("4");
+    expect(shown("Roll the die")).toBe("4");
     await choose("c", "d", "e");
-    expect(button("Roll the die").textContent).toBe("6");
+    expect(shown("Roll the die")).toBe("6");
   });
 
   it("takes 20 books at most", async () => {
@@ -116,11 +117,14 @@ describe("Dice", () => {
     render(<Dice count={7} />);
     await choose("b", "a");
     expect(screen.getByText("Tap the die to roll it.")).toBeTruthy();
+    // The die, then the result, both of which can be below a phone's screen.
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
     await click("Roll the die");
     expect(rollDice).toHaveBeenCalledWith(["b", "a"]);
     expect((await screen.findByRole("link", { name: "Title a" })).getAttribute("href")).toBe("/books/a");
     expect(document.activeElement).toBe(button("Roll again"));
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "auto" });
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "center", behavior: "auto" });
     await expectAccessible();
   });
 
@@ -143,7 +147,7 @@ describe("Dice", () => {
     await pass(1100);
     expect(screen.getByText("Rolling...")).toBeTruthy();
     await pass(1300);
-    expect(button("Roll again").textContent).toBe("1");
+    expect(shown("Roll again")).toBe("1");
     expect(screen.getByRole("link", { name: "Title a" })).toBeTruthy();
   });
 
@@ -178,7 +182,7 @@ describe("Dice", () => {
     await click("Roll the die");
     await screen.findByRole("link", { name: "Title a" });
     await choose("c");
-    expect(button("Roll the die").textContent).toBe("4");
+    expect(shown("Roll the die")).toBe("4");
     expect(screen.queryByRole("link", { name: "Title a" })).toBeNull();
   });
 

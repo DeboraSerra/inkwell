@@ -1,9 +1,9 @@
 import { BookCover } from "@/components/common/BookCover";
+import { prefersStill } from "@/components/common/prefers-still";
 import { Carousel, type CarouselApi, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import type { ListedBook } from "@/types/books.type";
 import { cn } from "cn";
 import { useEffect, useState } from "react";
-import { prefersStill } from "./prefers-still";
 
 // The books on the die, as a carousel of covers with their numbers. It moves
 // by as many covers as fit, and to the one rolled.

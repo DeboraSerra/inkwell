@@ -43,7 +43,7 @@ describe("ReadingCalendar", () => {
     expect(getReadingMonth).toHaveBeenCalledWith("user-1", expect.objectContaining({ month: expect.any(String) }));
     expect(screen.getByRole("region", { name: "Reading calendar" }).className).toContain("col-span-6");
     const month = within(screen.getByRole("table", { name: "December 2026" }));
-    expect(month.getAllByRole("button").map((day) => day.getAttribute("aria-label"))).toEqual([
+    expect(month.getAllByRole("button").map((day) => day.querySelector(".sr-only")?.textContent)).toEqual([
       "Saturday, December 5: 1 book",
       "Wednesday, December 16: 3 books, 1 finished",
     ]);

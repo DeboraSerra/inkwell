@@ -13,9 +13,10 @@ import type { ProgressText } from "@/types/ui.type";
 import { cn } from "cn";
 import { ChevronDown, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type SubmitEvent, useId, useRef, useState, useTransition } from "react";
+import { type SubmitEvent, useEffect, useId, useRef, useState, useTransition } from "react";
 import { useBooksContext } from "../pages/context";
 import { localToday } from "./date-input";
+import { prefersStill } from "./prefers-still";
 
 const MEASURE_LABELS: Record<ProgressMeasure, string> = {
   PAGE: "Pages",
@@ -142,10 +143,23 @@ function ProgressForm({ id, book, onSaved }: Readonly<{ id: string; book: Tracke
     });
   };
 
+  // It opens under the button, which on a phone can be off the screen.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    form.current?.scrollIntoView?.({ block: "nearest", behavior: prefersStill() ? "auto" : "smooth" });
+  }, []);
+
   const field = { text, onType: type, disabled: finished };
   const kind = measure === "TIME_LEFT" ? "remaining" : "listened";
   return (
-    <form id={id} aria-label={`Track progress for ${book.title}`} onSubmit={handleSubmit} noValidate>
+    <form
+      ref={form}
+      id={id}
+      aria-label={`Track progress for ${book.title}`}
+      onSubmit={handleSubmit}
+      noValidate
+      className='scroll-mb-28 md:scroll-mb-6'
+    >
       <div className={ROW}>
         <span id={`${uid}-progress`} className='text-sm font-medium'>
           Progress
