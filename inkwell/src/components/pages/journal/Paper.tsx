@@ -4,7 +4,8 @@ import { type ReactNode, useId } from "react";
 
 const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"] });
 
-// A page of the notebook (11a1): dotted paper with its title in handwriting.
+// A page of the notebook (11a1): dotted paper, written by hand: the font
+// is small for its size, so text is text-xl.
 // Whatever is inside takes the paper's colors; dialogs and menus it opens are
 // outside it, so they keep the app's.
 export function Paper({
@@ -18,7 +19,7 @@ export function Paper({
       aria-labelledby={headingId}
       className={cn(
         caveat.variable,
-        "notebook paper min-h-full rounded-sm px-4 py-5 font-sans leading-6 shadow-md wrap-anywhere sm:px-12",
+        "relative notebook paper min-h-full rounded-sm px-4 py-5 font-hand text-xl leading-6 shadow-md wrap-anywhere sm:px-12",
         className,
       )}
     >

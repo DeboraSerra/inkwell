@@ -37,6 +37,7 @@ export const WishlistShare = ({
   return (
     <Button
       variant='ghost'
+      nativeButton={isPublic}
       render={isPublic ? undefined : <Link href='/settings' />}
       onClick={isPublic ? copy : undefined}
       className='text-sm focus-ring'

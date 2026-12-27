@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a1 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 15 steps in 61 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a1 and 11a2 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 15 steps in 61 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -71,6 +71,8 @@ The notebook itself, before any section. Questions 1–3 first.
 - **Accessibility:** each page is a region named by its heading. The buttons name where they go ("Next: Reading list"), and are left out at the first and last page.
 - **Tests:** the order, the ends, addresses, and not-found cases.
 - **Done when:** every page can be reached from the contents and with the buttons, and a reload stays on it.
+
+**Outcome (2026-12-27):** ✅ built. `lib/journal-pages.ts` has the ten sections in order, each with `isBuilt`, and works out a year's pages, their addresses and the ones beside each. The route is `/journal/[year]/[[...page]]`, and `/journal` goes to this year. **While developing, sections still to be built are there as blank pages,** so there is something to turn; deployed, they're left out and are "not found". Set `isBuilt` when a section's page is done. A section's first page has no number, so `/2026/reviews/1` is "not found". Previous and Next are links under the paper, with `nativeButton={false}` (chosen by the user), so screen readers call them buttons. No section has more than one page yet (11a3).
 
 ### 11a3 — Two pages side by side
 
@@ -655,7 +657,8 @@ Asked when their step starts.
 ### Answered (2026-12-27)
 
 - **Notebooks:** one per year.
-- **Font (question 2):** handwritten titles and small labels, with a plain font for what's read or typed.
+- **Order of the sections (asked by the user on 2026-12-27):** as a reading year goes: TBR tracker, Series tracker, Reading tracker, Goal mosaic, Reading challenges, Book of the month, Book matrix, Reading statistics, Reading list, Book reviews. The steps are still built from 11b to 11o.
+- **Font (question 2):** handwritten, titles and text alike (changed by the user on 2026-12-27; it was titles only). Text is 20px, since the font is small for its size.
 - **Motion (question 2):** may be added for the trial in 11a5, and stays only if chosen.
 - **Opening (question 3):** `/journal` opens on a cover with the year, then the contents. Links to a section skip the cover.
 - **From the first plan (question 1):** notes per day, other goals and ordering the TBR are kept, see "From the first plan".

@@ -61,3 +61,16 @@ export type LogRead = FinishedRead & {
   startedAtPrecision: DatePrecision;
   outcome: ReadOutcome | null;
 };
+
+// A section of the notebook. `isBuilt` once its page exists (11a2).
+export type JournalSection = { slug: string; title: string; isBuilt: boolean };
+
+// A page of a year's notebook, in order. The contents page has no section, and
+// a long section goes on to pages 2, 3 and so on.
+export type JournalPage = { section: JournalSection | null; number: number; title: string; path: string };
+
+// The page an address opens, and those beside it.
+export type OpenedPage = { page: JournalPage; previous?: JournalPage; next?: JournalPage };
+
+// /journal/<year>, then a section, then its page's number.
+export type JournalRouteProps = Readonly<{ params: Promise<{ year: string; page?: string[] }> }>;

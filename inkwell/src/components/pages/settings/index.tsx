@@ -33,7 +33,7 @@ export const Settings = ({ tab }: Readonly<{ tab?: string }>) => {
       <Tabs defaultValue={openingTab(tab)}>
         <ScrollingTabsList aria-label='Settings'>
           {PAGES.map((it) => (
-            <TabsTrigger key={it.slug} value={it.slug} nativeButton={false}>
+            <TabsTrigger key={it.slug} value={it.slug}>
               {it.label}
             </TabsTrigger>
           ))}

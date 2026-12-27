@@ -1,0 +1,55 @@
+import type { JournalPage, JournalSection, OpenedPage } from "@/types/journal.type";
+
+// The notebook's sections, in the order of a reading year: what's waiting to be
+// read, the reading, the challenges, the favorites, then looking back. Reviews
+// are last since they take the most pages. One is only in the notebook once
+// it's built, so no link leads to an empty page.
+export const JOURNAL_SECTIONS: readonly JournalSection[] = [
+  { slug: "tbr", title: "TBR tracker", isBuilt: false },
+  { slug: "series", title: "Series tracker", isBuilt: false },
+  { slug: "reading-tracker", title: "Reading tracker", isBuilt: false },
+  { slug: "mosaic", title: "Goal mosaic", isBuilt: false },
+  { slug: "challenges", title: "Reading challenges", isBuilt: false },
+  { slug: "favorites", title: "Book of the month", isBuilt: false },
+  { slug: "matrix", title: "Book matrix", isBuilt: false },
+  { slug: "statistics", title: "Reading statistics", isBuilt: false },
+  { slug: "reading-list", title: "Reading list", isBuilt: false },
+  { slug: "reviews", title: "Book reviews", isBuilt: false },
+];
+
+// While developing, those still to be built are there too, as blank pages, so
+// there is something to turn.
+export const shownSections = (isDevelopment = process.env.NODE_ENV === "development") =>
+  JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt || isDevelopment);
+
+// A section's first page has no number, so each page has one address.
+export function journalPath(year: number, slug?: string, number = 1) {
+  const parts = ["/journal", year, slug, number > 1 ? number : undefined];
+  return parts.filter((part) => part !== undefined).join("/");
+}
+
+// A year's pages: the contents, then each section's. `counts` has how many a
+// section takes when it's more than one.
+export function journalPages(
+  year: number,
+  sections: readonly JournalSection[],
+  counts: Readonly<Record<string, number>> = {},
+): JournalPage[] {
+  const contents = { section: null, number: 1, title: "Contents", path: journalPath(year) };
+  const rest = sections.flatMap((section) =>
+    Array.from({ length: counts[section.slug] ?? 1 }, (_, index) => ({
+      section,
+      number: index + 1,
+      title: index > 0 ? `${section.title}, page ${index + 1}` : section.title,
+      path: journalPath(year, section.slug, index + 1),
+    })),
+  );
+  return [contents, ...rest];
+}
+
+// The page an address opens, with those before and after it, or undefined.
+export function openPage(pages: readonly JournalPage[], path: string): OpenedPage | undefined {
+  const index = pages.findIndex((page) => page.path === path);
+  if (index < 0) return undefined;
+  return { page: pages[index], previous: index > 0 ? pages[index - 1] : undefined, next: pages.at(index + 1) };
+}

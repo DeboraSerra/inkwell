@@ -24,7 +24,7 @@ afterEach(() => {
 describe("WishlistShare", () => {
   it("opens settings while the wishlist is private", async () => {
     render(<WishlistShare wishlistToken={null} />);
-    const link = screen.getByRole("link", { name: "Share wishlist" });
+    const link = screen.getByRole("button", { name: "Share wishlist" });
     expect(link.getAttribute("href")).toBe("/settings");
     await expectAccessible();
   });
