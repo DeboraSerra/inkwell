@@ -17,8 +17,8 @@ export const Section = ({
   aside?: React.ReactNode;
   isLast?: boolean;
   ref?: React.Ref<HTMLElement>;
-  className?: string;
-  contentClassName?: string;
+  className?: React.HTMLAttributes<HTMLElement>["className"];
+  contentClassName?: React.HTMLAttributes<HTMLElement>["className"];
 }>) => {
   const headingId = useId();
   return (

@@ -190,7 +190,7 @@ Asked by the user on 2026-11-22, as name and age.
 
 ## 10d — Reset the password from the profile
 
-⏳ Planned. Asked by the user on 2026-12-27.
+✅ Built on 2026-12-27 (to check signed in). Asked by the user on 2026-12-27.
 
 **Already there:** "Forgot password?" on `/login`, under "Sign in" (`EmailSignInForm.tsx`, `sendPasswordResetEmail`). It emails a link to choose a new password, and says the same whether or not the account exists.
 
@@ -200,6 +200,15 @@ Asked by the user on 2026-11-22, as name and age.
 4. **Accessibility:** the result is announced, and the button says what it does.
 5. **Tests:** an account with a password, one with Google only, a signed-out call, Firebase failing, and the "Forgot password?" flow still passing.
 6. `/privacy` changes only if what's stored or sent does.
+
+### Outcome (2026-12-27)
+
+- **"Reset password" section** (`settings/Profile/ResetPasswordForm.tsx`), between Profile and Wishlist, where the user put it: a "Reset password" button that opens the current password and the new one twice, each with its show button. Only for accounts with a password (`auth.service.hasPassword`, asked of Firebase); hidden too when Firebase doesn't answer.
+- **The browser changes it straight with Firebase** (`config/firebase-session.changePassword`), after signing in with the current one, so Inkwell's server never sees either password.
+- **This device stays signed in, the others don't** (the user's later choice): Firebase ends every session when the password changes, so the browser signs in again with the new one and `auth.controller.renewSession` sets a new cookie. If that part fails, the form says the password is changed and to sign in again. The extension's API tokens keep working: they're revoked in their own tab.
+- At least 8 characters, as when creating an account (`lib/password.ts`), and different from the current one.
+- **"Create an account"** asks for the password twice too (asked by the user, 2026-12-27). Both forms say the two are different from the second one's first letter until they're the same.
+- `/privacy` didn't need a change, and there's no migration.
 
 ## 10e — Choose what the dashboard shows
 
@@ -239,9 +248,9 @@ Asked by the user on 2026-11-22, as name and age.
 10. **Reading streak on phones (10.0d):** answered on 2026-12-27, below.
 11. **reader2's own data (10.0e):** answered on 2026-12-27, below.
 12. **The script (10.0e):** answered on 2026-12-27, below.
-13. **How to reset (10d):** email a link, as "Forgot password?" does (recommended: nothing new to secure), or type the current and new passwords in the profile?
-14. **Google-only accounts (10d):** hide it (recommended), or let them add a password?
-15. **Other devices (10d):** after a reset, Firebase ends the account's other sessions, so the reader signs in again everywhere, here too. Is that fine, or should this device stay signed in?
+13. **How to reset (10d):** answered on 2026-12-27, below.
+14. **Google-only accounts (10d):** answered on 2026-12-27, below.
+15. **Other devices (10d):** answered on 2026-12-27, below.
 16. **Saving (10e):** each switch saves at once, as the wishlist's does (recommended), or with a Save button?
 17. **Currently reading (10e):** can it be hidden too? Tracking progress is only on the dashboard, so hiding it leaves nowhere to log reading. Recommended: always shown, with a separate switch for the streak alone.
 18. **Everything hidden (10e):** show a short note with a link to the profile (recommended), or keep at least one section on? Only needed if "Currently reading" can be hidden.
@@ -259,6 +268,7 @@ Asked by the user on 2026-11-22, as name and age.
 - **Reading streak on phones (10.0d, question 10):** the audiobook times, to be written "0:00" instead of "0 h 0 m"; seen on the user's phone, both on the local server and in production.
 - **The books' order (10.0d):** by start date again on the next visit.
 - **Loading the backup (10.0e, questions 11 and 12):** reader2's own books, sessions and goals are replaced; the script runs once, from outside the repository.
+- **Password reset (10d, questions 13–15):** typed in the profile, current and new; hidden for Google-only accounts; this device stays signed in and the others sign in again (first answered as every device, then changed by the user).
 - **At sign-up (10c):** the full birthday, as in the profile. A birthday under 13 shows the error, and the account can still be created with it empty.
 - **Age (10a, question 2):** a full birth date, optional, for ages 13 to 120.
 - **Photo (10a, question 3):** an image address. Uploading a picture moved to [Phase 15](phase-15-subscriptions.md).

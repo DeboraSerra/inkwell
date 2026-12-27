@@ -9,6 +9,7 @@ const adminAuth = vi.hoisted(() => ({
   verifyIdToken: vi.fn(),
   createSessionCookie: vi.fn(),
   verifySessionCookie: vi.fn(),
+  getUser: vi.fn(),
 }));
 vi.mock("@/config/firebase-admin", () => ({ adminAuth }));
 
@@ -21,6 +22,26 @@ const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 beforeEach(() => {
   vi.resetAllMocks();
+});
+
+describe("hasPassword", () => {
+  it.each([
+    [["password"], true],
+    [["google.com"], false],
+    [["google.com", "password"], true],
+    [[], false],
+  ])("for an account with %j is %s", async (providers, expected) => {
+    adminAuth.getUser.mockResolvedValue({ providerData: providers.map((providerId) => ({ providerId })) });
+    await expect(service.hasPassword("user-1")).resolves.toBe(expected);
+    expect(adminAuth.getUser).toHaveBeenCalledWith("user-1");
+  });
+
+  it("is false when Firebase can't be reached", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    adminAuth.getUser.mockRejectedValue(new Error("offline"));
+    await expect(service.hasPassword("user-1")).resolves.toBe(false);
+    logged.mockRestore();
+  });
 });
 
 describe("createSession", () => {

@@ -16,6 +16,8 @@ const PUBLIC_ENDPOINTS: Record<string, string> = {
   "server/auth/auth.controller.ts#signIn":
     "Signing in is how a visitor gets a session; Firebase verifies the ID token in createSession.",
   "server/auth/auth.controller.ts#signOut": "Only clears the caller's own cookie.",
+  "server/auth/auth.controller.ts#renewSession":
+    "As signIn, for a session that a new password has just ended; Firebase verifies the ID token in createSession.",
 };
 
 type Endpoint = { file: string; name: string; guarded: boolean };

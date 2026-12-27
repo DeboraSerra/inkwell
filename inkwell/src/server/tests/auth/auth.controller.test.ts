@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/server/auth/auth.guard");
 vi.mock("@/server/auth/auth.service");
 
-const { createApiToken, revokeApiToken, saveDefaultTimeZone, signIn, signOut, updateProfile } = await import("@/server/auth/auth.controller");
+const { createApiToken, renewSession, revokeApiToken, saveDefaultTimeZone, signIn, signOut, updateProfile } = await import("@/server/auth/auth.controller");
 const service = vi.mocked(authService);
 
 const form = (fields: Record<string, string>) => {
@@ -94,6 +94,30 @@ describe("signOut", () => {
   it("clears the cookie and redirects to /login", async () => {
     await expect(signOut()).rejects.toThrow("redirect /login");
     expect(clearSessionCookie).toHaveBeenCalled();
+  });
+});
+
+describe("renewSession", () => {
+  it("gives this device a new session, without leaving the page", async () => {
+    await expect(renewSession("id-token")).resolves.toEqual({});
+    expect(service.createSession).toHaveBeenCalledWith("id-token");
+    expect(setSessionCookie).toHaveBeenCalledWith("session-cookie");
+  });
+
+  it.each([
+    ["a non-string token", 123 as never],
+    ["an oversized token", "x".repeat(4097)],
+  ])("refuses %s before touching Firebase", async (_label, token) => {
+    await expect(renewSession(token)).resolves.toEqual({ error: "Invalid sign-in request." });
+    expect(service.createSession).not.toHaveBeenCalled();
+  });
+
+  it("sets no cookie when Firebase refuses the token", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    service.createSession.mockRejectedValue(new UnauthorizedError("Recent sign-in required"));
+    await expect(renewSession("id-token")).resolves.toEqual({ error: "Couldn't sign you in. Please try again." });
+    expect(setSessionCookie).not.toHaveBeenCalled();
+    logged.mockRestore();
   });
 });
 

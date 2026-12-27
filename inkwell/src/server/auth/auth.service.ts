@@ -58,6 +58,18 @@ export async function getUserFromSession(sessionCookie: string) {
   }
 }
 
+// Whether the account signs in with an email and password, and not only Google.
+// Without an answer from Firebase it counts as none, so settings still open.
+export async function hasPassword(userId: string) {
+  try {
+    const { providerData } = await adminAuth.getUser(userId);
+    return providerData.some(({ providerId }) => providerId === "password");
+  } catch (error) {
+    console.error("Failed to read the account's sign-in methods", error);
+    return false;
+  }
+}
+
 export async function setDefaultTimeZone(userId: string, timeZone: string) {
   await userModel.setDefaultTimeZone(userId, timeZone);
 }

@@ -17,6 +17,9 @@ vi.mock("firebase/auth", () => ({
 const fill = async (email: string, password?: string) => {
   await userEvent.type(screen.getByLabelText("Email"), email);
   if (password !== undefined) await userEvent.type(screen.getByLabelText("Password"), password);
+  // Only when creating an account.
+  const repeat = screen.queryByLabelText("Repeat password");
+  if (password !== undefined && repeat) await userEvent.type(repeat, password);
 };
 const submit = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 // Runs the sign-in that the form hands to signInWithFirebase.
@@ -129,6 +132,46 @@ describe("EmailSignInForm", () => {
     await submit("Sign in");
     await waitFor(() => expect(signInWithFirebase).toHaveBeenCalled());
     expect(vi.mocked(signInWithFirebase).mock.calls[0][2]).toBeUndefined();
+  });
+
+  it("empties the password, but not the email, when moving between signing in and creating an account", async () => {
+    render(<EmailSignInForm />);
+    const value = (name: string) => (screen.getByLabelText(name) as HTMLInputElement).value;
+    await fill("reader@example.com", "password1");
+    await userEvent.click(screen.getByRole("button", { name: "Show password" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create an account" }));
+    expect([value("Email"), value("Password"), value("Repeat password")]).toEqual(["reader@example.com", "", ""]);
+    // Hidden again too.
+    expect((screen.getByLabelText("Password") as HTMLInputElement).type).toBe("password");
+    await userEvent.type(screen.getByLabelText("Password"), "long enough");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect([value("Email"), value("Password")]).toEqual(["reader@example.com", ""]);
+  });
+
+  it("asks a new account for the same password twice", async () => {
+    runSignIn();
+    render(<EmailSignInForm />);
+    expect(screen.queryByLabelText("Repeat password")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Create an account" }));
+    await fill("new@example.com", "long enough");
+    const repeat = screen.getByLabelText("Repeat password");
+    await userEvent.type(repeat, "x");
+    // Before the form is sent.
+    expect(screen.getByText("The two passwords are different.")).toBeTruthy();
+    await submit("Create account");
+    expect(screen.getByText("The two passwords are different.")).toBeTruthy();
+    expect(repeat.getAttribute("aria-invalid")).toBe("true");
+    expect(signInWithFirebase).not.toHaveBeenCalled();
+    await expectAccessible();
+    // Still shown with only the last letter missing.
+    await userEvent.type(repeat, "{Backspace}{Backspace}");
+    expect(screen.getByText("The two passwords are different.")).toBeTruthy();
+    expect(signInWithFirebase).not.toHaveBeenCalled();
+    await userEvent.type(repeat, "h");
+    expect(screen.queryByText("The two passwords are different.")).toBeNull();
+    await submit("Create account");
+    await waitFor(() => expect(createUserWithEmailAndPassword).toHaveBeenCalled());
+    expect(screen.queryByText("The two passwords are different.")).toBeNull();
   });
 
   it("says an email is taken on sign-up", async () => {

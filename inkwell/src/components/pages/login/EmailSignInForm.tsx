@@ -14,11 +14,10 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { auth } from "@/config/firebase";
 import { signInWithFirebase } from "@/config/firebase-session";
+import { isRepeatWrong, MIN_PASSWORD_LENGTH, PASSWORDS_DIFFER, TOO_MANY_ATTEMPTS, WEAK_PASSWORD } from "@/lib/password";
 import { parseProfile, signUpFields } from "@/server/auth/profile.schema";
 import type { SaveProfileState } from "@/types/auth.type";
 import type { SignInMode } from "@/types/ui.type";
-
-const MIN_PASSWORD_LENGTH = 8;
 
 const RESET_SENT_MESSAGE =
   "If there's an account for that email, we've sent a link to reset your password.";
@@ -60,9 +59,9 @@ function errorMessage(code: string | undefined, mode: SignInMode) {
     case "auth/email-already-in-use":
       return "An account with this email already exists. Sign in instead.";
     case "auth/weak-password":
-      return `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`;
+      return WEAK_PASSWORD;
     case "auth/too-many-requests":
-      return "Too many attempts. Wait a moment and try again.";
+      return TOO_MANY_ATTEMPTS;
     case "auth/operation-not-allowed":
       return "Email sign-in isn't enabled yet.";
     default:
@@ -84,6 +83,7 @@ export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
   const [mode, setMode] = useState<SignInMode>("signIn");
   const [error, setError] = useState<string | null>(null);
   const [detailErrors, setDetailErrors] = useState<SaveProfileState["errors"]>();
+  const [passwordsDiffer, setPasswordsDiffer] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const isSignUp = mode === "signUp";
@@ -92,8 +92,16 @@ export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
   const switchMode = (to: SignInMode) => {
     setError(null);
     setDetailErrors(undefined);
+    setPasswordsDiffer(false);
     setNotice(null);
     setMode(to);
+  };
+
+  const checkRepeat = (event: React.FormEvent<HTMLFormElement>) => {
+    const { name } = event.target as HTMLInputElement;
+    if (!isSignUp || (name !== "password" && name !== "repeatPassword")) return;
+    const form = new FormData(event.currentTarget);
+    setPasswordsDiffer(isRepeatWrong(String(form.get("password")), String(form.get("repeatPassword")), passwordsDiffer));
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -109,7 +117,9 @@ export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
     setDetailErrors(errors);
     const isWeak = isSignUp && password.length < MIN_PASSWORD_LENGTH;
     if (isWeak) setError(errorMessage("auth/weak-password", mode));
-    if (isWeak || errors) return;
+    const differs = isSignUp && !isWeak && form.get("repeatPassword") !== password;
+    setPasswordsDiffer(differs);
+    if (isWeak || differs || errors) return;
     startTransition(async () => {
       try {
         if (isReset) {
@@ -133,7 +143,7 @@ export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 text-left">
+    <form onChange={checkRepeat} onSubmit={handleSubmit} className="space-y-4 text-left">
       {isReset && (
         <p className="text-sm text-muted-foreground">
           Enter your email and we'll send you a link to choose a new password.
@@ -166,7 +176,9 @@ export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
                 </Button>
               )}
             </div>
+            {/* The key empties it when moving between signing in and creating an account. */}
             <PasswordInput
+              key={mode}
               id="password"
               name="password"
               autoComplete={isSignUp ? "new-password" : "current-password"}
@@ -178,6 +190,20 @@ export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
         )}
         {isSignUp && (
           <>
+            <Field>
+              <FieldLabel htmlFor="repeatPassword">Repeat password</FieldLabel>
+              <PasswordInput
+                id="repeatPassword"
+                name="repeatPassword"
+                what="repeated password"
+                autoComplete="new-password"
+                maxLength={128}
+                required
+                aria-invalid={passwordsDiffer || undefined}
+                aria-describedby={passwordsDiffer ? "repeatPassword-error" : undefined}
+              />
+              <FieldError id="repeatPassword-error">{passwordsDiffer && PASSWORDS_DIFFER}</FieldError>
+            </Field>
             <TextField name="name" label="Name (optional)" autoComplete="name" error={detailErrors?.name} />
             <PartialDateField
               name="birth"
