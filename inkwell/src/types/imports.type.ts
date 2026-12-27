@@ -37,3 +37,15 @@ export type Acquired = { acquired?: PartialDate };
 export type AmazonImport =
   | { kind: "books"; books: (AmazonBookDetails & Acquired)[]; skipped: number }
   | { kind: "docs"; books: (AmazonDocDetails & Acquired)[]; skipped: number };
+
+// A shared book that looks like a personal document, with who has it.
+export type SharedDoc = { id: string; title: string; dedupeKey: string; readerIds: string[] };
+// A reader's private document, which may be in nobody's library.
+export type DocCopy = { id: string; ownerId: string; dedupeKey: string; inLibrary: boolean };
+export type DocClaim = { title: string; bookId: string; ownerId: string; copyIds: string[] };
+export type DocClaimPlan = {
+  claims: DocClaim[];
+  skips: { title: string; reason: string }[];
+  // Without a private copy there's no proof that it's a document.
+  noCopy: SharedDoc[];
+};

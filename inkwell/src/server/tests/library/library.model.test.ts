@@ -42,7 +42,7 @@ describe("every model function is scoped by userId", () => {
     ["findUserBook", () => model.findUserBook(USER, "ub")],
     ["findUserBooks", () => model.findUserBooks(USER, ["ub"])],
     ["findUserBookWithCatalog", () => model.findUserBookWithCatalog(USER, "ub")],
-    ["findOwnDocuments", () => model.findOwnDocuments(USER, "dune")],
+    ["findOwnDocuments", () => model.findOwnDocuments(USER, ["dune", "dunes"])],
     ["findOwnDocument", () => model.findOwnDocument(USER, "ub")],
     ["changeUserBookBook", () => model.changeUserBookBook(USER, "ub", "book-2")],
     ["createUserBook", () => model.createUserBook(newBook)],
@@ -107,10 +107,10 @@ describe("hearts (8.3c)", () => {
 
 describe("the reader's own documents", () => {
   it("only finds private books of theirs", async () => {
-    await model.findOwnDocuments(USER, "dune");
+    await model.findOwnDocuments(USER, ["dune", "dunes"]);
     await model.findOwnDocument(USER, "ub");
     expect(calls.map(({ args }) => args.where)).toEqual([
-      { userId: USER, book: { ownerId: USER, dedupeKey: { contains: "dune" } } },
+      { userId: USER, book: { ownerId: USER, OR: [{ dedupeKey: { contains: "dune" } }, { dedupeKey: { contains: "dunes" } }] } },
       { id: "ub", userId: USER, book: { ownerId: USER } },
     ]);
   });

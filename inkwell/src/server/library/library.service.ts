@@ -14,7 +14,7 @@ import * as readModel from "./read-through.model";
 import { canTransition, changeFormats, initialState, notStartedStatusFor, readChangeFor } from "./status.rules";
 import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.rules";
 import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, ReplaceableDocument, SearchResult, ShelfBook, ShelfRead, LibraryCopy } from "@/types/books.type";
-import { matchDocuments } from "./document-match.rules";
+import { matchDocuments, titleSpellings } from "./document-match.rules";
 import { catalogTopics, readerTopics, shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
 import { sortByAcquired } from "./acquired-order.rules";
 import { heartedFirst } from "./hearted-order.rules";
@@ -255,9 +255,8 @@ async function findReplaceable(
   found: { title: string; subtitle?: string; authors: string[] },
   existing: UserBookEntry | null,
 ) {
-  const title = normalizeTitle(found.title);
-  if (!title) return { close: [] };
-  const documents = await libraryModel.findOwnDocuments(userId, title);
+  if (!normalizeTitle(found.title)) return { close: [] };
+  const documents = await libraryModel.findOwnDocuments(userId, titleSpellings(found.title));
   // One with reads of its own isn't merged into an entry the reader has.
   return matchDocuments(
     found,

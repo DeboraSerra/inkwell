@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dedupeKey } from "@/server/books/dedupe";
-import { matchDocuments } from "@/server/library/document-match.rules";
+import { matchDocuments, titleSpellings } from "@/server/library/document-match.rules";
 
 const doc = (title: string, authors: string[] = []) => ({ title, book: { title, dedupeKey: dedupeKey(title, authors) } });
 const book = { title: "Fourth Wing", authors: ["Rebecca Yarros"] };
@@ -22,6 +22,39 @@ describe("matchDocuments", () => {
     const matches = matchDocuments(book, [document]);
     expect(matches.perfect).toBeUndefined();
     expect(matches.close).toEqual([document]);
+  });
+
+  it.each([
+    "Astrid_Parker_Doesnt_Fail_-_Ashley_Herring_Blake",
+    "Astrid_Parker_Doesn_t_Fail_-_Ashley_Herring_Blake",
+    "Astrid_Parker_Doesn_39_t_Fail_-_Ashley_Herring_Blake",
+    "Astrid Parker Doesn\u2019t Fail",
+  ])("ignores how a file name writes an apostrophe: %s", (title) => {
+    const document = doc(title, ["Ashley Herring Blake"]);
+    const found = { title: "Astrid Parker Doesn't Fail", authors: ["Ashley Herring Blake"] };
+    const { perfect, close } = matchDocuments(found, [document]);
+    expect(perfect ?? close[0]).toBe(document);
+    // The database has to find it first.
+    expect(titleSpellings(found.title).some((spelling) => document.book.dedupeKey.includes(spelling))).toBe(true);
+    expect(closeTitles({ ...found, title: "Iris Kelly Doesn't Date" }, document)).toEqual([]);
+  });
+
+  it.each([
+    ["a series number", "Eclipse", undefined, "3_-_Eclipse_-_Stephenie_Meyer"],
+    ["half a series number", "Life and Death", "Twilight Reimagined", "1_75_-_Life_And_Death_-_Stephenie_Meyer"],
+    ["a copy's number", "Twilight", undefined, "Twilight-Stephenie-Meyer-1"],
+  ])("ignores %s in a file name", (_label, title, subtitle, file) => {
+    expect(closeTitles({ title, subtitle, authors: ["Stephenie Meyer"] }, doc(file, ["Stephenie Meyer"]))).toEqual([file]);
+  });
+
+  it("doesn't take a numbered sequel, or another book of the series, for a one-word title", () => {
+    const dune = { title: "Dune", authors: ["Frank Herbert"] };
+    expect(closeTitles(dune, doc("Dune 2 - Frank Herbert"), doc("2 - Dune Messiah - Frank Herbert"))).toEqual([]);
+  });
+
+  it("leaves other titles spelled one way", () => {
+    expect(titleSpellings("The 39 Steps")).toEqual(["39 steps"]);
+    expect(titleSpellings("Fourth Wing: A Novel")).toEqual(["fourth wing"]);
   });
 
   it("matches whole words only", () => {

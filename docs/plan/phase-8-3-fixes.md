@@ -57,6 +57,14 @@ No schema change.
 - A pending enrichment batch holding a deleted document is skipped: `collectEnrichmentBatches` ignores a book it can't find, and its writes are `updateMany`.
 - **Known limit:** a replaced *close* match isn't remembered, so importing Docs from Amazon again adds that document back, since its title or author doesn't match the public book. A perfect match is recognised by the import.
 
+**Follow-up (2026-12-26): documents that never matched in production**
+
+- **Apostrophes:** "Astrid Parker Doesn't Fail" didn't match `Astrid_Parker_Doesnt_Fail`. `document-match.rules.titleSpellings` finds a document however its file name writes the apostrophe (`Doesnt`, `Doesn_t`, `Doesn_39_t`). Only document matching changed: `dedupeKey` is the same, so no backfill.
+- **Numbers in file names:** a one-word title, or one with a subtitle, didn't match a file with a series or copy number ("Eclipse" and `3_-_Eclipse_-_Stephenie_Meyer`). They're now ignored, except right after the title, which can be a sequel ("Dune 2").
+- **Documents saved as shared books:** on Supabase, "Delilah Green" is in the library as a *shared* book, with an unused private copy beside it, and only private ones are matched. `prisma/claim-shared-docs.ts` makes such a book private when its only reader has an unused private copy, and deletes the copy. The library entry isn't touched. It previews unless run with `--apply`, and was tested on made-up rows in the browser tests' database.
+- ✅ **Run on Supabase (2026-12-26)**, after a backup: `prisma/merge-duplicate-docs.ts` merged 32 documents that were in the library twice, then `prisma/claim-shared-docs.ts --all --apply` repaired 38. `--all` includes shared documents with no private copy, once the list has been checked. "Ancestors of Avalon" was skipped, since both copies are in the library and the private one has a read: its TBR copy is to be removed by hand.
+- ⏳ **Not built:** a book already in the library isn't recognised when the found edition lists another author too, such as a translator ("Silver Tears"), so adding it makes a duplicate. Suggested: ask, as for a close document.
+
 ## 8.3c — Hearts on the wishlist (feature)
 
 A heart marks the wishlist books the reader wants most.
