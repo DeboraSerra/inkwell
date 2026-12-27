@@ -10,6 +10,7 @@ import { enrichBook } from "@/server/enrichment/enrichment.service";
 import { lookupById, lookupIsbn, searchBooks } from "@/server/metadata/metadata.service";
 import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
 import { recordTbrChanges } from "@/server/tbr/tbr.service";
+import type { BookChange } from "@/types/tbr.type";
 import * as libraryModel from "./library.model";
 import * as readModel from "./read-through.model";
 import { canTransition, changeFormats, initialState, notStartedStatusFor, readChangeFor } from "./status.rules";
@@ -213,12 +214,14 @@ const hasHistory = ({ _count }: OwnDocument) => _count.readThroughs + _count.ses
 // date; a document with reads of its own is then left alone, so none are lost.
 // The private book goes once nothing uses it. Returns whether it was replaced.
 async function replaceDocument(userId: string, documentId: string, bookId: string, tx: Tx) {
+  await libraryModel.lockUserBook(userId, { id: documentId }, tx);
   const document = await libraryModel.findOwnDocument(userId, documentId, tx);
   if (!document) throw new NotFoundError("That document is no longer in your library. Look the book up again.");
   const existing = await libraryModel.findUserBookByBookId(userId, bookId, tx);
   if (existing) {
     if (hasHistory(document)) return false;
     await libraryModel.deleteUserBook(userId, document.id, tx);
+    await recordTbrChanges(userId, [{ userBookId: document.id, before: document, after: null }], tx);
     await addFormats(userId, bookId, document.formats, tx, acquiredOf(document));
   } else {
     await libraryModel.changeUserBookBook(userId, document.id, bookId, tx);
@@ -714,21 +717,27 @@ export async function updateStatuses(
   }
 
   return transaction(async (tx) => {
+    await libraryModel.lockUserBooks(userId, ids, tx);
     const books = await libraryModel.findUserBooks(userId, ids, tx);
     const byId = new Map(books.map((book) => [book.id, book]));
     const changes: { userBookId: string; change: ReadChange }[] = [];
+    const tbrChanges: BookChange[] = [];
     const skipped: SkippedBook[] = [];
     for (const userBookId of ids) {
       const book = byId.get(userBookId);
       if (!book) skipped.push({ userBookId, reason: NOT_IN_LIBRARY });
       else if (book.status === status) skipped.push({ userBookId, reason: "Already on that list" });
       else if (!canTransition(book, status)) skipped.push({ userBookId, reason: "Can't move to that list" });
-      else changes.push({ userBookId, change: readChangeFor(book, status) });
+      else {
+        changes.push({ userBookId, change: readChangeFor(book, status) });
+        tbrChanges.push({ userBookId, before: book, after: { status, formats: book.formats } });
+      }
     }
     const moved = changes.map(({ userBookId }) => userBookId);
     if (moved.length) {
       await applyReadChanges(userId, changes, null, tx);
       await libraryModel.updateUserBookStatuses(userId, moved, status, tx);
+      await recordTbrChanges(userId, tbrChanges, tx);
     }
     return { moved, skipped };
   });
@@ -862,7 +871,13 @@ export function removeUserBooks(userId: string, userBookIds: string[]) {
   if (ids.length > MAX_BULK_BOOKS) {
     throw new ValidationError(`You can delete up to ${MAX_BULK_BOOKS} books at once.`);
   }
-  return libraryModel.deleteUserBooks(userId, ids);
+  return transaction(async (tx) => {
+    await libraryModel.lockUserBooks(userId, ids, tx);
+    const books = await libraryModel.findUserBooks(userId, ids, tx);
+    const removed = await libraryModel.deleteUserBooks(userId, ids, tx);
+    await recordTbrChanges(userId, books.map((book) => ({ userBookId: book.id, before: book, after: null })), tx);
+    return removed;
+  });
 }
 
 // The genres and tropes in use across the reader's whole library, for the

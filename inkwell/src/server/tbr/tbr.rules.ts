@@ -3,7 +3,7 @@
 import { BookFormat, ReadingStatus, TbrReason } from "@/generated/prisma/enums";
 import { isTimeZone } from "@/server/auth/profile.rules";
 import type { ReadingState } from "@/types/library.type";
-import type { TbrChange, TbrEffect } from "@/types/tbr.type";
+import type { CountedBook, RecordedChange, TbrChange, TbrEffect } from "@/types/tbr.type";
 
 const FORMATS = Object.values(BookFormat);
 
@@ -55,6 +55,42 @@ export function tbrEffect({ formatsBefore, formatsAfter }: Pick<TbrChange, "form
     PHYSICAL: inFormat(BookFormat.PHYSICAL),
     AUDIO: inFormat(BookFormat.AUDIO),
   };
+}
+
+// The books that were on the TBR before the recording began, in the formats
+// they had then, which need a "counted" row. The rows of a book make a chain:
+// whatever it's on the TBR as, now or before a change, an earlier row must have
+// put it there. What no row did was there from the start. Once counted, those
+// rows complete the chains, so counting again finds nothing.
+export function uncountedBooks(rows: readonly RecordedChange[], shelf: readonly (ReadingState & { id: string })[]): CountedBook[] {
+  const keyOf = (userBookId: string | null, formats: readonly BookFormat[]) => `${userBookId ?? ""}|${formats.join()}`;
+  const arrivals = new Map<string, number>();
+  for (const { userBookId, formatsAfter } of rows) {
+    const key = keyOf(userBookId, formatsAfter);
+    arrivals.set(key, (arrivals.get(key) ?? 0) + 1);
+  }
+  const present = [
+    ...rows.map(({ userBookId, formatsBefore }) => ({ userBookId, formats: formatsBefore })),
+    ...shelf.map((book) => ({ userBookId: book.id, formats: tbrFormats(book) })),
+  ];
+  return present.filter(({ userBookId, formats }) => {
+    if (formats.length === 0) return false;
+    const key = keyOf(userBookId, formats);
+    const left = arrivals.get(key) ?? 0;
+    arrivals.set(key, left - 1);
+    return left <= 0;
+  });
+}
+
+// The TBR's numbers after these rows, in all and in each format.
+export function tbrTotals(rows: readonly Pick<TbrChange, "formatsBefore" | "formatsAfter">[]) {
+  const totals = { ALL: 0, EBOOK: 0, PHYSICAL: 0, AUDIO: 0 };
+  for (const row of rows) {
+    const effects = tbrEffect(row);
+    totals.ALL += effects.ALL;
+    for (const format of FORMATS) totals[format] += effects[format];
+  }
+  return totals;
 }
 
 // The calendar day somewhere, held as UTC like every other day. In UTC when the

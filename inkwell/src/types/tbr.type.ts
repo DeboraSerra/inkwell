@@ -14,3 +14,7 @@ export type BookChange = { userBookId: string; before: ReadingState | null; afte
 // What a change adds to the TBR's number of books (1), takes away (-1) or leaves
 // (0): in all, and in each format.
 export type TbrEffect = Record<"ALL" | BookFormat, -1 | 0 | 1>;
+
+// What the first count reads: a reader's rows, and the books now on their shelf.
+export type RecordedChange = { userBookId: string | null; formatsBefore: BookFormat[]; formatsAfter: BookFormat[] };
+export type CountedBook = { userBookId: string | null; formats: BookFormat[] };

@@ -1148,9 +1148,10 @@ describe("moveUserBook", () => {
 
 describe("removeUserBooks", () => {
   it("removes each book once, for this user", async () => {
+    model.findUserBooks.mockResolvedValue([]);
     model.deleteUserBooks.mockResolvedValue(2);
     await expect(service.removeUserBooks(USER, ["a", "b", "a"])).resolves.toBe(2);
-    expect(model.deleteUserBooks).toHaveBeenCalledWith(USER, ["a", "b"]);
+    expect(model.deleteUserBooks).toHaveBeenCalledWith(USER, ["a", "b"], "tx");
   });
 
   it("refuses more than 30 at once", () => {
@@ -1442,7 +1443,7 @@ describe("add by ISBN", () => {
     });
 
     it("merges the document into the public book's own entry", async () => {
-      model.findOwnDocument.mockResolvedValue(dune({ ...unread, ...early }));
+      model.findOwnDocument.mockResolvedValue(dune({ ...unread, ...early, status: TO_READ }));
       model.findUserBookByBookId.mockResolvedValue(book(TO_READ, [PHYSICAL]));
       model.updateAcquired.mockResolvedValue(book(TO_READ, [PHYSICAL]));
       const result = await service.addBookByIsbn(USER, ISBN, { formats: [], documentId: DOC });
@@ -1458,6 +1459,11 @@ describe("add by ISBN", () => {
       );
       expect(deletePrivateBook).toHaveBeenCalledWith(USER, "doc-1", "tx");
       expect(model.changeUserBookBook).not.toHaveBeenCalled();
+      // The document leaves the TBR, and the book already there gains its format.
+      expect(vi.mocked(createTbrEvents).mock.calls.flatMap(([, events]) => events)).toEqual([
+        expect.objectContaining({ userBookId: null, reason: "REMOVED", formatsBefore: [EBOOK], formatsAfter: [] }),
+        expect.objectContaining({ userBookId: "ub-1", reason: "FORMATS", formatsBefore: [PHYSICAL], formatsAfter: [EBOOK, PHYSICAL] }),
+      ]);
     });
 
     it("never merges away a document with reads of its own", async () => {
@@ -1993,6 +1999,47 @@ describe("what a change to one book records about the TBR", () => {
     model.findUserBook.mockResolvedValue(book(TO_READ, [EBOOK]));
     await expect(service.updateStatus(USER, "ub-1", WISHLIST)).rejects.toThrow(InvalidTransitionError);
     expect(recorded()).toEqual([]);
+  });
+
+  it("a bulk move, in one write, only for the books that touch the TBR", async () => {
+    model.findUserBooks.mockResolvedValue([
+      book(TO_READ, [EBOOK], "a"),
+      book(TO_READ, [PHYSICAL, AUDIO], "b"),
+      book(FINISHED, [EBOOK], "c"),
+      book(READING, [EBOOK], "already"),
+    ]);
+    await service.updateStatuses(USER, ["a", "b", "c", "already"], READING);
+    expect(createTbrEvents).toHaveBeenCalledTimes(1);
+    expect(recorded()).toEqual([
+      ["a", "STARTED", [EBOOK], []],
+      ["b", "STARTED", [PHYSICAL, AUDIO], []],
+    ]);
+  });
+
+  it("a bulk move back to the TBR from several lists", async () => {
+    model.findUserBooks.mockResolvedValue([book(READING, [EBOOK], "a"), book(FINISHED, [EBOOK], "b"), book(DNF, [EBOOK], "c")]);
+    await service.updateStatuses(USER, ["a", "b", "c"], TO_READ);
+    expect(recorded()).toEqual(["a", "b", "c"].map((id) => [id, "BACK", [], [EBOOK]]));
+  });
+
+  it("a bulk delete, in one write", async () => {
+    model.findUserBooks.mockResolvedValue([book(TO_READ, [EBOOK], "a"), book(TO_READ, [PHYSICAL], "b"), book(FINISHED, [EBOOK], "c")]);
+    await service.removeUserBooks(USER, ["a", "b", "c"]);
+    expect(createTbrEvents).toHaveBeenCalledTimes(1);
+    expect(recorded()).toEqual([
+      [null, "REMOVED", [EBOOK], []],
+      [null, "REMOVED", [PHYSICAL], []],
+    ]);
+  });
+
+  it("holds the books before a bulk change reads what they were", async () => {
+    model.findUserBooks.mockResolvedValue([]);
+    await service.updateStatuses(USER, ["a"], READING);
+    await service.removeUserBooks(USER, ["a"]);
+    expect(model.lockUserBooks.mock.calls).toEqual([[USER, ["a"], "tx"], [USER, ["a"], "tx"]]);
+    for (const [index, order] of model.lockUserBooks.mock.invocationCallOrder.entries()) {
+      expect(order).toBeLessThan(model.findUserBooks.mock.invocationCallOrder[index]);
+    }
   });
 
   it("holds the book before reading what it was", async () => {

@@ -86,6 +86,12 @@ export function lockUserBook(userId: string, { id, bookId }: { id: string; bookI
     : tx.$queryRaw`SELECT 1 FROM "UserBook" WHERE "bookId" = ${bookId} AND "userId" = ${userId} FOR UPDATE`;
 }
 
+// The same for many. Always in the same order, so two moves of the same books
+// can't each wait for the other.
+export function lockUserBooks(userId: string, userBookIds: string[], tx: Tx) {
+  return tx.$queryRaw`SELECT 1 FROM "UserBook" WHERE "id" = ANY(${userBookIds}) AND "userId" = ${userId} ORDER BY "id" FOR UPDATE`;
+}
+
 export function findUserBooks(userId: string, userBookIds: string[], db: Db = prisma) {
   return db.userBook.findMany({ where: { id: { in: userBookIds }, userId } });
 }

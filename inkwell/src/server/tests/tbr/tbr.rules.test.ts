@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BookFormat, ReadingStatus, TbrReason } from "@/generated/prisma/enums";
 import { canTransition, changeFormats, initialState } from "@/server/library/status.rules";
-import { dayIn, tbrChange, tbrEffect } from "@/server/tbr/tbr.rules";
+import { dayIn, tbrChange, tbrEffect, tbrTotals, uncountedBooks } from "@/server/tbr/tbr.rules";
 import type { ReadingState } from "@/types/library.type";
 
 const { WISHLIST, TO_READ, READING, FINISHED, DNF } = ReadingStatus;
@@ -118,4 +118,41 @@ describe("dayIn", () => {
     expect(dayIn(null, now)).toEqual(new Date("2026-12-31"));
     expect(dayIn("Mars/Olympus", now)).toEqual(new Date("2026-12-31"));
   });
+});
+
+describe("uncountedBooks", () => {
+  const onShelf = (id: string, ...formats: BookFormat[]) => ({ id, ...state(TO_READ, ...formats) });
+  const row = (userBookId: string | null, formatsBefore: BookFormat[], formatsAfter: BookFormat[]) => ({ userBookId, formatsBefore, formatsAfter });
+  const counted = (books: ReturnType<typeof uncountedBooks>) => books.map(({ userBookId, formats }) => row(userBookId, [], formats));
+
+  it("counts every book on the TBR when nothing was recorded yet", () => {
+    expect(uncountedBooks([], [onShelf("a", EBOOK), onShelf("b", EBOOK, AUDIO)])).toEqual([
+      { userBookId: "a", formats: [EBOOK] },
+      { userBookId: "b", formats: [EBOOK, AUDIO] },
+    ]);
+  });
+
+  it.each([
+    ["a book added since", [row("a", [], [EBOOK])], [onShelf("a", EBOOK)], []],
+    ["a book that left before the count", [row("a", [EBOOK], [])], [], [{ userBookId: "a", formats: [EBOOK] }]],
+    ["one that left and came back", [row("a", [EBOOK], []), row("a", [], [EBOOK])], [onShelf("a", EBOOK)], [{ userBookId: "a", formats: [EBOOK] }]],
+    ["one that gained a format", [row("a", [EBOOK], [EBOOK, AUDIO])], [onShelf("a", EBOOK, AUDIO)], [{ userBookId: "a", formats: [EBOOK] }]],
+    ["two removed, one of them added since", [row(null, [], [EBOOK]), row(null, [EBOOK], []), row(null, [EBOOK], [])], [], [{ userBookId: null, formats: [EBOOK] }]],
+  ])("%s", (_name, rows, shelf, expected) => {
+    const books = uncountedBooks(rows, shelf);
+    expect(books).toEqual(expected);
+    const all = [...rows, ...counted(books)];
+    expect(tbrTotals(all)).toEqual(tbrTotals(shelf.map((book) => row(book.id, [], book.formats))));
+    // Running it again finds nothing.
+    expect(uncountedBooks(all, shelf)).toEqual([]);
+  });
+});
+
+it("tbrTotals adds up the books, and each format", () => {
+  const rows = [
+    { formatsBefore: [], formatsAfter: [EBOOK, AUDIO] },
+    { formatsBefore: [], formatsAfter: [EBOOK] },
+    { formatsBefore: [EBOOK], formatsAfter: [] },
+  ];
+  expect(tbrTotals(rows)).toEqual({ ALL: 1, EBOOK: 1, PHYSICAL: 0, AUDIO: 1 });
 });

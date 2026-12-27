@@ -46,6 +46,14 @@ describe("lockUserBook", () => {
   });
 });
 
+it("lockUserBooks holds only this user's books, always in the same order", async () => {
+  const raw = vi.fn();
+  await model.lockUserBooks(USER, ["b", "a"], { $queryRaw: raw } as never);
+  const [sql, ...values] = raw.mock.calls[0];
+  expect(sql.join("?")).toContain('"userId" = ? ORDER BY "id" FOR UPDATE');
+  expect(values).toEqual([["b", "a"], USER]);
+});
+
 describe("every model function is scoped by userId", () => {
   it.each([
     ["findUserBookByBookId", () => model.findUserBookByBookId(USER, "b")],

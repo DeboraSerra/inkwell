@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b1 and 11b2 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, and 11b, recording the TBR, ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -189,6 +189,15 @@ A TBR book always has a format, since without one it's on the Wishlist. So a row
 - **Then** `/privacy` says this history is kept.
 - **Tests:** a bulk move over several statuses, an import that only adds formats, running the count twice, and a check that adds up all rows and compares them with the shelf, for each format.
 - **Done when:** that check passes on the local copy of the user's library after moves of every kind.
+
+**Outcome (2026-12-27):** ✅ built. Bulk moves and deletes write their rows in one go, and a document replaced by a book the reader already has leaves the TBR as "removed".
+
+- **Deviation:** imports still write one row at a time, since each book has its own transaction and its row must be in it. An import of 200 took 0.6 s on the local database; not measured on Supabase.
+- **The first count** is `prisma/count-tbr.ts`, a preview without `--apply`. It also counts books that left or changed between the deploy and the count, which the rows show were there before, and dates the count no later than the first of them. It ends by comparing the rows with the shelf, in all and by format.
+- **Checked** on a temporary copy of the local library: changes of every kind before and after the count, some at the same moment, and the count run twice. Then counted on the local database.
+- **`prisma/merge-duplicate-docs.ts` doesn't record what it merges:** if it's ever run again after the count, the rows will no longer add up to the shelf.
+
+**The user must, in this order:** apply the pending migrations on Supabase, deploy, then straight away run `npx tsx prisma/count-tbr.ts` on Supabase, check the preview, and run it again with `--apply`.
 
 ## 11c — Book reviews
 
