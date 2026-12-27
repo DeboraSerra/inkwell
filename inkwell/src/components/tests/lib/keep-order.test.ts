@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keepOrder } from "@/components/pages/dashboard/CurrentlyReading/keep-order";
+import { keepOrder } from "@/lib/keep-order";
 
 const books = (ids: string) => [...ids].map((id) => ({ id }));
 

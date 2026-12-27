@@ -6,14 +6,14 @@ import { bookWith, filtersFor, shelfOf, testContext, shownViews } from "../shelf
 import { expectAccessible } from "../../../../a11y";
 
 const context = vi.hoisted(() => ({ current: {} as ReturnType<typeof testContext> }));
-vi.mock("@/components/pages/context", () => ({
+vi.mock("@/hooks/use-books-context", () => ({
   useBooksContext: () => context.current,
   useLoadedShelf: () => context.current,
 }));
 vi.mock("next/link", () => ({ default: (props: Record<string, unknown>) => <a {...props} /> }));
 // Each part is tested on its own; here only what shows when.
 vi.mock("@/components/pages/books/shelves/BookCard", async () => {
-  const { useShelfSelection } = await import("@/components/pages/books/shelves/BookShelf/ShelfSelection");
+  const { useShelfSelection } = await import("@/hooks/use-shelf-selection");
   return {
     BookCard: ({ book }: { book: { id: string; title: string } }) => {
       const { toggle } = useShelfSelection();

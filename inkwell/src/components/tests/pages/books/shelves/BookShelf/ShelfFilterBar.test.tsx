@@ -6,7 +6,7 @@ import type { ShelfFilters, TopicLists } from "@/types/shelf.type";
 import { expectAccessible } from "../../../../a11y";
 
 const context = vi.hoisted(() => ({ showShelf: vi.fn() }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => context }));
 // Each view the bar asked the shelf for, as its query string.
 const shown = () => context.showShelf.mock.calls.map(([view]) => shelfHref(view));
 // The sort menu reads the shelf from the context; it isn't what's tested here.

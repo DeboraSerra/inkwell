@@ -1,11 +1,14 @@
 "use client";
 
 import { BookCover } from "@/components/common/BookCover";
-import { todayValues } from "@/components/common/date-input";
-import { PartialDateField } from "@/components/common/PartialDateField";
+import { PartialDateField } from "@/components/common/FormFields/PartialDateField";
+import { StatusField } from "@/components/common/FormFields/StatusField";
+import { TextField } from "@/components/common/FormFields/TextField";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup } from "@/components/ui/field";
 import { ReadingStatus } from "@/generated/prisma/enums";
+import { todayValues } from "@/lib/date-input";
+import { applyIsbnFormat } from "@/lib/isbn-input";
 import { formatIsbn } from "@/server/books/isbn";
 import { splitAudioLength } from "@/server/library/audio-length.rules";
 import {
@@ -19,6 +22,7 @@ import type {
   IsbnPreview,
 } from "@/types/books.type";
 import type { ManualBookValues, ReadingState } from "@/types/library.type";
+import type { TopicLists } from "@/types/shelf.type";
 import { Loader } from "lucide-react";
 import {
   type ChangeEvent,
@@ -30,8 +34,6 @@ import {
   useState,
   useTransition,
 } from "react";
-import { StatusField } from "@/components/common/StatusField";
-import { TextField } from "@/components/common/TextField";
 import { toast } from "../../../ui/toast";
 import {
   actionSubmit,
@@ -45,8 +47,6 @@ import { FormatsField } from "./FormatsField";
 import { IsbnLookupField } from "./IsbnLookupField";
 import { TitleSearchField } from "./TitleSearchField";
 import { TopicsField } from "./TopicsField";
-import type { TopicLists } from "@/types/shelf.type";
-import { applyIsbnFormat } from "./isbn-input";
 
 const REQUIRED_FIELDS = [
   { name: "title", label: "Title" },
@@ -62,9 +62,7 @@ const formStatus = (status?: ReadingStatus) =>
     : status;
 
 // The book's details as the form's starting values.
-const bookFormValues = (
-  book?: BookFormBook,
-): ManualBookValues | undefined =>
+const bookFormValues = (book?: BookFormBook): ManualBookValues | undefined =>
   book && {
     title: book.title,
     subtitle: book.subtitle ?? "",
@@ -108,7 +106,9 @@ const searchAdd = actionSubmit(addSearchBook);
 // - A found book that is one of the reader's own documents replaces it; one
 //   that only may be asks first, in CloseMatchDialog (8.3b).
 const foundLabel = ({ title, authors }: IsbnPreview) =>
-  authors.length > 0 ? `Found ${title} by ${authors.join(", ")}` : `Found ${title}`;
+  authors.length > 0
+    ? `Found ${title} by ${authors.join(", ")}`
+    : `Found ${title}`;
 
 export default function AddBookForm({
   defaultIsbn,
@@ -324,7 +324,7 @@ export default function AddBookForm({
               type='button'
               variant='outline'
               onClick={() => resetLookup(null)}
-              className="self-end"
+              className='self-end'
             >
               Not this book
             </Button>
@@ -348,7 +348,12 @@ export default function AddBookForm({
           />
         )}
         <div className='flex gap-3'>
-          <BookCover src={coverUrl} className='h-40 w-25' width={100} height={160} />
+          <BookCover
+            src={coverUrl}
+            className='h-40 w-25'
+            width={100}
+            height={160}
+          />
           <TextField
             name='coverUrl'
             id={`${uid}-coverUrl`}
@@ -447,7 +452,12 @@ export default function AddBookForm({
         {acquired}
 
         {topics && (
-          <TopicsField topics={topics} genre={formBook?.genre} trope={formBook?.trope} tags={formBook?.tags} />
+          <TopicsField
+            topics={topics}
+            genre={formBook?.genre}
+            trope={formBook?.trope}
+            tags={formBook?.tags}
+          />
         )}
 
         {formAddFormatsOnly ? (
@@ -471,7 +481,9 @@ export default function AddBookForm({
         <CloseMatchDialog
           title={preview.title}
           documents={closeDocuments}
-          onReplace={(document) => resetLookup(replacingDocument(preview, document))}
+          onReplace={(document) =>
+            resetLookup(replacingDocument(preview, document))
+          }
           onClose={() => setFound({ ...preview, closeDocuments: undefined })}
         />
       )}

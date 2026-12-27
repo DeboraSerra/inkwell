@@ -1,6 +1,6 @@
 "use client";
 
-import { localDay } from "@/components/common/date-input";
+import { localDay } from "@/lib/date-input";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { type RefObject, useRef, useState } from "react";

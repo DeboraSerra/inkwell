@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getGenreBreakdown } from "@/server/stats/stats.service";
 import { Donut } from "../Donut";
-import { notYet, soFar } from "../year-text";
+import { notYet, soFar } from "@/lib/year-text";
 
 const TITLE = "Most read genres";
 

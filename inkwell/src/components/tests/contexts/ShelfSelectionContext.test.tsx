@@ -1,11 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import {
-  MAX_SELECTED,
-  ShelfSelectionProvider,
-  useShelfSelection,
-} from "@/components/pages/books/shelves/BookShelf/ShelfSelection";
+import { useShelfSelection } from "@/hooks/use-shelf-selection";
+import { MAX_SELECTED, ShelfSelectionProvider } from "@/components/contexts/ShelfSelectionContext";
 
 const wrapper = ({ children }: Readonly<{ children: ReactNode }>) => (
   <ShelfSelectionProvider>{children}</ShelfSelectionProvider>

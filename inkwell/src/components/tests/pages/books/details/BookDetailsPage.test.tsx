@@ -9,7 +9,7 @@ import { bookWith } from "../shelves/shelf-fixtures";
 const router = vi.hoisted(() => ({ refresh: vi.fn(), back: vi.fn(), push: vi.fn() }));
 const history = vi.hoisted(() => ({ canGoBack: true }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/components/pages/context", () => ({
+vi.mock("@/hooks/use-books-context", () => ({
   useBooksContext: () => ({ filters: { shelf: "finished" }, refresh: vi.fn(), canGoBack: history.canGoBack }),
 }));
 vi.mock("@/server/library/library.controller", () => ({ heartBook: vi.fn(async () => ({})) }));

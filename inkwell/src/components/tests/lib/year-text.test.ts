@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notYet, soFar } from "@/components/pages/dashboard/year-text";
+import { notYet, soFar } from "@/lib/year-text";
 
 describe("year-text", () => {
   it.each([

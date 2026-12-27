@@ -4,13 +4,17 @@ import { Frame } from "@/components/common/Frame";
 import { Button } from "@/components/ui/button";
 import { pickByAnswers } from "@/server/librarian/librarian.controller";
 import { questionsFor } from "@/server/librarian/librarian.rules";
-import type { BookTraits, LibrarianAnswers, LibrarianQuestion } from "@/types/librarian.type";
+import type {
+  BookTraits,
+  LibrarianAnswers,
+  LibrarianQuestion,
+} from "@/types/librarian.type";
 import { ChevronLeft, RotateCcw } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { answerLabel, QUESTION_TEXT } from "./answer-text";
+import { usePick } from "@/hooks/use-pick";
+import { answerLabel, QUESTION_TEXT } from "@/lib/answer-text";
 import { PickButtons } from "./PickButtons";
 import { PickResult } from "./PickResult";
-import { usePick } from "./use-pick";
 
 // One question at a time, each with an "Any", then a book from the TBR that
 // meets every answer.
@@ -36,7 +40,8 @@ export function Questions({ books }: Readonly<{ books: BookTraits[] }>) {
   const question = questions[Math.min(step, questions.length - 1)];
   if (isAsking && !question) return null;
 
-  const findBook = (given: LibrarianAnswers) => pick.pick((picked) => pickByAnswers(given, picked));
+  const findBook = (given: LibrarianAnswers) =>
+    pick.pick((picked) => pickByAnswers(given, picked));
 
   const finish = (given: LibrarianAnswers) => {
     hasMoved.current = true;
@@ -46,10 +51,17 @@ export function Questions({ books }: Readonly<{ books: BookTraits[] }>) {
 
   const answer = (id: LibrarianQuestion, value?: string) => {
     // Later answers were only offered because of this one.
-    const later = new Set<string>(questions.slice(step + 1).map((question) => question.id));
-    const earlier = Object.fromEntries(Object.entries(answers).filter(([name]) => !later.has(name)));
+    const later = new Set<string>(
+      questions.slice(step + 1).map((question) => question.id),
+    );
+    const earlier = Object.fromEntries(
+      Object.entries(answers).filter(([name]) => !later.has(name)),
+    );
     // An "Any" is kept as undefined, to show it was chosen when going back.
-    const given = { ...(value === answers[id] ? answers : earlier), [id]: value };
+    const given = {
+      ...(value === answers[id] ? answers : earlier),
+      [id]: value,
+    };
     setAnswers(given);
     if (step + 1 >= questionsFor(books, given).length) finish(given);
     else goTo(step + 1);
@@ -71,7 +83,9 @@ export function Questions({ books }: Readonly<{ books: BookTraits[] }>) {
   const saidAny = isAsking && question.id in answers && !answers[question.id];
 
   const labels = (ids: LibrarianQuestion[]) =>
-    ids.flatMap((id) => (answers[id] ? [answerLabel(id, answers[id])] : [])).join(", ");
+    ids
+      .flatMap((id) => (answers[id] ? [answerLabel(id, answers[id])] : []))
+      .join(", ");
   const given = labels(questions.map(({ id }) => id));
 
   return (
@@ -80,9 +94,15 @@ export function Questions({ books }: Readonly<{ books: BookTraits[] }>) {
         <>
           <div>
             <p className='text-sm text-muted-foreground'>
-              Question {Math.min(step, questions.length - 1) + 1}, {question.left} books to choose from
+              Question {Math.min(step, questions.length - 1) + 1},{" "}
+              {question.left} books to choose from
             </p>
-            <h3 id={questionId} ref={heading} tabIndex={-1} className='w-fit rounded-sm font-medium focus-ring'>
+            <h3
+              id={questionId}
+              ref={heading}
+              tabIndex={-1}
+              className='w-fit rounded-sm font-medium focus-ring'
+            >
               {QUESTION_TEXT[question.id]}
             </h3>
           </div>
@@ -90,7 +110,9 @@ export function Questions({ books }: Readonly<{ books: BookTraits[] }>) {
             {question.options.map((option) => (
               <li key={option}>
                 <Button
-                  variant={answers[question.id] === option ? "default" : "outline"}
+                  variant={
+                    answers[question.id] === option ? "default" : "outline"
+                  }
                   aria-pressed={answers[question.id] === option}
                   onClick={() => answer(question.id, option)}
                 >
@@ -123,14 +145,27 @@ export function Questions({ books }: Readonly<{ books: BookTraits[] }>) {
         </>
       ) : (
         <>
-          <p ref={summary} tabIndex={-1} className='w-fit rounded-sm text-muted-foreground focus-ring'>
-            {given ? `You asked for: ${given}.` : "You said any to every question, so it can be any book."}
+          <p
+            ref={summary}
+            tabIndex={-1}
+            className='w-fit rounded-sm text-muted-foreground focus-ring'
+          >
+            {given
+              ? `You asked for: ${given}.`
+              : "You said any to every question, so it can be any book."}
           </p>
           {/* Always there, so that a change in it is announced. */}
-          <p role='status' className={pick.missed.length > 0 ? undefined : "sr-only"}>
-            {pick.missed.length > 0 && `This is the closest match. It doesn't match: ${labels(pick.missed)}.`}
+          <p
+            role='status'
+            className={pick.missed.length > 0 ? undefined : "sr-only"}
+          >
+            {pick.missed.length > 0 &&
+              `This is the closest match. It doesn't match: ${labels(pick.missed)}.`}
           </p>
-          <PickResult pick={pick} startedOverText="You've seen every match, so it started over." />
+          <PickResult
+            pick={pick}
+            startedOverText="You've seen every match, so it started over."
+          />
           <PickButtons pick={pick} onPick={() => findBook(answers)}>
             <Button variant='ghost' onClick={askAgain}>
               <RotateCcw aria-hidden /> Start again

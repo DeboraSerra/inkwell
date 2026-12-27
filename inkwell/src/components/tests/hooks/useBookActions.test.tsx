@@ -1,7 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ShelfSelectionProvider, useShelfSelection } from "@/components/pages/books/shelves/BookShelf/ShelfSelection";
+import { useShelfSelection } from "@/hooks/use-shelf-selection";
+import { ShelfSelectionProvider } from "@/components/contexts/ShelfSelectionContext";
 import { toast } from "@/components/ui/toast";
 import { useBookActions } from "@/hooks/useBookActions";
 import * as enrichmentController from "@/server/enrichment/enrichment.controller";
@@ -18,7 +19,7 @@ vi.mock("@/server/library/library.controller", () => ({
 }));
 vi.mock("@/server/enrichment/enrichment.controller", () => ({ enrichAllLibraryBooks: vi.fn(), enrichLibraryBook: vi.fn() }));
 const context = vi.hoisted(() => ({ refresh: vi.fn(), filters: { status: "TO_READ" } }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => context }));
 
 const actions = vi.mocked(controller);
 const book = { id: "ub-1", title: "Dune", status: "TO_READ" } as ShelfBook;

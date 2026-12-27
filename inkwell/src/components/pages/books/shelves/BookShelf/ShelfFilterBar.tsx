@@ -13,8 +13,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { useBooksContext } from "../../../context";
-import { FORMAT_LABELS } from "@/components/common/formats";
+import { useBooksContext } from "@/hooks/use-books-context";
+import { FORMAT_LABELS } from "@/lib/formats";
 import { ShelfOrderControls } from "./ShelfOrderControls";
 import { TopicFilter } from "./TopicFilter";
 

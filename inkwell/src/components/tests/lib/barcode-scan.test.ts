@@ -43,7 +43,7 @@ const bitmap = (width: number, height: number) => ({ width, height, close: vi.fn
 // The reader is kept per page, so every test loads a fresh copy of the module.
 const load = async () => {
   vi.resetModules();
-  return import("@/components/pages/books/new/barcode-scan");
+  return import("@/lib/barcode-scan");
 };
 const photo = new File(["x"], "barcode.jpg", { type: "image/jpeg" });
 

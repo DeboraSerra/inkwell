@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { refocusShelfIfLost } from "@/components/pages/books/shelves/shelf-focus";
+import { refocusShelfIfLost } from "@/lib/shelf-focus";
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 

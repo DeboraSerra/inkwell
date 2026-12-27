@@ -13,11 +13,12 @@ import { SHELVES } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
 import { Sparkles, Trash } from "lucide-react";
 import { useLayoutEffect, useState, useTransition } from "react";
-import { useBooksContext, useLoadedShelf } from "../../../context";
+import { useBooksContext, useLoadedShelf } from "@/hooks/use-books-context";
 import { BookDialog } from "@/components/common/BookDialogs";
 import { EnrichBooksDialog } from "@/components/common/BookDialogs/EnrichBooksDialog";
-import { refocusShelfIfLost } from "../shelf-focus";
-import { MAX_SELECTED, useShelfSelection } from "./ShelfSelection";
+import { refocusShelfIfLost } from "@/lib/shelf-focus";
+import { useShelfSelection } from "@/hooks/use-shelf-selection";
+import { MAX_SELECTED } from "@/components/contexts/ShelfSelectionContext";
 
 const showError = (description: string) =>
   toast.add({ description, type: "error" });

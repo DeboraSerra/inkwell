@@ -1,4 +1,4 @@
-import { FORMAT_LABELS } from "@/components/common/formats";
+import { FORMAT_LABELS } from "@/lib/formats";
 import type { BookFormat } from "@/generated/prisma/enums";
 import type { LengthChoice, LibrarianQuestion, Mood, SeriesChoice } from "@/types/librarian.type";
 

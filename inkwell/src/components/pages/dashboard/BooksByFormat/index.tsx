@@ -1,11 +1,11 @@
 import { Frame } from "@/components/common/Frame";
-import { FORMAT_LABELS } from "@/components/common/formats";
+import { FORMAT_LABELS } from "@/lib/formats";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BookFormat } from "@/generated/prisma/enums";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getFormatBreakdown } from "@/server/stats/stats.service";
 import { Donut } from "../Donut";
-import { notYet } from "../year-text";
+import { notYet } from "@/lib/year-text";
 
 const TITLE = "Books finished by format";
 

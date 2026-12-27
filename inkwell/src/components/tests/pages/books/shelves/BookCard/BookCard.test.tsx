@@ -2,14 +2,14 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BookCard } from "@/components/pages/books/shelves/BookCard";
-import { ShelfSelectionProvider } from "@/components/pages/books/shelves/BookShelf/ShelfSelection";
+import { ShelfSelectionProvider } from "@/components/contexts/ShelfSelectionContext";
 import { parseShelfFilters, shelfHref } from "@/server/library/shelf-filters";
 import type { ShelfBook } from "@/types/books.type";
 import { expectAccessible } from "../../../../a11y";
 
 const context = vi.hoisted(() => ({ filters: {} as ReturnType<typeof parseShelfFilters>, showShelf: vi.fn(), refresh: vi.fn() }));
 const shown = () => context.showShelf.mock.calls.map(([view]) => shelfHref(view));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => context }));
 // The menu's actions are useBookActions', tested on their own.
 vi.mock("@/components/common/BookCardMenu", () => ({ BookCardMenu: () => null }));
 vi.mock("@/server/library/library.controller", () => ({ heartBook: vi.fn(async () => ({})) }));

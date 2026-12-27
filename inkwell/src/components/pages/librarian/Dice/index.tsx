@@ -1,7 +1,7 @@
 "use client";
 
 import { Frame } from "@/components/common/Frame";
-import { prefersStill } from "@/components/common/prefers-still";
+import { prefersStill } from "@/lib/prefers-still";
 import { Button } from "@/components/ui/button";
 import { rollDice } from "@/server/librarian/librarian.controller";
 import { dieFor } from "@/server/librarian/librarian.rules";
@@ -9,9 +9,9 @@ import type { ListedBook } from "@/types/books.type";
 import type { DieFace } from "@/types/librarian.type";
 import { LibraryBig } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { usePick } from "@/hooks/use-pick";
 import { PickButtons } from "../PickButtons";
 import { PickResult } from "../PickResult";
-import { usePick } from "../use-pick";
 import { DiceBooksDialog } from "./DiceBooksDialog";
 import { DiceCovers } from "./DiceCovers";
 import { Die } from "./Die";
@@ -22,7 +22,10 @@ const EMPTY_MS = 1100;
 
 // Centred, so the phone's tab bar never covers it.
 const show = (element: HTMLElement | null) =>
-  element?.scrollIntoView?.({ block: "center", behavior: prefersStill() ? "auto" : "smooth" });
+  element?.scrollIntoView?.({
+    block: "center",
+    behavior: prefersStill() ? "auto" : "smooth",
+  });
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -89,21 +92,32 @@ export function Dice({ count }: Readonly<{ count: number }>) {
   return (
     <Frame title='Roll the dice'>
       {count < 2 && !pick.reading ? (
-        <p className='text-muted-foreground'>With at least 2 books on your TBR, you can roll for one of them.</p>
+        <p className='text-muted-foreground'>
+          With at least 2 books on your TBR, you can roll for one of them.
+        </p>
       ) : (
         <>
           {books.length === 0 && (
-            <p className='text-muted-foreground'>Torn between a few books? Put them on a die and roll.</p>
+            <p className='text-muted-foreground'>
+              Torn between a few books? Put them on a die and roll.
+            </p>
           )}
           <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-            <Button variant='outline' aria-haspopup='dialog' onClick={() => !pick.isBusy && setIsChoosing(true)}>
-              <LibraryBig aria-hidden /> {books.length ? "Change the books" : "Choose the books"}
+            <Button
+              variant='outline'
+              aria-haspopup='dialog'
+              onClick={() => !pick.isBusy && setIsChoosing(true)}
+            >
+              <LibraryBig aria-hidden />{" "}
+              {books.length ? "Change the books" : "Choose the books"}
             </Button>
             <p className='text-sm text-muted-foreground'>
               {!canRoll && `${books.length} chosen. You need at least 2.`}
             </p>
           </div>
-          {books.length > 0 && <DiceCovers books={books} landedOn={face.value} />}
+          {books.length > 0 && (
+            <DiceCovers books={books} landedOn={face.value} />
+          )}
           {canRoll && (
             <div ref={dieRef} className='flex flex-col items-center gap-1'>
               <button
@@ -112,11 +126,15 @@ export function Dice({ count }: Readonly<{ count: number }>) {
                 onClick={roll}
                 className='cursor-pointer touch-manipulation rounded-xl p-3 focus-ring motion-safe:transition-transform motion-safe:hover:scale-105 motion-safe:active:scale-95'
               >
-                <span className='sr-only'>{pick.book ? "Roll again" : "Roll the die"}</span>
+                <span className='sr-only'>
+                  {pick.book ? "Roll again" : "Roll the die"}
+                </span>
                 <Die sides={sides} {...face} className='size-28' />
               </button>
               <p role='status' className='min-h-6 text-center'>
-                {!face.isRolling && face.value === undefined && "Tap the die to roll it."}
+                {!face.isRolling &&
+                  face.value === undefined &&
+                  "Tap the die to roll it."}
                 {face.isRolling && "Rolling..."}
                 {isEmptyRoll && "No book there, so it rolls again."}
               </p>

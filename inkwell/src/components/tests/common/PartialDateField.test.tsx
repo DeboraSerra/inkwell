@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { PartialDateField } from "@/components/common/PartialDateField";
+import { PartialDateField } from "@/components/common/FormFields/PartialDateField";
 import { expectAccessible } from "../a11y";
 
 const part = (label: string) => within(screen.getByRole("group", { name: "Started" })).getByLabelText(label) as HTMLInputElement;

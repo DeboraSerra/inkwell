@@ -6,7 +6,7 @@ import { filtersFor, testContext, shownViews } from "../shelf-fixtures";
 import { expectAccessible } from "../../../../a11y";
 
 const context = vi.hoisted(() => ({ current: {} as ReturnType<typeof testContext> }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context.current }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => context.current }));
 
 const open = async (query: string) => {
   context.current = { ...testContext(), filters: filtersFor(query) };

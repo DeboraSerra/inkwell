@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FORMAT_LABELS } from "@/components/common/formats";
+import { FORMAT_LABELS } from "@/lib/formats";
 
 describe("FORMAT_LABELS", () => {
   it("names every format", () => {

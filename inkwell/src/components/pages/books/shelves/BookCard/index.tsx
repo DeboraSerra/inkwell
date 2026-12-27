@@ -3,7 +3,7 @@
 import { BookCardMenu } from "@/components/common/BookCardMenu";
 import { BookCover } from "@/components/common/BookCover";
 import { HeartButton } from "@/components/common/HeartButton";
-import { FORMAT_LABELS } from "@/components/common/formats";
+import { FORMAT_LABELS } from "@/lib/formats";
 import { TapTooltip } from "@/components/common/TapTooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -12,9 +12,9 @@ import type { ShelfBook } from "@/types/books.type";
 import { cn } from "cn";
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
-import { useBooksContext } from "../../../context";
-import { useShelfSelection } from "../BookShelf/ShelfSelection";
-import { refocusShelfIfLost } from "../shelf-focus";
+import { useBooksContext } from "@/hooks/use-books-context";
+import { useShelfSelection } from "@/hooks/use-shelf-selection";
+import { refocusShelfIfLost } from "@/lib/shelf-focus";
 import { BookTitle } from "./BookTitle";
 import { ABOVE_CARD_LINK, capitalizeFirstLetter, CardPill, keepOffCardLink } from "./CardPill";
 

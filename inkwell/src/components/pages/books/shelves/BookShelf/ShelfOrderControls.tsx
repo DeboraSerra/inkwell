@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ReadingStatus } from "@/generated/prisma/enums";
 import { ArrowDownNarrowWide } from "lucide-react";
-import { useBooksContext } from "../../../context";
+import { useBooksContext } from "@/hooks/use-books-context";
 import type { ShelfSort } from "@/types/shelf.type";
 
 const SORTS: { label: string; value: ShelfSort }[] = [

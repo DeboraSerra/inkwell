@@ -1,4 +1,4 @@
-import { localToday } from "@/components/common/date-input";
+import { localToday } from "@/lib/date-input";
 import { StreakMenu } from "@/components/pages/dashboard/CurrentlyReading/StreakMenu";
 import { toast } from "@/components/ui/toast";
 import { loadLogBooks, saveLogDay } from "@/server/journal/journal.controller";
@@ -11,7 +11,7 @@ import { expectAccessible } from "../../a11y";
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 const shelves = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => shelves }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => shelves }));
 vi.mock("@/server/journal/journal.controller", () => ({ loadLogBooks: vi.fn(), saveLogDay: vi.fn() }));
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 

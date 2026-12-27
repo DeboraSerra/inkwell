@@ -2,7 +2,7 @@ import { Frame } from "@/components/common/Frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getAuthorBreakdown } from "@/server/stats/stats.service";
-import { notYet, soFar } from "../year-text";
+import { notYet, soFar } from "@/lib/year-text";
 
 const TITLE = "Most read authors";
 // The fewest reads a full bar stands for, so two reads alone don't fill it.

@@ -12,7 +12,7 @@ import { loadShelf } from "@/server/library/library.controller";
 import { parseShelfFilters, searchParamsRecord, shelfHref, shelfPath } from "@/server/library/shelf-filters";
 import type { ShelfType, UserType } from "@/types";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import type { ShelfParams, ShelfView, ShelfViewState } from "@/types/shelf.type";
 import type { BooksContextProps } from "@/types/ui.type";
 
@@ -29,22 +29,8 @@ const carriedTo = (shelf: string, { shelf: from, params }: ShelfViewState): Shel
   return { ...kept, shelf };
 };
 
-const booksContext = createContext<BooksContextProps | null>(null);
-
-export const useBooksContext = () => {
-  const context = useContext(booksContext);
-  if (!context) {
-    throw new Error("useBooksContext must be used within a BooksContext.");
-  }
-  return context;
-};
-
-// For components that only render once the shelf has loaded.
-export const useLoadedShelf = () => {
-  const { shelf, ...rest } = useBooksContext();
-  if (!shelf) throw new Error("useLoadedShelf needs the shelf to have loaded.");
-  return { shelf, ...rest };
-};
+// Read with useBooksContext or useLoadedShelf (hooks/use-books-context.ts).
+export const booksContext = createContext<BooksContextProps | null>(null);
 
 export const BooksContext = ({ user, children }: Readonly<{ user: UserType; children: ReactNode }>) => {
   const router = useRouter();

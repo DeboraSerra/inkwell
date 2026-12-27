@@ -10,7 +10,7 @@ import type {
 } from "@/types/books.type";
 import Link from "next/link";
 import type { AddAction } from "@/types/ui.type";
-import { useBooksContext } from "../../context";
+import { useBooksContext } from "@/hooks/use-books-context";
 
 // A book found by the form's ISBN lookup or title search, as the form's
 // starting point.

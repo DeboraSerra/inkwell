@@ -1,4 +1,4 @@
-import { localToday } from "@/components/common/date-input";
+import { localToday } from "@/lib/date-input";
 import { ReadingTracker } from "@/components/pages/dashboard/CurrentlyReading/ReadingTracker";
 import type { ReadingNowBook, ReadingStreak } from "@/types/stats.type";
 import { act, render, screen, within } from "@testing-library/react";
@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/components/pages/context", () => ({
+vi.mock("@/hooks/use-books-context", () => ({
   useBooksContext: () => ({ refresh: vi.fn() }),
 }));
 vi.mock("@/server/library/library.controller", () => ({ changeBookStatus: vi.fn() }));

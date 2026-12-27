@@ -7,7 +7,7 @@ import { heartBook } from "@/server/library/library.controller";
 import { expectAccessible } from "../a11y";
 
 const context = vi.hoisted(() => ({ refresh: vi.fn() }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => context }));
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 vi.mock("@/server/library/library.controller", () => ({ heartBook: vi.fn() }));
 

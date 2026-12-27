@@ -9,7 +9,7 @@ import {
   nextPart,
   previousPart,
   splitPastedDate,
-} from "@/components/common/date-input";
+} from "@/lib/date-input";
 
 describe("cleanPart", () => {
   it.each([

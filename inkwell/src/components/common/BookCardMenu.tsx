@@ -21,7 +21,7 @@ import { BookDialog } from "./BookDialogs";
 import { EnrichBooksDialog } from "./BookDialogs/EnrichBooksDialog";
 import { EditBookDialog } from "./BookDialogs/EditBookDialog";
 import { MoveBookDialog } from "./BookDialogs/MoveBookDialog";
-import { FORMAT_LABELS } from "./formats";
+import { FORMAT_LABELS } from "@/lib/formats";
 
 // A book's actions, on a shelf card or on the book's own page (`onPage`: what
 // to do after a change or a removal).

@@ -1,16 +1,16 @@
 "use client";
 
-import { TrackProgress } from "@/components/common/TrackProgress";
+import { TrackProgress } from "@/components/common/FormFields/TrackProgress";
 import {
   Carousel,
   type CarouselApi,
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
+import { keepOrder } from "@/lib/keep-order";
 import type { ReadingNowBook, ReadingStreak } from "@/types/stats.type";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddBook } from "./AddBook";
-import { keepOrder } from "./keep-order";
 import { PickBook } from "./PickBook";
 import { Streak } from "./Streak";
 import { StreakMenu } from "./StreakMenu";
@@ -18,7 +18,8 @@ import { StreakMenu } from "./StreakMenu";
 // The carousel is wider than a slide by only the edges of the books either
 // side, so one whole cover shows at a time. On a phone it can be squeezed, so
 // a slide is a share of it, or the edges would be the first thing lost.
-const SLIDE = "w-[72%] max-w-22 basis-auto pl-0.5 max-[359px]:w-16 sm:w-30 sm:max-w-none";
+const SLIDE =
+  "w-[72%] max-w-22 basis-auto pl-0.5 max-[359px]:w-16 sm:w-30 sm:max-w-none";
 
 // The dashboard's reading card, after Fable's: the streak and the day's button
 // on the left, the books on the right, and the form under both. The book in
@@ -30,7 +31,11 @@ export function ReadingTracker({
   books: latest,
   streak,
   firstYear,
-}: Readonly<{ books: ReadingNowBook[]; streak: ReadingStreak; firstYear: number }>) {
+}: Readonly<{
+  books: ReadingNowBook[];
+  streak: ReadingStreak;
+  firstYear: number;
+}>) {
   // Marking a book as read can give it its first start date, which the books are
   // ordered by. They stay in place meanwhile; the next visit orders them again.
   const [given, setGiven] = useState(latest);
@@ -53,7 +58,8 @@ export function ReadingTracker({
     placed.current = books;
     if (!api) return;
     const index = books.findIndex(({ id }) => id === following.current);
-    if (index >= 0 && index !== api.selectedScrollSnap()) api.scrollTo(index, true);
+    if (index >= 0 && index !== api.selectedScrollSnap())
+      api.scrollTo(index, true);
     else following.current = books.at(api.selectedScrollSnap())?.id;
   }, [api, books]);
 

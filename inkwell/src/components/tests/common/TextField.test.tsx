@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { TextField } from "@/components/common/TextField";
+import { TextField } from "@/components/common/FormFields/TextField";
 import { expectAccessible } from "../a11y";
 
 const input = (name: RegExp | string) => screen.getByRole("textbox", { name }) as HTMLInputElement;

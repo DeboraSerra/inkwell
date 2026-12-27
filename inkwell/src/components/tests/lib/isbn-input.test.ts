@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyIsbnFormat } from "@/components/pages/books/new/isbn-input";
+import { applyIsbnFormat } from "@/lib/isbn-input";
 
 // Just enough of an <input> for the formatter: a value and a caret.
 const field = (value: string, caret: number | null = value.length) => {

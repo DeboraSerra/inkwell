@@ -1,10 +1,17 @@
-import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BooksContext, useBooksContext, useLoadedShelf } from "@/components/pages/context";
+import { BooksContext } from "@/components/contexts/BooksContext";
 import { toast } from "@/components/ui/toast";
+import { useBooksContext, useLoadedShelf } from "@/hooks/use-books-context";
 import { loadShelf } from "@/server/library/library.controller";
 import type { ShelfType, UserType } from "@/types";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 vi.mock("@/server/library/library.controller", () => ({ loadShelf: vi.fn() }));
@@ -17,7 +24,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 const user = { id: "user-1", email: "reader@example.com" } as UserType;
-const shelf = (title: string) => ({ books: [{ id: title }] }) as unknown as ShelfType;
+const shelf = (title: string) =>
+  ({ books: [{ id: title }] }) as unknown as ShelfType;
 const load = vi.mocked(loadShelf);
 
 const deferred = <T,>() => {
@@ -26,7 +34,9 @@ const deferred = <T,>() => {
   return { promise, resolve };
 };
 
-const wrapper = ({ children }: Readonly<{ children: ReactNode }>) => <BooksContext user={user}>{children}</BooksContext>;
+const wrapper = ({ children }: Readonly<{ children: ReactNode }>) => (
+  <BooksContext user={user}>{children}</BooksContext>
+);
 const mount = () => renderHook(() => useBooksContext(), { wrapper });
 
 beforeEach(() => {
@@ -44,86 +54,168 @@ describe("BooksContext", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.shelf).toEqual(shelf("a"));
     expect(result.current.user).toBe(user);
-    expect(result.current.filters).toMatchObject({ shelf: "tbr", formats: [], search: "" });
+    expect(result.current.filters).toMatchObject({
+      shelf: "tbr",
+      formats: [],
+      search: "",
+    });
     expect(load).toHaveBeenCalledWith({ shelf: "tbr" });
   });
 
   it("ignores filters in the URL, so a reload starts clear", async () => {
-    url.query = "shelf=finished&format=EBOOK&q=dune&sort=title-asc&page=2&per=20";
+    url.query =
+      "shelf=finished&format=EBOOK&q=dune&sort=title-asc&page=2&per=20";
     const { result } = mount();
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
     expect(load).toHaveBeenCalledWith({ shelf: "finished" });
-    expect(result.current.filters).toMatchObject({ shelf: "finished", formats: [], search: "", page: 1 });
+    expect(result.current.filters).toMatchObject({
+      shelf: "finished",
+      formats: [],
+      search: "",
+      page: 1,
+    });
   });
 
   it("shows a view of the same shelf without navigating", async () => {
     const { result } = mount();
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
-    act(() => result.current.showShelf({ shelf: "tbr", formats: ["EBOOK"], search: "dune", page: 2 }));
+    act(() =>
+      result.current.showShelf({
+        shelf: "tbr",
+        formats: ["EBOOK"],
+        search: "dune",
+        page: 2,
+      }),
+    );
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
-    expect(load).toHaveBeenLastCalledWith({ shelf: "tbr", format: "EBOOK", q: "dune", page: "2" });
-    expect(result.current.filters).toMatchObject({ formats: ["EBOOK"], search: "dune", page: 2 });
+    expect(load).toHaveBeenLastCalledWith({
+      shelf: "tbr",
+      format: "EBOOK",
+      q: "dune",
+      page: "2",
+    });
+    expect(result.current.filters).toMatchObject({
+      formats: ["EBOOK"],
+      search: "dune",
+      page: 2,
+    });
     expect(router.push).not.toHaveBeenCalled();
   });
 
   it("goes to another shelf's address, with only the shelf in it", async () => {
     const { result } = mount();
-    act(() => result.current.showShelf({ shelf: "finished", formats: [], search: "dune" }));
+    act(() =>
+      result.current.showShelf({
+        shelf: "finished",
+        formats: [],
+        search: "dune",
+      }),
+    );
     expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=finished");
   });
 
   it("carries the search, filters and page size to another shelf, but not the order or page", async () => {
     const { result, rerender } = mount();
     act(() =>
-      result.current.showShelf({ shelf: "tbr", formats: ["EBOOK"], search: "dune", perPage: 20, sort: "title-asc", page: 3 }),
+      result.current.showShelf({
+        shelf: "tbr",
+        formats: ["EBOOK"],
+        search: "dune",
+        perPage: 20,
+        sort: "title-asc",
+        page: 3,
+      }),
     );
     url.query = "shelf=dnf";
     rerender();
-    expect(result.current.filters).toMatchObject({ shelf: "dnf", formats: ["EBOOK"], search: "dune", perPage: 20, page: 1 });
+    expect(result.current.filters).toMatchObject({
+      shelf: "dnf",
+      formats: ["EBOOK"],
+      search: "dune",
+      perPage: 20,
+      page: 1,
+    });
     expect(result.current.filters.sort).toBe("added-desc");
   });
 
   it("keeps the last shelf and its view on another page, such as a book's", async () => {
     url.query = "shelf=finished";
     const { result, rerender } = mount();
-    act(() => result.current.showShelf({ shelf: "finished", formats: [], search: "dune", page: 2 }));
+    act(() =>
+      result.current.showShelf({
+        shelf: "finished",
+        formats: [],
+        search: "dune",
+        page: 2,
+      }),
+    );
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
     url.path = "/books/ub-1";
     url.query = "";
     rerender();
-    expect(result.current.filters).toMatchObject({ shelf: "finished", search: "dune", page: 2 });
+    expect(result.current.filters).toMatchObject({
+      shelf: "finished",
+      search: "dune",
+      page: 2,
+    });
     // Nothing new to load for the book's page.
     expect(load).toHaveBeenCalledTimes(2);
   });
 
   it("keeps a shelf opened by its tab when a book is opened from it", async () => {
     const { result, rerender } = mount();
-    act(() => result.current.showShelf({ shelf: "tbr", formats: [], search: "dune" }));
+    act(() =>
+      result.current.showShelf({ shelf: "tbr", formats: [], search: "dune" }),
+    );
     // The Finished tab is a plain link: only the address changes.
     url.query = "shelf=finished";
     rerender();
-    expect(result.current.filters).toMatchObject({ shelf: "finished", search: "dune" });
+    expect(result.current.filters).toMatchObject({
+      shelf: "finished",
+      search: "dune",
+    });
     url.path = "/books/ub-1";
     url.query = "";
     rerender();
-    expect(result.current.filters).toMatchObject({ shelf: "finished", search: "dune" });
+    expect(result.current.filters).toMatchObject({
+      shelf: "finished",
+      search: "dune",
+    });
   });
 
   it("goes to the shelves page from another page, even for the shelf already kept", async () => {
     url.path = "/books/ub-1";
     url.query = "";
     const { result } = mount();
-    act(() => result.current.showShelf({ shelf: "tbr", formats: [], search: "" }));
+    act(() =>
+      result.current.showShelf({ shelf: "tbr", formats: [], search: "" }),
+    );
     expect(router.push).toHaveBeenCalledWith("/books/shelves?shelf=tbr");
   });
 
   it("opens a link's shelf on the view prepared for it", async () => {
     const { result, rerender } = mount();
-    act(() => result.current.showShelf({ shelf: "tbr", formats: ["EBOOK"], search: "dune" }));
-    act(() => result.current.prepareShelf({ shelf: "finished", formats: [], search: "" }));
+    act(() =>
+      result.current.showShelf({
+        shelf: "tbr",
+        formats: ["EBOOK"],
+        search: "dune",
+      }),
+    );
+    act(() =>
+      result.current.prepareShelf({
+        shelf: "finished",
+        formats: [],
+        search: "",
+      }),
+    );
     url.query = "shelf=finished";
     rerender();
-    expect(result.current.filters).toMatchObject({ shelf: "finished", formats: [], search: "" });
+    expect(result.current.filters).toMatchObject({
+      shelf: "finished",
+      formats: [],
+      search: "",
+    });
     expect(router.push).not.toHaveBeenCalled();
   });
 
@@ -149,7 +241,9 @@ describe("BooksContext", () => {
 
   it("ignores a slow load that a newer one replaced", async () => {
     const slow = deferred<{ shelf: ShelfType }>();
-    load.mockReturnValueOnce(slow.promise).mockResolvedValueOnce({ shelf: shelf("new") });
+    load
+      .mockReturnValueOnce(slow.promise)
+      .mockResolvedValueOnce({ shelf: shelf("new") });
     const { result } = mount();
     act(() => result.current.refresh());
     await waitFor(() => expect(result.current.shelf).toEqual(shelf("new")));
@@ -162,14 +256,20 @@ describe("BooksContext", () => {
     const { result } = mount();
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.shelf).toBeNull();
-    expect(toast.add).toHaveBeenCalledWith({ description: "Too many requests.", type: "error" });
+    expect(toast.add).toHaveBeenCalledWith({
+      description: "Too many requests.",
+      type: "error",
+    });
   });
 
   it("says so when the shelf can't be loaded at all", async () => {
     load.mockRejectedValue(new Error("network"));
     const { result } = mount();
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(toast.add).toHaveBeenCalledWith({ description: "Your books couldn't be loaded. Try again.", type: "error" });
+    expect(toast.add).toHaveBeenCalledWith({
+      description: "Your books couldn't be loaded. Try again.",
+      type: "error",
+    });
   });
 
   it("has nothing to go back to until the reader moves to another page", async () => {
@@ -197,7 +297,9 @@ describe("BooksContext", () => {
 describe("useBooksContext", () => {
   it("throws outside BooksContext", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => renderHook(() => useBooksContext())).toThrow("must be used within a BooksContext");
+    expect(() => renderHook(() => useBooksContext())).toThrow(
+      "must be used within a BooksContext",
+    );
     vi.mocked(console.error).mockRestore();
   });
 });
@@ -215,7 +317,9 @@ describe("useLoadedShelf", () => {
   it("throws before the shelf has loaded", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     load.mockReturnValue(new Promise(() => {}));
-    expect(() => renderHook(() => useLoadedShelf(), { wrapper })).toThrow("needs the shelf to have loaded");
+    expect(() => renderHook(() => useLoadedShelf(), { wrapper })).toThrow(
+      "needs the shelf to have loaded",
+    );
     vi.mocked(console.error).mockRestore();
   });
 });

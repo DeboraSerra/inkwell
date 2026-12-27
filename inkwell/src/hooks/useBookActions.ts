@@ -3,7 +3,7 @@
 // Everything a single book's card can do, so the card needs only the book.
 // The book's own page passes what to do after a change (show it again) or a
 // removal (go back to the shelf).
-import { localToday } from "@/components/common/date-input";
+import { localToday } from "@/lib/date-input";
 import { toast } from "@/components/ui/toast";
 import type { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
 import { enrichAllLibraryBooks, enrichLibraryBook } from "@/server/enrichment/enrichment.controller";
@@ -11,8 +11,8 @@ import { changeBookFormats, changeBookStatus, editBook, moveBookWithDates, remov
 import type { ShelfBook } from "@/types/books.type";
 import { LIST_NAMES } from "@/server/library/status.rules";
 import { useTransition } from "react";
-import { useOptionalShelfSelection } from "../components/pages/books/shelves/BookShelf/ShelfSelection";
-import { useBooksContext } from "../components/pages/context";
+import { useOptionalShelfSelection } from "@/hooks/use-shelf-selection";
+import { useBooksContext } from "@/hooks/use-books-context";
 import type { BookChangeResult } from "@/types/library.type";
 import type { BookActionsOptions, ChangedBook } from "@/types/ui.type";
 

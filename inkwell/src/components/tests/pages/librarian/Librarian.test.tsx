@@ -16,7 +16,7 @@ vi.mock("@/server/library/library.controller", () => ({ changeBookStatus: vi.fn(
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const shelves = vi.hoisted(() => ({ refresh: vi.fn() }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => shelves }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => shelves }));
 
 const book = (id: string, fields: Partial<PickedBook> = {}): PickedBook => ({
   id,

@@ -1,6 +1,6 @@
+import { BooksContext } from "@/components/contexts/BooksContext";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { AppSidebar } from "@/components/layout/Sidebar";
-import { BooksContext } from "@/components/pages/context";
 import { requireUser } from "@/server/auth/auth.guard";
 
 export default async function AppLayout({

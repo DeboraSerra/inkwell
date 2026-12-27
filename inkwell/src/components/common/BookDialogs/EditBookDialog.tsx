@@ -4,7 +4,7 @@ import type { ShelfBook } from "@/types/books.type";
 import { useId, useState } from "react";
 import { BookDialog } from ".";
 import AddBookForm from "@/components/pages/books/new/AddBookForm";
-import { useTopics } from "../topics-context";
+import { useTopics } from "@/hooks/use-topics";
 
 // The shared book form, filled from the shelf book. The title, subtitle and
 // ISBN are the catalog's and show locked; the reader's own authors, cover and

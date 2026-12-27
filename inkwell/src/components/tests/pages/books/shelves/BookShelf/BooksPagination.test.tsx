@@ -5,7 +5,7 @@ import { filtersFor, shelfOf, testContext, shownViews } from "../shelf-fixtures"
 import { expectAccessible } from "../../../../a11y";
 
 const context = vi.hoisted(() => ({ current: {} as ReturnType<typeof testContext> }));
-vi.mock("@/components/pages/context", () => ({ useLoadedShelf: () => context.current }));
+vi.mock("@/hooks/use-books-context", () => ({ useLoadedShelf: () => context.current }));
 
 const show = (page: number, pageCount: number, query = "shelf=tbr&q=dune") => {
   context.current = { ...testContext(), filters: filtersFor(query), shelf: shelfOf({ page, pageCount }) };

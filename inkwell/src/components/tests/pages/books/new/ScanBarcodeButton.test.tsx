@@ -1,12 +1,12 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readBarcodes } from "@/components/pages/books/new/barcode-scan";
+import { readBarcodes } from "@/lib/barcode-scan";
 import { ScanBarcodeButton } from "@/components/pages/books/new/ScanBarcodeButton";
 import { NO_BARCODE, NOT_A_BOOK } from "@/server/books/barcode.rules";
 import { expectAccessible } from "../../../a11y";
 
-vi.mock("@/components/pages/books/new/barcode-scan", () => ({ readBarcodes: vi.fn() }));
+vi.mock("@/lib/barcode-scan", () => ({ readBarcodes: vi.fn() }));
 
 const photo = new File(["x"], "barcode.jpg", { type: "image/jpeg" });
 const show = () => {

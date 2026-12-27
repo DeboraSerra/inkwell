@@ -66,7 +66,7 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Three fixes before 3e (`docs/plan/phase-3-mvp.md`): moves to DNF from every list, shelf search keeping the shelf, and decoding `&amp;` in Amazon text (`books/text.ts`). `prisma/backfill-decode-entities.ts` was run locally and on Supabase on 2026-11-14. Checked signed in by the user
 - ✅ Phase 3 closed on 2026-11-15 (`docs/plan/phase-3-mvp.md`, "Closed"):
   - 3e polish: the import dialog shows the account, the options page is restyled, `/settings` has a token copy button, and shelves have a books-per-page select (`?per=`, the `shelfPerPage` cookie, or 10 on phones and 30 elsewhere).
-  - 3e polish, continued: clamped titles (`BookCard/BookTitle.tsx`), `PartialDateField` auto-advance (`components/common/date-input.ts`), read dates on cards with "+N" (`library/read-label.rules.ts`; a year alone in full), audiobook length (`library/audio-length.rules.ts`), past reads by date (`library/read-order.rules.ts`), and extension 2.2.0.
+  - 3e polish, continued: clamped titles (`BookCard/BookTitle.tsx`), `PartialDateField` auto-advance (`lib/date-input.ts`), read dates on cards with "+N" (`library/read-label.rules.ts`; a year alone in full), audiobook length (`library/audio-length.rules.ts`), past reads by date (`library/read-order.rules.ts`), and extension 2.2.0.
   - 3f purchase dates: `UserBook.acquiredAt`, `imports/acquired-date.rules.ts`, the "Acquired" field, `?sort=`. Each shelf's default sort is in `DEFAULT_SORTS`: Finished by last read; Wishlist, Reading and DNF by newest added; TBR and Owned by newest purchase. Extension 2.3.0 sends `acquiredText` and is uploaded.
   - Docs imports: matched against the reader's library, then their own documents, then the shared catalog, and private only when unmatched. `prisma/merge-duplicate-docs.ts` merges duplicates; the 88 on Supabase were merged by hand. The catalog step still needs a deploy.
   - 3g: the "Owned" tab (`?shelf=owned`, `OWNED_SHELF` and `SHELF_TABS` in `library/shelf-filters.ts`, `formats: { isEmpty: false }`).
@@ -114,7 +114,7 @@ All backend code lives in `inkwell/src/server/`, grouped by **feature module** (
 Other rules:
 
 - **Pages** (Server Components) are presentation. They call `requireUser()` from the guard, then **services for reads**; every **mutation goes through a controller** (server action or route handler). Pages and client components never import models or `@/server/db`.
-- **The app-wide books context** (`components/pages/context`, mounted in the `(app)` layout) is the one exception to "services for reads": it holds the user and loads the current shelf on the client through the `loadShelf` server action. Client components read it with `useBooksContext()`, and call `refresh()` after a change. Client code imports only types from services.
+- **The app-wide books context** (`components/contexts/BooksContext.tsx`, mounted in the `(app)` layout) is the one exception to "services for reads": it holds the user and loads the current shelf on the client through the `loadShelf` server action. Client components read it with `useBooksContext()`, and call `refresh()` after a change. Client code imports only types from services.
 - **Only the shelf is in the URL** (`?shelf=`, built with `shelfPath`). The search, filters, sort, page and page size live in the books context: change them with `showShelf(view)`, or `prepareShelf(view)` before a `Link` to the shelf. Never put them back in the address (the user wants a reload to start clear); `shelfHref` is only the view's key and `loadShelf`'s parameters.
 - **Anything exported from a `"use server"` file is a public endpoint.** Only put server actions in `*.controller.ts`, and make each one authenticate and validate. Shared request helpers belong in the guard, not in a controller.
 - **Errors:** services throw subclasses of `DomainError` (`NotFoundError`, `ValidationError`, `UnauthorizedError`, or module-specific ones such as `InvalidTransitionError extends ValidationError`). Controllers catch `DomainError` and show its message; anything else is a bug and is rethrown.
@@ -130,11 +130,13 @@ inkwell/src/
 ├── app/                      # Next.js routes: pages, layouts, route handlers (controllers for HTTP)
 ├── components/               # Client components, in PascalCase (AddBookForm.tsx)
 │   ├── common/               # shared by more than one page: fields (TextField, PartialDateField…), BookCover
+│   ├── contexts/             # every React context with its provider (BooksContext.tsx)
 │   ├── layout/, pages/       # the app shell, and one folder per page
-│   ├── tests/<folder>/       # component tests, by the folder of the file tested (tests/common/date-input.test.ts)
+│   ├── tests/<folder>/       # component tests, by the folder of the file tested (tests/common/TextField.test.tsx; tests/hooks and tests/lib for those)
 │   └── ui/                   # shadcn components: vendored, not linted, don't edit by hand
+├── hooks/                    # every React hook, one use-<name>.ts per topic
 ├── config/                   # Firebase client and Admin SDK setup
-├── lib/utils.ts              # shadcn's cn helper
+├── lib/                      # client files with only logic (date-input.ts), and shadcn's utils.ts
 ├── types/                    # every named type, one <module>.type.ts per module
 ├── proxy.ts
 ├── generated/prisma/         # Prisma client (generated, gitignored)
@@ -157,7 +159,7 @@ inkwell/src/
 
 - **Every test file goes in `src/server/tests/<module>/`,** the same folder name as the file it tests (`src/server/library/status.rules.ts` → `tests/library/status.rules.test.ts`), and is named after it. A route handler's test goes in its module's folder (`books-search.route.test.ts` in `tests/books/`). Module folders contain no tests.
 - **Tests import the code under test, and `vi.mock` it, through the `@/server/<module>/<file>` alias,** never by relative path. The alias resolves to the same file the service imports, so `vi.mock("@/server/library/library.model")` replaces it for `library.service.ts` too.
-- **Component tests go in `src/components/tests/<folder>/`,** by the folder of the file tested (`components/common/date-input.ts` → `components/tests/common/date-input.test.ts`, `components/pages/books/new/x.ts` → `components/tests/pages/books/new/x.test.ts`). Import through `@/components/…`.
+- **Component tests go in `src/components/tests/<folder>/`,** by the folder of the file tested (`components/pages/books/new/X.tsx` → `components/tests/pages/books/new/X.test.tsx`, `lib/date-input.ts` → `components/tests/lib/date-input.test.ts`, `hooks/use-mobile.ts` → `components/tests/hooks/use-mobile.test.tsx`). Import through `@/components/…`, `@/lib/…` and `@/hooks/…`.
 - **A component used by more than one page goes in `components/common/`;** one used by a single page stays in that page's folder.
 - Test-only stand-ins live in `src/server/tests/stubs/` and are wired up in `inkwell/vitest.config.ts`.
 
@@ -200,6 +202,9 @@ inkwell/src/
 ## Code style and quality
 
 - **Types live in `src/types/` (rule).** Every named `type` and `interface` is declared in `src/types/<module>.type.ts` (or `.tsx`) and imported from there with `import type`; never declare one next to the code that uses it, exported or not. That includes types derived from code (`z.infer<…>`, `ReturnType<typeof …>`, `(typeof X)[number]`): import the value with `import type` in the types file. Exceptions: inline props (`Readonly<{ book: ShelfBook }>`), helper types local to a test file, the generated Prisma client, and shadcn's vendored `components/ui/`. A name must be unique across `src/types/`, so give file-local names a specific one (`AddBookTab`, not `Tab`).
+- **Hooks live in `src/hooks/` (rule).** Every custom React hook goes in `src/hooks/use-<name>.ts` and is imported as `@/hooks/…`; never declare one in a component's file, exported or not. Exception: shadcn's vendored `components/ui/`.
+- **Contexts live in `src/components/contexts/` (rule).** Every React context goes in `<Name>Context.tsx` there, with its provider, and the hook that reads it goes in `src/hooks/` (`use-books-context.ts`, `use-shelf-selection.ts`, `use-topics.ts`). Never declare one beside the component that uses it. Exception: shadcn's vendored `components/ui/`.
+- **Logic lives in `src/lib/` (rule).** A client file that only handles logic (no component, no hook: text, dates, DOM helpers, label lists) goes in `src/lib/<name>.ts` (`.tsx` when a list holds icons, as `formats.tsx` does) and is imported as `@/lib/…`, never beside the component that uses it. Backend logic stays in its module in `src/server/` (`*.rules.ts`).
 - **Every book add and edit uses `AddBookForm` (rule).** `components/pages/books/new/AddBookForm.tsx` is the only form for adding or editing a book: `/books/new` (no tabs: `lookups` puts the ISBN lookup and scanning in its ISBN field and the search in its title field) and the shelf's edit dialog. Configure it with its props (`book` to fill it, `canEdit` to lock the catalog's title, subtitle and ISBN, `submit`, `hidden`, `editing`, `formId`, `addFormatsOnly`, `header`, `lookups`) rather than building another form; if it can't do something a new screen needs, extend it. **One exception** (asked by the user, 2026-11-28): the book page's "Edit read dates" dialog (`components/pages/books/details/EditReadsDialog.tsx`, `library.controller.editBookReads`, `read-dates.schema.ts`) edits every read's dates; AddBookForm still edits the book and its latest read.
 - **Match the surrounding code:** TypeScript, two-space indentation, double quotes, named exports for helpers and default exports for pages and components. Mobile-first layouts.
 - **`components/ui/sidebar.tsx` is edited by hand** (Phase 8b): `Sidebar` renders a `<nav>` named by its `aria-label`. Re-apply it if `npx shadcn add sidebar` ever overwrites the file.

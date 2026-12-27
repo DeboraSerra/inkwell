@@ -2,7 +2,7 @@ import { Frame } from "@/components/common/Frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getPageTotal } from "@/server/stats/stats.service";
-import { notYet, soFar } from "../year-text";
+import { notYet, soFar } from "@/lib/year-text";
 import { MissingPages } from "./MissingPages";
 
 const TITLE = "Total pages";

@@ -13,7 +13,7 @@ import {
   partsOfDate,
   previousPart,
   splitPastedDate,
-} from "./date-input";
+} from "@/lib/date-input";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useBooksContext } from "@/components/pages/context";
+import { useBooksContext } from "@/hooks/use-books-context";
 import { ReadingStatus } from "@/generated/prisma/enums";
 import { changeBookStatus } from "@/server/library/library.controller";
 import type { LibrarianQuestion, PickBookResult, PickedBook } from "@/types/librarian.type";

@@ -1,12 +1,13 @@
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { prepareReader, readVideoFrame } from "@/components/pages/books/new/barcode-scan";
-import { LiveScanButton, useCameraSupported } from "@/components/pages/books/new/LiveScanButton";
+import { prepareReader, readVideoFrame } from "@/lib/barcode-scan";
+import { useCameraSupported } from "@/hooks/use-camera-supported";
+import { LiveScanButton } from "@/components/pages/books/new/LiveScanButton";
 import { CAMERA_REFUSED, NO_CAMERA, NOT_A_BOOK, SCANNER_FAILED } from "@/server/books/barcode.rules";
 import { expectAccessible } from "../../../a11y";
 
-vi.mock("@/components/pages/books/new/barcode-scan", () => ({ prepareReader: vi.fn(), readVideoFrame: vi.fn() }));
+vi.mock("@/lib/barcode-scan", () => ({ prepareReader: vi.fn(), readVideoFrame: vi.fn() }));
 
 const track = { stop: vi.fn() };
 const getUserMedia = vi.fn();

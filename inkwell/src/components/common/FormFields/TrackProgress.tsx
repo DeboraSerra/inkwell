@@ -38,9 +38,9 @@ import {
   useState,
   useTransition,
 } from "react";
-import { useBooksContext } from "../pages/context";
-import { localToday } from "./date-input";
-import { prefersStill } from "./prefers-still";
+import { useBooksContext } from "@/hooks/use-books-context";
+import { localToday } from "@/lib/date-input";
+import { prefersStill } from "@/lib/prefers-still";
 
 const MEASURE_LABELS: Record<ProgressMeasure, string> = {
   PAGE: "Pages",

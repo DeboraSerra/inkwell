@@ -1,18 +1,27 @@
 "use client";
 
-import { ReadingStatus } from "@/generated/prisma/enums";
-import { startsNewRead } from "@/server/library/status.rules";
-import { Info, PlusCircle } from "lucide-react";
-import { useId, useState } from "react";
-import { todayValues } from "./date-input";
-import { PartialDateField } from "./PartialDateField";
-import { Button } from "@/components/ui/button";
-import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TapTooltip } from "@/components/common/TapTooltip";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { ReadingStatus } from "@/generated/prisma/enums";
+import { todayValues } from "@/lib/date-input";
+import { startsNewRead } from "@/server/library/status.rules";
 import type { ManualBookValues, ReadingState } from "@/types/library.type";
 import type { PastReadSet } from "@/types/ui.type";
+import { Info, PlusCircle } from "lucide-react";
+import { useId, useState } from "react";
+import { PartialDateField } from "./PartialDateField";
 
 const STATUS = [
   { value: "", label: "Not started" },
@@ -33,8 +42,16 @@ const STATUS = [
 
 const MAX_PAST_READS = 20;
 
-const DATE_PARTS = ["StartedDay", "StartedMonth", "StartedYear", "EndedDay", "EndedMonth", "EndedYear"];
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+const DATE_PARTS = [
+  "StartedDay",
+  "StartedMonth",
+  "StartedYear",
+  "EndedDay",
+  "EndedMonth",
+  "EndedYear",
+];
+const lowerFirst = (text: string) =>
+  text.charAt(0).toLowerCase() + text.slice(1);
 
 // The form's text for one read ({ startedYear: "2019" }), renamed for its
 // place in the form ({ pastRead1StartedYear: "2019" }).
@@ -48,9 +65,17 @@ const prefixed = (index: number, values: Record<string, string> = {}) =>
 
 // The sets to start with: what a rejected form sent, or the book's earlier
 // finished reads when editing.
-function initialPastReads(values?: ManualBookValues, saved: { id: string; values: Record<string, string> }[] = []) {
+function initialPastReads(
+  values?: ManualBookValues,
+  saved: { id: string; values: Record<string, string> }[] = [],
+) {
   const sent = values?.pastReads ?? {};
-  if (!Object.keys(sent).length) return saved.map(({ id, values: readValues }) => ({ key: id, id, values: readValues }));
+  if (!Object.keys(sent).length)
+    return saved.map(({ id, values: readValues }) => ({
+      key: id,
+      id,
+      values: readValues,
+    }));
   const sets: PastReadSet[] = [];
   for (let index = 1; index <= MAX_PAST_READS; index++) {
     const id = sent[`pastRead${index}Id`];
@@ -60,7 +85,8 @@ function initialPastReads(values?: ManualBookValues, saved: { id: string; values
         return value ? [[lowerFirst(part), value]] : [];
       }),
     );
-    if (id || Object.keys(readValues).length) sets.push({ key: `sent-${index}`, id, values: readValues });
+    if (id || Object.keys(readValues).length)
+      sets.push({ key: `sent-${index}`, id, values: readValues });
   }
   return sets;
 }
@@ -80,10 +106,14 @@ export function StatusField({
   // Unique per form: the add page keeps several forms mounted at once.
   const uid = useId();
   const [status, setStatus] = useState(values?.status ?? "");
-  const [sets, setSets] = useState<PastReadSet[]>(() => initialPastReads(values, pastReads));
+  const [sets, setSets] = useState<PastReadSet[]>(() =>
+    initialPastReads(values, pastReads),
+  );
   const addSet = () =>
     setSets((current) =>
-      current.length < MAX_PAST_READS ? [...current, { key: `new-${crypto.randomUUID()}` }] : current,
+      current.length < MAX_PAST_READS
+        ? [...current, { key: `new-${crypto.randomUUID()}` }]
+        : current,
     );
   const hasStart =
     status === ReadingStatus.READING || status === ReadingStatus.FINISHED;
@@ -131,7 +161,10 @@ export function StatusField({
           {STATUS.map(({ value, label, info }) => (
             <Field key={value} orientation='horizontal' className='w-fit'>
               <RadioGroupItem id={`${uid}-status-${value}`} value={value} />
-              <FieldLabel htmlFor={`${uid}-status-${value}`} className='font-normal'>
+              <FieldLabel
+                htmlFor={`${uid}-status-${value}`}
+                className='font-normal'
+              >
                 {label}
               </FieldLabel>
               {info && (
@@ -184,9 +217,16 @@ export function StatusField({
                   const number = index + 1;
                   const setValues = prefixed(number, set.values);
                   return (
-                    <div key={set.key} className='flex flex-wrap gap-x-10 gap-y-4'>
+                    <div
+                      key={set.key}
+                      className='flex flex-wrap gap-x-10 gap-y-4'
+                    >
                       {set.id && (
-                        <input type='hidden' name={`pastRead${number}Id`} value={set.id} />
+                        <input
+                          type='hidden'
+                          name={`pastRead${number}Id`}
+                          value={set.id}
+                        />
                       )}
                       <PartialDateField
                         name={`pastRead${number}Started`}
