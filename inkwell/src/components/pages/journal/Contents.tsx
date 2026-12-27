@@ -7,9 +7,6 @@ export const Contents = ({ pages }: Readonly<{ pages: JournalPage[] }>) => {
   const lines = pages.flatMap(({ section, number, path }, index) =>
     section && number === 1 ? [{ title: section.title, path, place: index }] : [],
   );
-  if (lines.length === 0) {
-    return <p className='text-center'>The first pages are still being written.</p>;
-  }
   return (
     <ol className='mx-auto max-w-md'>
       {lines.map(({ title, path, place }) => (

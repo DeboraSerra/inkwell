@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BookFormat, ReadingStatus, TbrReason } from "@/generated/prisma/enums";
 import { canTransition, changeFormats, initialState } from "@/server/library/status.rules";
-import { dayIn, tbrChange, tbrEffect, tbrTotals, uncountedBooks } from "@/server/tbr/tbr.rules";
+import { dayIn, tbrChange, tbrEffect, tbrTotals, tbrYear, uncountedBooks } from "@/server/tbr/tbr.rules";
 import type { ReadingState } from "@/types/library.type";
+import type { TrackedTbrRow } from "@/types/tbr.type";
 
 const { WISHLIST, TO_READ, READING, FINISHED, DNF } = ReadingStatus;
 const { EBOOK, PHYSICAL, AUDIO } = BookFormat;
@@ -155,4 +156,83 @@ it("tbrTotals adds up the books, and each format", () => {
     { formatsBefore: [EBOOK], formatsAfter: [] },
   ];
   expect(tbrTotals(rows)).toEqual({ ALL: 1, EBOOK: 1, PHYSICAL: 0, AUDIO: 1 });
+});
+
+describe("tbrYear", () => {
+  const now = new Date("2027-04-10");
+  const row = (id: string | null, date: string, reason: TbrReason, got?: string, precision: "DAY" | "MONTH" | "YEAR" = "DAY"): TrackedTbrRow => {
+    const isIn = reason === TbrReason.ADDED || reason === TbrReason.BACK || reason === TbrReason.COUNTED;
+    return {
+      userBookId: id,
+      date: new Date(date),
+      reason,
+      formatsBefore: isIn ? [] : [EBOOK],
+      formatsAfter: isIn ? [EBOOK] : [],
+      acquired: got ? { date: new Date(got), precision } : null,
+    };
+  };
+  const { ADDED, STARTED, BACK, COUNTED, REMOVED } = TbrReason;
+  const counted = (count: number) => Array.from({ length: count }, (_, index) => row(`old-${index}`, "2026-12-27", COUNTED, "2026-12-02"));
+  // Each month as "initial +added -removed =total".
+  const months = (rows: TrackedTbrRow[], year = 2027) =>
+    tbrYear(rows, year, now).months.map((month) => month && `${month.initial} +${month.added} -${month.removed} =${month.total}`);
+
+  it("carries each month's total to the next, and leaves out those to come", () => {
+    const rows = [...counted(5), row("a", "2027-01-05", ADDED), row("b", "2027-03-01", ADDED), row("a", "2027-03-02", STARTED)];
+    expect(months(rows)).toEqual(["5 +1 -0 =6", "6 +0 -0 =6", "6 +1 -1 =6", "6 +0 -0 =6", ...Array(8).fill(null)]);
+  });
+
+  it("begins with the books counted, which were never added, and has no month before", () => {
+    expect(months([...counted(5), row("old-0", "2026-12-30", STARTED)], 2026)).toEqual([...Array(11).fill(null), "5 +0 -1 =4"]);
+    expect(months(counted(5), 2025)).toEqual(Array(12).fill(null));
+  });
+
+  it("counts a book added and started in the same month, one that comes back, and a removed one", () => {
+    const rows = [...counted(1), row("a", "2027-01-02", ADDED), row("a", "2027-01-20", STARTED), row("a", "2027-02-03", BACK), row(null, "2027-02-10", REMOVED)];
+    expect(months(rows).slice(0, 3)).toEqual(["1 +1 -1 =1", "1 +1 -1 =1", "1 +0 -0 =1"]);
+  });
+
+  it("adds a book in the month the reader got it", () => {
+    const rows = [...counted(1), row("a", "2027-03-20", ADDED, "2027-01-15"), row("b", "2027-03-20", ADDED, "2027-02-01", "MONTH")];
+    expect(months(rows).slice(0, 3)).toEqual(["1 +1 -0 =2", "2 +1 -0 =3", "3 +0 -0 =3"]);
+  });
+
+  it("begins with a book got before the recording did", () => {
+    const rows = [...counted(1), row("a", "2027-03-20", ADDED, "2020-05-01")];
+    expect(months(rows, 2026).at(-1)).toBe("2 +0 -0 =2");
+    expect(months(rows)[2]).toBe("2 +0 -0 =2");
+  });
+
+  it.each([
+    ["isn't known", undefined],
+    ["is only a year", row("a", "2027-03-20", ADDED, "2027-01-01", "YEAR").acquired],
+    ["is after today", row("a", "2027-03-20", ADDED, "2027-05-01").acquired],
+  ])("adds it in the month it was added to Inkwell when the date %s", (_name, acquired) => {
+    const rows = [...counted(1), { ...row("a", "2027-03-20", ADDED), acquired: acquired ?? null }];
+    expect(months(rows).slice(0, 3)).toEqual(["1 +0 -0 =1", "1 +0 -0 =1", "1 +1 -0 =2"]);
+  });
+
+  it("never has a book on the TBR twice, or gone before it came", () => {
+    // Given away in February, and bought again in March with its first date kept.
+    const again = [row("a", "2026-12-28", ADDED, "2026-12-28"), row("a", "2027-02-01", TbrReason.WISHLIST), row("a", "2027-03-01", ADDED, "2026-12-28")];
+    expect(months(again).slice(0, 3)).toEqual(["1 +0 -0 =1", "1 +0 -1 =0", "0 +1 -0 =1"]);
+    // Started in January, with a date in February written later.
+    const late = [row("a", "2027-01-05", ADDED, "2027-02-01"), row("a", "2027-01-08", STARTED)];
+    expect(months(late).slice(0, 2)).toEqual(["0 +1 -1 =0", "0 +0 -0 =0"]);
+  });
+
+  it("changes no number for a new format", () => {
+    const formats = { ...row("old-0", "2027-01-05", TbrReason.FORMATS), formatsAfter: [EBOOK, AUDIO] };
+    expect(months([...counted(2), formats])[0]).toBe("2 +0 -0 =2");
+  });
+
+  it("ends on the number the rows add up to, whatever the dates", () => {
+    const rows = [...counted(4), row("a", "2027-02-20", ADDED, "2015-01-01"), row("b", "2027-04-10", ADDED), row("old-1", "2027-05-01", STARTED)];
+    expect(tbrYear(rows, 2027, now).months[3]?.total).toBe(tbrTotals(rows).ALL);
+  });
+
+  it("is empty with no rows, and in a year to come", () => {
+    expect(tbrYear([], 2027, now)).toEqual({ began: null, isCurrent: true, months: Array(12).fill(null) });
+    expect(tbrYear(counted(1), 2028, now)).toEqual({ began: "2026-12", isCurrent: false, months: Array(12).fill(null) });
+  });
 });

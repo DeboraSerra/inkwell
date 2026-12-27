@@ -39,6 +39,16 @@ test.describe("journal", () => {
     });
   }
 
+  test("has the TBR tracker, on this year's page and on its own address", async ({ page }) => {
+    await page.goto(`/journal/${THIS_YEAR}/contents`);
+    await page.getByRole("link", { name: "TBR tracker" }).first().click();
+    await expectLanded(page, "TBR tracker");
+    await expect(page.getByRole("row", { name: /^December/ })).toBeVisible();
+    await expectAccessible(page);
+    await page.goto(`/journal/${THIS_YEAR - 1}/tbr`);
+    await expect(title(page)).toHaveText("TBR tracker");
+  });
+
   test("changes the page at once with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/journal/${THIS_YEAR}`);

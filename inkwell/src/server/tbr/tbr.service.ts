@@ -1,9 +1,9 @@
 import "server-only";
 import { findUserById } from "@/server/auth/user.model";
 import type { Tx } from "@/types/server.type";
-import type { BookChange } from "@/types/tbr.type";
+import type { BookChange, TbrYear } from "@/types/tbr.type";
 import * as tbrEventModel from "./tbr-event.model";
-import { dayIn, tbrChange } from "./tbr.rules";
+import { dayIn, tbrChange, tbrYear } from "./tbr.rules";
 
 // Records what changes to the reader's books did to their TBR, on the reader's
 // day. In the same transaction as the changes, so there's never one without the
@@ -18,4 +18,14 @@ export async function recordTbrChanges(userId: string, changes: BookChange[], tx
   const user = await findUserById(userId, tx);
   const date = dayIn(user?.timeZone ?? null);
   await tbrEventModel.createTbrEvents(userId, rows.map((row) => ({ ...row, date })), tx);
+}
+
+// A year of the TBR tracker, up to the reader's month.
+export async function getTbrYear(userId: string, year: number): Promise<TbrYear> {
+  const [user, events] = await Promise.all([findUserById(userId), tbrEventModel.listTbrEvents(userId)]);
+  const rows = events.map(({ userBook, ...event }) => ({
+    ...event,
+    acquired: userBook?.acquiredAt ? { date: userBook.acquiredAt, precision: userBook.acquiredAtPrecision } : null,
+  }));
+  return tbrYear(rows, year, dayIn(user?.timeZone ?? null));
 }

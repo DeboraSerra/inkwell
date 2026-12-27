@@ -197,6 +197,12 @@
   color: var(--foreground);
 }
 
+/* A highlighter drawn under handwriting, as in the user's journal (11c1). */
+@utility highlighter {
+  padding-right: 0.25rem;
+  background-image: linear-gradient(to top, color-mix(in oklab, var(--color-anzac-300) 70%, transparent) 45%, transparent 45%);
+}
+
 .dark {
   /* Gold behind or as text is anzac-500: 600 is 4.44:1 on the background, under
      WCAG AA's 4.5:1 (Phase 8b). Rings and charts only need 3:1, so they keep 600. */

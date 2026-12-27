@@ -10,7 +10,7 @@ import type {
 // are last since they take the most pages. One is only in the notebook once
 // it's built, so no link leads to an empty page.
 export const JOURNAL_SECTIONS: readonly JournalSection[] = [
-  { slug: "tbr", title: "TBR tracker", isBuilt: false },
+  { slug: "tbr", title: "TBR tracker", isBuilt: true, isHighlighted: true },
   { slug: "series", title: "Series tracker", isBuilt: false },
   { slug: "reading-tracker", title: "Reading tracker", isBuilt: false },
   { slug: "mosaic", title: "Goal mosaic", isBuilt: false },

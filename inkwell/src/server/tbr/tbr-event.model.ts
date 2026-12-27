@@ -8,3 +8,19 @@ import type { NewTbrEvent } from "@/types/tbr.type";
 export function createTbrEvents(userId: string, events: NewTbrEvent[], db: Db = prisma) {
   return db.tbrEvent.createMany({ data: events.map((event) => ({ ...event, userId })) });
 }
+
+// All of a reader's, oldest first, each with when they got its book.
+export function listTbrEvents(userId: string, db: Db = prisma) {
+  return db.tbrEvent.findMany({
+    where: { userId },
+    select: {
+      userBookId: true,
+      date: true,
+      formatsBefore: true,
+      formatsAfter: true,
+      reason: true,
+      userBook: { select: { acquiredAt: true, acquiredAtPrecision: true } },
+    },
+    orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+  });
+}

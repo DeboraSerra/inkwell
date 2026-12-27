@@ -4,10 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
 import NotebookLayout from "@/app/(app)/journal/[year]/layout";
+import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
 import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { getJournalYears } from "@/server/stats/stats.service";
+import { getTbrYear } from "@/server/tbr/tbr.service";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("next/font/google", () => ({ Caveat: () => ({ variable: "font-caveat" }) }));
@@ -22,6 +24,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn() }));
+vi.mock("@/server/tbr/tbr.service", () => ({ getTbrYear: vi.fn() }));
 vi.mock("@/server/notebook/notebook.service", () => ({ getCoverMessage: vi.fn() }));
 vi.mock("@/server/notebook/notebook.controller", () => ({ saveCover: vi.fn() }));
 
@@ -49,6 +52,7 @@ beforeEach(() => {
   vi.stubEnv("NODE_ENV", "development");
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
   vi.mocked(getJournalYears).mockResolvedValue([2025, 2026]);
+  vi.mocked(getTbrYear).mockResolvedValue({ began: null, isCurrent: true, months: Array(12).fill(null) });
 });
 
 describe("the journal", () => {
@@ -89,6 +93,16 @@ describe("the journal", () => {
     expect(getCoverMessage).toHaveBeenCalledTimes(1);
     await show("2026", "reviews");
     expect(getCoverMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the TBR only when its page is nearby", async () => {
+    vi.mocked(getTbrYear).mockClear();
+    await show("2025", "reviews");
+    expect(getTbrYear).not.toHaveBeenCalled();
+    await show("2025", "tbr");
+    expect(getTbrYear).toHaveBeenCalledExactlyOnceWith("user-1", 2025);
+    expect(screen.getByRole("heading", { level: 1, name: "TBR tracker" }).querySelector(".highlighter")).toBeTruthy();
+    expect(screen.getAllByText("Nothing has been on your TBR yet.").length).toBeGreaterThan(0);
   });
 
   it("goes from page to page, saying where to", async () => {
@@ -140,8 +154,9 @@ describe("the journal", () => {
   it("leaves out what isn't built once deployed", async () => {
     vi.stubEnv("NODE_ENV", "production");
     await show("2026", "contents");
-    expect(screen.getByText("The first pages are still being written.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
+    const built = JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt).map(({ title }) => title);
+    const lines = within(screen.getByRole("region", { name: "Contents" })).getAllByRole("link");
+    expect(lines.map((line) => line.querySelector("span")?.textContent)).toEqual(built);
     await expect(JournalPage(props("2026", "mosaic"))).rejects.toThrow("not found");
   });
 

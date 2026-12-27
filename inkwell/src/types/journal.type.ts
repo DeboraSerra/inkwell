@@ -64,7 +64,8 @@ export type LogRead = FinishedRead & {
 };
 
 // A section of the notebook. `isBuilt` once its page exists (11a2).
-export type JournalSection = { slug: string; title: string; isBuilt: boolean };
+// `isHighlighted` draws a highlighter under its title.
+export type JournalSection = { slug: string; title: string; isBuilt: boolean; isHighlighted?: boolean };
 
 // A page of a year's notebook, in order. The cover and the contents have no
 // section, and a long section goes on to pages 2, 3 and so on.

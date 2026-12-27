@@ -3,6 +3,7 @@ import { journalPages, nearbyPages, openPage, shownSections } from "@/lib/journa
 import { requireUser } from "@/server/auth/auth.guard";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { getJournalYears } from "@/server/stats/stats.service";
+import { getTbrYear } from "@/server/tbr/tbr.service";
 import type { JournalRouteProps } from "@/types/journal.type";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -38,13 +39,19 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
   );
   if (!known || !opened) notFound();
   const { path } = opened.page;
-  const hasCover = nearbyPages(pages, path).some(({ isCover }) => isCover);
+  // Only what the pages that come with this one need.
+  const nearby = nearbyPages(pages, path);
+  const [coverMessage, tbr] = await Promise.all([
+    nearby.some(({ isCover }) => isCover) ? getCoverMessage(user.id, known) : undefined,
+    nearby.some(({ section }) => section?.slug === "tbr") ? getTbrYear(user.id, known) : undefined,
+  ]);
   return (
     <Journal
       year={known}
       pages={pages}
       path={path}
-      coverMessage={hasCover ? await getCoverMessage(user.id, known) : undefined}
+      coverMessage={coverMessage}
+      tbr={tbr}
     />
   );
 }

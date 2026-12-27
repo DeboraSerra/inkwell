@@ -6,13 +6,15 @@ import { PageYear } from "./PageYear";
 // is small for its size, so text is text-xl.
 // Whatever is inside takes the paper's colors; dialogs and menus it opens are
 // outside it, so they keep the app's. Of two pages side by side, the one the
-// address opens has the h1.
+// address opens has the h1. A highlighted title is drawn under like the
+// months of the TBR tracker (11c1).
 export function Paper({
   title,
   heading: Heading = "h1",
   className,
   year,
   isLeft,
+  isHighlighted = false,
   children,
 }: Readonly<{
   title: string;
@@ -20,6 +22,7 @@ export function Paper({
   className?: string;
   year: number;
   isLeft: boolean;
+  isHighlighted?: boolean;
   children: ReactNode;
 }>) {
   const headingId = useId();
@@ -36,9 +39,12 @@ export function Paper({
       <Heading
         id={headingId}
         tabIndex={Heading === "h1" ? -1 : undefined}
-        className='mb-4 text-center font-hand text-[1.75rem] leading-10 @max-xs:text-2xl @max-xs:leading-10 font-bold outline-none @4xl:mb-6 @4xl:text-4xl @4xl:leading-12'
+        className={cn(
+          "mb-4 text-center font-hand text-[1.75rem] leading-10 @max-xs:text-2xl @max-xs:leading-10 font-bold outline-none @4xl:mb-6 @4xl:text-4xl @4xl:leading-12",
+          isHighlighted && "mb-2 @4xl:mb-3",
+        )}
       >
-        {title}
+        {isHighlighted ? <span className='highlighter'>{title}</span> : title}
       </Heading>
       <PageYear year={year} isLeft={isLeft} />
       {children}

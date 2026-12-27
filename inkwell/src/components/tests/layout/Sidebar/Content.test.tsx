@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
 import { Content } from "@/components/layout/Sidebar/Content";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { withSidebar } from "../sidebar-wrapper";
@@ -74,10 +75,10 @@ describe("Sidebar Content", () => {
     await expectAccessible();
   });
 
-  it("has only the cover and contents until a section is built, once deployed", () => {
+  it("has only the sections that are built, once deployed", () => {
     vi.stubEnv("NODE_ENV", "production");
     pathname = "/journal/2026";
     show();
-    expect(within(screen.getByRole("list", { name: "Journals" })).getAllByRole("link").map((link) => link.textContent)).toEqual(["Cover", "Contents"]);
+    expect(within(screen.getByRole("list", { name: "Journals" })).getAllByRole("link").map((link) => link.textContent)).toEqual(["Cover", "Contents", ...JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt).map(({ title }) => title)]);
   });
 });
