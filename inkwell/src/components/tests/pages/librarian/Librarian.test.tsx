@@ -64,7 +64,7 @@ describe("Librarian", () => {
     expect(pickAnyBook).toHaveBeenCalledWith([]);
     expect((await screen.findByRole("link", { name: "Title a" })).getAttribute("href")).toBe("/books/a");
     expect(facts()).toEqual(["Romance", "Slow Burn", "Medium", "eBook"].map((text) => expect.stringMatching(new RegExp(text, "i"))));
-    expect(screen.getByRole("status").textContent).toContain("Picked Title a.");
+    expect(within(screen.getByRole("region", { name: "Any book" })).getByRole("status").textContent).toContain("Picked Title a.");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Pick another" }));
     await expectAccessible();
   });

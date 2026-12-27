@@ -1,6 +1,7 @@
 import type { BookFormat, LengthCategory } from "@/generated/prisma/enums";
 import type { usePick } from "@/components/pages/librarian/use-pick";
-import type { BookDetails } from "./books.type";
+import type { DICE } from "@/server/librarian/librarian.rules";
+import type { BookDetails, ListedBook } from "./books.type";
 
 // The book the Librarian picked, with what helps the reader decide.
 export type PickedBook = Pick<
@@ -11,7 +12,13 @@ export type PickedBook = Pick<
 // `startedOver` when every book had been picked, so they all count again. No
 // book when the TBR is empty.
 // `missed` are the answers the book doesn't meet, when it's only the closest.
-export type LibrarianPick = { book?: PickedBook; startedOver?: boolean; missed?: LibrarianQuestion[] };
+// `rolls` are the numbers the die landed on (9g3), the last one the book's.
+export type LibrarianPick = {
+  book?: PickedBook;
+  startedOver?: boolean;
+  missed?: LibrarianQuestion[];
+  rolls?: number[];
+};
 
 export type PickBookResult = LibrarianPick & { error?: string };
 
@@ -57,3 +64,11 @@ export type BookTraits = {
 
 // `left` is how many books meet the answers before it.
 export type AskedQuestion = { id: LibrarianQuestion; options: string[]; left: number };
+
+// The dice, by how many sides they have.
+export type DieSides = (typeof DICE)[number];
+
+export type LoadDiceBooksResult = { books?: ListedBook[]; error?: string };
+
+// A die at rest, showing a number once it was rolled, or tumbling.
+export type DieFace = { value?: number; isRolling?: boolean };

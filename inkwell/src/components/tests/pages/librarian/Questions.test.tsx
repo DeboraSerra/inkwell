@@ -17,19 +17,19 @@ const traits = (fields: Partial<BookTraits>): BookTraits => ({
   genre: [],
   trope: [],
   length: [],
-  format: ["EBOOK"],
+  format: ["AUDIO"],
   series: [],
   ...fields,
 });
 const books = [
-  traits({ mood: ["DARK"], series: ["STANDALONE"], genre: ["Romance"], trope: ["First Love"], length: ["FAST"], format: ["AUDIO"] }),
+  traits({ mood: ["DARK"], series: ["STANDALONE"], genre: ["Romance"], trope: ["First Love"], length: ["FAST"] }),
   traits({ mood: ["DARK"], series: ["STANDALONE"], genre: ["Romance"], trope: ["First Love"], length: ["FAST"] }),
   traits({ mood: ["DARK"], series: ["STANDALONE"], genre: ["Romance"], trope: ["First Love"], length: ["LONG"] }),
   traits({ mood: ["DARK"], series: ["STANDALONE"], genre: ["Romance"], trope: ["Love Triangle"] }),
   traits({ mood: ["DARK"], series: ["STANDALONE"], genre: ["Mystery"], trope: ["The Quest"] }),
   traits({ mood: ["DARK"], series: ["SERIES"] }),
   traits({ mood: ["COZY"], series: ["SERIES"], genre: ["Romance"], trope: ["First Love"] }),
-  traits({ mood: ["COZY"], series: ["STANDALONE"], genre: ["Fantasy"], trope: ["The Quest"] }),
+  traits({ mood: ["COZY"], series: ["STANDALONE"], genre: ["Fantasy"], trope: ["The Quest"], format: ["EBOOK"] }),
 ];
 const picked = (id: string): PickedBook => ({
   id,
@@ -61,14 +61,17 @@ describe("Questions", () => {
     expect(screen.getByRole("button", { name: "Any" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByRole("button", { name: "Pick a book now" })).toBeNull();
     await expectAccessible();
+    await click("Audiobook");
+    expect(question()).toBe("What are you in the mood for?");
+    expect(screen.getByText("Question 2, 7 books to choose from")).toBeTruthy();
     await click("Dark or tense");
     expect(question()).toBe("A series or a standalone?");
-    expect(screen.getByText("Question 2, 6 books to choose from")).toBeTruthy();
+    expect(screen.getByText("Question 3, 6 books to choose from")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 3 }));
-    for (const name of ["A standalone", "Romance", "First Love", "Something fast", "Audiobook"]) await click(name);
+    for (const name of ["A standalone", "Romance", "First Love", "Something fast"]) await click(name);
     const answers = { mood: "DARK", genre: "Romance", trope: "First Love", length: "FAST", format: "AUDIO", series: "STANDALONE" };
     expect(pickByAnswers).toHaveBeenCalledWith(answers, []);
-    const summary = screen.getByText("You asked for: Dark or tense, A standalone, Romance, First Love, Something fast, Audiobook.");
+    const summary = screen.getByText("You asked for: Audiobook, Dark or tense, A standalone, Romance, First Love, Something fast.");
     expect(document.activeElement).toBe(summary);
     expect(await screen.findByText("Title a")).toBeTruthy();
     expect(screen.queryByText(/closest match/)).toBeNull();
@@ -77,6 +80,7 @@ describe("Questions", () => {
 
   it("offers only what the earlier answers leave, and stops when one book is left", async () => {
     render(<Questions books={books} />);
+    await click("Any");
     await click("Cozy");
     await click("Any");
     expect(screen.queryByRole("button", { name: "Mystery" })).toBeNull();
@@ -88,20 +92,21 @@ describe("Questions", () => {
 
   it("keeps the later answers when going back, unless an earlier one changes", async () => {
     render(<Questions books={books} />);
-    for (const name of ["Dark or tense", "A standalone", "Romance", "Back", "Back"]) await click(name);
+    for (const name of ["Any", "Dark or tense", "A standalone", "Romance", "Back", "Back"]) await click(name);
     expect(screen.getByRole("button", { name: "A standalone" }).getAttribute("aria-pressed")).toBe("true");
     await click("A standalone");
     expect(screen.getByRole("button", { name: "Romance" }).getAttribute("aria-pressed")).toBe("true");
     for (const name of ["Back", "Back", "Any"]) await click(name);
-    // Changing the first answer dropped the others.
+    // Changing an earlier answer dropped the others.
     expect(screen.queryByRole("button", { name: "Pick a book now" })).toBeNull();
-    for (let left = 0; left < 5; left++) await click("Any");
+    for (let left = 0; left < 4; left++) await click("Any");
     expect(pickByAnswers).toHaveBeenCalledWith({}, []);
     expect(screen.getByText(/said any to every question/)).toBeTruthy();
   });
 
   it("can pick before the last question", async () => {
     render(<Questions books={books} />);
+    await click("Any");
     await click("Cozy");
     await click("Pick a book now");
     expect(pickByAnswers).toHaveBeenCalledWith({ mood: "COZY" }, []);
@@ -111,6 +116,7 @@ describe("Questions", () => {
   it("says what the closest book doesn't match, and picks another", async () => {
     vi.mocked(pickByAnswers).mockResolvedValue({ book: picked("a"), missed: ["mood"] });
     render(<Questions books={books} />);
+    await click("Any");
     await click("Cozy");
     await click("Pick a book now");
     expect(await screen.findByText("This is the closest match. It doesn't match: Cozy.")).toBeTruthy();
@@ -124,13 +130,15 @@ describe("Questions", () => {
 
   it("starts again from the first question, still not repeating books", async () => {
     render(<Questions books={books} />);
+    await click("Any");
     await click("Cozy");
     await click("Pick a book now");
     await screen.findByText("Title a");
     await click("Start again");
-    expect(question()).toBe("What are you in the mood for?");
+    expect(question()).toBe("How do you want to read it?");
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 3 }));
-    expect(screen.getByRole("button", { name: "Cozy" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Any" }).getAttribute("aria-pressed")).toBe("false");
+    await click("Any");
     await click("Dark or tense");
     await click("Pick a book now");
     expect(pickByAnswers).toHaveBeenLastCalledWith({ mood: "DARK" }, ["a"]);
@@ -138,6 +146,7 @@ describe("Questions", () => {
 
   it("starts reading the book", async () => {
     render(<Questions books={books} />);
+    await click("Any");
     await click("Cozy");
     await click("Pick a book now");
     await screen.findByText("Title a");
@@ -149,6 +158,7 @@ describe("Questions", () => {
   it("says when no book could be picked", async () => {
     vi.mocked(pickByAnswers).mockRejectedValue(new Error("offline"));
     render(<Questions books={books} />);
+    await click("Any");
     await click("Cozy");
     await click("Pick a book now");
     expect((await screen.findByRole("alert")).textContent).toContain("Try again");

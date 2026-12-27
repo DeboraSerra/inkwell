@@ -9,7 +9,8 @@ import { useState, useTransition } from "react";
 
 // A way to pick a book, and what became of it. The books picked are only
 // remembered while the page is open, so "Pick another" doesn't repeat them.
-export function usePick() {
+// `onReading` hears of a book leaving the TBR.
+export function usePick(onReading?: (book: PickedBook) => void) {
   const router = useRouter();
   const { refresh } = useBooksContext();
   const [book, setBook] = useState<PickedBook>();
@@ -54,6 +55,7 @@ export function usePick() {
       if (result.error) return;
       clear();
       setReading(chosen);
+      onReading?.(chosen);
       router.refresh();
       // The shelves are kept in the app-wide context.
       refresh();

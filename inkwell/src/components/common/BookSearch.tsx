@@ -1,17 +1,17 @@
 "use client";
 
-import { BookCover } from "@/components/common/BookCover";
 import { Input } from "@/components/ui/input";
-import type { LogBook } from "@/types/journal.type";
+import type { ListedBook } from "@/types/books.type";
 import { type ReactNode, useState } from "react";
+import { BookCover } from "./BookCover";
 
 // A long TBR isn't drawn whole: the search reaches the rest.
 const SHOWN = 50;
 
-const matches = (book: LogBook, query: string) =>
+const matches = (book: ListedBook, query: string) =>
   [book.title, ...book.authors].some((text) => text.toLowerCase().includes(query));
 
-export const BookLabel = ({ book }: Readonly<{ book: LogBook }>) => (
+export const BookLabel = ({ book }: Readonly<{ book: ListedBook }>) => (
   <>
     <BookCover src={book.coverUrl} lazy className='h-12 w-8' width={32} height={48} />
     <span className='flex min-w-0 grow flex-col'>
@@ -25,10 +25,10 @@ export const BookLabel = ({ book }: Readonly<{ book: LogBook }>) => (
 
 // Books to choose from in a dialog, with a search over them. `children` draws
 // each one's row, as a list item.
-export function BookSearch({
+export function BookSearch<T extends ListedBook>({
   books,
   children,
-}: Readonly<{ books: LogBook[]; children: (book: LogBook) => ReactNode }>) {
+}: Readonly<{ books: T[]; children: (book: T) => ReactNode }>) {
   const [query, setQuery] = useState("");
   const found = books.filter((book) => matches(book, query.trim().toLowerCase()));
   return (

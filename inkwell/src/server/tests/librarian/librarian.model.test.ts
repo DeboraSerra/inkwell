@@ -10,6 +10,8 @@ describe("librarian.model", () => {
   it("lists only this reader's TBR", async () => {
     await model.listTbrIds("user-1");
     expect(userBook.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }));
+    await model.listTbrCovers("user-1");
+    expect(userBook.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where }));
     await model.listTbrBooks("user-1");
     expect(userBook.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where }));
   });

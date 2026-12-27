@@ -13,6 +13,20 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+// Nor IntersectionObserver, which carousels watch their slides with.
+globalThis.IntersectionObserver ??= class {
+  root = null;
+  rootMargin = "";
+  scrollMargin = "";
+  thresholds = [];
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+};
+
 // Nor matchMedia, which the shadcn sidebar reads through useIsMobile. Tests that
 // need a phone width stub it themselves.
 globalThis.matchMedia ??= (query: string) =>

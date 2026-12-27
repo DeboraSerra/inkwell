@@ -263,7 +263,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 ## 9g — The Librarian page
 
-⏳ In progress: 9g1 and 9g2 ✅ built (2026-12-26); 9g3 planned. First asked by the user on 2026-12-19 as suggestions on the dashboard; **on 2026-12-26 the user made it a page of its own, the Librarian, that picks one book to read next from the TBR.**
+⏳ In progress: ✅ 9g1, 9g2 and 9g3 built (2026-12-26). First asked by the user on 2026-12-19 as suggestions on the dashboard; **on 2026-12-26 the user made it a page of its own, the Librarian, that picks one book to read next from the TBR.**
 
 **Decided by the user**
 
@@ -312,7 +312,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 - `librarian.rules.ts`: `MOODS` (what each mood stands for), `traitsOf` (the answers each book meets), `questionsFor` and `pickByAnswers`.
 - **Each question offers only what still leaves a match** for the answers before it, and isn't asked once no answer could narrow them. Fixed on 2026-12-26 after the user's check: the answers were offered from the whole TBR, so 98% of random answer sets had no full match and got a merely close book.
-- **The mood and the series weigh the most** (the user, 2026-12-26: "some questions have more weight than others, like standalone or funny"): they're asked first, so no later answer can cost them, and they outweigh the rest when picking the closest.
+- **The format, the mood and the series weigh the most** (the user, 2026-12-26: "some questions have more weight than others, like standalone or funny", then the format too): they're asked first, the format before all since most of the TBR is ebooks and it would rarely be asked later, so no later answer can cost them, and they outweigh the rest when picking the closest.
 - `components/pages/librarian/Questions.tsx`, above "Any book", with an "Any" at the end of each question's options (instead of a Skip button, the user, 2026-12-26), Back, and "Pick a book now" once something is answered. `use-pick.ts`, `PickResult.tsx` and `PickButtons.tsx` are shared with "Any book", for the dice to reuse.
 - "Pick another" stays within the books meeting every answer, then starts over. The closest book, with what it misses, is only for a TBR that changed since the page opened.
 - Length is asked as fast (novella and short), in between (medium) or long.
@@ -325,6 +325,18 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 3. Fewer books than sides: question 30.
 4. With reduced motion set, the die shows its result without rolling. The result is announced to screen readers.
 5. How it's drawn: question 31.
+
+✅ Built on 2026-12-26 (to check signed in; no migration, no new dependency).
+
+**Outcome**
+
+- `components/pages/librarian/Dice/`: `Die.tsx` (the six dice as SVG, in light colors from the palette), `DiceBooksDialog.tsx` and the section itself, below "Any book".
+- `librarian.rules.rollDie` rolls on the server and returns every number, so the die can show the empty ones. After two empty numbers the next roll lands on a book, so nobody waits long; every book stays equally likely.
+- **The die is the button** (the user, 2026-12-26: on a phone the die was too low and its button lower still): tapping it rolls, and the page scrolls to the result when it's off the screen.
+- **The chosen books are a carousel of numbered covers** (`DiceCovers.tsx`, shadcn's `ui/carousel.tsx`), with arrows when they don't all fit, and the title written on generic covers as in the reading tracker. The one rolled is outlined, and the carousel moves to it.
+- **The number of books decides the die** (the user, 2026-12-26: no choosing the die): the reader only chooses 2 to 20 books, and `librarian.rules.dieFor` gives the smallest die with a number for each. This replaces step 1 above. A book being read comes off the die, which can make it a smaller one.
+- `BookSearch.tsx` moved from the dashboard to `components/common/`, shared with the streak log and the TBR dialog.
+- The roll is an `animate-die-roll` animation in `globals.css`; with reduced motion the result shows at once.
 
 ## 9f — Closing
 
@@ -372,7 +384,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 27. **A year with no goal (9b8): what does the goal chart show?** Decided on 2026-12-26 as recommended. Only the count for a past year, or the form to set one as for this year? Recommended: only the count for past years, the form for this year and the next.
 28. **Librarian (9g1): in the phone tab bar?** Built on 2026-12-26 as recommended: a tab. A fourth tab beside Home, Shelves and Add, or only under "More"? Recommended: a tab.
 29. **Librarian (9g2): what moods?** Built on 2026-12-26 as proposed. Books have no mood saved, so each mood stands for certain genres, tropes and tags. Proposed: Cozy (cozy, small town, sweet romance), Funny (humor, romantic comedy), Romantic (romance, slow burn), Dark or tense (suspense, crime, thrillers), Magical (fantasy, magic, paranormal), Emotional (family drama, coming of age).
-30. **Librarian (9g3): fewer books than sides?** For example 5 books on a 6-sided die: roll again by itself when it lands on an empty number, or require exactly as many books as sides? Recommended: roll again by itself, as part of the animation.
-31. **Librarian (9g3): how is the die drawn?** Flat illustrated dice in the app's colors that tumble and land (no new dependency), or real 3D dice (needs a 3D library, a much heavier page)? Recommended: illustrated.
+30. **Librarian (9g3): fewer books than sides?** Built on 2026-12-26 as recommended: it rolls again by itself. For example 5 books on a 6-sided die: roll again by itself when it lands on an empty number, or require exactly as many books as sides? Recommended: roll again by itself, as part of the animation.
+31. **Librarian (9g3): how is the die drawn?** Built on 2026-12-26 as recommended: illustrated. Flat illustrated dice in the app's colors that tumble and land (no new dependency), or real 3D dice (needs a 3D library, a much heavier page)? Recommended: illustrated.
 32. **Librarian: remember past picks?** Built on 2026-12-26 as recommended: only in the same visit. So "Pick another" never repeats one in the same visit (nothing stored), or for good, with a "not now" that hides a book for a while (a new table)? Recommended: only in the same visit.
 33. **Librarian: books later in a series?** Built on 2026-12-26 as recommended: left to the reader. Nothing saves a book's place in its series, so book 3 can be picked before book 1. Leave it to the reader, who can pick again? Recommended: yes.

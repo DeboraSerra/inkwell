@@ -3,9 +3,9 @@
 // Server actions for the Librarian. Everything exported here is a public
 // endpoint, so each one authenticates and validates its own input.
 import { requireUser } from "@/server/auth/auth.guard";
-import { DomainError } from "@/server/errors";
-import type { LibrarianPick, PickBookResult } from "@/types/librarian.type";
-import { answersSchema, pickedSchema } from "./librarian.schema";
+import { DomainError, ValidationError } from "@/server/errors";
+import type { LibrarianPick, LoadDiceBooksResult, PickBookResult } from "@/types/librarian.type";
+import { answersSchema, pickedSchema, rollSchema } from "./librarian.schema";
 import * as librarianService from "./librarian.service";
 
 const INVALID_REQUEST = "That request isn't valid.";
@@ -14,6 +14,7 @@ async function toResult(pick: Promise<LibrarianPick>): Promise<PickBookResult> {
   try {
     return await pick;
   } catch (error) {
+    if (error instanceof ValidationError) return { error: error.message };
     // Removed from the library just as it was picked.
     if (error instanceof DomainError) return { error: "That book is gone from your library. Pick again." };
     throw error;
@@ -33,4 +34,16 @@ export async function pickByAnswers(answers: unknown, picked: unknown): Promise<
   const parsedPicked = pickedSchema.safeParse(picked);
   if (!parsedAnswers.success || !parsedPicked.success) return { error: INVALID_REQUEST };
   return toResult(librarianService.pickByAnswers(user.id, parsedAnswers.data, parsedPicked.data));
+}
+
+export async function loadDiceBooks(): Promise<LoadDiceBooksResult> {
+  const user = await requireUser();
+  return { books: await librarianService.listDiceBooks(user.id) };
+}
+
+export async function rollDice(bookIds: unknown): Promise<PickBookResult> {
+  const user = await requireUser();
+  const parsed = rollSchema.safeParse(bookIds);
+  if (!parsed.success) return { error: INVALID_REQUEST };
+  return toResult(librarianService.rollDice(user.id, parsed.data));
 }

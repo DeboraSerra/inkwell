@@ -1,7 +1,7 @@
 import { BookFormat } from "@/generated/prisma/enums";
 import type { LengthChoice, Mood } from "@/types/librarian.type";
 import { z } from "zod";
-import { LENGTHS, MOODS, SERIES_CHOICES } from "./librarian.rules";
+import { LENGTHS, MAX_DICE_BOOKS, MOODS, SERIES_CHOICES } from "./librarian.rules";
 
 // More than any TBR should hold, but not an unlimited request.
 const MAX_PICKED = 5000;
@@ -19,3 +19,10 @@ export const answersSchema = z.strictObject({
   format: z.enum(BookFormat).optional(),
   series: z.enum(SERIES_CHOICES).optional(),
 });
+
+// The library ids of the books on the die, one per number.
+export const rollSchema = z
+  .array(z.string().min(1).max(64))
+  .min(2)
+  .max(MAX_DICE_BOOKS)
+  .refine((bookIds) => new Set(bookIds).size === bookIds.length);

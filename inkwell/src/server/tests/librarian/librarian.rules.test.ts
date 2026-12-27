@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import genres from "../../../../assets/lists/genres";
 import tropes from "../../../../assets/lists/tropes";
-import { MOODS, pickAny, pickByAnswers, questionsFor, traitsOf } from "@/server/librarian/librarian.rules";
+import { dieFor, MOODS, pickAny, pickByAnswers, questionsFor, rollDie, traitsOf } from "@/server/librarian/librarian.rules";
 import type { LibrarianAnswers, TbrBook } from "@/types/librarian.type";
 
 const first = () => 0;
@@ -140,13 +140,19 @@ describe("pickByAnswers", () => {
     expect(pickByAnswers([], answers, [], first)).toBeNull();
   });
 
-  it("gives the closest when none does, the mood and series outweighing the rest", () => {
+  it("gives the closest when none does, the format, mood and series outweighing the rest", () => {
     expect(pickByAnswers(shelf.slice(0, 2), answers, [], first)).toEqual({ id: "genre", startedOver: false, missed: ["length"] });
-    const rest = { genre: "Romance", trope: "First Love", lengthCategory: "LONG", formats: ["AUDIO"] } as const;
-    const books = [book("rest", { ...rest, formats: ["AUDIO"], tags: ["series"] }), book("funny", { tags: ["humor", "series"] }), book("alone")];
-    const given: LibrarianAnswers = { genre: "Romance", trope: "First Love", length: "LONG", format: "AUDIO" };
+    const rest = { genre: "Romance", trope: "First Love", lengthCategory: "LONG" } as const;
+    const books = [
+      book("rest", { ...rest, tags: ["series"] }),
+      book("funny", { tags: ["humor", "series"] }),
+      book("alone"),
+      book("audio", { formats: ["AUDIO"], tags: ["series"] }),
+    ];
+    const given: LibrarianAnswers = { genre: "Romance", trope: "First Love", length: "LONG" };
     expect(pickByAnswers(books, { ...given, mood: "FUNNY" }, [], first)?.id).toBe("funny");
     expect(pickByAnswers(books, { ...given, series: "STANDALONE" }, [], first)?.id).toBe("alone");
+    expect(pickByAnswers(books, { ...given, format: "AUDIO" }, [], first)?.id).toBe("audio");
   });
 });
 
@@ -160,14 +166,14 @@ describe("the questions", () => {
   const options = (answers: LibrarianAnswers) =>
     Object.fromEntries(questionsFor(shelf, answers).map((question) => [question.id, question.options]));
 
-  it("asks the mood and series first, and offers only what the books have", () => {
+  it("asks the format, mood and series first, and offers only what the books have", () => {
     expect(questionsFor(shelf, {})).toEqual([
+      { id: "format", options: ["EBOOK", "AUDIO"], left: 4 },
       { id: "mood", options: ["ROMANTIC", "MAGICAL"], left: 4 },
       { id: "series", options: ["SERIES", "STANDALONE"], left: 4 },
       { id: "genre", options: ["Romance", "Fantasy", "Mystery"], left: 4 },
       { id: "trope", options: ["First Love", "Love Triangle", "The Quest"], left: 4 },
       { id: "length", options: ["FAST", "LONG"], left: 4 },
-      { id: "format", options: ["EBOOK", "AUDIO"], left: 4 },
     ]);
   });
 
@@ -178,7 +184,7 @@ describe("the questions", () => {
   });
 
   it("leaves out a question no answer could narrow", () => {
-    expect(questionsFor(shelf, { genre: "Mystery" }).map(({ id }) => id)).toEqual(["mood", "series", "genre"]);
+    expect(questionsFor(shelf, { genre: "Mystery" }).map(({ id }) => id)).toEqual(["format", "mood", "series", "genre"]);
     expect(questionsFor([], {})).toEqual([]);
     expect(questionsFor(shelf.slice(0, 1), {})).toEqual([]);
   });
@@ -201,5 +207,42 @@ describe("the questions", () => {
       else for (const option of question.options) walk({ ...answers, [question.id]: option }, step + 1);
     };
     walk({}, 0);
+  });
+});
+
+describe("dieFor", () => {
+  it.each([
+    [2, 4],
+    [4, 4],
+    [5, 6],
+    [8, 8],
+    [9, 10],
+    [11, 12],
+    [13, 20],
+    [20, 20],
+  ])("gives %i books a die with %i sides", (count, sides) => {
+    expect(dieFor(count)).toBe(sides);
+  });
+});
+
+describe("rollDie", () => {
+  // Lands on these numbers in turn.
+  const landing = (...numbers: number[]) => vi.fn(() => (numbers.shift() ?? 1) - 1);
+
+  it("stops at the first number with a book", () => {
+    const chance = landing(5);
+    expect(rollDie(6, 6, chance)).toEqual([5]);
+    expect(chance).toHaveBeenCalledWith(6);
+    expect(rollDie(6, 3, landing(3))).toEqual([3]);
+  });
+
+  it("rolls again on an empty number", () => {
+    expect(rollDie(6, 3, landing(4, 2))).toEqual([4, 2]);
+  });
+
+  it("lands on a book after two empty numbers, however many are empty", () => {
+    const chance = landing(20, 3, 2);
+    expect(rollDie(20, 2, chance)).toEqual([20, 3, 2]);
+    expect(chance.mock.calls).toEqual([[20], [20], [2]]);
   });
 });

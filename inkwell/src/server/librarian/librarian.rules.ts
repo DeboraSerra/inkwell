@@ -67,12 +67,12 @@ export const LENGTHS: Record<LengthChoice, LengthCategory[]> = {
 export const SERIES_CHOICES: SeriesChoice[] = ["SERIES", "STANDALONE"];
 
 // The order they're asked in: each one only offers what the answers before it
-// leave, so those that matter most to the reader, the mood and the series,
-// come first and are never given up for a later one.
-const QUESTIONS: LibrarianQuestion[] = ["mood", "series", "genre", "trope", "length", "format"];
+// leave, so those that matter most to the reader (the format, the mood and the
+// series) come first and are never given up for a later one.
+const QUESTIONS: LibrarianQuestion[] = ["format", "mood", "series", "genre", "trope", "length"];
 
-// The two that matter most outweigh all the others together.
-const WEIGHTS: Record<LibrarianQuestion, number> = { mood: 5, series: 5, genre: 1, trope: 1, length: 1, format: 1 };
+// Each of those three outweighs all the others together.
+const WEIGHTS: Record<LibrarianQuestion, number> = { format: 5, mood: 5, series: 5, genre: 1, trope: 1, length: 1 };
 
 const keysOf = <T extends string>(record: Record<T, unknown>) => Object.keys(record) as T[];
 
@@ -186,4 +186,26 @@ export function pickByAnswers(
     chance,
   );
   return pick && { ...pick, missed: closest.find(({ id }) => id === pick.id)?.missed ?? [] };
+}
+
+export const DICE = [4, 6, 8, 10, 12, 20] as const;
+export const MAX_DICE_BOOKS = 20;
+
+// The smallest die with a number for every book.
+export const dieFor = (count: number) => DICE.find((sides) => sides >= count) ?? MAX_DICE_BOOKS;
+
+// Landing on a number with no book rolls again, but only so many times, so the
+// reader never waits long.
+const MAX_EMPTY_ROLLS = 2;
+
+// The numbers rolled, ending on one that has a book. The books take the first
+// `count` numbers, each as likely as the others.
+export function rollDie(sides: number, count: number, chance: (count: number) => number) {
+  const rolls: number[] = [];
+  while (rolls.length < MAX_EMPTY_ROLLS) {
+    const roll = chance(sides) + 1;
+    rolls.push(roll);
+    if (roll <= count) return rolls;
+  }
+  return [...rolls, chance(count) + 1];
 }

@@ -40,3 +40,17 @@ export function listTbrBooks(userId: string, db: Db = prisma) {
     orderBy: { id: "asc" },
   });
 }
+
+// The TBR to choose the dice's books from.
+export function listTbrCovers(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: tbr(userId),
+    select: {
+      id: true,
+      authors: true,
+      coverUrl: true,
+      book: { select: { title: true, authors: true, coverUrl: true } },
+    },
+    orderBy: [{ book: { title: "asc" } }, { id: "asc" }],
+  });
+}

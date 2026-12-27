@@ -1,6 +1,8 @@
 import { randomInt } from "node:crypto";
 import { catalogTopics, readerTopics, shownTopics } from "@/server/library/book-topics.rules";
+import { ValidationError } from "@/server/errors";
 import { getBookDetails } from "@/server/library/library.service";
+import type { ListedBook } from "@/types/books.type";
 import type { BookTraits, LibrarianAnswers, LibrarianPick, PickedBook, TbrBook } from "@/types/librarian.type";
 import * as librarianModel from "./librarian.model";
 import * as rules from "./librarian.rules";
@@ -45,4 +47,24 @@ export async function pickByAnswers(
   const pick = rules.pickByAnswers(await listTbrBooks(userId), answers, picked, randomInt);
   if (!pick) return {};
   return { book: await getPickedBook(userId, pick.id), startedOver: pick.startedOver, missed: pick.missed };
+}
+
+export async function listDiceBooks(userId: string): Promise<ListedBook[]> {
+  const rows = await librarianModel.listTbrCovers(userId);
+  return rows.map(({ id, authors, coverUrl, book }) => ({
+    id,
+    title: book.title,
+    authors: authors.length ? authors : book.authors,
+    coverUrl: coverUrl ?? book.coverUrl,
+  }));
+}
+
+// Rolls the die that fits these TBR books, which take its first numbers in this order (9g3).
+export async function rollDice(userId: string, bookIds: string[]): Promise<LibrarianPick> {
+  const tbr = new Set((await librarianModel.listTbrIds(userId)).map(({ id }) => id));
+  if (!bookIds.every((id) => tbr.has(id))) {
+    throw new ValidationError("Some of those books aren't on your TBR any more. Choose the books again.");
+  }
+  const rolls = rules.rollDie(rules.dieFor(bookIds.length), bookIds.length, randomInt);
+  return { book: await getPickedBook(userId, bookIds[rolls[rolls.length - 1] - 1]), rolls };
 }

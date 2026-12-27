@@ -214,3 +214,6 @@ export type BookBarcodeResult = { isbn13: string; error?: undefined } | { isbn13
 
 // What one live-scan video frame showed.
 export type LiveFrame = { kind: "book"; isbn13: string } | { kind: "product" } | { kind: "none" };
+
+// A book in a list to choose from (BookSearch).
+export type ListedBook = Pick<ShelfBook, "id" | "title" | "authors" | "coverUrl">;

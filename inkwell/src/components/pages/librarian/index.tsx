@@ -1,6 +1,7 @@
 import { requireUser } from "@/server/auth/auth.guard";
 import { getTbrTraits } from "@/server/librarian/librarian.service";
 import { AnyBook } from "./AnyBook";
+import { Dice } from "./Dice";
 import { Questions } from "./Questions";
 
 // The Librarian (Phase 9g): picks one book to read next from the reader's TBR.
@@ -15,6 +16,7 @@ export const Librarian = async () => {
       </header>
       <Questions books={traits} />
       <AnyBook count={traits.length} />
+      <Dice count={traits.length} />
     </div>
   );
 };

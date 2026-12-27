@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
-import { NotFoundError } from "@/server/errors";
-import { pickAnyBook, pickByAnswers } from "@/server/librarian/librarian.controller";
+import { NotFoundError, ValidationError } from "@/server/errors";
+import { loadDiceBooks, pickAnyBook, pickByAnswers, rollDice } from "@/server/librarian/librarian.controller";
 import * as librarianService from "@/server/librarian/librarian.service";
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
@@ -69,5 +69,42 @@ describe("pickByAnswers", () => {
   it("needs a signed-in reader", async () => {
     vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
     await expect(pickByAnswers({}, [])).rejects.toThrow("redirect");
+  });
+});
+
+describe("the dice", () => {
+  it("loads the signed-in reader's TBR", async () => {
+    service.listDiceBooks.mockResolvedValue([]);
+    await expect(loadDiceBooks()).resolves.toEqual({ books: [] });
+    expect(service.listDiceBooks).toHaveBeenCalledWith("user-1");
+  });
+
+  it("rolls for the signed-in reader", async () => {
+    service.rollDice.mockResolvedValue({ rolls: [2] });
+    await expect(rollDice(["a", "b"])).resolves.toEqual({ rolls: [2] });
+    expect(service.rollDice).toHaveBeenCalledWith("user-1", ["a", "b"]);
+  });
+
+  it.each([
+    [["a"]],
+    [["a", "a"]],
+    [["a", ""]],
+    [Array.from({ length: 21 }, (_, i) => `book-${i}`)],
+    ["a, b"],
+    [undefined],
+  ])("refuses a bad roll (%#)", async (books) => {
+    expect((await rollDice(books)).error).toBeTruthy();
+    expect(service.rollDice).not.toHaveBeenCalled();
+  });
+
+  it("says when a book left the TBR", async () => {
+    service.rollDice.mockRejectedValue(new ValidationError("Choose the books again."));
+    await expect(rollDice(["a", "b"])).resolves.toEqual({ error: "Choose the books again." });
+  });
+
+  it("needs a signed-in reader", async () => {
+    vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
+    await expect(loadDiceBooks()).rejects.toThrow("redirect");
+    await expect(rollDice(["a", "b"])).rejects.toThrow("redirect");
   });
 });

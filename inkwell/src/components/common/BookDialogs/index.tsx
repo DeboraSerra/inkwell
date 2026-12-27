@@ -32,7 +32,7 @@ export const BookDialog = ({
   open: boolean;
   onOpenChange: (val: boolean) => void;
   heading: React.ReactNode;
-  description: React.ReactNode;
+  description?: React.ReactNode;
   onConfirm?: () => void;
   confirmText: string;
   cancelText?: string;
@@ -57,7 +57,7 @@ export const BookDialog = ({
       >
         <DialogHeader>
           <DialogTitle>{heading}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         {children}
         {/* The go-ahead button comes first, then Cancel: on the left on

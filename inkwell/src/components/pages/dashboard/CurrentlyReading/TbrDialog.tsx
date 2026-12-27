@@ -1,6 +1,7 @@
 "use client";
 
 import { localToday } from "@/components/common/date-input";
+import { BookLabel, BookSearch } from "@/components/common/BookSearch";
 import { useBooksContext } from "@/components/pages/context";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
@@ -11,7 +12,6 @@ import type { LogBook } from "@/types/journal.type";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { BookLabel, BookSearch } from "./BookSearch";
 
 // Mounted each time the dialog opens, so the TBR is always the current one.
 function TbrBooks({ onChosen }: Readonly<{ onChosen: (bookId: string) => void }>) {

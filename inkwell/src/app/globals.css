@@ -238,6 +238,28 @@
   z-index: 60;
 }
 
+/* A die tumbling and bouncing while the Librarian rolls it (9g3). */
+@theme {
+  --animate-die-roll: die-roll 0.6s linear infinite;
+
+  @keyframes die-roll {
+    0% {
+      transform: translateY(0) rotate(0deg) scale(1);
+      animation-timing-function: ease-out;
+    }
+    50% {
+      transform: translateY(-22%) rotate(190deg) scale(1.06);
+      animation-timing-function: ease-in;
+    }
+    95% {
+      transform: translateY(0) rotate(350deg) scale(1.04, 0.94);
+    }
+    100% {
+      transform: translateY(0) rotate(360deg) scale(1);
+    }
+  }
+}
+
 /* Reduced motion (Phase 8d): dialogs, menus, popovers and the phone drawer
    appear and go without zooming or sliding, and spinners stand still (each
    comes with text saying what's happening). Outside any layer, so it wins over
