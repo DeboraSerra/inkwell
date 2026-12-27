@@ -10,7 +10,14 @@ import type {
 // are last since they take the most pages. One is only in the notebook once
 // it's built, so no link leads to an empty page.
 export const JOURNAL_SECTIONS: readonly JournalSection[] = [
-  { slug: "tbr", title: "TBR tracker", isBuilt: true, isHighlighted: true },
+  {
+    slug: "tbr",
+    title: "TBR tracker",
+    // In the order of TBR_VIEWS (tbr-views.ts).
+    more: ["Ebook TBR", "Physical TBR", "Audiobook TBR"],
+    isBuilt: true,
+    isHighlighted: true,
+  },
   { slug: "series", title: "Series tracker", isBuilt: false },
   { slug: "reading-tracker", title: "Reading tracker", isBuilt: false },
   { slug: "mosaic", title: "Goal mosaic", isBuilt: false },
@@ -35,7 +42,7 @@ export function journalPath(year: number, slug?: string, number = 1) {
 }
 
 // A year's pages: the cover, the contents, then each section's. `counts` has how many a
-// section takes when it's more than one.
+// section takes when that depends on the reader.
 export function journalPages(
   year: number,
   sections: readonly JournalSection[],
@@ -45,11 +52,11 @@ export function journalPages(
   const cover = { ...front, isCover: true, title: "Cover", path: journalPath(year) };
   const contents = { ...front, isCover: false, title: "Contents", path: journalPath(year, "contents") };
   const rest = sections.flatMap((section) =>
-    Array.from({ length: counts[section.slug] ?? 1 }, (_, index) => ({
+    Array.from({ length: counts[section.slug] ?? 1 + (section.more?.length ?? 0) }, (_, index) => ({
       section,
       isCover: false,
       number: index + 1,
-      title: index > 0 ? `${section.title}, page ${index + 1}` : section.title,
+      title: index > 0 ? (section.more?.[index - 1] ?? `${section.title}, page ${index + 1}`) : section.title,
       path: journalPath(year, section.slug, index + 1),
     })),
   );

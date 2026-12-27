@@ -3,7 +3,7 @@
 import { BookFormat, DatePrecision, ReadingStatus, TbrReason } from "@/generated/prisma/enums";
 import { isTimeZone } from "@/server/auth/profile.rules";
 import type { ReadingState } from "@/types/library.type";
-import type { CountedBook, RecordedChange, TbrChange, TbrEffect, TbrMonth, TbrYear, TrackedTbrRow } from "@/types/tbr.type";
+import type { CountedBook, RecordedChange, TbrChange, TbrEffect, TbrMonth, TbrView, TbrYear, TrackedTbrRow } from "@/types/tbr.type";
 
 const FORMATS = Object.values(BookFormat);
 
@@ -117,8 +117,9 @@ function countedMonths(rows: readonly TrackedTbrRow[], today: string): string[] 
 
 // A year of the TBR tracker. `rows` are all of the reader's, oldest first. What
 // was there when the recording began, or was got before that month, is part of
-// the first month's initial number and never "added".
-export function tbrYear(rows: readonly TrackedTbrRow[], year: number, now: Date): TbrYear {
+// the first month's initial number and never "added". In a format's view, a book
+// that gained or lost that format came or went too.
+export function tbrYear(rows: readonly TrackedTbrRow[], year: number, now: Date, view: TbrView = "ALL"): TbrYear {
   const today = monthOf(now);
   const isCurrent = now.getUTCFullYear() === year;
   const first = rows.at(0);
@@ -129,7 +130,7 @@ export function tbrYear(rows: readonly TrackedTbrRow[], year: number, now: Date)
   let total = 0;
   const changes = new Map<string, { added: number; removed: number }>();
   for (const [index, row] of rows.entries()) {
-    const change = tbrEffect(row).ALL;
+    const change = tbrEffect(row)[view];
     const month = counted[index];
     if (row.reason === TbrReason.COUNTED || month < began || month < `${year}-01`) {
       total += change;

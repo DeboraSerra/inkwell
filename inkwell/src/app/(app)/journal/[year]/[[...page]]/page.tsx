@@ -3,7 +3,7 @@ import { journalPages, nearbyPages, openPage, shownSections } from "@/lib/journa
 import { requireUser } from "@/server/auth/auth.guard";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { getJournalYears } from "@/server/stats/stats.service";
-import { getTbrYear } from "@/server/tbr/tbr.service";
+import { getTbrYears } from "@/server/tbr/tbr.service";
 import type { JournalRouteProps } from "@/types/journal.type";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -43,7 +43,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
   const nearby = nearbyPages(pages, path);
   const [coverMessage, tbr] = await Promise.all([
     nearby.some(({ isCover }) => isCover) ? getCoverMessage(user.id, known) : undefined,
-    nearby.some(({ section }) => section?.slug === "tbr") ? getTbrYear(user.id, known) : undefined,
+    nearby.some(({ section }) => section?.slug === "tbr") ? getTbrYears(user.id, known) : undefined,
   ]);
   return (
     <Journal

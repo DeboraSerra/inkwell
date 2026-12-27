@@ -85,7 +85,8 @@ export const JournalYear = ({ year }: Readonly<{ year: number }>) => {
         <CollapsibleContent>
           <SidebarGroupContent>
             <SidebarMenuSub className='mr-0 pr-0'>
-              {journalPages(year, shownSections()).map((page) => {
+              {/* A section's first page stands for all of it. */}
+              {journalPages(year, shownSections()).filter(({ number }) => number === 1).map((page) => {
                 const isActive = isPageOpen(page, pathname);
                 return (
                   <SidebarMenuSubItem key={page.path}>

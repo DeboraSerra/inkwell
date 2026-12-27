@@ -163,7 +163,7 @@ export const Notebook = ({
             {...swipe}
             className={cn(
               // On a phone, at least as tall as a page with a line for each month.
-              "relative isolate grid min-h-[31.5rem] touch-pan-y touch-pinch-zoom @4xl:min-h-0 @4xl:grid-cols-2",
+              "relative isolate grid min-h-132 touch-pan-y touch-pinch-zoom @4xl:min-h-0 @4xl:grid-cols-2",
               isClosed && "@4xl:-translate-x-1/4",
             )}
           >

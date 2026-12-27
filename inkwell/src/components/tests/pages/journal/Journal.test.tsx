@@ -9,7 +9,7 @@ import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { getJournalYears } from "@/server/stats/stats.service";
-import { getTbrYear } from "@/server/tbr/tbr.service";
+import { getTbrYears } from "@/server/tbr/tbr.service";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("next/font/google", () => ({ Caveat: () => ({ variable: "font-caveat" }) }));
@@ -24,7 +24,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn() }));
-vi.mock("@/server/tbr/tbr.service", () => ({ getTbrYear: vi.fn() }));
+vi.mock("@/server/tbr/tbr.service", () => ({ getTbrYears: vi.fn() }));
 vi.mock("@/server/notebook/notebook.service", () => ({ getCoverMessage: vi.fn() }));
 vi.mock("@/server/notebook/notebook.controller", () => ({ saveCover: vi.fn() }));
 
@@ -52,7 +52,8 @@ beforeEach(() => {
   vi.stubEnv("NODE_ENV", "development");
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
   vi.mocked(getJournalYears).mockResolvedValue([2025, 2026]);
-  vi.mocked(getTbrYear).mockResolvedValue({ began: null, isCurrent: true, months: Array(12).fill(null) });
+  const tbr = (total: number) => ({ began: "2025-01", isCurrent: false, months: Array(12).fill({ initial: total, added: 0, removed: 0, total }) });
+  vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
 });
 
 describe("the journal", () => {
@@ -96,13 +97,24 @@ describe("the journal", () => {
   });
 
   it("reads the TBR only when its page is nearby", async () => {
-    vi.mocked(getTbrYear).mockClear();
+    vi.mocked(getTbrYears).mockClear();
     await show("2025", "reviews");
-    expect(getTbrYear).not.toHaveBeenCalled();
+    expect(getTbrYears).not.toHaveBeenCalled();
     await show("2025", "tbr");
-    expect(getTbrYear).toHaveBeenCalledExactlyOnceWith("user-1", 2025);
+    expect(getTbrYears).toHaveBeenCalledExactlyOnceWith("user-1", 2025);
     expect(screen.getByRole("heading", { level: 1, name: "TBR tracker" }).querySelector(".highlighter")).toBeTruthy();
-    expect(screen.getAllByText("Nothing has been on your TBR yet.").length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    [["tbr"], "TBR tracker", "60"],
+    [["tbr", "2"], "Ebook TBR", "30"],
+    [["tbr", "3"], "Physical TBR", "20"],
+    [["tbr", "4"], "Audiobook TBR", "15"],
+  ])("has a page of the TBR at %s", async (page, title, total) => {
+    await show("2025", ...page);
+    const paper = within(screen.getByRole("region", { name: title }));
+    expect(within(paper.getByRole("row", { name: /^May/ })).getAllByRole("cell").at(-1)?.textContent).toBe(total);
+    expect(paper.queryByText("A book in two formats counts once here.") !== null).toBe(title === "TBR tracker");
   });
 
   it("goes from page to page, saying where to", async () => {
@@ -125,14 +137,14 @@ describe("the journal", () => {
   it("shows two pages where they fit, and moves by two", async () => {
     setNotebookWidth(WIDE);
     const { unmount } = await show("2026", "matrix");
-    expect(papers()).toEqual(["Book of the month", "Book matrix"]);
+    expect(papers()).toEqual(["Book matrix", "Reading statistics"]);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Book matrix");
-    expect(pageLink("Previous: Goal mosaic")).toBe("/journal/2026/mosaic");
-    expect(pageLink("Next: Reading statistics")).toBe("/journal/2026/statistics");
+    expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
+    expect(pageLink("Next: Reading list")).toBe("/journal/2026/reading-list");
     await expectAccessible();
     unmount();
     await show("2026", "reviews");
-    expect(papers()).toEqual(["Book reviews"]);
+    expect(papers()).toEqual(["Reading list", "Book reviews"]);
     expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
   });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isPageOpen, JOURNAL_SECTIONS, journalPages, journalPath, linesByPage, nearbyPages, openPage, shownSections, viewOf } from "@/lib/journal-pages";
+import { TBR_VIEWS } from "@/lib/tbr-views";
 
 const built = (slug: string) => ({ slug, title: slug.toUpperCase(), isBuilt: true });
 const pages = journalPages(2026, [built("list"), built("tbr")], { list: 3 });
@@ -31,6 +32,15 @@ describe("journalPages", () => {
       ["TBR", "/journal/2026/tbr"],
     ]);
   });
+});
+
+it("names the pages a section always has, and has one of each view of the TBR", () => {
+  const section = { ...built("tbr"), more: ["Ebook TBR"] };
+  expect(journalPages(2026, [section]).slice(2).map(({ title, path }) => [title, path])).toEqual([
+    ["TBR", "/journal/2026/tbr"],
+    ["Ebook TBR", "/journal/2026/tbr/2"],
+  ]);
+  expect(JOURNAL_SECTIONS[0].more).toHaveLength(TBR_VIEWS.length - 1);
 });
 
 describe("isPageOpen", () => {

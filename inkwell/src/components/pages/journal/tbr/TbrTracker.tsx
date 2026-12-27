@@ -37,7 +37,8 @@ function summary({ began, isCurrent, months }: TbrYear, year: number) {
 export const TbrTracker = ({
   year,
   tbr,
-}: Readonly<{ year: number; tbr: TbrYear }>) => (
+  isAll = false,
+}: Readonly<{ year: number; tbr: TbrYear; isAll?: boolean }>) => (
   <>
     <table className='w-full table-fixed border-separate border-spacing-0 text-center'>
       <thead>
@@ -75,8 +76,5 @@ export const TbrTracker = ({
         })}
       </tbody>
     </table>
-    <p className='mt-2 text-center text-lg leading-6 @max-xs:text-base @max-xs:leading-6'>
-      {summary(tbr, year)}
-    </p>
   </>
 );

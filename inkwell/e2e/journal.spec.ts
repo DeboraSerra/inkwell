@@ -45,6 +45,9 @@ test.describe("journal", () => {
     await expectLanded(page, "TBR tracker");
     await expect(page.getByRole("row", { name: /^December/ })).toBeVisible();
     await expectAccessible(page);
+    await page.goto(`/journal/${THIS_YEAR}/tbr/2`);
+    await expect(title(page)).toHaveText("Ebook TBR");
+    await expectAccessible(page);
     await page.goto(`/journal/${THIS_YEAR - 1}/tbr`);
     await expect(title(page)).toHaveText("TBR tracker");
   });

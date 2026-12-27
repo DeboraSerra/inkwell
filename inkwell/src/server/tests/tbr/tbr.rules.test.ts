@@ -226,6 +226,23 @@ describe("tbrYear", () => {
     expect(months([...counted(2), formats])[0]).toBe("2 +0 -0 =2");
   });
 
+  it("counts each format alone: a book in two is in both, and once in all", () => {
+    const rows: TrackedTbrRow[] = [
+      ...counted(2),
+      { ...row("a", "2027-01-05", ADDED), formatsAfter: [EBOOK, AUDIO] },
+      { ...row("b", "2027-01-06", ADDED), formatsAfter: [PHYSICAL] },
+      { ...row("b", "2027-02-01", TbrReason.FORMATS), formatsBefore: [PHYSICAL], formatsAfter: [PHYSICAL, AUDIO] },
+      { ...row("b", "2027-02-09", TbrReason.FORMATS), formatsBefore: [PHYSICAL, AUDIO], formatsAfter: [PHYSICAL] },
+      { ...row("a", "2027-03-01", STARTED), formatsBefore: [EBOOK, AUDIO] },
+    ];
+    const of = (view: "ALL" | BookFormat) =>
+      tbrYear(rows, 2027, now, view).months.slice(0, 3).map((month) => month && `${month.initial} +${month.added} -${month.removed} =${month.total}`);
+    expect(of("ALL")).toEqual(["2 +2 -0 =4", "4 +0 -0 =4", "4 +0 -1 =3"]);
+    expect(of(EBOOK)).toEqual(["2 +1 -0 =3", "3 +0 -0 =3", "3 +0 -1 =2"]);
+    expect(of(PHYSICAL)).toEqual(["0 +1 -0 =1", "1 +0 -0 =1", "1 +0 -0 =1"]);
+    expect(of(AUDIO)).toEqual(["0 +1 -0 =1", "1 +1 -1 =1", "1 +0 -1 =0"]);
+  });
+
   it("ends on the number the rows add up to, whatever the dates", () => {
     const rows = [...counted(4), row("a", "2027-02-20", ADDED, "2015-01-01"), row("b", "2027-04-10", ADDED), row("old-1", "2027-05-01", STARTED)];
     expect(tbrYear(rows, 2027, now).months[3]?.total).toBe(tbrTotals(rows).ALL);

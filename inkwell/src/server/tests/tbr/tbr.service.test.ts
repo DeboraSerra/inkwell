@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { findUserById } from "@/server/auth/user.model";
 import { createTbrEvents, listTbrEvents } from "@/server/tbr/tbr-event.model";
-import { getTbrYear, recordTbrChanges } from "@/server/tbr/tbr.service";
+import { getTbrYears, recordTbrChanges } from "@/server/tbr/tbr.service";
 import type { ReadingState } from "@/types/library.type";
 
 vi.mock("@/server/auth/user.model");
@@ -48,7 +48,7 @@ describe("recordTbrChanges", () => {
   });
 });
 
-describe("getTbrYear", () => {
+describe("getTbrYears", () => {
   it("stops at the reader's month, and uses the date they got each book", async () => {
     // Already January in Berlin.
     vi.mocked(findUserById).mockResolvedValue({ timeZone: "Europe/Berlin" } as never);
@@ -58,12 +58,15 @@ describe("getTbrYear", () => {
       { ...event, userBookId: "b", date: new Date("2026-12-05"), userBook: { acquiredAt: new Date("2026-11-20"), acquiredAtPrecision: "DAY" } },
       { ...event, userBookId: "c", date: new Date("2026-12-05"), userBook: { acquiredAt: null, acquiredAtPrecision: "DAY" } },
     ] as never);
-    expect(await getTbrYear("user-1", 2026)).toEqual({
+    const years = await getTbrYears("user-1", 2026);
+    expect(years.EBOOK).toEqual(years.ALL);
+    expect(years.AUDIO.months.at(-1)).toEqual({ initial: 0, added: 0, removed: 0, total: 0 });
+    expect(years.ALL).toEqual({
       began: "2026-11",
       isCurrent: false,
       months: [...Array(10).fill(null), { initial: 0, added: 2, removed: 0, total: 2 }, { initial: 2, added: 1, removed: 0, total: 3 }],
     });
-    expect((await getTbrYear("user-1", 2027)).months[0]).toEqual({ initial: 3, added: 0, removed: 0, total: 3 });
+    expect((await getTbrYears("user-1", 2027)).ALL.months[0]).toEqual({ initial: 3, added: 0, removed: 0, total: 3 });
     expect(listTbrEvents).toHaveBeenCalledWith("user-1");
   });
 });

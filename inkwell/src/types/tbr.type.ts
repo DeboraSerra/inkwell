@@ -14,7 +14,10 @@ export type BookChange = { userBookId: string; before: ReadingState | null; afte
 
 // What a change adds to the TBR's number of books (1), takes away (-1) or leaves
 // (0): in all, and in each format.
-export type TbrEffect = Record<"ALL" | BookFormat, -1 | 0 | 1>;
+export type TbrEffect = Record<TbrView, -1 | 0 | 1>;
+
+// What a page of the TBR tracker counts: every book, or those in a format.
+export type TbrView = "ALL" | BookFormat;
 
 // What the first count reads: a reader's rows, and the books now on their shelf.
 export type RecordedChange = { userBookId: string | null; formatsBefore: BookFormat[]; formatsAfter: BookFormat[] };
@@ -31,3 +34,6 @@ export type TbrMonth = { initial: number; added: number; removed: number; total:
 // before the recording began, in `began` ("2026-12", or null with no rows yet).
 // `isCurrent` is whether the reader is in that year, so its last month isn't over.
 export type TbrYear = { began: string | null; isCurrent: boolean; months: (TbrMonth | null)[] };
+
+// A page of the tracker each (11c2).
+export type TbrYears = Record<TbrView, TbrYear>;

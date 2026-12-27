@@ -1,7 +1,7 @@
 import "server-only";
 import { findUserById } from "@/server/auth/user.model";
 import type { Tx } from "@/types/server.type";
-import type { BookChange, TbrYear } from "@/types/tbr.type";
+import type { BookChange, TbrYears } from "@/types/tbr.type";
 import * as tbrEventModel from "./tbr-event.model";
 import { dayIn, tbrChange, tbrYear } from "./tbr.rules";
 
@@ -20,12 +20,18 @@ export async function recordTbrChanges(userId: string, changes: BookChange[], tx
   await tbrEventModel.createTbrEvents(userId, rows.map((row) => ({ ...row, date })), tx);
 }
 
-// A year of the TBR tracker, up to the reader's month.
-export async function getTbrYear(userId: string, year: number): Promise<TbrYear> {
+// A year of the TBR tracker, up to the reader's month: of all books, and of each format.
+export async function getTbrYears(userId: string, year: number): Promise<TbrYears> {
   const [user, events] = await Promise.all([findUserById(userId), tbrEventModel.listTbrEvents(userId)]);
   const rows = events.map(({ userBook, ...event }) => ({
     ...event,
     acquired: userBook?.acquiredAt ? { date: userBook.acquiredAt, precision: userBook.acquiredAtPrecision } : null,
   }));
-  return tbrYear(rows, year, dayIn(user?.timeZone ?? null));
+  const today = dayIn(user?.timeZone ?? null);
+  return {
+    ALL: tbrYear(rows, year, today),
+    EBOOK: tbrYear(rows, year, today, "EBOOK"),
+    PHYSICAL: tbrYear(rows, year, today, "PHYSICAL"),
+    AUDIO: tbrYear(rows, year, today, "AUDIO"),
+  };
 }
