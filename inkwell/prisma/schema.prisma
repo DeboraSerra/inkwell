@@ -38,6 +38,7 @@ model User {
   rateLimits RateLimit[]
   goals     ReadingGoal[]
   notebooks Notebook[]
+  tbrEvents TbrEvent[]
 }
 
 // What a reading goal counts, and over how long. Phase 11 adds the others.
@@ -326,6 +327,7 @@ model UserBook {
   updatedAt    DateTime       @updatedAt
   readThroughs ReadThrough[]
   sessions     ReadingSession[]
+  tbrEvents    TbrEvent[]
 
   @@unique([userId, bookId])
   @@index([userId, status])
@@ -384,6 +386,45 @@ model ReadingSession {
 
   @@index([userBookId, date])
   @@index([readThroughId])
+}
+
+// Why a book's place on the TBR changed.
+enum TbrReason {
+  // New to the reader's books, or a wishlist book they got.
+  ADDED
+  STARTED
+  FINISHED
+  STOPPED
+  // Not owned any more.
+  WISHLIST
+  // From Reading, Finished or DNF.
+  BACK
+  // Still on the TBR, in other formats.
+  FORMATS
+  REMOVED
+  // Already there when the recording began: a starting number, not an addition.
+  COUNTED
+}
+
+// One change to what's on a reader's TBR (Phase 11b), so its months can be
+// counted later. A TBR book always has a format, so no formats means "not on
+// the TBR". See src/server/tbr/tbr.rules.ts.
+model TbrEvent {
+  id            String       @id @default(uuid())
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  // Null once the book is removed: it was still on the TBR until then.
+  userBook      UserBook?    @relation(fields: [userBookId], references: [id], onDelete: SetNull)
+  userBookId    String?
+  // The reader's calendar day.
+  date          DateTime     @db.Date
+  formatsBefore BookFormat[]
+  formatsAfter  BookFormat[]
+  reason        TbrReason
+  createdAt     DateTime     @default(now())
+
+  @@index([userId, date])
+  @@index([userBookId])
 }
 
 enum EnrichmentBatchStatus {

@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, and 11b1 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -169,6 +169,8 @@ A TBR book always has a format, since without one it's on the Wishlist. So a row
 - **Rules:** `server/tbr/tbr.rules.ts`: whether a change needs a row, and what each row adds and takes away for all books and for each format.
 - **Tests:** every pair of statuses, a format added or removed, and a change that doesn't touch the TBR, which gives no row.
 - **Done when:** the rules cover each status change in `status.rules.ts`, and nothing in the app has changed.
+
+**Outcome (2026-12-27):** ✅ built. A book leaves the TBR when it's started (question 7, chosen by the user), as on the shelf. `tbrChange` gives the row a change needs, or null, and `tbrEffect` what a row adds or takes away in all and in each format. A wishlist book that gets a format is "added", not "back". Migration `20261227160000_add_tbr_events`, applied locally. **Supabase needs it before 11b1 to 11b3 are deployed.**
 
 ### 11b2 — Recording single changes
 
@@ -715,7 +717,7 @@ Asked when their step starts.
 4. **Reviews (11c):** one per read, so a reread has its own (recommended, since notebooks are by year), or one per book? Do DNF books get a review and a line in the reading list, marked as DNF?
 5. **Reviews (11c):** whole or half stars (recommended: half)? Is the year shown the one it was first published (recommended) or the edition's?
 6. **Then vs now (11f):** last year up to the same day with its full total beside it (recommended), or always the whole year?
-7. **TBR tracker (11b, 11g):** does a book leave the TBR when it's started (recommended, as on the shelf) or when it's finished?
+7. **TBR tracker (11b, 11g):** does a book leave the TBR when it's started (recommended, as on the shelf) or when it's finished? **Answered (2026-12-27): when it's started.**
 8. **TBR tracker (11g):** is a book "added" on the day it was acquired, or the day it was added to Inkwell? A Kindle import puts hundreds of books on one day by the second. Recommended: acquired when known.
 9. **Series (11h):** may the AI enrichment fill in series? It would cost a new run over the catalog, and can be wrong. Recommended: Open Library and the reader first, then see how many are missing.
 10. **Battle (11j):** is the book of the year the winner of the year's matrix (recommended: it settles 12 books fairly, where a bracket can't pair them evenly), or do you want a bracket as well?
