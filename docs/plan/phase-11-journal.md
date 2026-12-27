@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, and 11b1 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b1 and 11b2 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). 16 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -179,6 +179,8 @@ A TBR book always has a format, since without one it's on the Wishlist. So a row
 - **Also from the journal:** logging a book as read can start it (`journal.service`), which leaves the TBR.
 - **Tests:** a row for each of these; none when the change fails or is undone; a format added to a TBR book.
 - **Done when:** changing one book in any way leaves the rows equal to the shelf.
+
+**Outcome (2026-12-27):** ✅ built. `tbr.service.recordTbrChanges` takes any number of books, so 11b3 can use it as it is. The day is the one the change was made on, also when a book is logged as started on an earlier day, so a month's total is always what the shelf had then. Each change now holds its book first (`library.model.lockUserBook`), so a double tap can't record it twice. Imports add books through `addBookToLibrary`, so they're recorded too, one at a time. Checked on a temporary database with hundreds of random changes, some at the same moment: the rows added up to the shelf after each.
 
 ### 11b3 — Recording the rest, and the first count
 

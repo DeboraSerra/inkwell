@@ -1,6 +1,7 @@
 // What a change to a reader's book does to their TBR (Phase 11b). A book leaves
 // it when it's started, as on the shelf. Pure functions.
 import { BookFormat, ReadingStatus, TbrReason } from "@/generated/prisma/enums";
+import { isTimeZone } from "@/server/auth/profile.rules";
 import type { ReadingState } from "@/types/library.type";
 import type { TbrChange, TbrEffect } from "@/types/tbr.type";
 
@@ -54,4 +55,19 @@ export function tbrEffect({ formatsBefore, formatsAfter }: Pick<TbrChange, "form
     PHYSICAL: inFormat(BookFormat.PHYSICAL),
     AUDIO: inFormat(BookFormat.AUDIO),
   };
+}
+
+// The calendar day somewhere, held as UTC like every other day. In UTC when the
+// reader's timezone isn't known, or this server doesn't know it.
+export function dayIn(timeZone: string | null, now = new Date()): Date {
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: timeZone && isTimeZone(timeZone) ? timeZone : "UTC",
+    calendar: "gregory",
+    numberingSystem: "latn",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(now);
+  const part = (type: "year" | "month" | "day") => Number(parts.find((found) => found.type === type)?.value);
+  return new Date(Date.UTC(part("year"), part("month") - 1, part("day")));
 }

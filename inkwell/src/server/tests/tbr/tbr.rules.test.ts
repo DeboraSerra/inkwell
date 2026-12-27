@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BookFormat, ReadingStatus, TbrReason } from "@/generated/prisma/enums";
 import { canTransition, changeFormats, initialState } from "@/server/library/status.rules";
-import { tbrChange, tbrEffect } from "@/server/tbr/tbr.rules";
+import { dayIn, tbrChange, tbrEffect } from "@/server/tbr/tbr.rules";
 import type { ReadingState } from "@/types/library.type";
 
 const { WISHLIST, TO_READ, READING, FINISHED, DNF } = ReadingStatus;
@@ -102,5 +102,20 @@ describe("tbrEffect", () => {
       const has = (format: BookFormat) => Number(on.includes(format));
       expect(total).toEqual({ ALL: Number(on.length > 0), EBOOK: has(EBOOK), PHYSICAL: has(PHYSICAL), AUDIO: has(AUDIO) });
     }
+  });
+});
+
+describe("dayIn", () => {
+  const now = new Date("2026-12-31T23:30:00Z");
+
+  it("is the reader's own day, either side of midnight", () => {
+    expect(dayIn("Europe/Berlin", now)).toEqual(new Date("2027-01-01"));
+    expect(dayIn("America/Los_Angeles", now)).toEqual(new Date("2026-12-31"));
+    expect(dayIn("Pacific/Kiritimati", new Date("2026-12-31T09:00:00Z"))).toEqual(new Date("2026-12-31"));
+  });
+
+  it("is UTC's without a timezone, or with one this server doesn't know", () => {
+    expect(dayIn(null, now)).toEqual(new Date("2026-12-31"));
+    expect(dayIn("Mars/Olympus", now)).toEqual(new Date("2026-12-31"));
   });
 });

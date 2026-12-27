@@ -18,6 +18,7 @@ import * as readThroughModel from "@/server/library/read-through.model";
 import { InvalidTransitionError } from "@/server/library/status.rules";
 import { lookupById, lookupIsbn, searchBooks } from "@/server/metadata/metadata.service";
 import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
+import { createTbrEvents } from "@/server/tbr/tbr-event.model";
 import type { BookMetadata } from "@/types/metadata.type";
 
 import { findPendingBookIds } from "@/server/enrichment/enrichment.model";
@@ -29,6 +30,8 @@ vi.mock("@/server/metadata/metadata.service");
 vi.mock("@/server/enrichment/enrichment.service");
 vi.mock("@/server/enrichment/enrichment.model");
 vi.mock("@/server/rate-limit/rate-limit.service");
+vi.mock("@/server/tbr/tbr-event.model");
+vi.mock("@/server/auth/user.model");
 // Run "transactions" inline; the fake tx is passed through to the mocked models.
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
 
@@ -1088,14 +1091,15 @@ describe("editUserBook", () => {
 
 describe("removeUserBook", () => {
   it("removes the book for this user", async () => {
-    model.deleteUserBook.mockResolvedValue(1);
+    model.findUserBook.mockResolvedValue(book(FINISHED));
     await service.removeUserBook(USER, "ub-1");
-    expect(model.deleteUserBook).toHaveBeenCalledWith(USER, "ub-1");
+    expect(model.deleteUserBook).toHaveBeenCalledWith(USER, "ub-1", "tx");
   });
 
   it("reports a book that isn't in the library", async () => {
-    model.deleteUserBook.mockResolvedValue(0);
+    model.findUserBook.mockResolvedValue(null);
     await expect(service.removeUserBook(USER, "ub-1")).rejects.toThrow(NotFoundError);
+    expect(model.deleteUserBook).not.toHaveBeenCalled();
   });
 });
 
@@ -1918,5 +1922,83 @@ describe("heartUserBook (8.3c)", () => {
   it("refuses a book that isn't on their Wishlist", async () => {
     model.updateHearted.mockResolvedValue(false);
     await expect(service.heartUserBook(USER, "ub-1", true)).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe("what a change to one book records about the TBR", () => {
+  const { AUDIO } = BookFormat;
+  const recorded = () =>
+    vi.mocked(createTbrEvents).mock.calls.flatMap(([userId, events, tx]) => {
+      expect([userId, tx]).toEqual([USER, "tx"]);
+      return events.map(({ userBookId, reason, formatsBefore, formatsAfter }) => [userBookId, reason, formatsBefore, formatsAfter]);
+    });
+  const edit = { formats: [EBOOK], dates: {} };
+
+  it("a new book on the TBR, and none on another list", async () => {
+    model.createUserBook.mockResolvedValue(book(TO_READ, [EBOOK]));
+    await service.addBookToLibrary(USER, input);
+    expect(recorded()).toEqual([["ub-1", "ADDED", [], [EBOOK]]]);
+    vi.mocked(createTbrEvents).mockClear();
+    await service.addBookToLibrary(USER, { ...input, status: FINISHED });
+    await service.addBookToLibrary(USER, { ...input, formats: [] });
+    expect(recorded()).toEqual([]);
+  });
+
+  it("a format added by adding the book again, and none for one it had", async () => {
+    model.findUserBookByBookId.mockResolvedValue(book(TO_READ, [PHYSICAL]));
+    await service.addBookToLibrary(USER, input);
+    await service.addBookToLibrary(USER, { ...input, formats: [PHYSICAL] });
+    expect(recorded()).toEqual([["ub-1", "FORMATS", [PHYSICAL], [EBOOK, PHYSICAL]]]);
+  });
+
+  it.each([
+    ["updateStatus", (to: ReadingStatus) => service.updateStatus(USER, "ub-1", to)],
+    ["moveUserBook", (to: ReadingStatus) => service.moveUserBook(USER, "ub-1", to, {})],
+    ["editUserBook", (to: ReadingStatus) => service.editUserBook(USER, "ub-1", { ...edit, status: to })],
+  ])("a move off the TBR and back with %s", async (_name, move) => {
+    const at = (status: ReadingStatus) => {
+      model.findUserBook.mockResolvedValue(book(status, [EBOOK]));
+      model.findUserBookWithCatalog.mockResolvedValue({ ...book(status, [EBOOK]), book: { authors: [], pageCount: null, coverUrl: null } } as never);
+    };
+    at(TO_READ);
+    await move(READING);
+    at(READING);
+    await move(FINISHED);
+    await move(TO_READ);
+    expect(recorded()).toEqual([
+      ["ub-1", "STARTED", [EBOOK], []],
+      ["ub-1", "BACK", [], [EBOOK]],
+    ]);
+  });
+
+  it("formats changed, and the last one lost", async () => {
+    model.findUserBook.mockResolvedValue(book(TO_READ, [EBOOK]));
+    await service.updateFormats(USER, "ub-1", [EBOOK, AUDIO]);
+    await service.updateFormats(USER, "ub-1", []);
+    expect(recorded()).toEqual([
+      ["ub-1", "FORMATS", [EBOOK], [EBOOK, AUDIO]],
+      ["ub-1", "WISHLIST", [EBOOK], []],
+    ]);
+  });
+
+  it("a removed book, with nothing left to point at", async () => {
+    model.findUserBook.mockResolvedValue(book(TO_READ, [EBOOK]));
+    await service.removeUserBook(USER, "ub-1");
+    model.findUserBook.mockResolvedValue(book(DNF, [EBOOK]));
+    await service.removeUserBook(USER, "ub-1");
+    expect(recorded()).toEqual([[null, "REMOVED", [EBOOK], []]]);
+  });
+
+  it("nothing for a change that isn't allowed", async () => {
+    model.findUserBook.mockResolvedValue(book(TO_READ, [EBOOK]));
+    await expect(service.updateStatus(USER, "ub-1", WISHLIST)).rejects.toThrow(InvalidTransitionError);
+    expect(recorded()).toEqual([]);
+  });
+
+  it("holds the book before reading what it was", async () => {
+    model.findUserBook.mockResolvedValue(book(TO_READ, [EBOOK]));
+    await service.updateStatus(USER, "ub-1", READING);
+    expect(model.lockUserBook).toHaveBeenCalledWith(USER, { id: "ub-1" }, "tx");
+    expect(model.lockUserBook.mock.invocationCallOrder[0]).toBeLessThan(model.findUserBook.mock.invocationCallOrder[0]);
   });
 });

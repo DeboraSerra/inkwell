@@ -3,7 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { type DatePrecision, type ProgressMeasure, ReadingStatus, type UserBookSource } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { ReadingState, UserBookFilter, UserBookQuery } from "@/types/library.type";
-import type { Db } from "@/types/server.type";
+import type { Db, Tx } from "@/types/server.type";
 
 // Every function takes the user's id and filters by it, so one user can never
 // read or change another user's books.
@@ -76,6 +76,14 @@ export function changeUserBookBook(userId: string, userBookId: string, bookId: s
 
 export function findUserBook(userId: string, userBookId: string, db: Db = prisma) {
   return db.userBook.findFirst({ where: { id: userBookId, userId } });
+}
+
+// Holds a book until the transaction ends, so of two changes at once (a double
+// tap) the second sees what the first did. Read the book after it, not before.
+export function lockUserBook(userId: string, { id, bookId }: { id: string; bookId?: never } | { id?: never; bookId: string }, tx: Tx) {
+  return id
+    ? tx.$queryRaw`SELECT 1 FROM "UserBook" WHERE "id" = ${id} AND "userId" = ${userId} FOR UPDATE`
+    : tx.$queryRaw`SELECT 1 FROM "UserBook" WHERE "bookId" = ${bookId} AND "userId" = ${userId} FOR UPDATE`;
 }
 
 export function findUserBooks(userId: string, userBookIds: string[], db: Db = prisma) {
