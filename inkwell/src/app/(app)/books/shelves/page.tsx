@@ -27,7 +27,7 @@ export default async function ShelvesPage() {
       topics={topics}
       libraryTopics={libraryTopics}
       onlyMyTopics={!showsAllTopics(store.get(TOPIC_SCOPE_COOKIE)?.value)}
-      wishlistPublic={wishlistToken !== null}
+      wishlistToken={wishlistToken}
     />
   );
 }

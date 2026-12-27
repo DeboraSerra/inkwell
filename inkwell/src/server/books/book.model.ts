@@ -110,3 +110,9 @@ export async function fillBookIsbn(
     throw error;
   }
 }
+
+// Deletes one of this user's own private books, once no library entry uses it.
+export async function deletePrivateBook(ownerId: string, bookId: string, db: Db = prisma) {
+  const { count } = await db.book.deleteMany({ where: { id: bookId, ownerId, userBooks: { none: {} } } });
+  return count === 1;
+}

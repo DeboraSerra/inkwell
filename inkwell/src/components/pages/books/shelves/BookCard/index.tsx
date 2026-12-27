@@ -2,6 +2,7 @@
 
 import { BookCardMenu } from "@/components/common/BookCardMenu";
 import { BookCover } from "@/components/common/BookCover";
+import { HeartButton } from "@/components/common/HeartButton";
 import { FORMAT_LABELS } from "@/components/common/formats";
 import { TapTooltip } from "@/components/common/TapTooltip";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,6 +19,18 @@ import { BookTitle } from "./BookTitle";
 import { ABOVE_CARD_LINK, capitalizeFirstLetter, CardPill, keepOffCardLink } from "./CardPill";
 
 const MAX_TAGS_TO_SHOW = 3;
+
+// The checkbox itself is 24px, the smallest touch target axe accepts inside the
+// card's link, but clear: the 16px box is drawn in its middle, with its
+// border, fill and focus ring. The margins keep the box where a 16px one sits.
+const CHECKBOX = cn(
+  "isolate -mx-1 -mb-1 size-6 border-transparent bg-transparent dark:bg-transparent",
+  "data-checked:border-transparent data-checked:bg-transparent dark:data-checked:bg-transparent",
+  "focus-visible:border-transparent focus-visible:ring-0",
+  "before:absolute before:-z-1 before:size-4 before:rounded before:border before:border-input dark:before:bg-input/30",
+  "data-checked:before:border-primary data-checked:before:bg-primary dark:data-checked:before:bg-primary",
+  "focus-visible:before:border-ring focus-visible:before:ring-3 focus-visible:before:ring-ring/50",
+);
 
 // Selection comes from the shelf's selection context, and the actions from
 // useBookActions, so a card needs only its book.
@@ -68,14 +81,14 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
         href={`/books/${book.id}`}
         className='flex min-w-0 flex-1 items-start gap-3'
       >
-        {/* 24px, the smallest touch target axe accepts inside the card's link. */}
+        {/* Looks 16px, with a 24px touch target (CHECKBOX). */}
         <Checkbox
           aria-label={`Select ${book.title}`}
           checked={selected}
           disabled={atLimit && !selected}
           onCheckedChange={(checked) => toggle(book.id, checked)}
           onClick={keepOffCardLink}
-          className={cn("mt-1 size-6 [&_svg]:size-4", ABOVE_CARD_LINK)}
+          className={cn(CHECKBOX, ABOVE_CARD_LINK)}
           id={book.id}
         />
         <div className='flex shrink-0 flex-col items-center gap-2'>
@@ -179,7 +192,10 @@ export function BookCard({ book }: Readonly<{ book: ShelfBook }>) {
           )}
         </div>
       </Link>
-      <BookCardMenu book={book} />
+      <div className='flex shrink-0 flex-col items-center gap-1'>
+        <BookCardMenu book={book} />
+        <HeartButton book={book} />
+      </div>
     </li>
   );
 }

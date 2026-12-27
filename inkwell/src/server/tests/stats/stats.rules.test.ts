@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortByLatestStart } from "@/server/stats/stats.rules";
+import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, formatBreakdown, genreBreakdown, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -31,5 +31,196 @@ describe("sortByLatestStart", () => {
     const books = [book("a", "2026-01-01", null), book("b", "2026-02-01", null)];
     sortByLatestStart(books);
     expect(books.map(({ id }) => id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("the reading streak", () => {
+  it.each([
+    [[], null, 0],
+    [["2026-12-26"], "2026-12-26", 1],
+    // Across a month and a year.
+    [["2027-01-01", "2026-12-31", "2026-12-30"], "2027-01-01", 3],
+    [["2026-12-26", "2026-12-24", "2026-12-23"], "2026-12-26", 1],
+  ])("of %j ends on %s and is %i long", (days, lastDay, length) => {
+    expect(latestStreak(days)).toMatchObject({ lastDay, length });
+  });
+
+  it("goes on through a day not read yet, and ends after one missed", () => {
+    const streak = latestStreak(["2026-12-26", "2026-12-25"]);
+    expect(["2026-12-26", "2026-12-27", "2026-12-28"].map((today) => currentStreak(streak, today))).toEqual([2, 2, 0]);
+    expect(currentStreak(latestStreak([]), "2026-12-26")).toBe(0);
+  });
+
+  it("shows the seven days up to today, read or not", () => {
+    const week = lastSevenDays(latestStreak(["2026-12-26", "2026-12-24", "2026-12-19"]), "2026-12-26");
+    expect(week.map(({ day }) => day.slice(8))).toEqual(["20", "21", "22", "23", "24", "25", "26"]);
+    expect(week.filter(({ read }) => read).map(({ day }) => day)).toEqual(["2026-12-24", "2026-12-26"]);
+  });
+});
+
+describe("months", () => {
+  it.each([
+    ["2026-12", "2026-12-31"],
+    ["2026-02", "2026-02-28"],
+    ["2028-02", "2028-02-29"],
+  ])("%s ends on %s", (month, last) => {
+    expect(monthDates(month)).toEqual({ month, from: new Date(`${month}-01`), to: new Date(last) });
+  });
+
+  it("goes back and on across a year", () => {
+    expect([monthBefore("2027-01"), monthAfter("2026-12"), monthBefore("2026-03")]).toEqual(["2026-12", "2027-01", "2026-02"]);
+  });
+
+  it("lays a month out in weeks from Sunday", () => {
+    // December 2026 starts on a Tuesday and ends on a Thursday.
+    const weeks = monthWeeks("2026-12");
+    expect(weeks).toHaveLength(5);
+    expect(weeks.every((week) => week.length === 7)).toBe(true);
+    expect(weeks[0].slice(0, 3)).toEqual([null, null, "2026-12-01"]);
+    expect(weeks[4].slice(3)).toEqual(["2026-12-30", "2026-12-31", null, null]);
+    // February 2026 fills four weeks exactly.
+    expect(monthWeeks("2026-02").flat()).not.toContain(null);
+  });
+});
+
+describe("calendarDays", () => {
+  const book = (id: string, title: string, read: string[], finished: string[] = []) => ({
+    id,
+    title,
+    coverUrl: null,
+    read: read.map((day) => new Date(day)),
+    finished: finished.map((day) => new Date(day)),
+  });
+  const shown = (id: string, title: string, finished: boolean) => ({ id, title, coverUrl: null, finished });
+
+  it("has each book once a day, the finished ones first", () => {
+    expect(
+      calendarDays([
+        book("e", "Emma", ["2026-12-05", "2026-12-04"]),
+        book("d", "Dune", ["2026-12-05", "2026-12-05"]),
+        book("h", "The Hobbit", ["2026-12-05"], ["2026-12-05"]),
+      ]),
+    ).toEqual([
+      { day: "2026-12-04", books: [shown("e", "Emma", false)] },
+      { day: "2026-12-05", books: [shown("h", "The Hobbit", true), shown("d", "Dune", false), shown("e", "Emma", false)] },
+    ]);
+  });
+
+  it("leaves out a finish on a day that wasn't logged as read", () => {
+    expect(calendarDays([book("d", "Dune", [], ["2026-12-16"])])).toEqual([]);
+  });
+});
+
+describe("finishedByMonth", () => {
+  it("has all twelve months, with a reread counted again", () => {
+    const read = (readId: string, id: string, day: string) => ({
+      endedAt: new Date(day),
+      book: { readId, id, title: id, coverUrl: null },
+    });
+    const months = finishedByMonth(2026, [read("1", "dune", "2026-01-31"), read("2", "emma", "2026-10-01"), read("3", "dune", "2026-10-31")]);
+    expect(months.map(({ month }) => month)).toEqual(
+      ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"].map((month) => `2026-${month}`),
+    );
+    expect(months.map(({ books }) => books.map(({ readId }) => readId))).toEqual([["1"], [], [], [], [], [], [], [], [], ["2", "3"], [], []]);
+  });
+});
+
+describe("formatBreakdown", () => {
+  it("counts a book in each of its formats, but once in the total", () => {
+    expect(formatBreakdown([["PHYSICAL", "AUDIO"], ["PHYSICAL"], ["AUDIO", "EBOOK", "PHYSICAL"], []])).toEqual({
+      finished: 4,
+      parts: [
+        { format: "EBOOK", count: 1 },
+        { format: "AUDIO", count: 2 },
+        { format: "PHYSICAL", count: 3 },
+        { format: null, count: 1 },
+      ],
+    });
+  });
+
+  it("leaves out formats with no books", () => {
+    expect(formatBreakdown([["EBOOK"]])).toEqual({ finished: 1, parts: [{ format: "EBOOK", count: 1 }] });
+    expect(formatBreakdown([])).toEqual({ finished: 0, parts: [] });
+  });
+});
+
+describe("genreBreakdown", () => {
+  it("puts the most read first, ties by name, and adds up the rest with the books with none", () => {
+    const reads = ["Romance", "Mystery", "Romance", "Thriller", null, "Children", "Fantasy", "Thriller"];
+    expect(genreBreakdown(reads)).toEqual({
+      finished: 8,
+      parts: [
+        { genre: "Romance", count: 2 },
+        { genre: "Thriller", count: 2 },
+        { genre: "Children", count: 1 },
+        { genre: "Fantasy", count: 1 },
+        { genre: null, count: 2 },
+      ],
+    });
+  });
+
+  it("has no \"Other\" when every read is in a genre shown", () => {
+    expect(genreBreakdown(["Romance"])).toEqual({ finished: 1, parts: [{ genre: "Romance", count: 1 }] });
+    expect(genreBreakdown([])).toEqual({ finished: 0, parts: [] });
+  });
+});
+
+describe("authorBreakdown", () => {
+  it("counts a book for each author, the most read first and ties by name", () => {
+    const reads = [["Terry Pratchett", "Neil Gaiman"], ["Neil Gaiman"], ["Terry Pratchett"], ["Neil Gaiman"], ["Agatha Christie"], ["Agatha Christie"], []];
+    expect(authorBreakdown(reads)).toEqual({
+      authors: [
+        { name: "Neil Gaiman", count: 3 },
+        { name: "Agatha Christie", count: 2 },
+        { name: "Terry Pratchett", count: 2 },
+      ],
+      more: 0,
+    });
+  });
+
+  it("leaves out authors with a single read", () => {
+    expect(authorBreakdown([["Sara Gruen"], ["Nora Roberts"], ["Nora Roberts"]])).toEqual({
+      authors: [{ name: "Nora Roberts", count: 2 }],
+      more: 0,
+    });
+  });
+
+  it("joins the ways a name is written, as on the first read, once a book", () => {
+    const reads = [["J.R.R. Tolkien"], ["Tolkien, J. R. R."], ["J. R. R. Tolkien", "J R R Tolkien"]];
+    expect(authorBreakdown(reads)).toEqual({ authors: [{ name: "J.R.R. Tolkien", count: 3 }], more: 0 });
+  });
+
+  it("shows 8 and counts the rest", () => {
+    const { authors, more } = authorBreakdown(Array.from({ length: 21 }, (_, i) => [`Author ${Math.floor(i / 2)}`]));
+    expect(authors).toHaveLength(8);
+    expect(more).toBe(2);
+  });
+});
+
+describe("yearOptions", () => {
+  const june = new Date("2026-06-01");
+
+  it.each([
+    [new Date("2024-05-01"), june, [2026, 2025, 2024]],
+    [null, june, [2026]],
+    [new Date("2024-05-01"), new Date("2026-12-19T23:59:59Z"), [2026, 2025, 2024]],
+    [new Date("2025-05-01"), new Date("2026-12-20"), [2027, 2026, 2025]],
+    [null, new Date("2026-12-20"), [2027, 2026]],
+    // A date ahead of today doesn't hide this year.
+    [new Date("2027-01-01"), june, [2026]],
+  ])("from %s at %s is %j", (first, now, years) => {
+    expect(yearOptions(first, now)).toEqual(years);
+  });
+});
+
+describe("openingMonth", () => {
+  it.each([[2026, "2026-06"], [2025, "2025-12"], [2027, "2027-01"]])("for %i is %s", (year, month) => {
+    expect(openingMonth(year, new Date("2026-06-15"))).toBe(month);
+  });
+});
+
+describe("wholePercent", () => {
+  it("rounds down, but not a whole number that fell short in a sum", () => {
+    expect([19.9, 45.3 - 30.3, 0].map(wholePercent)).toEqual([19, 15, 0]);
   });
 });

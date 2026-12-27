@@ -1,10 +1,59 @@
+import type { ReactNode } from "react";
+import type { BookFormat } from "@/generated/prisma/enums";
+import type { YearGoals } from "./goals.type";
+import type { TrackedBook } from "./journal.type";
+
 // A book on the dashboard's "Currently reading": the reader's details over the
-// catalog's. Reading progress comes with the journal (Phase 11).
-export type ReadingNowBook = {
-  id: string;
-  title: string;
+// catalog's, with how far into it they are (9a1).
+export type ReadingNowBook = TrackedBook & {
   authors: string[];
   coverUrl: string | null;
 };
 
 export type CurrentlyReadingList = { books: ReadingNowBook[]; total: number };
+
+// The reader's run of days in a row with something read: when it last was and
+// how long it is, whether or not it's still going. `days` has every day read,
+// newest first, as "2026-12-26".
+export type ReadingStreak = { lastDay: string | null; length: number; days: string[] };
+
+// The books finished in a year and its goals.
+export type YearProgress = { year: number; finished: number; goals: YearGoals };
+
+// For this year's monthly and daily goals: the books finished in each month
+// ("2026-12") and the percentage read on the latest days ("2026-12-26"), so the
+// browser picks the reader's own month and day.
+export type RecentProgress = { months: Record<string, number>; days: Record<string, number> };
+
+export type LoadYearResult = { sections?: ReactNode; error?: string };
+
+// A book logged as read on a day of the reading calendar, and whether it was finished on it.
+export type CalendarBook = { id: string; title: string; coverUrl: string | null; finished: boolean };
+
+// The days of a month ("2026-12") with a book on them.
+export type ReadingMonth = { month: string; days: { day: string; books: CalendarBook[] }[] };
+
+export type LoadMonthResult = { reading?: ReadingMonth; error?: string };
+
+// A month's first and last days.
+export type MonthDates = { month: string; from: Date; to: Date };
+
+// A finished read in the books by month. A reread has its own, with the same book `id`.
+export type FinishedBook = { readId: string; id: string; title: string; coverUrl: string | null };
+
+// A month ("2026-01") and what was finished in it, in the order it was.
+export type FinishedMonth = { month: string; books: FinishedBook[] };
+
+// A book in the list a calendar day or a month opens.
+export type ListedBook = { id: string; title: string; coverUrl: string | null; finished?: boolean; readId?: string };
+
+// The finished reads by the formats their books are owned in, null for those
+// with none. A book with several formats is in each part, but once in `finished`.
+export type FormatBreakdown = { finished: number; parts: { format: BookFormat | null; count: number }[] };
+
+// The finished reads by genre, the most read first; null is "Other": the genres
+// past the first few, and books with none.
+export type GenreBreakdown = { finished: number; parts: { genre: string | null; count: number }[] };
+
+// The authors with 2 or more finished reads, and how many more of them there are.
+export type AuthorBreakdown = { authors: { name: string; count: number }[]; more: number };

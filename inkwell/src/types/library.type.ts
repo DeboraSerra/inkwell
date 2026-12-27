@@ -163,7 +163,17 @@ export type AddBookInput = {
 
 export type ReaderDetails = { authors: string[]; authorSearch: string; pageCount: number | null; coverUrl: string | null };
 
+// What matching a document to a found book looks at (8.3b).
+export type MatchedDocument = { book: { title: string; dedupeKey: string } };
+
+// The reader's documents that are a found book: a sure one, or the ones to ask
+// about.
+export type DocumentMatches<T> = { perfect?: T; close: T[] };
+
 export type ShownDetails = { authors: string[]; pageCount: number | null; coverUrl: string | null };
+
+// One of the reader's own documents, as the library holds it.
+export type OwnDocument = Awaited<ReturnType<typeof libraryModel.findOwnDocuments>>[number];
 
 export type FoundLookup = Exclude<Awaited<ReturnType<typeof lookupIsbn>>, { found: "none" }>;
 
@@ -175,6 +185,8 @@ export type LookupChoices = {
   pastReads?: PastRead[];
   acquired?: PartialDate;
   source?: typeof UserBookSource.ISBN | typeof UserBookSource.SEARCH;
+  // The library entry of the reader's own document this book replaces (8.3b).
+  documentId?: string;
   // The reader's own details, from the add form; kept only where they differ
   // from what the preview showed.
   authors?: string[];
@@ -233,6 +245,17 @@ export type BookEdit = {
   // The reader's genre, trope and tags. Left out, they don't change.
   topics?: TopicChoice;
 };
+
+// What an add's message says. `replaced` when it took a document's place.
+export type AddedBook = {
+  book: { title: string };
+  userBook: { status: ReadingStatus };
+  created: boolean;
+  replaced?: boolean;
+};
+
+// A reader's library entry, without its catalog book.
+export type UserBookEntry = NonNullable<Awaited<ReturnType<typeof libraryModel.findUserBookByBookId>>>;
 
 // A book just added, with the provider record it was found with, if any.
 export type JustAddedBook = { book: EnrichableBook; metadata?: BookMetadata };

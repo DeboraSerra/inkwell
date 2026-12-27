@@ -274,7 +274,7 @@ export function EditReadsDialog({
                 </span>
               ),
           )}
-          {added.map((key, position, arr) => {
+          {added.map((key, position) => {
             const index = book.reads.length + position + 1;
             return (
               <fieldset key={key} className='flex flex-col gap-3 pb-4'>

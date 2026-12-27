@@ -9,11 +9,12 @@ const nextConfig: NextConfig = {
     // reader's browser (see components/common/BookCover.tsx). Older Open Library
     // covers redirect to the Internet Archive, which some browsers block; the
     // optimizer follows up to 3 redirects. Keep this list in sync with
-    // OPTIMIZED_COVER_HOSTS there.
+    // isOptimized there.
     remotePatterns: [
       { protocol: "https", hostname: "covers.openlibrary.org", pathname: "/b/**", search: "" },
       // Google's cover links carry the volume id in the query string.
       { protocol: "https", hostname: "books.google.com", pathname: "/books/content" },
+      { protocol: "https", hostname: "books.google.com", pathname: "/books/publisher/content" },
     ],
   },
 };

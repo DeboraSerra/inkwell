@@ -2,10 +2,12 @@
 
 import { BookCardMenu } from "@/components/common/BookCardMenu";
 import { BookCover } from "@/components/common/BookCover";
+import { HeartButton } from "@/components/common/HeartButton";
 import { FORMAT_LABELS } from "@/components/common/formats";
+import { LENGTH_LABELS } from "@/components/common/length-labels";
 import { TopicsProvider } from "@/components/common/topics-context";
 import { Button } from "@/components/ui/button";
-import { LengthCategory, UserBookSource } from "@/generated/prisma/enums";
+import { UserBookSource } from "@/generated/prisma/enums";
 import { formatAudioLength } from "@/server/library/audio-length.rules";
 import { formatPartialDate } from "@/server/library/read-label.rules";
 import { shelfPath } from "@/server/library/shelf-filters";
@@ -19,13 +21,6 @@ import { useBooksContext } from "../../context";
 import { EditReadsDialog } from "./EditReadsDialog";
 import { ReadsTimeline } from "./ReadsTimeline";
 import { Synopsis } from "./Synopsis";
-
-const LENGTH_LABELS: Record<LengthCategory, string> = {
-  [LengthCategory.NOVELLA]: "Novella",
-  [LengthCategory.SHORT]: "Short",
-  [LengthCategory.MEDIUM]: "Medium",
-  [LengthCategory.LONG]: "Long",
-};
 
 const SOURCE_LABELS: Record<UserBookSource, string> = {
   [UserBookSource.AMAZON_IMPORT]: "Imported from Amazon",
@@ -85,7 +80,7 @@ function detailRows(book: BookDetails): [string, ReactNode][] {
 export function BookDetailsPage({
   book,
   topics,
-}: Readonly<{ book: BookDetails; topics: TopicLists }>) {
+}: Readonly<{ book: BookDetails; topics: TopicLists; }>) {
   const router = useRouter();
   const { filters, refresh, canGoBack } = useBooksContext();
   // Back to the page that opened the book; with none in this tab (a new tab,
@@ -127,13 +122,16 @@ export function BookDetailsPage({
               On {LIST_NAMES[book.status]}
             </p>
           </div>
-          <BookCardMenu
-            book={book}
-            onPage={{
-              onChanged: () => router.refresh(),
-              onRemoved: goBack,
-            }}
-          />
+          <div className='flex shrink-0 flex-col items-center gap-1'>
+            <BookCardMenu
+              book={book}
+              onPage={{
+                onChanged: () => router.refresh(),
+                onRemoved: goBack,
+              }}
+            />
+            <HeartButton book={book} onChanged={() => router.refresh()} />
+          </div>
         </header>
 
         {book.description && <Synopsis text={book.description} />}

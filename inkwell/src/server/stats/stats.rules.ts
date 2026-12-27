@@ -1,3 +1,8 @@
+import { BookFormat } from "@/generated/prisma/enums";
+import { normalizeAuthorName } from "@/server/books/dedupe";
+import { currentYear, goalYears } from "@/server/goals/goal.rules";
+import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingStreak } from "@/types/stats.type";
+
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
 // without a database.
 
@@ -13,4 +18,148 @@ export function sortByLatestStart<T extends { id: string; addedAt: Date; started
     }
     return b.addedAt.getTime() - a.addedAt.getTime() || a.id.localeCompare(b.id);
   });
+}
+
+const DAY_MS = 86_400_000;
+
+// The years the dashboard can show, newest first: from the first with a
+// finished book to the last that can have a goal.
+export function yearOptions(first: Date | null, now = new Date()): number[] {
+  const last = Math.max(...goalYears(now));
+  const earliest = Math.min(first?.getUTCFullYear() ?? last, currentYear(now));
+  return Array.from({ length: last - earliest + 1 }, (_, index) => last - index);
+}
+
+// The month the calendar opens on: this one, the last of a past year, or the
+// first of the next.
+export function openingMonth(year: number, now = new Date()): string {
+  const current = currentYear(now);
+  if (year === current) return dayText(now).slice(0, 7);
+  return year < current ? `${year}-12` : `${year}-01`;
+}
+
+// Rounded down, so a goal isn't met before it is. Sums of fractions can fall a
+// hair short of a whole number.
+export const wholePercent = (percent: number) => Math.floor(percent + 1e-6);
+
+export const dayText = (date: Date) => date.toISOString().slice(0, 10);
+
+const daysBefore = (day: string, count: number) => dayText(new Date(Date.parse(day) - count * DAY_MS));
+
+// The run of days in a row ending on the latest one. `days` are distinct,
+// newest first.
+export function latestStreak(days: readonly string[]): ReadingStreak {
+  const [lastDay = null] = days;
+  const gap = days.findIndex((day, index) => lastDay && day !== daysBefore(lastDay, index));
+  return { lastDay, length: gap === -1 ? days.length : gap, days: [...days] };
+}
+
+// The streak as it stands on the reader's day: a day not read yet doesn't end
+// it, a whole day missed does.
+export const currentStreak = ({ lastDay, length }: ReadingStreak, today: string) =>
+  lastDay && lastDay >= daysBefore(today, 1) ? length : 0;
+
+// The seven days up to today, and whether something was read on each.
+export const lastSevenDays = ({ days }: ReadingStreak, today: string) =>
+  [6, 5, 4, 3, 2, 1, 0].map((count) => {
+    const day = daysBefore(today, count);
+    return { day, read: days.includes(day) };
+  });
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+export function monthDates(month: string): MonthDates {
+  const [year, number] = month.split("-").map(Number);
+  // Day 0 of the next month is this one's last.
+  return { month, from: new Date(Date.UTC(year, number - 1, 1)), to: new Date(Date.UTC(year, number, 0)) };
+}
+
+export const monthBefore = (month: string) => dayText(new Date(monthDates(month).from.getTime() - DAY_MS)).slice(0, 7);
+
+export const monthAfter = (month: string) => dayText(new Date(monthDates(month).to.getTime() + DAY_MS)).slice(0, 7);
+
+// A month's days in weeks from Sunday, with null for those of other months.
+export function monthWeeks(month: string): (string | null)[][] {
+  const { from, to } = monthDates(month);
+  const cells = [
+    ...Array.from({ length: from.getUTCDay() }, () => null),
+    ...Array.from({ length: to.getUTCDate() }, (_, index) => `${month}-${pad(index + 1)}`),
+    ...Array.from({ length: 6 - to.getUTCDay() }, () => null),
+  ];
+  return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7));
+}
+
+// The books logged as read on each day of a month, those finished on it first.
+// A finish on a day that wasn't logged doesn't count (the user's choice).
+export function calendarDays(books: readonly (Omit<CalendarBook, "finished"> & { read: Date[]; finished: Date[] })[]) {
+  const days = new Map<string, CalendarBook[]>();
+  for (const { read, finished, ...book } of books) {
+    const finishedOn = new Set(finished.map(dayText));
+    for (const day of new Set(read.map(dayText))) {
+      days.set(day, [...(days.get(day) ?? []), { ...book, finished: finishedOn.has(day) }]);
+    }
+  }
+  return [...days]
+    .map(([day, on]) => ({
+      day,
+      books: on.sort((a, b) => Number(b.finished) - Number(a.finished) || a.title.localeCompare(b.title)),
+    }))
+    .sort((a, b) => a.day.localeCompare(b.day));
+}
+
+// A year's twelve months with the books finished in each, kept in their order.
+export function finishedByMonth(year: number, reads: readonly { endedAt: Date; book: FinishedBook }[]): FinishedMonth[] {
+  return Array.from({ length: 12 }, (_, index) => {
+    const month = `${year}-${pad(index + 1)}`;
+    return { month, books: reads.filter(({ endedAt }) => dayText(endedAt).startsWith(month)).map(({ book }) => book) };
+  });
+}
+
+const FORMAT_ORDER = [BookFormat.EBOOK, BookFormat.AUDIO, BookFormat.PHYSICAL];
+
+// How many finished reads each format has, leaving out those with none. Which
+// one was read isn't recorded, so a book with several counts in each.
+export function formatBreakdown(reads: readonly (readonly BookFormat[])[]): FormatBreakdown {
+  const parts = [
+    ...FORMAT_ORDER.map((format) => ({ format, count: reads.filter((formats) => formats.includes(format)).length })),
+    { format: null, count: reads.filter((formats) => formats.length === 0).length },
+  ];
+  return { finished: reads.length, parts: parts.filter(({ count }) => count > 0) };
+}
+
+// The genres shown on their own; with "Other", as many as there are chart colors.
+const TOP_GENRES = 4;
+
+// How many finished reads each genre has, the most read first and ties by name.
+// The rest, and books with no genre, are added up last, under null.
+export function genreBreakdown(reads: readonly (string | null)[]): GenreBreakdown {
+  const counts = new Map<string, number>();
+  for (const genre of reads) if (genre) counts.set(genre, (counts.get(genre) ?? 0) + 1);
+  const top = [...counts]
+    .map(([genre, count]) => ({ genre, count }))
+    .sort((a, b) => b.count - a.count || a.genre.localeCompare(b.genre))
+    .slice(0, TOP_GENRES);
+  const other = reads.length - top.reduce((sum, { count }) => sum + count, 0);
+  return { finished: reads.length, parts: other > 0 ? [...top, { genre: null, count: other }] : top };
+}
+
+const TOP_AUTHORS = 8;
+// One read alone doesn't make an author "most read". A reread is a second one.
+const MIN_AUTHOR_READS = 2;
+
+// The finished reads of each author with enough, the most read first and ties by name.
+// A book with several counts for each. "J.R.R. Tolkien" and "J. R. R. Tolkien"
+// are one, written as in the first read given: the latest.
+export function authorBreakdown(reads: readonly (readonly string[])[]): AuthorBreakdown {
+  const byName = new Map<string, { name: string; count: number }>();
+  for (const authors of reads) {
+    const names = new Map(authors.map((name) => [normalizeAuthorName(name), name]));
+    for (const [key, name] of names) {
+      if (key) byName.set(key, { name: byName.get(key)?.name ?? name, count: (byName.get(key)?.count ?? 0) + 1 });
+    }
+  }
+  const sorted = [...byName.values()]
+    .filter(({ count }) => count >= MIN_AUTHOR_READS)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return { authors: sorted.slice(0, TOP_AUTHORS), more: Math.max(0, sorted.length - TOP_AUTHORS) };
 }

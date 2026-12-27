@@ -96,6 +96,41 @@ describe("TitleSearchField", () => {
     expect((await screen.findAllByText(/Check your connection/)).length).toBeGreaterThan(0);
   });
 
+  // Closing the list without a pick used to empty the field (8.3a).
+  it.each([
+    ["a click outside", () => userEvent.click(document.body)],
+    ["Tab", () => userEvent.tab()],
+    ["Escape", () => userEvent.keyboard("{Escape}")],
+  ])("keeps the typed title when %s closes the results", async (_how, close) => {
+    show();
+    // Somewhere for Tab to go, as in the form.
+    render(<input aria-label='Subtitle' />);
+    await userEvent.type(title(), "My notes");
+    await screen.findAllByRole("option");
+    await close();
+    await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
+    expect(title().value).toBe("My notes");
+  });
+
+  it("keeps the typed title when the reader leaves an empty list", async () => {
+    respond(200, { results: [] });
+    show();
+    await userEvent.type(title(), "My notes");
+    await screen.findByText(/No books found/);
+    await userEvent.click(document.body);
+    await waitFor(() => expect(screen.queryByText(/No books found/)).toBeNull());
+    expect(title().value).toBe("My notes");
+  });
+
+  it("empties when the reader deletes the title", async () => {
+    show();
+    await userEvent.type(title(), "dune");
+    await screen.findAllByRole("option");
+    await userEvent.clear(title());
+    await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
+    expect(title().value).toBe("");
+  });
+
   it("keeps the typed title in the form for a manual add, and Enter doesn't submit", async () => {
     const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
     render(

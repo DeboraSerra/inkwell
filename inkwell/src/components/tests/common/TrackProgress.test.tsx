@@ -1,0 +1,194 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TrackProgress } from "@/components/common/TrackProgress";
+import { localToday } from "@/components/common/date-input";
+import { toast } from "@/components/ui/toast";
+import { markReadToday, trackProgress } from "@/server/journal/journal.controller";
+import type { TrackedBook } from "@/types/journal.type";
+import { expectAccessible } from "../a11y";
+
+const context = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
+vi.mock("@/server/journal/journal.controller", () => ({ markReadToday: vi.fn(), trackProgress: vi.fn() }));
+
+const book: TrackedBook = {
+  id: "ub-1",
+  title: "Dune",
+  formats: ["EBOOK", "AUDIO"],
+  pageCount: 320,
+  audioMinutes: 600,
+  trackBy: null,
+  progress: 25,
+  lastReadOn: localToday(),
+};
+const open = async (changes: Partial<TrackedBook> = {}) => {
+  render(
+    <TrackProgress book={{ ...book, ...changes }}>
+      {({ button, form }) => (
+        <main>
+          {button}
+          {form}
+        </main>
+      )}
+    </TrackProgress>,
+  );
+  await userEvent.click(toggle());
+};
+const toggle = () => screen.getByRole("button", { name: "Track progress" });
+const trackBy = async (name: string) => {
+  await userEvent.click(screen.getByRole("combobox", { name: "Track by" }));
+  await userEvent.click(await screen.findByRole("option", { name }));
+};
+const value = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
+const sent = () => Object.fromEntries(vi.mocked(trackProgress).mock.calls[0][1]);
+const retype = async (label: string, text: string) => {
+  await userEvent.clear(screen.getByLabelText(label));
+  await userEvent.type(screen.getByLabelText(label), text);
+};
+const update = () => userEvent.click(screen.getByRole("button", { name: "Update" }));
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(trackProgress).mockResolvedValue({ percent: 50 });
+});
+
+describe("TrackProgress", () => {
+  it("opens in place on where the reader was, and saves the new page with their day", async () => {
+    await open();
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    expect([value("Page you're on"), value("Pages in the book")]).toEqual(["80", "320"]);
+    await expectAccessible();
+    await retype("Page you're on", "160");
+    await update();
+    expect(trackProgress).toHaveBeenCalledWith("ub-1", expect.any(FormData));
+    expect(sent()).toMatchObject({
+      measure: "PAGE",
+      value: "160",
+      totalPages: "320",
+      today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
+    expect(sent()).not.toHaveProperty("finished");
+    expect(screen.queryByRole("form")).toBeNull();
+    expect(document.activeElement).toBe(toggle());
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(toast.add).toHaveBeenCalledWith({ description: "Progress saved: 50%." });
+  });
+
+  it("scrolls to the form when it opens, which can be below a phone's screen", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    await open();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole("form"));
+  });
+
+  it("converts the number between the four ways", async () => {
+    await open();
+    await trackBy("Percentage");
+    expect(value("Percentage read")).toBe("25");
+    await trackBy("Time listened");
+    expect([value("Hours listened"), value("Minutes listened")]).toEqual(["2", "30"]);
+    expect([value("Audiobook's length, hours"), value("Audiobook's length, minutes")]).toEqual(["10", "0"]);
+    await trackBy("Time remaining");
+    expect([value("Hours remaining"), value("Minutes remaining")]).toEqual(["7", "30"]);
+    await expectAccessible();
+    await update();
+    expect(sent()).toMatchObject({ measure: "TIME_LEFT", hours: "7", minutes: "30", audioHours: "10" });
+  });
+
+  it("opens on the way the book was tracked last", async () => {
+    await open({ trackBy: "TIME_LISTENED" });
+    expect(screen.getByRole("combobox", { name: "Track by" }).textContent).toContain("Time listened");
+    expect([value("Hours listened"), value("Minutes listened")]).toEqual(["2", "30"]);
+  });
+
+  it("converts what's typed, and back without losing the page", async () => {
+    await open();
+    await retype("Page you're on", "119");
+    await trackBy("Percentage");
+    expect(value("Percentage read")).toBe("37");
+    await trackBy("Pages");
+    expect(value("Page you're on")).toBe("119");
+  });
+
+  it("sends an edited page count", async () => {
+    await open();
+    await retype("Pages in the book", "400");
+    await update();
+    expect(sent()).toMatchObject({ value: "80", totalPages: "400" });
+  });
+
+  it("offers no time for a book without an audiobook", async () => {
+    await open({ formats: ["PHYSICAL"] });
+    await userEvent.click(screen.getByRole("combobox", { name: "Track by" }));
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Pages", "Percentage"]);
+  });
+
+  it("starts empty for a book with no progress or length", async () => {
+    await open({ pageCount: null, audioMinutes: null, progress: null });
+    expect(value("Percentage read")).toBe("");
+    await trackBy("Pages");
+    expect([value("Page you're on"), value("Pages in the book")]).toEqual(["", ""]);
+  });
+
+  it("marks the book as finished, and shows the shelves again", async () => {
+    vi.mocked(trackProgress).mockResolvedValue({ percent: 100 });
+    await open();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Mark as finished" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Page you're on").disabled).toBe(true);
+    await update();
+    expect(sent()).toMatchObject({ finished: "1" });
+    expect(context.refresh).toHaveBeenCalledTimes(1);
+    expect(toast.add).toHaveBeenCalledWith({ description: "Moved to Finished." });
+  });
+
+  it("stays open with what was typed when it's refused", async () => {
+    vi.mocked(trackProgress).mockResolvedValue({ error: "This book has 320 pages." });
+    await open();
+    await retype("Page you're on", "400");
+    await update();
+    expect(screen.getByRole("alert").textContent).toBe("This book has 320 pages.");
+    expect(value("Page you're on")).toBe("400");
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("“I read today”", () => {
+  const show = (lastReadOn: string | null) => (
+    <TrackProgress book={{ ...book, lastReadOn }}>
+      {({ button, form }) => (
+        <main>
+          {button}
+          {form}
+        </main>
+      )}
+    </TrackProgress>
+  );
+  const readToday = () => screen.getByRole("button", { name: "I read today" });
+
+  it("comes first for a book not read today, then the same button tracks it", async () => {
+    vi.mocked(markReadToday).mockResolvedValue({});
+    const { rerender } = render(show("2026-01-01"));
+    await expectAccessible();
+    await userEvent.click(readToday());
+    expect(markReadToday).toHaveBeenCalledWith("ub-1", localToday());
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("form")).toBeNull();
+    rerender(show(localToday()));
+    expect(document.activeElement).toBe(toggle());
+    await userEvent.click(toggle());
+    expect(screen.getByRole("form")).toBeTruthy();
+  });
+
+  it("says why when it isn't saved", async () => {
+    vi.mocked(markReadToday).mockResolvedValue({ error: "Move this book to Reading to mark it as read today." });
+    render(show(null));
+    await userEvent.click(readToday());
+    expect(toast.add).toHaveBeenCalledWith({ description: expect.stringContaining("Move this book"), type: "error" });
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+});

@@ -24,7 +24,7 @@ vi.mock("@/server/auth/auth.guard");
 vi.mock("@/server/library/library.service");
 vi.mock("@/server/rate-limit/rate-limit.service");
 
-const { addBookByIsbn, addManualBook, addSearchBook, previewSearchResult, changeBookFormats, loadShelf, lookUpIsbn, rememberShelfPageSize, rememberTopicScope, changeBookStatus, editBook, editBookReads, moveBooks, moveBookWithDates, removeBook, removeBooks } = await import(
+const { addBookByIsbn, addManualBook, addSearchBook, previewSearchResult, changeBookFormats, loadShelf, lookUpIsbn, rememberShelfPageSize, rememberTopicScope, changeBookStatus, editBook, editBookReads, heartBook, moveBooks, moveBookWithDates, removeBook, removeBooks } = await import(
   "@/server/library/library.controller"
 );
 const service = vi.mocked(libraryService);
@@ -457,6 +457,21 @@ describe("add from search", () => {
       expect(service.addBookByIsbn).not.toHaveBeenCalled();
     });
 
+    it("says when it replaced the reader's document", async () => {
+      const documentId = "3f0c1c3e-6a55-4c0e-9f43-2d5a2a1f7b10";
+      service.addBookFromProvider.mockResolvedValue({
+        ...(added(ReadingStatus.FINISHED, false) as object),
+        replaced: true,
+      } as never);
+      const state = await addSearchBook({}, form({ source: "OPEN_LIBRARY", sourceId: "OL1M", documentId }));
+      expect(state.message).toBe("“The Hobbit” replaced your document, on Finished.");
+      expect(service.addBookFromProvider).toHaveBeenCalledWith(
+        "user-1",
+        { source: "OPEN_LIBRARY", sourceId: "OL1M" },
+        expect.objectContaining({ documentId }),
+      );
+    });
+
     it("adds a result without an ISBN by its provider record", async () => {
       service.addBookFromProvider.mockResolvedValue(added(ReadingStatus.WISHLIST, true));
       const state = await addSearchBook({}, form({ source: "GOOGLE_BOOKS", sourceId: "g1" }));
@@ -601,12 +616,31 @@ describe("rememberTopicScope", () => {
   });
 });
 
+describe("heartBook", () => {
+  it("hearts the signed-in user's book", async () => {
+    await expect(heartBook("ub-1", true)).resolves.toEqual({});
+    expect(service.heartUserBook).toHaveBeenCalledWith("user-1", "ub-1", true);
+  });
+
+  it("rejects anything but a book and yes or no", async () => {
+    await expect(heartBook("ub-1", "yes" as never)).resolves.toEqual({ error: "That request isn't valid." });
+    await expect(heartBook("", true)).resolves.toEqual({ error: "That request isn't valid." });
+    expect(service.heartUserBook).not.toHaveBeenCalled();
+  });
+
+  it("shows why a book can't be hearted", async () => {
+    service.heartUserBook.mockRejectedValue(new NotFoundError("That book isn't on your Wishlist."));
+    await expect(heartBook("ub-1", true)).resolves.toEqual({ error: "That book isn't on your Wishlist." });
+  });
+});
+
 describe("unexpected errors", () => {
   const bug = new Error("database down");
 
   // Anything that isn't a DomainError is a bug, so every action lets it through to a 500.
   it.each([
     ["addBookByIsbn", "addBookByIsbn", () => addBookByIsbn({}, form({ isbn: "0441013597", formats: "EBOOK" }))],
+    ["heartBook", "heartUserBook", () => heartBook("ub-1", true)],
     ["previewSearchResult", "previewSearchResult", () => previewSearchResult({ source: "GOOGLE_BOOKS", sourceId: "g1" })],
     ["addSearchBook", "addBookFromProvider", () => addSearchBook({}, form({ source: "OPEN_LIBRARY", sourceId: "OL1M" }))],
     ["changeBookStatus", "updateStatus", () => changeBookStatus("ub-1", "FINISHED")],

@@ -11,6 +11,7 @@ describe("Sidebar Content", () => {
     render(<Content />, { wrapper: withSidebar });
     expect(screen.getByRole("link", { name: "Shelves" }).getAttribute("href")).toBe("/books/shelves");
     expect(screen.getByRole("link", { name: "Add new book" }).getAttribute("href")).toBe("/books/new");
+    expect(screen.getByRole("link", { name: "Librarian" }).getAttribute("href")).toBe("/librarian");
     expect(screen.getByText("Journal")).toBeTruthy();
     await expectAccessible();
   });

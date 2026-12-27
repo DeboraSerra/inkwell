@@ -22,6 +22,7 @@ export const bookWith = (id: string, changes: Partial<ShelfBook> = {}): ShelfBoo
   authors: ["An Author"],
   coverUrl: null,
   status: "TO_READ",
+  hearted: false,
   formats: [],
   pageCount: null,
   audioMinutes: null,

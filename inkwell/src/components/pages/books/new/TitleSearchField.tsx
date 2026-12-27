@@ -176,9 +176,10 @@ export function TitleSearchField({
         }
         inputValue={query}
         onInputValueChange={(value, details) => {
-          // Only what the reader types: not Base UI resetting the text when
-          // the list closes without a pick.
-          if (details.reason === "input-change" || details.reason === "input-clear") {
+          // Only what the reader types, emptying the field included: Base UI
+          // also clears the text ("input-clear") when the list closes without
+          // a pick, which would lose a title being added by hand.
+          if (details.reason === "input-change") {
             setQuery(value);
             setPreviewError(undefined);
           }

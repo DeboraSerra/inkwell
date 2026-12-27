@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadingStatus } from "@/generated/prisma/enums";
 
 // A fake Prisma client that records every call.
-type Args = { where?: { userId?: string; status?: string } };
+type Args = { where?: { userId?: string; status?: string }; orderBy?: unknown };
 const calls: { method: string; args: Args }[] = [];
 
 const recorder = () =>
@@ -17,7 +17,7 @@ const recorder = () =>
     },
   );
 
-vi.mock("@/server/db", () => ({ prisma: { userBook: recorder() } }));
+vi.mock("@/server/db", () => ({ prisma: { userBook: recorder(), readingSession: recorder(), readThrough: recorder() } }));
 
 const model = await import("@/server/stats/stats.model");
 
@@ -30,5 +30,87 @@ describe("stats.model", () => {
     await model.listReadingBooks("user-1");
     expect(calls).toHaveLength(1);
     expect(calls[0].args.where).toEqual({ userId: "user-1", status: ReadingStatus.READING });
+  });
+
+  it("lists each day only this reader read something, once", async () => {
+    await model.listReadingDays("user-1");
+    expect(calls).toEqual([
+      { method: "groupBy", args: { by: ["date"], where: { userBook: { userId: "user-1" } }, orderBy: { date: "desc" } } },
+    ]);
+  });
+
+  it("counts only this reader's finished reads in a period", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.countFinishedReads("user-1", from, to);
+    expect(calls).toEqual([
+      {
+        method: "count",
+        args: { where: { userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } } },
+      },
+    ]);
+  });
+
+  it("lists only this reader's books logged as read in a month, with their finishes", async () => {
+    const dates = { month: "2026-12", from: new Date("2026-12-01"), to: new Date("2026-12-31") };
+    await model.listMonthBooks("user-1", dates);
+    const inMonth = { gte: dates.from, lte: dates.to };
+    const finished = { outcome: "FINISHED", endedAt: inMonth, endedAtPrecision: "DAY" };
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args).toMatchObject({
+      where: { userId: "user-1", sessions: { some: { date: inMonth } } },
+      select: { sessions: { where: { date: inMonth } }, readThroughs: { where: finished } },
+    });
+  });
+
+  it("lists only this reader's finished reads in a period, less those with only a year", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listFinishedReads("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args).toMatchObject({
+      where: {
+        userBook: { userId: "user-1" },
+        outcome: "FINISHED",
+        endedAt: { gte: from, lte: to },
+        endedAtPrecision: { not: "YEAR" },
+      },
+    });
+  });
+
+  it("lists the formats of only this reader's finished reads in a period", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listFinishedFormats("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+  });
+
+  it("lists the genres of only this reader's finished reads in a period", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listFinishedGenres("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+  });
+
+  it("lists the authors of only this reader's finished reads in a period, the latest first", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listFinishedAuthors("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+    expect(calls[0].args.orderBy).toEqual([{ endedAt: "desc" }, { createdAt: "desc" }, { id: "asc" }]);
+  });
+
+  it("finds only this reader's first finished read", async () => {
+    await model.findFirstFinished("user-1");
+    expect(calls[0].method).toBe("findFirst");
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { not: null } });
+    expect(calls[0].args.orderBy).toEqual({ endedAt: "asc" });
+  });
+
+  it("lists only this reader's updates, of the reads with one since a day", async () => {
+    const since = new Date("2026-12-25");
+    await model.listSessionsOfReadsSince("user-1", since);
+    expect(calls[0].args.where).toEqual({
+      userBook: { userId: "user-1" },
+      readThrough: { sessions: { some: { date: { gte: since } } } },
+    });
   });
 });

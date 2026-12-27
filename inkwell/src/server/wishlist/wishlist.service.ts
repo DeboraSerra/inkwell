@@ -37,8 +37,9 @@ export async function getPublicWishlist(token: string): Promise<PublicWishlist> 
   if (!owner) throw new NotFoundError("Wishlist not found");
   await consumeRateLimit(owner.id, "WISHLIST_VIEW");
   const rows = await wishlistModel.listWishlist(owner.id, MAX_PUBLIC_BOOKS);
-  const books = rows.map(({ id, authors, coverUrl, book }) => ({
+  const books = rows.map(({ id, hearted, authors, coverUrl, book }) => ({
     id,
+    hearted,
     title: book.title,
     authors: authors.length ? authors : book.authors,
     coverUrl: coverUrl ?? book.coverUrl,

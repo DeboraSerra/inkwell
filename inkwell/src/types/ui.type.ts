@@ -59,3 +59,9 @@ export type ScanMethod = "photo" | "live";
 
 // What a book's own page does after useBookActions changes or removes the book.
 export type BookActionsOptions = { onChanged?: () => void; onRemoved?: () => void };
+
+// What's typed in the "Track progress" form, by field name.
+export type ProgressText = Record<
+  "value" | "hours" | "minutes" | "totalPages" | "audioHours" | "audioMinutes",
+  string
+>;

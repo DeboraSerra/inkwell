@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "What Inkwell and its Kindle import extension collect, and where it goes.",
 };
 
-const LAST_UPDATED = "19 December 2026";
+const LAST_UPDATED = "26 December 2026";
 
 function Section({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   return (
@@ -43,8 +43,9 @@ export default function PrivacyPage() {
       <Section title='Your library'>
         <p>
           Inkwell stores the books you add, and for each one the list it’s on, the formats you own,
-          your read dates, when you got it, an audiobook’s length, and any cover, authors, page
-          count, genre, trope or tags you edit. Only you can see your library.
+          your read dates, the days you read it, how far you got and how you track it, when you got it, an audiobook’s
+          length, and any cover, authors, page
+          count, genre, trope or tags you edit. It also stores the reading goals you set for each year. Only you can see your library and goals.
         </p>
         <p>
           When you look up a book by ISBN or search for one, the ISBN or the words you typed are sent
@@ -58,7 +59,8 @@ export default function PrivacyPage() {
         <p>
           Your wishlist is private unless you make it public in settings or on the dashboard. Then
           anyone with its link can see your name (or, without one, your email address before the
-          “@”) and the covers, titles and authors of the books on it, and nothing else: not your
+          “@”) and the covers, titles and authors of the books on it, with the ones you marked as most
+          wanted listed first, and nothing else: not your
           full email, your other lists or your personal documents. The link is
           kept out of search engines. Turning sharing off stops the link from working, and turning it
           on again makes a new one.

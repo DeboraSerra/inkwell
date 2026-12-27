@@ -41,6 +41,9 @@ export const choiceFields = {
   authors: optional(typedAuthorsField),
   pageCount: pageCountField,
   coverUrl: coverUrlField,
+  // The library entry of the document this book replaces (8.3b). Whether it's
+  // the reader's own document is checked by the service.
+  documentId: z.uuid("Choose a document from your library.").optional(),
 };
 function toChoices<T extends ChoiceInput>(data: T, ctx: z.RefinementCtx) {
   const {
@@ -106,6 +109,7 @@ export function parseSearchBook(formData: FormData) {
   return searchBookSchema.safeParse({
     ...manualBookValues(formData),
     formats: formData.getAll("formats"),
+    documentId: formData.get("documentId") ?? undefined,
     source: formData.get("source"),
     sourceId: formData.get("sourceId"),
   });
@@ -115,5 +119,6 @@ export function parseIsbnBook(formData: FormData) {
   return isbnBookSchema.safeParse({
     ...manualBookValues(formData),
     formats: formData.getAll("formats"),
+    documentId: formData.get("documentId") ?? undefined,
   });
 }

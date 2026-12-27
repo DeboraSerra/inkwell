@@ -1,10 +1,21 @@
+import type { ReadOutcome } from "@/generated/prisma/enums";
+import { currentYear, goalYear } from "@/server/goals/goal.rules";
+import { getYearGoals } from "@/server/goals/goal.service";
+import { readingDays } from "@/server/journal/progress.rules";
+import { shownGenre } from "@/server/library/book-topics.rules";
 import { sortReads } from "@/server/library/read-order.rules";
 import * as statsModel from "./stats.model";
-import type { CurrentlyReadingList } from "@/types/stats.type";
-import { sortByLatestStart } from "./stats.rules";
+import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingMonth, ReadingStreak, RecentProgress, YearProgress } from "@/types/stats.type";
+import { authorBreakdown, calendarDays, dayText, finishedByMonth, formatBreakdown, genreBreakdown, latestStreak, sortByLatestStart, wholePercent, yearOptions } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
+
+// Only the open read's: a finished one's says nothing about this read.
+function latestUpdate(read?: { outcome: ReadOutcome | null; sessions: { percent: number; date: Date }[] }) {
+  const latest = read?.outcome === null ? read.sessions.at(0) : undefined;
+  return { progress: latest?.percent ?? null, lastReadOn: latest ? dayText(latest.date) : null };
+}
 
 // The books being read, the most recently started first, with the reader's
 // details over the catalog's. Counted on each request, never stored.
@@ -13,15 +24,114 @@ export async function listCurrentlyReading(userId: string, limit = READING_NOW_L
   const keyed = rows.map((row) => {
     // The current read: the open one, or else the latest by its dates.
     const current = sortReads(row.readThroughs).at(0);
-    return { id: row.id, addedAt: row.addedAt, startedAt: current?.startedAt ?? null, row };
+    return { id: row.id, addedAt: row.addedAt, startedAt: current?.startedAt ?? null, current, row };
   });
   const books = sortByLatestStart(keyed)
     .slice(0, limit)
-    .map(({ row }) => ({
+    .map(({ row, current }) => ({
       id: row.id,
       title: row.book.title,
       authors: row.authors.length ? row.authors : row.book.authors,
       coverUrl: row.coverUrl ?? row.book.coverUrl,
+      formats: row.formats,
+      pageCount: row.pageCount ?? row.book.pageCount,
+      audioMinutes: row.audioMinutes,
+      trackBy: row.trackBy,
+      ...latestUpdate(current),
     }));
   return { books, total: rows.length };
+}
+
+// The reader's days in a row, from the days any book was read.
+export async function getReadingStreak(userId: string): Promise<ReadingStreak> {
+  const days = await statsModel.listReadingDays(userId);
+  return latestStreak(days.map(({ date }) => dayText(date)));
+}
+
+// The years the dashboard can show, newest first.
+export async function getDashboardYears(userId: string, now = new Date()): Promise<number[]> {
+  const first = await statsModel.findFirstFinished(userId);
+  return yearOptions(first?.endedAt ?? null, now);
+}
+
+// The books finished in a year, and its goals.
+export async function getYearProgress(userId: string, year: number): Promise<YearProgress> {
+  const { startDate, endDate } = goalYear(year);
+  const [finished, goals] = await Promise.all([
+    statsModel.countFinishedReads(userId, startDate, endDate),
+    getYearGoals(userId, year),
+  ]);
+  return { year, finished, goals };
+}
+
+const DAY_MS = 86_400_000;
+
+// This year's months and the latest days, for the monthly and daily goals. The
+// reader's day can be a day behind the server's.
+export async function getRecentProgress(userId: string, now = new Date()): Promise<RecentProgress> {
+  const since = new Date(dayText(new Date(now.getTime() - DAY_MS)));
+  const [months, sessions] = await Promise.all([
+    getFinishedByMonth(userId, currentYear(now)),
+    statsModel.listSessionsOfReadsSince(userId, since),
+  ]);
+  const days = readingDays(sessions).filter(({ date }) => date >= since);
+  return {
+    months: Object.fromEntries(months.map(({ month, books }) => [month, books.length])),
+    days: Object.fromEntries(days.map(({ date, percent }) => [dayText(date), wholePercent(percent)])),
+  };
+}
+
+// The books logged as read on each day of a month.
+export async function getReadingMonth(userId: string, dates: MonthDates): Promise<ReadingMonth> {
+  const rows = await statsModel.listMonthBooks(userId, dates);
+  const days = calendarDays(
+    rows.map(({ id, coverUrl, book, sessions, readThroughs }) => ({
+      id,
+      title: book.title,
+      coverUrl: coverUrl ?? book.coverUrl,
+      read: sessions.map(({ date }) => date),
+      finished: readThroughs.flatMap(({ endedAt }) => endedAt ?? []),
+    })),
+  );
+  return { month: dates.month, days };
+}
+
+// The books finished in each month of a year. A reread counts again, as in the goal.
+export async function getFinishedByMonth(userId: string, year: number): Promise<FinishedMonth[]> {
+  const { startDate, endDate } = goalYear(year);
+  const rows = await statsModel.listFinishedReads(userId, startDate, endDate);
+  const reads = rows.flatMap(({ id, endedAt, userBook }) => {
+    if (!endedAt) return [];
+    const coverUrl = userBook.coverUrl ?? userBook.book.coverUrl;
+    return [{ endedAt, book: { readId: id, id: userBook.id, title: userBook.book.title, coverUrl } }];
+  });
+  return finishedByMonth(year, reads);
+}
+
+// The books finished in a year by format.
+export async function getFormatBreakdown(userId: string, year: number): Promise<FormatBreakdown> {
+  const { startDate, endDate } = goalYear(year);
+  const rows = await statsModel.listFinishedFormats(userId, startDate, endDate);
+  return formatBreakdown(rows.map(({ userBook }) => userBook.formats));
+}
+
+// The books finished in a year by genre, the one each shows on its card.
+export async function getGenreBreakdown(userId: string, year: number): Promise<GenreBreakdown> {
+  const { startDate, endDate } = goalYear(year);
+  const rows = await statsModel.listFinishedGenres(userId, startDate, endDate);
+  return genreBreakdown(
+    rows.map(({ userBook: { genre, genreEdited, book } }) =>
+      shownGenre(
+        { genre: genre?.name ?? null, genreEdited },
+        book.genres.map((row) => ({ name: row.genre.name, source: row.source, createdAt: row.createdAt })),
+      ),
+    ),
+  );
+}
+
+// The authors of the books finished in a year, the reader's own over the catalog's.
+export async function getAuthorBreakdown(userId: string, year: number): Promise<AuthorBreakdown> {
+  const { startDate, endDate } = goalYear(year);
+  const rows = await statsModel.listFinishedAuthors(userId, startDate, endDate);
+  return authorBreakdown(rows.map(({ userBook: { authors, book } }) => (authors.length ? authors : book.authors)));
 }

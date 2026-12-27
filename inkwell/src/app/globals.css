@@ -139,15 +139,18 @@
   --muted-foreground: var(--color-abbey-600);
   --accent: var(--color-anzac-600);
   --accent-foreground: var(--color-big-stone-950);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Dark enough for WCAG AA's 4.5:1 as text on the page background (9b1). */
+  --destructive: oklch(0.54 0.23 27.325);
   --border: #d9d4c5;
   --input: #d9d4c5;
   --ring: var(--color-anzac-600);
+  /* From the palette, and told apart by color-blind readers too (9b5). Chart 5
+     is for "other", and always needs a label beside it. */
   --chart-1: var(--color-big-stone-950);
   --chart-2: var(--color-anzac-600);
-  --chart-3: #4f6073;
-  --chart-4: #8f7a2a;
-  --chart-5: #9aa8b8;
+  --chart-3: var(--color-big-stone-400);
+  --chart-4: var(--color-anzac-800);
+  --chart-5: var(--color-abbey-400);
   --radius: 0.625rem;
   --sidebar: #fffdf8;
   --sidebar-foreground: var(--color-big-stone-950);
@@ -186,9 +189,9 @@
   --ring: var(--color-anzac-600);
   --chart-1: var(--color-anzac-600);
   --chart-2: var(--color-merino-100);
-  --chart-3: #9aa8b8;
-  --chart-4: #e6c65c;
-  --chart-5: #4f6073;
+  --chart-3: var(--color-big-stone-400);
+  --chart-4: var(--color-anzac-300);
+  --chart-5: var(--color-abbey-400);
   --sidebar: var(--color-big-stone-950);
   --sidebar-foreground: var(--color-merino-100);
   --sidebar-primary: var(--color-anzac-600);
@@ -233,6 +236,28 @@
    in the vendored toast.tsx; outside any layer, so it wins over z-50. */
 [data-slot="toast-viewport"] {
   z-index: 60;
+}
+
+/* A die tumbling and bouncing while the Librarian rolls it (9g3). */
+@theme {
+  --animate-die-roll: die-roll 0.6s linear infinite;
+
+  @keyframes die-roll {
+    0% {
+      transform: translateY(0) rotate(0deg) scale(1);
+      animation-timing-function: ease-out;
+    }
+    50% {
+      transform: translateY(-22%) rotate(190deg) scale(1.06);
+      animation-timing-function: ease-in;
+    }
+    95% {
+      transform: translateY(0) rotate(350deg) scale(1.04, 0.94);
+    }
+    100% {
+      transform: translateY(0) rotate(360deg) scale(1);
+    }
+  }
 }
 
 /* Reduced motion (Phase 8d): dialogs, menus, popovers and the phone drawer

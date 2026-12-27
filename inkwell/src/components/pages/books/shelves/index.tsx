@@ -91,12 +91,12 @@ export const BooksShelves = ({
   topics,
   libraryTopics,
   onlyMyTopics,
-  wishlistPublic,
+  wishlistToken,
 }: Readonly<{
   topics: TopicLists;
   libraryTopics: TopicNames;
   onlyMyTopics: boolean;
-  wishlistPublic: boolean;
+  wishlistToken: string | null;
 }>) => {
   const { filters, shelf } = useBooksContext();
 
@@ -105,7 +105,7 @@ export const BooksShelves = ({
       <div className='flex flex-col gap-4'>
         <div className='flex justify-between items-center gap-4'>
           <h1 className='text-2xl font-semibold'>Shelves</h1>
-          {filters.shelf === "wishlist" && <WishlistShare isPublic={wishlistPublic} />}
+          {filters.shelf === "wishlist" && <WishlistShare wishlistToken={wishlistToken} />}
         </div>
         <ShelfAnnouncer />
         <Tabs value={filters.shelf} className='gap-5'>

@@ -1,7 +1,7 @@
 // Which genre, trope and tags a shelf book shows, and what a reader's edit of
 // them stores. Pure, so it's unit-tested without the database.
 import { TagSource } from "@/generated/prisma/enums";
-import type { CatalogTopics, LibraryTopicRow, ReaderTopics, TaggedName, TopicChoice } from "@/types/library.type";
+import type { CatalogTopics, LibraryTopicRow, ReaderTopics, TaggedName, TopicChoice, TopicRows } from "@/types/library.type";
 import type { TopicNames } from "@/types/shelf.type";
 
 // The reader's own pick first (USER, from 5b6), then the oldest; null for none.
@@ -14,11 +14,39 @@ export function firstTopic(rows: TaggedName[]) {
   return sorted.at(0)?.name ?? null;
 }
 
+// The one genre a book shows: the reader's own once edited, else the catalog's.
+export const shownGenre = (userBook: Pick<ReaderTopics, "genre" | "genreEdited">, catalog: TaggedName[]) =>
+  userBook.genreEdited ? userBook.genre : firstTopic(catalog);
+
+// A library row's topics, in the shape shownTopics takes.
+export const catalogTopics = (book: TopicRows): CatalogTopics => ({
+  genres: book.genres.map(({ genre, source, createdAt }) => ({ name: genre.name, source, createdAt })),
+  tropes: book.tropes.map(({ trope, source, createdAt }) => ({ name: trope.name, source, createdAt })),
+  // The column has no default, so a book without tags can hold NULL.
+  tags: book.tags,
+});
+
+export const readerTopics = (row: {
+  genre: { name: string } | null;
+  genreEdited: boolean;
+  trope: { name: string } | null;
+  tropeEdited: boolean;
+  tags: string[] | null;
+  tagsEdited: boolean;
+}): ReaderTopics => ({
+  genre: row.genre?.name ?? null,
+  genreEdited: row.genreEdited,
+  trope: row.trope?.name ?? null,
+  tropeEdited: row.tropeEdited,
+  tags: row.tags ?? [],
+  tagsEdited: row.tagsEdited,
+});
+
 // What a reader sees: their own value once they've edited it (null or empty
 // meaning they removed it), else the catalog's.
 export function shownTopics(userBook: ReaderTopics, catalog: CatalogTopics) {
   return {
-    genre: userBook.genreEdited ? userBook.genre : firstTopic(catalog.genres),
+    genre: shownGenre(userBook, catalog.genres),
     trope: userBook.tropeEdited ? userBook.trope : firstTopic(catalog.tropes),
     tags: userBook.tagsEdited ? userBook.tags : (catalog.tags ?? []),
   };

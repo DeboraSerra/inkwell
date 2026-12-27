@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/components/pages/context", () => ({
   useBooksContext: () => ({ filters: { shelf: "finished" }, refresh: vi.fn(), canGoBack: history.canGoBack }),
 }));
+vi.mock("@/server/library/library.controller", () => ({ heartBook: vi.fn(async () => ({})) }));
 vi.mock("@/components/common/BookCover", () => ({ BookCover: () => null }));
 vi.mock("@/components/pages/books/details/EditReadsDialog", () => ({
   EditReadsDialog: ({ open }: { open: boolean }) => (open ? <p>Edit reads dialog</p> : null),
@@ -157,5 +158,18 @@ describe("BookDetailsPage", () => {
     expect(router.refresh).toHaveBeenCalled();
     onPage.onRemoved();
     expect(router.back).toHaveBeenCalled();
+  });
+});
+
+describe("BookDetailsPage's heart (8.3c)", () => {
+  it("is there while the book is on the wishlist, and shows the page again once saved", async () => {
+    show(empty);
+    await userEvent.click(screen.getByRole("button", { name: "Mark Untitled draft as most wanted" }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("isn't there for a book on another list", () => {
+    show(full);
+    expect(screen.queryByRole("button", { name: /most wanted/ })).toBeNull();
   });
 });

@@ -1,16 +1,28 @@
 "use client";
 
-import { BookPlus, Ellipsis, House, ShelvingUnit } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import {
+  BookPlus,
+  Ellipsis,
+  Glasses,
+  House,
+  SquareLibrary,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const tabs = [
   { id: "home", text: "Home", link: "/", Icon: House },
-  { id: "shelves", text: "Shelves", link: "/books/shelves", Icon: ShelvingUnit },
+  {
+    id: "shelves",
+    text: "Shelves",
+    link: "/books/shelves",
+    Icon: SquareLibrary,
+  },
   { id: "new", text: "Add", link: "/books/new", Icon: BookPlus },
+  { id: "librarian", text: "Librarian", link: "/librarian", Icon: Glasses },
 ];
 
 const tabClass =
@@ -36,7 +48,10 @@ export const MobileTabBar = () => {
               <Link
                 href={link}
                 aria-current={isActive ? "page" : undefined}
-                className={cn(tabClass, isActive && "text-primary hover:text-primary")}
+                className={cn(
+                  tabClass,
+                  isActive && "text-primary hover:text-primary",
+                )}
               >
                 <Icon className='size-5' aria-hidden />
                 {text}

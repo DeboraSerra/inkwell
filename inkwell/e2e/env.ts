@@ -54,6 +54,8 @@ export const TEST_USER = {
   password: testEnv.E2E_USER_PASSWORD ?? "",
   name: testEnv.E2E_USER_NAME ?? "",
 };
+// Never given any books or goals, for what a new reader sees.
+export const NEW_USER = { ...TEST_USER, email: `new-${TEST_USER.email}`, name: "New Reader" };
 
 // Called by the global setup rather than on import, so tools that only load the
 // config (Knip) never fail on it. Playwright starts the servers first.

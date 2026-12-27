@@ -38,7 +38,9 @@ import {
   previewBook,
   PreviewHeader,
   previewHidden,
+  replacingDocument,
 } from "./BookPreview";
+import { CloseMatchDialog } from "./CloseMatchDialog";
 import { FormatsField } from "./FormatsField";
 import { IsbnLookupField } from "./IsbnLookupField";
 import { TitleSearchField } from "./TitleSearchField";
@@ -103,6 +105,8 @@ const searchAdd = actionSubmit(addSearchBook);
 //   title (only on /books/new). A found book fills the form with the catalog's
 //   details locked, and is added by its ISBN or search record; "Not this
 //   book" goes back to a blank form with the typed ISBN and title kept.
+// - A found book that is one of the reader's own documents replaces it; one
+//   that only may be asks first, in CloseMatchDialog (8.3b).
 const foundLabel = ({ title, authors }: IsbnPreview) =>
   authors.length > 0 ? `Found ${title} by ${authors.join(", ")}` : `Found ${title}`;
 
@@ -155,7 +159,8 @@ export default function AddBookForm({
   const lookupAdd = preview?.ref ? searchAdd : isbnAdd;
   const formSubmit = preview ? lookupAdd : submit;
   const formHidden = preview ? previewHidden(preview) : hidden;
-  const formSubmitLabel = preview?.inLibrary ? "Add formats" : submitLabel;
+  const inLibraryLabel = preview?.replaces ? "Replace document" : "Add formats";
+  const formSubmitLabel = preview?.inLibrary ? inLibraryLabel : submitLabel;
   const values = bookFormValues(formBook);
   // Remounting after a successful add, or when a looked-up book comes or
   // goes, clears the form, checkboxes included: Base UI checkboxes keep their
@@ -292,6 +297,7 @@ export default function AddBookForm({
     </Field>
   );
 
+  const closeDocuments = preview?.closeDocuments;
   return (
     <form
       key={`${submission}-${lookupCount}`}
@@ -311,13 +317,14 @@ export default function AddBookForm({
             tabIndex={-1}
             // Says which book was found when focus lands here.
             aria-label={foundLabel(preview)}
-            className='flex flex-wrap items-center justify-between gap-2 rounded-md focus-ring'
+            className='flex flex-col justify-between gap-2 rounded-md focus-ring'
           >
             <PreviewHeader preview={preview} />
             <Button
               type='button'
               variant='outline'
               onClick={() => resetLookup(null)}
+              className="self-end"
             >
               Not this book
             </Button>
@@ -459,6 +466,15 @@ export default function AddBookForm({
 
         {submitButton}
       </FieldGroup>
+      {/* Drawn outside the form's element, so its choice is never sent. */}
+      {preview && closeDocuments && (
+        <CloseMatchDialog
+          title={preview.title}
+          documents={closeDocuments}
+          onReplace={(document) => resetLookup(replacingDocument(preview, document))}
+          onClose={() => setFound({ ...preview, closeDocuments: undefined })}
+        />
+      )}
     </form>
   );
 }

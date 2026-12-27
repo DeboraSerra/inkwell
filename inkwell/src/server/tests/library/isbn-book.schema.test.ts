@@ -67,3 +67,19 @@ describe("the reader's own details on a looked-up add", () => {
     expect(parseIsbnBook(form({ isbn: "9780261103344", coverUrl: "http://example.com/c.jpg" })).success).toBe(false);
   });
 });
+
+describe("the document a looked-up book replaces", () => {
+  const documentId = "3f0c1c3e-6a55-4c0e-9f43-2d5a2a1f7b10";
+
+  it("is read from both forms, and optional", () => {
+    const byIsbn = parseIsbnBook(form({ isbn: "9780261103344", documentId }));
+    const bySearch = parseSearchBook(form({ source: "GOOGLE_BOOKS", sourceId: "g1", documentId }));
+    for (const parsed of [byIsbn, bySearch]) expect(parsed.success && parsed.data.documentId).toBe(documentId);
+    const none = parseIsbnBook(form({ isbn: "9780261103344" }));
+    expect(none.success && none.data.documentId).toBeUndefined();
+  });
+
+  it("must be an id", () => {
+    expect(parseIsbnBook(form({ isbn: "9780261103344", documentId: "mine" })).success).toBe(false);
+  });
+});

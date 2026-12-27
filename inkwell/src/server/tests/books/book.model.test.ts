@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 const findFirst = vi.fn(async (_args: unknown) => null);
 const updateMany = vi.fn(async (_args: unknown) => ({ count: 1 }));
-vi.mock("@/server/db", () => ({ prisma: { book: { findFirst, updateMany } } }));
+const deleteMany = vi.fn(async (_args: unknown) => ({ count: 1 }));
+vi.mock("@/server/db", () => ({ prisma: { book: { findFirst, updateMany, deleteMany } } }));
 
 const model = await import("@/server/books/book.model");
 
@@ -17,6 +18,15 @@ describe("findLibraryBookByDedupeKey", () => {
       },
       orderBy: [{ ownerId: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     });
+  });
+});
+
+describe("deletePrivateBook", () => {
+  it("only deletes this owner's book, once nobody has it", async () => {
+    await expect(model.deletePrivateBook("user-1", "doc-1")).resolves.toBe(true);
+    expect(deleteMany).toHaveBeenCalledWith({ where: { id: "doc-1", ownerId: "user-1", userBooks: { none: {} } } });
+    deleteMany.mockResolvedValueOnce({ count: 0 });
+    await expect(model.deletePrivateBook("user-1", "doc-1")).resolves.toBe(false);
   });
 });
 
