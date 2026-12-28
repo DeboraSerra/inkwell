@@ -18,6 +18,18 @@ export function dotDelays(days: readonly string[]) {
 // How many of the dots are lit by then.
 export const litBy = (elapsed: number, days: number) => Math.min(days, Math.max(0, Math.ceil((elapsed / LIGHTING_MS) * days)));
 
+// The mosaic's squares pop up one after another (11f5), and take as long as the
+// dots at most: a few don't wait for each other that much.
+const POP_MS = 60;
+const popEvery = (count: number) => Math.min(POP_MS, LIGHTING_MS / count);
+export const popDelay = (place: number, count: number) => Math.round(place * popEvery(count));
+
+// How much sooner than the dots they're done.
+export const popsSooner = (count: number) => LIGHTING_MS - count * popEvery(count);
+
+// When the banner comes up, with the confetti.
+export const bannerDelay = (count: number) => LIGHTING_MS + DOT_MS / 2 - popsSooner(count);
+
 const BURSTS = 9;
 const SPARKS = 34;
 const RISE_MS = 450;

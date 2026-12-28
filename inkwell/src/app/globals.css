@@ -377,6 +377,64 @@
   z-index: 60;
 }
 
+/* A book's square popping up on the mosaic (11f5). */
+@theme {
+  --animate-square-pop: square-pop 0.4s ease-out both;
+
+  @keyframes square-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.2);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.18);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}
+
+/* The banner of a year's goal of books: big over the mosaic, then down to its place
+   at the foot of the page (11f5). */
+@theme {
+  --animate-goal-banner: goal-banner 2.7s ease-in-out both;
+
+  @keyframes goal-banner {
+    0% {
+      opacity: 0;
+      transform: translateY(-12rem) scale(0.3);
+    }
+    12% {
+      opacity: 1;
+      transform: translateY(-12rem) scale(1.32);
+    }
+    18%,
+    75% {
+      transform: translateY(-12rem) scale(1.22);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* A full mosaic fading while its fireworks go off, which are lost over its colors.
+   They begin 1.9s in and end at 4.8s (lib/goal-celebration.ts). */
+@theme {
+  --animate-mosaic-fade: mosaic-fade 2.9s ease-in-out 1.9s;
+
+  @keyframes mosaic-fade {
+    12%,
+    82% {
+      opacity: 0.25;
+    }
+  }
+}
+
 /* A dot lighting up on the reading tracker, once its goals add up (11e2). */
 @theme {
   --animate-goal-dot: goal-dot 0.4s ease-out both;

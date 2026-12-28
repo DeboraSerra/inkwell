@@ -140,6 +140,9 @@ export type NotebookPageState = NotebookSheet["role"] | "turning";
 // A daily goal reached for half a year, a whole month or the whole year.
 export type GoalMilestone = "half" | "month" | "year";
 
+// What a celebration ends in, over the whole page.
+export type FinaleKind = "confetti" | "fireworks";
+
 // Its animation: not yet, while the page isn't in view; playing; or over.
 export type CelebrationPhase = "waiting" | "playing" | "done";
 

@@ -1,16 +1,18 @@
 import { useAnimationTime } from "@/hooks/use-animation-time";
 import { drawConfetti, drawFireworks, planConfetti, planFireworks } from "@/lib/goal-celebration";
-import type { GoalMilestone } from "@/types/journal.type";
+import type { FinaleKind } from "@/types/journal.type";
 import { useRef, useState } from "react";
 
-// Over the whole page: fireworks for a year of daily goals, or confetti for a
-// month or half a year. Nothing under them is blocked, and they're gone when the celebration ends.
-export const Finale = ({ milestone }: Readonly<{ milestone: GoalMilestone }>) => {
+// Over the whole page: fireworks or confetti, once what comes before them is over.
+// `sooner` is how much shorter than LIGHTING_MS that is. Nothing under them is
+// blocked, and they're gone when the celebration ends.
+export const Finale = ({ kind, sooner = 0 }: Readonly<{ kind: FinaleKind; sooner?: number }>) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [bursts] = useState(() => planFireworks(Math.random));
   const [confetti] = useState(() => planConfetti(Math.random));
 
-  useAnimationTime(true, (elapsed) => {
+  useAnimationTime(true, (time) => {
+    const elapsed = time + sooner;
     const sky = canvas.current;
     const context = sky?.getContext("2d");
     if (!sky || !context) return;
@@ -21,7 +23,7 @@ export const Finale = ({ milestone }: Readonly<{ milestone: GoalMilestone }>) =>
       sky.height = Math.round(height * scale);
     }
     context.setTransform(scale, 0, 0, scale, 0, 0);
-    if (milestone === "year") drawFireworks(context, bursts, elapsed, width, height);
+    if (kind === "fireworks") drawFireworks(context, bursts, elapsed, width, height);
     else drawConfetti(context, confetti, elapsed, width, height);
   });
 

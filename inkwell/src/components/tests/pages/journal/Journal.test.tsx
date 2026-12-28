@@ -190,6 +190,15 @@ describe("the journal", () => {
     expect(paper.querySelectorAll("[data-filled]")).toHaveLength(1);
   });
 
+  it("celebrates the year's goal of books on the mosaic", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares: [{ id: "a", bands: { month: 0, days: 0, pages: 0, genre: 0 }, book: { id: "b", title: "Emma" }, days: 1, pages: 90, genre: null }] });
+    vi.mocked(getYearGoals).mockResolvedValue({ year: 1, month: null, day: null });
+    await show("2026", "mosaic", "2");
+    expect(getYearGoals).toHaveBeenLastCalledWith("user-1", 2026);
+    expect(document.querySelector("canvas")).toBeTruthy();
+  });
+
   it("offers last year's unfinished series only on an empty tracker", async () => {
     vi.mocked(countUnfinished).mockResolvedValue(2);
     const { unmount } = await show("2026", "series");

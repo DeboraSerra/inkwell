@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 to 11f4 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 to 11f5 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -419,6 +419,16 @@ Defined by the user on 2026-12-27, with photos of their paper one: a square for 
 - **Done when:** the mosaic can be understood with no colors at all.
 - **Outcome:** hovering a square (asked by the user), tapping it or pressing Enter on it opens the book's title, a link to its page, with the month, the days, the pages and the genre, each beside its color. They're the book's own values, not the key's bands ("512", and the genre behind "Other"). Hovering goes through the popup to the squares under it, and a click or a tap holds it so its link can be used. One popup serves every square, as in the reading tracker (`mosaic/MosaicPage.tsx`, `lib/mosaic-key.ts`).
 - **⏳ Still to do:** `npm run test:a11y`, and the link to the review once 11j7 is built.
+
+### 11f5 — The mosaic's animation
+
+✅ Built on 2026-12-28, asked by the user.
+
+- **Only for a reached goal or a full page** (asked by the user), each time the page opens: its colored squares pop up one after another, from left to right and line by line, in 1.7 seconds or less. One book short of the goal, or past it, the page is still.
+- **Confetti and a banner after them** ("Goal reached: 30 books") while the books finished are exactly as many as the year's goal. The next book ends both. The banner comes up over the mosaic, then stays under it. With no yearly goal there's none.
+- **The book that reached the goal** keeps stronger colors and a soft shadow from then on (subtle, as asked by the user), and its details say so. If the goal changes, the mark moves to the book that reaches the new one.
+- **Fireworks instead** when the page is full (88 books), whatever the goal. The mosaic fades while they go off, or they're lost over its colors. With more books than that, each page has its own ending.
+- **Outcome:** `mosaic.rules.mosaicFinale` and `goalPlace`, `lib/goal-celebration` `popDelay` and `popsSooner`; `Finale.tsx` is shared with the reading tracker, and so is `use-celebration.ts`. Under five seconds in all, and still with reduced motion.
 
 ## 11g — Reading challenges
 

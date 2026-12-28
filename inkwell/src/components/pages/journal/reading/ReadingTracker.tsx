@@ -1,24 +1,55 @@
 "use client";
 
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
 import { useToday } from "@/hooks/useToday";
 import { dotDelays } from "@/lib/goal-celebration";
-import { dayAfterKey, dayLabel, dayTitle, goalText, percentText } from "@/lib/tracker-days";
-import { daysInMonth, goalMilestone, isGoalReached, TRACKER_STEPS, trackerStep } from "@/server/journal/tracker.rules";
+import {
+  dayAfterKey,
+  dayLabel,
+  dayTitle,
+  goalText,
+  percentText,
+} from "@/lib/tracker-days";
+import {
+  daysInMonth,
+  goalMilestone,
+  isGoalReached,
+  TRACKER_STEPS,
+  trackerStep,
+} from "@/server/journal/tracker.rules";
 import type { TrackerDay } from "@/types/journal.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { Finale } from "../Finale";
 import { CountUp } from "./CountUp";
-import { Finale } from "./Finale";
 
 const MONTHS = Array.from({ length: 12 }, (_, month) =>
-  new Date(Date.UTC(2026, month)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }),
+  new Date(Date.UTC(2026, month)).toLocaleDateString("en-US", {
+    month: "long",
+    timeZone: "UTC",
+  }),
 );
 const DATES = Array.from({ length: 31 }, (_, index) => index + 1);
 // By trackerStep.
-const SHADES = ["bg-read-1", "bg-read-2", "bg-read-3", "bg-read-4", "bg-read-5", "bg-read-6", "bg-read-7", "bg-read-8", "bg-read-9", "bg-read-10"];
+const SHADES = [
+  "bg-read-1",
+  "bg-read-2",
+  "bg-read-3",
+  "bg-read-4",
+  "bg-read-5",
+  "bg-read-6",
+  "bg-read-7",
+  "bg-read-8",
+  "bg-read-9",
+  "bg-read-10",
+];
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const BOX = "border border-foreground p-0";
@@ -38,9 +69,15 @@ const GoalDot = ({ delay }: Readonly<{ delay?: number }>) => (
   />
 );
 
-const GoalNote = ({ label, value }: Readonly<{ label: string; value: ReactNode }>) => (
+const GoalNote = ({
+  label,
+  value,
+}: Readonly<{ label: string; value: ReactNode }>) => (
   <p className='flex flex-col gap-1 whitespace-nowrap'>
-    {label} <strong className='text-xl leading-none @max-xs:text-lg @max-xs:leading-none @4xl:text-3xl @4xl:leading-none'>{value}</strong>
+    {label}{" "}
+    <strong className='text-xl leading-none @max-xs:text-lg @max-xs:leading-none @4xl:text-3xl @4xl:leading-none'>
+      {value}
+    </strong>
   </p>
 );
 
@@ -52,24 +89,40 @@ const GoalNote = ({ label, value }: Readonly<{ label: string; value: ReactNode }
 // moved through with the arrows, so they don't turn the page there. Half a year
 // of goals lights the dots up from the bottom, and a month only its own, with
 // confetti after them. A year ends in fireworks.
-export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; days: TrackerDay[]; goal: number | null }>) => {
+export const ReadingTracker = ({
+  year,
+  days,
+  goal,
+}: Readonly<{ year: number; days: TrackerDay[]; goal: number | null }>) => {
   // One popup for all the squares: there can be hundreds.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   const [visited, setVisited] = useState<string>();
   const grid = useRef<HTMLTableElement>(null);
   const byDay = new Map(days.map((tracked) => [tracked.day, tracked]));
-  const reached = days.filter(({ percent }) => isGoalReached(percent, goal)).map(({ day }) => day);
+  const reached = days
+    .filter(({ percent }) => isGoalReached(percent, goal))
+    .map(({ day }) => day);
   const place = useRef<HTMLDivElement>(null);
   const today = useToday();
   const milestone = goalMilestone(days, goal, year, today);
-  const celebration = useCelebration(milestone, place);
+  const celebration = useCelebration(milestone !== null, place);
   // A month lights up alone, with the others' dots already there.
-  const lighting = milestone === "month" ? reached.filter((day) => day.startsWith(today.slice(0, 7))) : reached;
+  const lighting =
+    milestone === "month"
+      ? reached.filter((day) => day.startsWith(today.slice(0, 7)))
+      : reached;
   const delays = dotDelays(milestone ? lighting : []);
   const current = visited && byDay.has(visited) ? visited : days.at(-1)?.day;
 
   const move = (event: KeyboardEvent) => {
-    if (!current || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (
+      !current ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
     const next = dayAfterKey(days, current, event.key);
     if (!next) return;
     event.preventDefault();
@@ -78,7 +131,14 @@ export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; da
   };
 
   const square = (month: number, date: number) => {
-    if (date > daysInMonth(year, month)) return <td key={month} aria-label="No such day" className={cn(BOX, "bg-foreground")} />;
+    if (date > daysInMonth(year, month))
+      return (
+        <td
+          key={month}
+          aria-label='No such day'
+          className={cn(BOX, "bg-foreground")}
+        />
+      );
     const tracked = byDay.get(`${year}-${pad(month + 1)}-${pad(date)}`);
     return (
       <td key={month} className={cn(BOX, "relative bg-background")}>
@@ -97,7 +157,9 @@ export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; da
               SHADES[trackerStep(tracked.percent)],
             )}
           >
-            {isGoalReached(tracked.percent, goal) && <GoalDot delay={delays.get(tracked.day)} />}
+            {isGoalReached(tracked.percent, goal) && (
+              <GoalDot delay={delays.get(tracked.day)} />
+            )}
           </PopoverTrigger>
         )}
       </td>
@@ -105,7 +167,11 @@ export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; da
   };
 
   return (
-    <div ref={place} data-celebration={celebration} className='group/tracker tracker-size flex justify-between gap-2 @max-xs:gap-1.5'>
+    <div
+      ref={place}
+      data-celebration={celebration}
+      className='group/tracker tracker-size flex justify-between gap-2 @max-xs:gap-1.5'
+    >
       <table
         ref={grid}
         role={days.length > 0 ? "grid" : undefined}
@@ -117,7 +183,12 @@ export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; da
           <tr className='h-(--square)'>
             <td className={cn(BOX, "bg-background")} />
             {MONTHS.map((name) => (
-              <th key={name} scope='col' aria-label={name} className={cn(BOX, "bg-background font-normal")}>
+              <th
+                key={name}
+                scope='col'
+                aria-label={name}
+                className={cn(BOX, "bg-background font-normal")}
+              >
                 {name[0]}
               </th>
             ))}
@@ -136,16 +207,34 @@ export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; da
       </table>
       <div className='flex flex-col gap-(--square) text-sm leading-none @max-xs:text-xs @max-xs:leading-none @4xl:text-lg @4xl:leading-none'>
         {goal !== null && <GoalNote label='Daily goal' value={`${goal}%`} />}
-        <ul aria-label='How much was read' className={cn("flex flex-col gap-(--square)", goal === null && "mt-(--square)")}>
+        <ul
+          aria-label='How much was read'
+          className={cn(
+            "flex flex-col gap-(--square)",
+            goal === null && "mt-(--square)",
+          )}
+        >
           {TRACKER_STEPS.map((name, step) => (
-            <li key={name} className='flex items-center gap-1.5 whitespace-nowrap @4xl:gap-3'>
-              <span aria-hidden className={cn("size-(--square) border border-foreground", SHADES[step])} />
+            <li
+              key={name}
+              className='flex items-center gap-1.5 whitespace-nowrap @4xl:gap-3'
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "size-(--square) border border-foreground",
+                  SHADES[step],
+                )}
+              />
               {name}
             </li>
           ))}
           {goal !== null && (
             <li className='flex items-center gap-1.5 whitespace-nowrap @4xl:gap-3'>
-              <span aria-hidden className='relative size-(--square) border border-foreground bg-read-4'>
+              <span
+                aria-hidden
+                className='relative size-(--square) border border-foreground bg-read-4'
+              >
                 <GoalDot />
               </span>
               Goal reached
@@ -154,11 +243,22 @@ export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; da
         </ul>
         {goal !== null && (
           <div className='mt-auto'>
-            <GoalNote label='Goal reached on' value={<CountUp days={reached.length} lighting={lighting.length} phase={celebration} />} />
+            <GoalNote
+              label='Goal reached on'
+              value={
+                <CountUp
+                  days={reached.length}
+                  lighting={lighting.length}
+                  phase={celebration}
+                />
+              }
+            />
           </div>
         )}
       </div>
-      {milestone && celebration === "playing" && <Finale milestone={milestone} />}
+      {milestone && celebration === "playing" && (
+        <Finale kind={milestone === "year" ? "fireworks" : "confetti"} />
+      )}
       <Popover handle={popup}>
         {({ payload }) => {
           const tracked = byDay.get(String(payload));
@@ -169,13 +269,22 @@ export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; da
                   <PopoverTitle>{dayTitle(tracked)}</PopoverTitle>
                   <ul className='flex flex-col gap-1'>
                     {tracked.books.map(({ id, title, percent }) => (
-                      <li key={id} className='flex justify-between gap-3 not-last:border-b pb-1'>
+                      <li
+                        key={id}
+                        className='flex justify-between gap-3 not-last:border-b pb-1'
+                      >
                         <span className='min-w-0 wrap-anywhere'>{title}</span>
-                        <span className='shrink-0 text-muted-foreground'>{percentText(percent)}</span>
+                        <span className='shrink-0 text-muted-foreground'>
+                          {percentText(percent)}
+                        </span>
                       </li>
                     ))}
                   </ul>
-                  {goalText(tracked, goal) && <p className='text-muted-foreground'>{goalText(tracked, goal)}</p>}
+                  {goalText(tracked, goal) && (
+                    <p className='text-muted-foreground'>
+                      {goalText(tracked, goal)}
+                    </p>
+                  )}
                 </>
               )}
             </PopoverContent>

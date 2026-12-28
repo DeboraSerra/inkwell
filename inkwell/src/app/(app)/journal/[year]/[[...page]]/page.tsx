@@ -98,6 +98,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
   const hasReadingTracker = nearby.some(
     ({ section }) => section?.slug === "reading-tracker",
   );
+  const hasMosaic = nearby.some(({ section }) => section?.slug === "mosaic");
   const [coverMessage, tbr, unfinishedSeries, readingDays, goals, mosaic] =
     await Promise.all([
       nearby.some(({ isCover }) => isCover)
@@ -111,10 +112,10 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
         ? countUnfinished(user.id, known)
         : undefined,
       hasReadingTracker ? getTrackerDays(user.id, known) : undefined,
-      hasReadingTracker ? getYearGoals(user.id, known) : undefined,
-      nearby.some(({ section }) => section?.slug === "mosaic")
-        ? getMosaic(user.id, known)
+      hasReadingTracker || hasMosaic
+        ? getYearGoals(user.id, known)
         : undefined,
+      hasMosaic ? getMosaic(user.id, known) : undefined,
     ]);
   return (
     <Journal
@@ -127,6 +128,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       unfinishedSeries={unfinishedSeries}
       readingDays={readingDays}
       dailyGoal={goals?.day}
+      yearGoal={goals?.year}
       mosaic={mosaic}
       isWide={isWide}
     />

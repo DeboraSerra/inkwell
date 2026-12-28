@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DatePrecision } from "@/generated/prisma/enums";
-import { MOSAIC_PER_PAGE, mosaicBands, mosaicGenres, mosaicPageCount, OTHER_GENRE_BAND } from "@/server/stats/mosaic.rules";
+import { goalPlace, MOSAIC_PER_PAGE, mosaicBands, mosaicFinale, mosaicGenres, mosaicPageCount, OTHER_GENRE_BAND } from "@/server/stats/mosaic.rules";
 
 const { DAY, MONTH, YEAR } = DatePrecision;
 const at = (iso: string, precision: DatePrecision = DAY) => ({ date: new Date(`${iso}T00:00:00Z`), precision });
@@ -53,6 +53,30 @@ describe("mosaicBands", () => {
 
 it.each([[0, 2], [1, 2], [MOSAIC_PER_PAGE, 2], [MOSAIC_PER_PAGE + 1, 3], [MOSAIC_PER_PAGE * 2 + 1, 4]])("takes, with the key, for %i books %i pages", (finished, count) => {
   expect(mosaicPageCount(finished)).toBe(count);
+});
+
+it.each([
+  ["below the goal", 23, 23, 24, null],
+  ["at the goal", 24, 24, 24, "confetti"],
+  ["with no goal", 24, 24, null, null],
+  ["on a full page, whatever the goal", 88, 88, 24, "fireworks"],
+  ["on a full page with no goal", 88, 100, null, "fireworks"],
+  ["once another book is finished", 25, 25, 24, null],
+  ["on the page after a full one", 12, 100, 100, "confetti"],
+] as const)("ends %s", (_, onPage, finished, goal, finale) => {
+  expect(mosaicFinale(onPage, finished, goal)).toBe(finale);
+});
+
+it.each([
+  [0, 29, 30, undefined],
+  [0, 30, 30, 29],
+  [0, 88, 30, 29],
+  [88, 12, 30, undefined],
+  [88, 12, 88, undefined],
+  [88, 12, 89, 0],
+  [0, 30, null, undefined],
+])("finds the book that reached the goal, after %i books with %i on the page and a goal of %s", (before, onPage, goal, place) => {
+  expect(goalPlace(before, onPage, goal)).toBe(place);
 });
 
 describe("mosaicGenres", () => {

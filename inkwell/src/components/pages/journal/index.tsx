@@ -24,6 +24,7 @@ const PageContent = ({
   unfinishedSeries,
   readingDays,
   dailyGoal,
+  yearGoal,
   mosaic,
   isWide,
 }: Readonly<{
@@ -35,6 +36,7 @@ const PageContent = ({
   unfinishedSeries: number;
   readingDays?: TrackerDay[];
   dailyGoal: number | null;
+  yearGoal: number | null;
   mosaic?: Mosaic;
   isWide: boolean;
 }>) => {
@@ -65,7 +67,9 @@ const PageContent = ({
       <MosaicPage
         year={year}
         squares={squares}
+        before={(page.number - 2) * MOSAIC_PER_PAGE}
         finished={mosaic.squares.length}
+        goal={yearGoal}
       />
     );
   }
@@ -84,6 +88,7 @@ export const Journal = ({
   unfinishedSeries = 0,
   readingDays,
   dailyGoal = null,
+  yearGoal = null,
   mosaic,
   isWide = false,
 }: Readonly<{
@@ -98,6 +103,8 @@ export const Journal = ({
   readingDays?: TrackerDay[];
   // A percentage, when the year has one.
   dailyGoal?: number | null;
+  // In books, when the year has one.
+  yearGoal?: number | null;
   mosaic?: Mosaic;
   isWide?: boolean;
 }>) => {
@@ -118,6 +125,7 @@ export const Journal = ({
         unfinishedSeries={unfinishedSeries}
         readingDays={readingDays}
         dailyGoal={dailyGoal}
+        yearGoal={yearGoal}
         mosaic={mosaic}
         isWide={isWide}
       />,

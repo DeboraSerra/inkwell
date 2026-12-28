@@ -33,10 +33,13 @@ export const squareDetails = ({ bands, days, pages, genre }: MosaicSquare): { de
   { detail: "genre", name: "Genre", value: genre ?? UNKNOWN },
 ];
 
-export const squareLabel = (square: MosaicSquare) =>
+export const goalText = (goal: number) => `Reached the goal of ${goal} ${goal === 1 ? "book" : "books"}`;
+
+// `goal` only for the book that reached it.
+export const squareLabel = (square: MosaicSquare, goal?: number) =>
   `${square.book.title}. ${squareDetails(square)
     .map(({ name, value }) => `${name}: ${value}`)
-    .join(", ")}`;
+    .join(", ")}${goal === undefined ? "" : `. ${goalText(goal)}`}`;
 
 // The square a key goes to from another, both by their place among the `count`
 // filled ones. Undefined for a key that isn't for moving.

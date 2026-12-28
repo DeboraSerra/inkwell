@@ -3,6 +3,7 @@
 // that detail's list, from 0, and an unknown detail has none.
 import { DatePrecision } from "@/generated/prisma/enums";
 import { daysToRead } from "@/server/library/read-label.rules";
+import type { FinaleKind } from "@/types/journal.type";
 import type { MosaicBands, MosaicRead } from "@/types/stats.type";
 
 // The mosaic's squares are in rows of 8, and 11 rows fill a page.
@@ -12,6 +13,21 @@ export const MOSAIC_PER_PAGE = MOSAIC_COLUMNS * 11;
 // How many pages a year's mosaic takes: its key, a page of squares, and another
 // only once there's a read for its first square.
 export const mosaicPageCount = (finished: number) => 1 + Math.max(1, Math.ceil(finished / MOSAIC_PER_PAGE));
+
+// What a page of squares ends in when it opens (11f5): fireworks when it's full,
+// or confetti while the books are just as many as the year's goal. The next one
+// finished ends that, and the goal's own square stays marked (goalPlace).
+export function mosaicFinale(onPage: number, finished: number, goal: number | null): FinaleKind | null {
+  if (onPage >= MOSAIC_PER_PAGE) return "fireworks";
+  return finished === goal ? "confetti" : null;
+}
+
+// Where on a page the book that reached the goal is, by how many come `before` the
+// page's own, or undefined when it's on another one or isn't reached.
+export function goalPlace(before: number, onPage: number, goal: number | null): number | undefined {
+  if (goal === null || goal <= before || goal > before + onPage) return undefined;
+  return goal - before - 1;
+}
 
 // The most pages of each band but the last, which is anything longer.
 const PAGE_LIMITS = [100, 150, 200, 250, 300, 350, 400, 450];

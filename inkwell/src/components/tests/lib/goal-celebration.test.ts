@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CELEBRATION_MS, dotDelays, drawConfetti, drawFireworks, LIGHTING_MS, litBy, planConfetti, planFireworks } from "@/lib/goal-celebration";
+import { CELEBRATION_MS, dotDelays, drawConfetti, drawFireworks, LIGHTING_MS, litBy, planConfetti, planFireworks, popDelay, popsSooner } from "@/lib/goal-celebration";
 
 it("lights the days up from none to all", () => {
   expect([litBy(0, 200), litBy(LIGHTING_MS / 2, 200), litBy(LIGHTING_MS, 200), litBy(LIGHTING_MS * 2, 200)]).toEqual([0, 100, 200, 200]);
@@ -67,5 +67,14 @@ describe("the confetti", () => {
       }
       expect(drawn(CELEBRATION_MS, random)).toEqual([]);
     }
+  });
+});
+
+describe("the mosaic's squares", () => {
+  it("take as long as the dots when they're many, and less when they're few", () => {
+    expect(popDelay(87, 88)).toBeLessThan(LIGHTING_MS);
+    expect(popsSooner(88)).toBeCloseTo(0);
+    expect(popDelay(1, 5)).toBe(60);
+    expect(popsSooner(5)).toBe(LIGHTING_MS - 300);
   });
 });
