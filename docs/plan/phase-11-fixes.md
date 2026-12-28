@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md) · [Phase 11](phase-11-journal.md)
 
-🚧 In progress: F1 to F4 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Seven steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
+🚧 In progress: F1 to F5 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Seven steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
 
 **Applies to every step**
 
@@ -16,7 +16,7 @@
 | F2 ✅ | Percentages rounded down | answered |
 | F3 ✅ | Best streak on the calendar | answered |
 | F4 ✅ | "I read today" opens the progress form | answered |
-| F5 | Time fields move like the date fields | questions 7 and 8 |
+| F5 ✅ | Time fields move like the date fields | answered |
 | F6 | The calendar's days | none |
 | F7 | Series tracker | question 6, a talk about how it should work |
 
@@ -115,6 +115,13 @@ Asked by the user on 2026-12-28. In the progress form, the hours and minutes ("1
 
 **Done when:** a time can be typed and deleted from end to start without leaving the keyboard's number keys and Backspace.
 
+✅ Built (2026-12-28). Not yet checked in a browser.
+
+**Outcome (F5)**
+
+- `hooks/use-time-fields.ts`, used by the progress form and by the audiobook's length on the add and edit form (`AudioLengthField.tsx`).
+- A separator is never typed into the field. Phone number pads have none, so there the minutes are reached with a tap; Backspace goes back as it does in dates.
+
 ## F6 — The calendar's days
 
 Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three looks, so the month stands out from the days around it:
@@ -152,8 +159,8 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
    - What should change in how the series tracker works?
    - Which author did you search, and how many of their books should have appeared?
    - Do the missing books already exist in your library, or did you expect to find books you haven't added?
-7. **F5, from the length back to the position:** Backspace in the empty hours of the length ("/ 9:49"): should it go on to the minutes of the position? *Recommended: no, they're two different times, so it stops there.*
-8. **F5, the add and edit form:** the audiobook's length there (`AudioLengthField.tsx`) has the same two fields. Change it too? *Recommended: yes, so times work the same everywhere.*
+7. **F5:** answered, below.
+8. **F5:** answered, below.
 
 ### Answered (2026-12-28)
 
@@ -165,3 +172,5 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 6. F3: a streak over New Year counts only the days in the year shown.
 7. F3: an icon and "12 days", chosen from examples, and nothing in a year with no days read.
 8. F4: only a book tracked in this read opens the form, so a reread stays closed until it's tracked once.
+9. F5: Backspace stops at the hours of the length; it doesn't cross to the position.
+10. F5: the add and edit form's audiobook length works the same way.

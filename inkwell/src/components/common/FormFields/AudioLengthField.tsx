@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useTimeFields } from "@/hooks/use-time-fields";
 
 // An audiobook's length as hours and minutes, sent as `audioHours` and
 // `audioMinutes`. Optional: leaving both empty means no length. With only one
@@ -14,6 +15,7 @@ export function AudioLengthField({
   const uid = useId();
   const hoursRef = useRef<HTMLInputElement>(null);
   const minutesRef = useRef<HTMLInputElement>(null);
+  const { onHoursKeyDown, onMinutesKeyDown } = useTimeFields(hoursRef, minutesRef);
 
   // Listens on the form itself, which runs before React reads the form's
   // values, for both form actions and submit handlers.
@@ -53,6 +55,7 @@ export function AudioLengthField({
             maxLength={3}
             placeholder='h'
             defaultValue={values?.audioHours}
+            onKeyDown={onHoursKeyDown}
           />
         </Field>
         <Field className='w-20'>
@@ -71,6 +74,7 @@ export function AudioLengthField({
             maxLength={2}
             placeholder='min'
             defaultValue={values?.audioMinutes}
+            onKeyDown={onMinutesKeyDown}
           />
         </Field>
       </div>

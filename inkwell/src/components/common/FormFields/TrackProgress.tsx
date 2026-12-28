@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
+import { useTimeFields } from "@/hooks/use-time-fields";
 import { useToday } from "@/hooks/useToday";
 import {
   markReadToday,
@@ -32,6 +33,7 @@ import { cn } from "cn";
 import { ChevronDown, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
+  type ComponentProps,
   type SubmitEvent,
   useEffect,
   useId,
@@ -102,7 +104,7 @@ const NumberInput = ({
   disabled,
   className = "w-12 px-1",
   placeholder = "0",
-  onBlur,
+  ...input
 }: Readonly<{
   name: keyof ProgressText;
   label: string;
@@ -111,8 +113,8 @@ const NumberInput = ({
   disabled: boolean;
   className?: string;
   placeholder?: string;
-  onBlur?: () => void;
-}>) => (
+}> &
+  Pick<ComponentProps<"input">, "ref" | "onBlur" | "onKeyDown">) => (
   <Input
     name={name}
     aria-label={label}
@@ -126,7 +128,7 @@ const NumberInput = ({
     value={text[name]}
     disabled={disabled}
     onFocus={(event) => event.currentTarget.select()}
-    onBlur={onBlur}
+    {...input}
     onChange={(event) => onType(name, event.target.value)}
     className={cn(
       "h-7 shrink-0 border-0 bg-transparent text-center dark:bg-transparent",
@@ -149,33 +151,42 @@ const TimeInput = ({
   text: ProgressText;
   onType: (name: keyof ProgressText, value: string) => void;
   disabled: boolean;
-}>) => (
-  <>
-    <NumberInput
-      name={hours}
-      label={labels.hours}
-      className={cn(
-        "px-0 text-right",
-        field.text[hours].length > 2 ? "w-8" : "w-5",
-      )}
-      {...field}
-    />
-    {/* Closer than the font's own spacing. */}
-    <span className='-mx-0.5'>:</span>
-    <NumberInput
-      name={minutes}
-      label={labels.minutes}
-      className='w-5 px-0 text-left'
-      placeholder='00'
-      // "2:5" could be read as 2:50.
-      onBlur={() =>
-        field.text[minutes].length === 1 &&
-        field.onType(minutes, twoDigits(field.text[minutes]))
-      }
-      {...field}
-    />
-  </>
-);
+}>) => {
+  const hoursRef = useRef<HTMLInputElement>(null);
+  const minutesRef = useRef<HTMLInputElement>(null);
+  const { onHoursKeyDown, onMinutesKeyDown } = useTimeFields(hoursRef, minutesRef);
+  return (
+    <>
+      <NumberInput
+        ref={hoursRef}
+        name={hours}
+        label={labels.hours}
+        className={cn(
+          "px-0 text-right",
+          field.text[hours].length > 2 ? "w-8" : "w-5",
+        )}
+        onKeyDown={onHoursKeyDown}
+        {...field}
+      />
+      {/* Closer than the font's own spacing. */}
+      <span className='-mx-0.5'>:</span>
+      <NumberInput
+        ref={minutesRef}
+        name={minutes}
+        label={labels.minutes}
+        className='w-5 px-0 text-left'
+        placeholder='00'
+        // "2:5" could be read as 2:50.
+        onBlur={() =>
+          field.text[minutes].length === 1 &&
+          field.onType(minutes, twoDigits(field.text[minutes]))
+        }
+        onKeyDown={onMinutesKeyDown}
+        {...field}
+      />
+    </>
+  );
+};
 
 // Where the reader is in a book (9a1), set as Fable does: "96 / 351" with a
 // menu beside it for pages, percentage, time listened or time remaining, both

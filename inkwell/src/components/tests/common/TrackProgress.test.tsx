@@ -158,6 +158,32 @@ describe("TrackProgress", () => {
     });
   });
 
+  it("moves between hours and minutes as they're typed and deleted", async () => {
+    await open({ trackBy: "TIME_LISTENED", progress: null });
+    await userEvent.click(screen.getByLabelText("Hours listened"));
+    await userEvent.keyboard("10:05");
+    expect([value("Hours listened"), value("Minutes listened")]).toEqual(["10", "05"]);
+    await userEvent.keyboard("{Backspace}{Backspace}");
+    expect(document.activeElement).toBe(screen.getByLabelText("Minutes listened"));
+    // Only moves, then deletes from the end.
+    await userEvent.keyboard("{Backspace}");
+    expect(document.activeElement).toBe(screen.getByLabelText("Hours listened"));
+    expect(value("Hours listened")).toBe("10");
+    await userEvent.keyboard("{Backspace}");
+    expect(value("Hours listened")).toBe("1");
+    expect(value("Minutes listened")).toBe("");
+  });
+
+  it("keeps the length apart from the position", async () => {
+    await open({ trackBy: "TIME_LISTENED" });
+    const hours = screen.getByLabelText("Audiobook's length, hours");
+    await userEvent.clear(hours);
+    await userEvent.keyboard("{Backspace}");
+    expect(document.activeElement).toBe(hours);
+    await userEvent.keyboard("12:3");
+    expect([value("Audiobook's length, hours"), value("Audiobook's length, minutes")]).toEqual(["12", "3"]);
+  });
+
   it("opens on the way the book was tracked last", async () => {
     await open({ trackBy: "TIME_LISTENED" });
     expect(
