@@ -436,17 +436,23 @@ Cards of squares, each filled by a finished read of the year. One way of storing
 
 ### 11g1 — Storing a challenge
 
+✅ Built on 2026-12-28.
+
 - **Build:** the tables and rules, with the alphabet as the first kind.
 - **Data:** `Challenge` (reader, year, kind, title) and `ChallengeSquare` (its place, what it asks for, and the read that fills it, or empty). A square opens again when its read is deleted or leaves the year.
 - **Rules:** `server/challenges/`: what each kind's squares are, which reads fit one, and how far along it is, which is never stored.
 - **The alphabet:** the first letter of the title, skipping "The", "A" and "An" and any accents. A title starting with a number fits no letter.
 - **Tests:** those titles, a read of another year refused, one that doesn't fit refused, and the rule from question 12.
 - **Done when:** a challenge can be made and filled from tests.
+- **Outcome:** `server/challenges/`: `challenge.rules.ts` (`titleLetter`, `newSquares`, `fillSquares`), `challenge.model.ts` and `challenge.service.ts` (`getChallenges`, `startChallenge`, `chooseRead`). Nothing shows it yet.
+  - **Squares fill by themselves** (question 11): the first book finished in the year that fits goes in, and later ones don't replace it. This is worked out each time, so only what the reader chose is stored: another read, or a square kept empty. A chosen read that's deleted or leaves the year leaves its square to fill by itself again.
+  - **No title** on `Challenge`: a year has one of each kind, so the kind names it.
+- **For the user:** Supabase needs the migration `20261228140000_add_challenges` before the next deploy. It's applied to the local database.
 
 ### 11g2 — The alphabet page
 
 - **Build:** starting the challenge, then 26 squares with the letter, or the cover of its book.
-- **Filling:** choosing a letter lists the reads that fit. Letters with one waiting are marked in words too.
+- **Filling:** letters fill by themselves (question 11). Choosing one lists the reads that fit, to change its book or take it out.
 - **Progress** is written: "14 of 26". Hard letters can stay empty with nothing lost.
 - **Tests:** none, some and all filled, changing and clearing a square, and a letter nothing fits.
 - **Done when:** a year's reads fill their letters in a few clicks.
@@ -842,8 +848,8 @@ Asked when their step starts.
 8. **TBR tracker (11c):** is a book "added" on the day it was acquired, or the day it was added to Inkwell? A Kindle import puts hundreds of books on one day by the second. Recommended: acquired when known. **Answered (2026-12-27): the day they got it, or the day it was added when that isn't known.**
 9. **Series (11d):** ✅ answered on 2026-12-27: no series is stored on books or filled in by the AI. The reader picks the series to track each year and their books.
 10. **Battle (11h):** is the book of the year the winner of the year's matrix (recommended: it settles 12 books fairly, where a bracket can't pair them evenly), or do you want a bracket as well?
-11. **Challenges (11g):** does Inkwell suggest and the reader pick (recommended), or are squares filled by themselves?
-12. **Challenges (11g):** can one book fill squares in several challenges (recommended), and more than one in the same challenge (recommended: no)? Who writes the bingo prompts: a ready list, the reader, or both?
+11. **Challenges (11g):** does Inkwell suggest and the reader pick (recommended), or are squares filled by themselves? **Answered (2026-12-28): they fill by themselves, and the reader can change a square's book. One challenge of each kind a year.**
+12. **Challenges (11g):** can one book fill squares in several challenges (recommended), and more than one in the same challenge (recommended: no)? **Answered (2026-12-28): several challenges yes, more than one square in the same one no; a reread is another read.** Who writes the bingo prompts: a ready list, the reader, or both?
 13. **Book matrix (11h):** what is the second kind, A to L, for: any 12 books the reader picks (recommended), or something specific, such as a season? How many can a year have?
 14. **Mosaic genres (11f):** the app has 28 genres and the key 9, and LGBT isn't one of the app's. A color for each of the reader's most read genres with one for "Other" (recommended), a color for all 28, or the reader picks which genres have one? And is LGBT added to the app's genres? **Answered (2026-12-28): the genres are picked from the owned books, the colors don't have to match the photo, and LGBT isn't added.**
 15. **Mosaic size (11f):** past the goal, do extra squares appear (recommended)? With no yearly goal, does the page ask for one (recommended) or show only the finished books? **Answered (2026-12-28): the mosaic isn't related to goals. It's a whole page of squares, with a second page once its first square can be filled.**

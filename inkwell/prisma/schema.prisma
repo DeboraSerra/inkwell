@@ -40,6 +40,7 @@ model User {
   notebooks Notebook[]
   tbrEvents TbrEvent[]
   trackedSeries TrackedSeries[]
+  challenges Challenge[]
 }
 
 // What a reading goal counts, and over how long. Phase 11 adds the others.
@@ -357,6 +358,7 @@ model ReadThrough {
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
   sessions           ReadingSession[]
+  challengeSquares   ChallengeSquare[]
 
   @@index([userBookId])
 }
@@ -485,4 +487,44 @@ model TrackedSeriesBook {
   @@unique([seriesId, square])
   @@unique([seriesId, userBookId])
   @@index([userBookId])
+}
+
+enum ChallengeKind {
+  ALPHABET
+}
+
+// A card of squares filled by a year's finished reads (Phase 11g), one of each
+// kind a year. How far along it is is computed, never stored.
+model Challenge {
+  id        String            @id @default(uuid())
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  year      Int
+  kind      ChallengeKind
+  squares   ChallengeSquare[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([userId, year, kind])
+}
+
+// Squares fill by themselves (challenge.rules.ts), so only what the reader chose
+// is stored. When a chosen read is deleted, the square fills by itself again. The
+// server checks that the read is the same reader's.
+model ChallengeSquare {
+  id          String       @id @default(uuid())
+  challenge   Challenge    @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  challengeId String
+  // From 1, in the card's order.
+  place       Int
+  // What it wants: a letter, in the alphabet.
+  asks        String
+  read        ReadThrough? @relation(fields: [readId], references: [id], onDelete: SetNull)
+  readId      String?
+  // The reader took its book out, so nothing fills it until they choose one.
+  keptEmpty   Boolean      @default(false)
+
+  @@unique([challengeId, place])
+  @@unique([challengeId, readId])
+  @@index([readId])
 }
