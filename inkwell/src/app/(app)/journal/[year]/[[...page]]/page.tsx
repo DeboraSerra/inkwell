@@ -9,6 +9,7 @@ import {
 } from "@/lib/journal-pages";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getChallenges, getStartedCards, getTropeGenres } from "@/server/challenges/challenge.service";
+import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { getYearGoals } from "@/server/goals/goal.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
@@ -125,6 +126,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     mosaic,
     challenges,
     tropeGenres,
+    favorites,
   ] = await Promise.all([
       nearby.some(({ isCover }) => isCover)
         ? getCoverMessage(user.id, known)
@@ -147,6 +149,9 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       nearby.some(({ section, number }) => section?.slug === "challenges" && number === 1)
         ? getTropeGenres(user.id)
         : undefined,
+      nearby.some(({ section }) => section?.slug === "favorites")
+        ? getMonthFavorites(user.id, known)
+        : undefined,
     ]);
   return (
     <Journal
@@ -163,6 +168,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       mosaic={mosaic}
       challenges={challenges}
       tropeGenres={tropeGenres}
+      favorites={favorites}
       isWide={isWide}
     />
   );

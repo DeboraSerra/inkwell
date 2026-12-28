@@ -310,3 +310,6 @@ export type ReadEdit = { id?: string; dates: ReadDates; remove?: boolean };
 // One library entry with its catalog book, as the shelf and the book's page
 // read it.
 export type LibraryCatalogRow = NonNullable<Awaited<ReturnType<typeof libraryModel.findUserBookWithCatalog>>>;
+
+// A finished read and when it ended, to tell rereads apart.
+export type DatedRead = { id: string; endedAt: Date | null };

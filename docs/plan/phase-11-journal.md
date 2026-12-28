@@ -531,20 +531,27 @@ Two sections built as one step, since each needs the other: the matrix ranks the
 
 ### 11h1 — Picking a month's book
 
+✅ Built with 11h2 on 2026-12-28, as chosen by the user.
+
 - **Build:** for each month, choosing one of the books finished in it. A month with one book still asks; one with none is skipped.
 - **Data:** `MonthPick`: reader, year, month and read, one per month.
 - **When things change:** if the read is deleted or no longer ends in that month, the pick is gone and the month asks again, rather than showing a wrong book.
 - **Partial dates:** a read with only a year known can't be picked for a month.
 - **Tests:** changing a pick, a book finished in another month refused, another reader's read refused, and a changed date.
 - **Done when:** a pick is kept, and disappears when its read moves to another month.
+- **Outcome:** `server/favorites/` (`month-pick.model.ts`, `favorites.rules.ts`, `.service.ts`, `.controller.ts`, `.schema.ts`), on top of the dashboard's books by month (`stats.service.getFinishedByMonth`), which leaves out reads with only a year known. A pick can be made as soon as the month has a finished book, and changed any time (the user's choice). A pick whose read moved to another month is ignored, not deleted, so it's back if the date is corrected. Rereads are neither offered nor accepted (asked by the user on 2026-12-28): a read is one when the book has an earlier finished read, or one with no date, as in the bingo (`library/read-order.rules.isReread`).
+- **For the user:** Supabase needs the migration `20261230000000_add_month_picks` before the next deploy. It's applied to the local database.
 
 ### 11h2 — The twelve months
+
+✅ Built on 2026-12-28.
 
 - **Build:** the page with twelve places, each with its month and the picked cover. A month without a pick says "Choose", and months to come are empty.
 - **On phones** three across, and four on wider pages.
 - **Opens** the choice for that month, with a link to the picked book's page (to its review, once 11j7 is built).
 - **Tests:** this year and a past one, months with no books, and cover fallbacks.
 - **Done when:** the whole year is seen at once, and any month can be changed from it.
+- **Outcome:** `components/pages/journal/favorites/` (`MonthFavorites.tsx`, `MonthChoice.tsx`). The look is a clothesline, chosen by the user from eight: covers pegged to three strings, four to a string on every screen. Clicking a month opens a popup with its book's link and the others finished in it, and clicking one picks it. Months with nothing finished, past or to come, are blank sheets.
 
 ### 11h3 — The rules
 
@@ -559,7 +566,8 @@ Two sections built as one step, since each needs the other: the matrix ranks the
 - **Build:** the staircase for the year, a row per month from J to D with that month's book, its totals under it, and choosing a square to say which of its two books was liked more.
 - **Data:** `Matrix` (reader, year, kind), `MatrixBook` (its place and read) and `MatrixPair` (the two books and the winner). Totals and places are worked out.
 - **As the year goes:** a month with no pick has an empty row. When a month's book changes, only its pairs are cleared, and the reader is told before.
-- **Letters repeat** (J for January, June and July), so squares are always named in full for screen readers ("June or March: March").
+- **Chosen by the user on 2026-12-28:** short month names (Jan, Feb, Mar…) mark the books instead of letters, each with its own color, and the wins are bars under the staircase, most wins first. On phones that leaves no room for the podium (11h6), which then needs a page of its own.
+- **Letters repeat** in the user's paper one (J for January, June and July), which is why. Squares are always named in full for screen readers ("June or March: March").
 - **On phones** the staircase fits by shrinking to 12 small columns, and the titles go in a list under it.
 - **Tests:** choosing, changing, a changed month, a book from another year refused, and a table's structure.
 - **Done when:** all pairs so far can be chosen, and the totals are 11h3's.
@@ -582,12 +590,16 @@ Two sections built as one step, since each needs the other: the matrix ranks the
 
 ### 11h7 — The book of the year
 
+Decided by the user on 2026-12-28: the matrix's winner, with no bracket.
+
 - **After 11h6,** since the year's matrix decides it (recommended in question 10). If the user wants a bracket too, it's planned here before it's built.
 - **Build:** a large place for the winner on 11h2's page, with a link to the matrix. Until every pair is chosen it says how many are left.
 - **Tests:** an unfinished matrix, a finished one, a shared first place, and a pick changed afterwards.
 - **Done when:** finishing the matrix shows the winner here.
 
 ### 11h8 — The A to L matrix
+
+❌ Dropped on 2026-12-28. The user's A to L was the year's matrix itself, lettered so months with the same initial could be told apart. There's only one matrix.
 
 - **Build:** another matrix for up to 12 books, as answered in question 13, lettered A to L, with a title of its own and the places from 1st to 12th under it.
 - **Picking the books** from the reader's finished ones, as the Librarian does for its die. Adding one later adds only its pairs; removing one removes them, after asking.

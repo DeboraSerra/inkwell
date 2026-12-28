@@ -41,6 +41,7 @@ model User {
   tbrEvents TbrEvent[]
   trackedSeries TrackedSeries[]
   challenges Challenge[]
+  monthPicks MonthPick[]
 }
 
 // What a reading goal counts, and over how long. Phase 11 adds the others.
@@ -359,6 +360,7 @@ model ReadThrough {
   updatedAt          DateTime      @updatedAt
   sessions           ReadingSession[]
   challengeSquares   ChallengeSquare[]
+  monthPicks         MonthPick[]
 
   @@index([userBookId])
 }
@@ -557,5 +559,23 @@ model ChallengeSquare {
 
   @@unique([challengeId, place])
   @@unique([challengeId, readId])
+  @@index([readId])
+}
+
+// The reader's book of a month (Phase 11h1), which they can change. It only counts while
+// its read still ends in that month (favorites.rules.ts).
+model MonthPick {
+  id        String      @id @default(uuid())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  year      Int
+  // From 1.
+  month     Int
+  read      ReadThrough @relation(fields: [readId], references: [id], onDelete: Cascade)
+  readId    String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([userId, year, month])
   @@index([readId])
 }

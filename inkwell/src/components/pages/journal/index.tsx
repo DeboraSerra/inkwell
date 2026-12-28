@@ -3,6 +3,7 @@ import { TBR_VIEWS } from "@/lib/tbr-views";
 import { seriesPages } from "@/server/series/series.rules";
 import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
 import type { Challenge, TropeGenre } from "@/types/challenges.type";
+import type { MonthFavorite } from "@/types/favorites.type";
 import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import type { TrackedSeries } from "@/types/series.type";
 import type { Mosaic } from "@/types/stats.type";
@@ -12,6 +13,7 @@ import { BingoChallenge } from "./challenges/bingo/BingoChallenge";
 import { PickChallenge } from "./challenges/PickChallenge";
 import { TropesChallenge } from "./challenges/tropes/TropesChallenge";
 import { Contents } from "./Contents";
+import { MonthFavorites } from "./favorites/MonthFavorites";
 import { MosaicKey } from "./mosaic/MosaicKey";
 import { MosaicPage } from "./mosaic/MosaicPage";
 import { OpenedNotebook } from "./OpenedNotebook";
@@ -35,6 +37,7 @@ const PageContent = ({
   mosaic,
   challenges,
   tropeGenres,
+  favorites,
   isWide,
 }: Readonly<{
   year: number;
@@ -49,6 +52,7 @@ const PageContent = ({
   mosaic?: Mosaic;
   challenges?: Challenge[];
   tropeGenres: TropeGenre[];
+  favorites?: MonthFavorite[];
   isWide: boolean;
 }>) => {
   if (!page.section) return <Contents pages={pages} />;
@@ -92,6 +96,9 @@ const PageContent = ({
     const Page = CHALLENGE_PAGES[challenge.kind];
     return <Page year={year} challenge={challenge} />;
   }
+  if (page.section.slug === "favorites" && favorites) {
+    return <MonthFavorites year={year} favorites={favorites} />;
+  }
   return <p className='text-center'>This page is still to be written.</p>;
 };
 
@@ -111,6 +118,7 @@ export const Journal = ({
   mosaic,
   challenges,
   tropeGenres = [],
+  favorites,
   isWide = false,
 }: Readonly<{
   year: number;
@@ -130,6 +138,7 @@ export const Journal = ({
   challenges?: Challenge[];
   // Those a tropes card can be of.
   tropeGenres?: TropeGenre[];
+  favorites?: MonthFavorite[];
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
@@ -153,6 +162,7 @@ export const Journal = ({
         mosaic={mosaic}
         challenges={challenges}
         tropeGenres={tropeGenres}
+        favorites={favorites}
         isWide={isWide}
       />,
     ]),

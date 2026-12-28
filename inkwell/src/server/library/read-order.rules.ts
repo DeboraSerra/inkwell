@@ -1,4 +1,4 @@
-import type { OrderedRead } from "@/types/library.type";
+import type { DatedRead, OrderedRead } from "@/types/library.type";
 // Which read is the latest: the most recent by its dates, not the most
 // recently entered, so a 2019 read added today doesn't replace the 2024 one.
 // Pure, so it's unit-tested without a database.
@@ -37,6 +37,11 @@ export const sortReadsByTime = <T extends OrderedRead>(reads: readonly T[]) =>
       newestFirst(a.endedAt, b.endedAt) ||
       b.createdAt.getTime() - a.createdAt.getTime(),
   );
+
+// Whether a finished read came after another of the book's finished reads. One with no
+// date counts as earlier.
+export const isReread = ({ id, endedAt }: DatedRead, finished: readonly DatedRead[]) =>
+  finished.some((other) => other.id !== id && (!other.endedAt || (endedAt !== null && other.endedAt < endedAt)));
 
 // When a book was last finished: the end date of its latest read, or null.
 export const lastFinishedAt = (reads: readonly OrderedRead[]) => sortReads(reads).at(0)?.endedAt ?? null;

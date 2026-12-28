@@ -5,6 +5,7 @@ import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
 import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
+import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { getChallenges, getStartedCards } from "@/server/challenges/challenge.service";
 import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
@@ -31,6 +32,8 @@ vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedCount: vi.fn(), getMosaic: vi.fn() }));
 vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedCards: vi.fn(), getTropeGenres: vi.fn() }));
 vi.mock("@/server/challenges/challenge.controller", () => ({}));
+vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
+vi.mock("@/server/favorites/favorites.controller", () => ({ pickMonthBook: vi.fn() }));
 vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn(), countUnfinished: vi.fn() }));
 vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn() }));
 vi.mock("@/server/notebook/notebook.request", () => ({ isNotebookWide: vi.fn() }));
@@ -71,6 +74,7 @@ beforeEach(() => {
   vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares: [] });
   vi.mocked(getChallenges).mockResolvedValue([]);
   vi.mocked(getStartedCards).mockResolvedValue([]);
+  vi.mocked(getMonthFavorites).mockResolvedValue([]);
   vi.mocked(getYearGoals).mockResolvedValue({ year: null, month: null, day: null });
   const tbr = (total: number) => Array(12).fill({ initial: total, added: 0, removed: 0, total, isEstimate: false });
   vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
@@ -328,6 +332,7 @@ describe("the journal", () => {
   it("shows only the opened page where two don't fit", async () => {
     await show("2026", "favorites");
     expect(papers()).toEqual(["Book of the month"]);
+    expect(getMonthFavorites).toHaveBeenCalledWith("user-1", 2026);
     expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
   });
 
@@ -337,7 +342,7 @@ describe("the journal", () => {
     const built = JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt).map(({ title }) => title);
     const lines = within(screen.getByRole("region", { name: "Contents" })).getAllByRole("link");
     expect(lines.map((line) => line.querySelector("span")?.textContent)).toEqual(built);
-    await expect(JournalPage(props("2026", "favorites"))).rejects.toThrow("not found");
+    await expect(JournalPage(props("2026", "matrix"))).rejects.toThrow("not found");
   });
 
   it.each([["2024"], ["2027"], ["02026"], ["2026.0"], ["abc"], ["2026", "nope"], ["2026", "reviews", "2"]])("has no page at %s %s %s", async (year, ...page) => {

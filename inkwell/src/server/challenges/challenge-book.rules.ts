@@ -1,3 +1,4 @@
+import { isReread } from "@/server/library/read-order.rules";
 import { DatePrecision } from "@/generated/prisma/enums";
 import { catalogTopics, readerTopics, shownTopics } from "@/server/library/book-topics.rules";
 import type { ChallengeBook, ChallengeBookRow, ChallengeReadDates } from "@/types/challenges.type";
@@ -30,7 +31,7 @@ export const waitingBook = (row: ChallengeBookRow, now: Date): ChallengeBook => 
   read: null,
 });
 
-// A finished read of a book. An earlier one with no date still makes this a reread.
+// A finished read of a book.
 export function readBook(row: ChallengeBookRow, { id, startedAt, startedAtPrecision, endedAt, endedAtPrecision }: ChallengeReadDates & { id: string }): ChallengeBook {
   const end = endedAtPrecision === DatePrecision.DAY ? endedAt : null;
   const start = startedAtPrecision === DatePrecision.DAY ? startedAt : null;
@@ -38,7 +39,7 @@ export function readBook(row: ChallengeBookRow, { id, startedAt, startedAtPrecis
   return {
     ...details(row),
     daysOwned: daysBetween(row.acquiredAt, row.acquiredAtPrecision, start ?? end),
-    isReread: row.readThroughs.some((other) => other.id !== id && (!other.endedAt || (endedAt !== null && other.endedAt < endedAt))),
+    isReread: isReread({ id, endedAt }, row.readThroughs),
     // The first day counts too.
     read: { days: days === null ? null : days + 1 },
   };
