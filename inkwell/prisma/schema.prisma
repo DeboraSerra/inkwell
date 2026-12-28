@@ -39,6 +39,7 @@ model User {
   goals     ReadingGoal[]
   notebooks Notebook[]
   tbrEvents TbrEvent[]
+  trackedSeries TrackedSeries[]
 }
 
 // What a reading goal counts, and over how long. Phase 11 adds the others.
@@ -447,4 +448,22 @@ model EnrichmentBatch {
   endedAt          DateTime?
 
   @@index([status])
+}
+
+// A series the reader chose to track in a year's notebook (Phase 11d). The name
+// is theirs, so it can be an author's.
+model TrackedSeries {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  year      Int
+  name      String
+  // How many books it has, with those that aren't in the library.
+  bookCount Int
+  // Its place in the year's list.
+  position  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, year, position])
 }

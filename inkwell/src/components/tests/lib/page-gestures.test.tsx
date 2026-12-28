@@ -39,6 +39,7 @@ describe("usesSwipes", () => {
     expect(usesSwipes(within("<input type='range'>"))).toBe(true);
     expect(usesSwipes(within("<div role='slider'><i data-here></i></div>"))).toBe(true);
     expect(usesSwipes(within("<button data-corner='next'></button>"))).toBe(true);
+    expect(usesSwipes(within("<div role='dialog'><button></button></div>"))).toBe(true);
     expect(usesSwipes(within("<a href='/'>a</a>"))).toBe(false);
   });
 

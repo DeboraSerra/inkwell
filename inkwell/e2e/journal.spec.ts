@@ -52,6 +52,25 @@ test.describe("journal", () => {
     await expect(title(page)).toHaveText("TBR tracker");
   });
 
+  test("adds a series to the tracker, changes it and removes it", async ({ page }) => {
+    await page.goto(`/journal/${THIS_YEAR}/series`);
+    await page.getByRole("button", { name: "Add a series" }).click();
+    await expectAccessible(page);
+    await page.getByLabel(/^Name/).fill("Harry Potter");
+    await page.getByLabel(/^Number of books/).fill("7");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("img", { name: "7 books" })).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Edit Harry Potter" }).click();
+    await page.getByLabel(/^Number of books/).fill("8");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("img", { name: "8 books" })).toBeVisible();
+    await page.getByRole("button", { name: "Edit Harry Potter" }).click();
+    await page.getByRole("button", { name: "Remove series" }).click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(page.getByText("Which series are you following this year?")).toBeVisible();
+  });
+
   test("changes the page at once with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/journal/${THIS_YEAR}`);

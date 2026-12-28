@@ -25,8 +25,9 @@ const USES_ARROWS = [
   ].map((role) => `[role=${role}]`),
 ].join(",");
 
-// What a finger moves sideways itself, or that turns the page its own way.
-const USES_SWIPES = "input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=slider], [data-corner]";
+// What a finger moves sideways itself, or that turns the page its own way. A
+// dialog opened from a page is over the notebook, but its events still reach it.
+const USES_SWIPES = "input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=slider], [data-corner], [role=dialog], [role=alertdialog]";
 
 const elementOf = (target: EventTarget | null) => (target instanceof Element ? target : null);
 

@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c and 11d1 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -22,7 +22,7 @@ Goal: a reading journal that looks and feels like a paper one: a dotted, cream n
 | Section | Already stored | Missing |
 |---|---|---|
 | TBR tracker | acquired and added dates, read starts, and what enters and leaves the TBR (11b) | nothing |
-| Series tracker | only a guess from titles, in the Librarian | series name and number |
+| Series tracker | nothing | the series tracked each year, and their books |
 | Reading tracker | percentage per day (`journal/progress.rules.readingDays`) | nothing |
 | Goal mosaic | goals, finished reads, their dates, pages and genre | nothing |
 | Challenges | titles, genres, tropes, finished books | the challenges and what fills each square |
@@ -252,42 +252,51 @@ How the TBR grows and shrinks, month by month. Needs 11b. Question 8 first.
 
 ## 11d — Series tracker
 
-Which books of each series are read, owned or missing. Question 9 first.
+The series a reader chose to track that year, drawn like the user's paper page (2026-12-27): the series' name on the left and a row of joined squares on the right, one for each of its books, painted once read.
 
-### 11d1 — Series on a book
+**Decided by the user (2026-12-27),** in place of the first plan, which stored a series on every book, looked it up on Open Library and maybe asked the AI (question 9). None of that is built, and the Librarian keeps guessing series from titles.
 
-- **Build:** a series name and the book's number in it, in `AddBookForm`, shown on the book's page.
-- **Data:** `seriesName` and `seriesNumber` on `Book`, and on `UserBook` with `seriesEdited`, so a reader can also remove a wrong one, as with genres. Numbers allow 2.5, and a book can have a series with no number.
-- **The same series:** names are compared without case, accents and a leading "The". The field suggests the reader's own series, so one isn't written in two ways.
-- **Tests:** 0, 2.5 and no number, removing one, and names that only look different.
-- **Done when:** three books put in a series by hand are known to be together.
+- **The reader picks** which series to track in each year, and which of their books belong to each. The name is free text: "Sarah J. Maas" is an author.
+- **How many books:** the reader writes it, so a series can have squares for books that aren't in Inkwell.
+- **A square's line:** in ink for a book the reader has, and lighter, as if in pencil, for one they don't: on the wishlist, or not in Inkwell.
+- **Painted** once the book is finished, in full colour when that was in the notebook's year and lighter when it was before. A book finished later than that year isn't painted in it.
+- **A new year** starts empty, and offers last year's unfinished series.
 
-### 11d2 — Looking it up
+### 11d1 — Series on the page
 
-- **Build:** when a book is added by ISBN or search, its series comes from Open Library when it has one.
-- **Its text is untidy** ("Throne of Glass, #1", "Book 2"): a pure parser takes the name and number, and gives nothing when unsure.
-- **Rules:** fills blanks only, never a private book, never over a reader's value (`books/catalog-blanks.rules.ts`).
-- **Tests:** a set of recorded texts, and one the parser refuses.
-- **Done when:** adding a well-known series book fills both fields.
+- **Build:** the page with its rows, and adding a series on it by name and number of books, changing both, and removing it. Its squares are all in pencil until 11d2.
+- **Data:** `TrackedSeries` (reader, year, name, number of books, place in the list), with row-level security, in a new module `src/server/series/`.
+- **Many squares** go on to a second line, and many series on to further pages. The number of books has a limit.
+- **Removing** a series asks first, and never touches the books.
+- **Tests:** the limits, two series with the same name in a year, another reader's series, and a page with none.
+- **Done when:** the three series on the user's paper page can be written in the notebook and look like it.
 
-### 11d3 — The series page
+**Outcome (2026-12-27):** ✅ built (`src/server/series/`, `components/pages/journal/series/`). A series' name opens its dialog, to change or remove it, and "Add a series" is at the end of the last page.
 
-- **Build:** a row per series read in the notebook's year, with all its books in order, whatever year they were read in.
-- **Each book** shows its cover and says finished, reading, on the TBR, wished for or DNF. A missing number is an empty place ("Book 3 isn't in your library").
-- **How many books it has:** the reader can write it (`UserSeries`, one per reader and series), and then the row shows "3 of 7". Never guessed.
-- **Opens** the book's page.
-- **Tests:** gaps, 2.5 between 2 and 3, two books with the same number, and a series with one book.
-- **Done when:** a series read over two years is whole in both notebooks.
+- **Ten squares on a line,** as many as the paper page's longest row. They're on the right, a last line that isn't full too (asked by the user). On a phone they're under the name.
+- **Limits:** 60 books in a series, 60 characters in a name and 100 series in a year. A name already on the year's list is refused, however it's written.
+- **Pages:** six short series fill one, fewer when they have many books (`series.rules.seriesPages`). Every page of the journal now reads the year's series, since they decide how many pages come after them.
+- **The order** is the one they were added in. `position` is stored, but nothing changes it yet.
+- **Checked** in Chrome at 320, 390 and 1280 with a stand-in for the app around it. ⏳ `npm run test:a11y` has a new test for this page, still to be run.
+- **For the user:** Supabase needs the migration `20261228120000_add_tracked_series` before the next deploy. It's applied to the local database.
 
-### 11d4 — The books already there
+### 11d2 — Choosing its books
 
-- **Build:** filling in series for the library as it is, in the way chosen in question 9.
-- **Step one, free:** titles that say it ("Name (Series Book 2)"), using what the Librarian already looks for (`librarian.rules.ts`), and Open Library by the ids already stored.
-- **The reader confirms** in a list of suggestions, since these are guesses: accept, change or skip each, or accept all.
-- **Step two, only if chosen:** the AI enrichment for what's left, with its cost told first.
-- **Then** the Librarian's series question uses the stored series before its guess.
-- **Tests:** a suggestion never saved without the reader, and running it again only offering what's left.
-- **Done when:** the user's library has its series, and how many are still unknown is written in the Outcome.
+- **Build:** a dialog from a series' row that searches the reader's library, wished for, owned or read, and takes several books at once. They fill the empty squares in the order they were chosen, and can be moved to another square or taken out.
+- **Data:** `TrackedSeriesBook` (series, `UserBook`, square), one book per square and once per series. Deleting a book from the library empties its square.
+- **Ink, pencil and paint** come from the book as it is now, never stored. A finished book is in ink even with no format.
+- **More books than squares** adds squares. The number can't be made smaller than the last square in use without saying which books leave.
+- **Each square** says its book and whether it's read, on hover, on tap and to screen readers, never by colour alone. It opens the book's page.
+- **Tests:** a book read twice in two years, one finished with no date, a wishlist book that's then bought, two series with the same book, and another reader's book.
+- **Done when:** finishing a book on the shelf paints its square.
+
+### 11d3 — From one year to the next
+
+- **Build:** when the year before has unfinished series, a button on an empty page brings them over with their books. Series already on the page are left alone.
+- **Unfinished** means at least one square isn't painted by the end of the year before.
+- **The two years are separate** afterwards: changing one never changes the other.
+- **Tests:** a finished series left behind, pressing it twice, and a year with nothing before it.
+- **Done when:** 2027's page can take 2026's unfinished series, and the books read in 2026 are in the lighter colour.
 
 ## 11e — Reading tracker
 
@@ -765,7 +774,7 @@ Asked when their step starts.
 6. **Then vs now (11i):** last year up to the same day with its full total beside it (recommended), or always the whole year?
 7. **TBR tracker (11b, 11c):** does a book leave the TBR when it's started (recommended, as on the shelf) or when it's finished? **Answered (2026-12-27): when it's started.**
 8. **TBR tracker (11c):** is a book "added" on the day it was acquired, or the day it was added to Inkwell? A Kindle import puts hundreds of books on one day by the second. Recommended: acquired when known. **Answered (2026-12-27): the day they got it, or the day it was added when that isn't known.**
-9. **Series (11d):** may the AI enrichment fill in series? It would cost a new run over the catalog, and can be wrong. Recommended: Open Library and the reader first, then see how many are missing.
+9. **Series (11d):** ✅ answered on 2026-12-27: no series is stored on books or filled in by the AI. The reader picks the series to track each year and their books.
 10. **Battle (11h):** is the book of the year the winner of the year's matrix (recommended: it settles 12 books fairly, where a bracket can't pair them evenly), or do you want a bracket as well?
 11. **Challenges (11g):** does Inkwell suggest and the reader pick (recommended), or are squares filled by themselves?
 12. **Challenges (11g):** can one book fill squares in several challenges (recommended), and more than one in the same challenge (recommended: no)? Who writes the bingo prompts: a ready list, the reader, or both?

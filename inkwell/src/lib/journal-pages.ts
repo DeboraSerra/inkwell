@@ -18,7 +18,7 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
     isBuilt: true,
     isHighlighted: true,
   },
-  { slug: "series", title: "Series tracker", isBuilt: false },
+  { slug: "series", title: "Series tracker", isBuilt: true },
   { slug: "reading-tracker", title: "Reading tracker", isBuilt: false },
   { slug: "mosaic", title: "Goal mosaic", isBuilt: false },
   { slug: "challenges", title: "Reading challenges", isBuilt: false },
