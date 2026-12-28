@@ -7,7 +7,12 @@ import { cn } from "cn";
 import { BookList } from "../BookList";
 
 const longDay = (day: string) =>
-  new Date(day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+  new Date(day).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 
 const summary = (books: CalendarBook[]) => {
   const finished = books.filter((book) => book.finished).length;
@@ -17,20 +22,39 @@ const summary = (books: CalendarBook[]) => {
 // The covers a day has room for; the rest are counted.
 const PILE = 3;
 
-// A day of the calendar, outlined. One with books is filled in, with their covers
-// in a pile, the first book in front on the right, and opens the day's list.
+const TILE = "absolute inset-0.5 block rounded-lg border text-left text-xs";
+
+const DayNumber = ({ day }: Readonly<{ day: string }>) => (
+  <span className='absolute top-0.5 left-1'>{Number(day.slice(8))}</span>
+);
+
+// A day of the month before or after, only outlined and only to look at: it's
+// read, or heard, in its own month.
+export const OutsideDay = ({ day }: Readonly<{ day: string }>) => (
+  <div aria-hidden className={cn(TILE, "text-muted-foreground")}>
+    <DayNumber day={day} />
+  </div>
+);
+
+// A day of the month shown, in a muted color. One with books is gold, with their
+// covers in a pile, the first book in front on the right, and opens the day's list.
 export function CalendarDay({
   day,
   books = [],
   today,
 }: Readonly<{ day: string; books?: CalendarBook[]; today: boolean }>) {
   const tile = cn(
-    "absolute inset-0.5 block rounded-lg border text-left text-xs",
+    TILE,
     // A ring, since a thicker border would push the covers in.
     today && "border-foreground font-bold ring-1 ring-foreground",
   );
-  const number = <span className='absolute top-0.5 left-1'>{Number(day.slice(8))}</span>;
-  if (!books.length) return <div className={cn(tile, "text-muted-foreground")}>{number}</div>;
+  const number = <DayNumber day={day} />;
+  if (!books.length)
+    return (
+      <div className={cn(tile, "bg-muted/40 border-muted/40 text-muted-foreground")}>
+        {number}
+      </div>
+    );
   const pile = books.slice(0, PILE).reverse();
   return (
     <Popover>
@@ -47,9 +71,14 @@ export function CalendarDay({
         <span aria-hidden>{number}</span>
         {/* Under the date on a phone, where they don't fit side by side. */}
         {books.length > PILE && (
-          <span aria-hidden className='absolute top-4 right-1 @md:top-0.5'>+{books.length - PILE}</span>
+          <span aria-hidden className='absolute top-4 right-1 @md:top-0.5'>
+            +{books.length - PILE}
+          </span>
         )}
-        <span aria-hidden className='absolute right-0.5 bottom-0.5 flex @md:right-1 @md:bottom-1'>
+        <span
+          aria-hidden
+          className='absolute right-0.5 bottom-0.5 flex @md:right-1 @md:bottom-1'
+        >
           {pile.map((book) => (
             <BookCover
               key={book.id}

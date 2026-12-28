@@ -95,10 +95,13 @@ describe("months", () => {
     const weeks = monthWeeks("2026-12");
     expect(weeks).toHaveLength(5);
     expect(weeks.every((week) => week.length === 7)).toBe(true);
-    expect(weeks[0].slice(0, 3)).toEqual([null, null, "2026-12-01"]);
-    expect(weeks[4].slice(3)).toEqual(["2026-12-30", "2026-12-31", null, null]);
-    // February 2026 fills four weeks exactly.
-    expect(monthWeeks("2026-02").flat()).not.toContain(null);
+    expect(weeks[0].slice(0, 3)).toEqual(["2026-11-29", "2026-11-30", "2026-12-01"]);
+    expect(weeks[4].slice(3)).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);
+    // February 2026 fills four weeks exactly, with no days around it.
+    expect(monthWeeks("2026-02").flat()).toEqual(Array.from({ length: 28 }, (_, day) => `2026-02-${String(day + 1).padStart(2, "0")}`));
+    // A leap February, and a month over six weeks.
+    expect(monthWeeks("2028-02").at(-1)?.slice(0, 5)).toEqual(["2028-02-27", "2028-02-28", "2028-02-29", "2028-03-01", "2028-03-02"]);
+    expect(monthWeeks("2026-08")).toHaveLength(6);
   });
 });
 

@@ -109,15 +109,15 @@ export const monthBefore = (month: string) => dayText(new Date(monthDates(month)
 
 export const monthAfter = (month: string) => dayText(new Date(monthDates(month).to.getTime() + DAY_MS)).slice(0, 7);
 
-// A month's days in weeks from Sunday, with null for those of other months.
-export function monthWeeks(month: string): (string | null)[][] {
+// A month's days in weeks from Sunday, the first and last filled up with those of
+// the months around it.
+export function monthWeeks(month: string): string[][] {
   const { from, to } = monthDates(month);
-  const cells = [
-    ...Array.from({ length: from.getUTCDay() }, () => null),
-    ...Array.from({ length: to.getUTCDate() }, (_, index) => `${month}-${pad(index + 1)}`),
-    ...Array.from({ length: 6 - to.getUTCDay() }, () => null),
-  ];
-  return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7));
+  const start = from.getTime() - from.getUTCDay() * DAY_MS;
+  const weeks = (from.getUTCDay() + to.getUTCDate() + 6 - to.getUTCDay()) / 7;
+  return Array.from({ length: weeks }, (_, week) =>
+    Array.from({ length: 7 }, (_day, index) => dayText(new Date(start + (week * 7 + index) * DAY_MS))),
+  );
 }
 
 // The books logged as read on each day of a month, those finished on it first.

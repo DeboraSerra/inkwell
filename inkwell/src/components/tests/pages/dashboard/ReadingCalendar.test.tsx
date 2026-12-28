@@ -88,12 +88,37 @@ describe("ReadingCalendar", () => {
     for (const cover of pile) expect(cover.classList.contains("relative")).toBe(true);
   });
 
-  it("fills in the days read, and only outlines the others", () => {
+  it("fills in the days read in gold, and the month's others in a muted color", () => {
     render(<MonthCalendar current={december} />);
     expect(screen.getByRole("button", { name: /December 16/ }).className).toContain("bg-anzac-400");
     const unread = screen.getByText("17").parentElement;
     expect(unread?.className).toMatch(/\bborder\b/);
-    expect(unread?.className).not.toContain("bg-");
+    expect(unread?.className).toContain("bg-muted");
+  });
+
+  it("only outlines the days around the month, unread by screen readers, whatever was read on them", async () => {
+    const days = [...december.days, { day: "2026-11-30", books: [book("p", "Persuasion")] }];
+    render(<MonthCalendar current={{ month: "2026-12", days }} />);
+    const cells = screen.getAllByRole("cell");
+    const around = [...cells.slice(0, 2), ...cells.slice(-2)].map((cell) => cell.firstElementChild);
+    expect(around.map((tile) => tile?.textContent)).toEqual(["29", "30", "1", "2"]);
+    for (const tile of around) {
+      expect(tile?.className).toMatch(/\bborder\b/);
+      expect(tile?.className).not.toContain("bg-");
+      expect(tile?.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(screen.getAllByRole("button", { name: /book/ })).toHaveLength(2);
+    await expectAccessible();
+  });
+
+  it("marks today only in its own month", async () => {
+    vi.mocked(useToday).mockReturnValue("2026-12-01");
+    render(<MonthCalendar current={december} />);
+    expect(document.querySelector("[aria-current=date] > div")?.className).toContain("ring-1");
+    // November's last week has 1 December too.
+    await userEvent.click(previous());
+    expect(document.querySelector("[aria-current=date]")).toBeNull();
+    expect(document.querySelector("td .ring-1.ring-foreground")).toBeNull();
   });
 
   it("opens a day's books, each linking to its page", async () => {

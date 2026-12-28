@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md) · [Phase 11](phase-11-journal.md)
 
-🚧 In progress: F1 to F5 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Seven steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
+🚧 In progress: F1 to F6 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Seven steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
 
 **Applies to every step**
 
@@ -17,7 +17,7 @@
 | F3 ✅ | Best streak on the calendar | answered |
 | F4 ✅ | "I read today" opens the progress form | answered |
 | F5 ✅ | Time fields move like the date fields | answered |
-| F6 | The calendar's days | none |
+| F6 ✅ | The calendar's days | none |
 | F7 | Series tracker | question 6, a talk about how it should work |
 
 ## F1 — Filter the Finished shelf by year
@@ -138,6 +138,12 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 4. **Tests:** a month starting on Sunday and one ending on Saturday (no days around it), December to January, a leap February, today in each look, and axe.
 
 **Done when:** every cell of the calendar has a number, and the month shown can be told from the days around it at a glance.
+
+✅ Built (2026-12-28). Not yet checked in a browser.
+
+**Outcome (F6)**
+
+- `CalendarDay.tsx`: `bg-muted` for the month's days with nothing read, and `OutsideDay` for those around it. Today's ring is only in its own month.
 
 ## F7 — Series tracker
 
