@@ -198,6 +198,54 @@
   color-scheme: light;
 }
 
+/* The mosaic's pastels (11f2), chosen by the user: a list for each triangle, whose
+   shades must differ enough (mosaic-colors.test.ts). The last genre is "Other". */
+:root {
+  --mosaic-month-1: #a9c4ec;
+  --mosaic-month-2: #c3b2ea;
+  --mosaic-month-3: #e3a3dd;
+  --mosaic-month-4: #f7a6c0;
+  --mosaic-month-5: #f7ab8c;
+  --mosaic-month-6: #fbcd86;
+  --mosaic-month-7: #f5ec85;
+  --mosaic-month-8: #c6e283;
+  --mosaic-month-9: #92d396;
+  --mosaic-month-10: #7accbc;
+  --mosaic-month-11: #74bcd8;
+  --mosaic-month-12: #8499d6;
+  --mosaic-days-1: #faee8e;
+  --mosaic-days-2: #ecd148;
+  --mosaic-days-3: #c3da62;
+  --mosaic-days-4: #a0ce70;
+  --mosaic-days-5: #78c282;
+  --mosaic-days-6: #55b397;
+  --mosaic-days-7: #4fa9b0;
+  --mosaic-days-8: #68b6de;
+  --mosaic-days-9: #6c96dc;
+  --mosaic-days-10: #7a7bd0;
+  --mosaic-days-11: #9464c4;
+  --mosaic-days-12: #72469a;
+  --mosaic-pages-1: #fdd3bd;
+  --mosaic-pages-2: #fbb7a6;
+  --mosaic-pages-3: #f59b9b;
+  --mosaic-pages-4: #ec8296;
+  --mosaic-pages-5: #d96a92;
+  --mosaic-pages-6: #c0578f;
+  --mosaic-pages-7: #a14a88;
+  --mosaic-pages-8: #7f3f7e;
+  --mosaic-pages-9: #5c3568;
+  --mosaic-genre-1: #f58fa8;
+  --mosaic-genre-2: #fbc26b;
+  --mosaic-genre-3: #a78bd8;
+  --mosaic-genre-4: #7f95b8;
+  --mosaic-genre-5: #7ecab3;
+  --mosaic-genre-6: #cda383;
+  --mosaic-genre-7: #85b9ee;
+  --mosaic-genre-8: #b4d77b;
+  --mosaic-genre-9: #eba8dd;
+  --mosaic-genre-10: #d4d0c5;
+}
+
 /* Four dots to every three lines of text (18px and 24px), the spacing the user
    chose. Every third line stands on a row of dots. */
 @utility paper {
@@ -238,6 +286,16 @@
 
   @container (min-width: 56rem) {
     --square: calc(0.9375rem + var(--page-extra) / 32);
+  }
+}
+
+/* A line of the mosaic's key (11f2): 22 of them and two titles
+   fill a page and no more. */
+@utility key-line {
+  --line: calc(1.0625rem + var(--page-extra) / 26);
+
+  @container (min-width: 56rem) {
+    --line: calc(1.1875rem + var(--page-extra) / 26);
   }
 }
 

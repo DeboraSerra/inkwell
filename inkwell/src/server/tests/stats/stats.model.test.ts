@@ -90,6 +90,12 @@ describe("stats.model", () => {
     expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
   });
 
+  it("lists the genres of only this reader's owned books", async () => {
+    await model.listOwnedGenres("user-1");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userId: "user-1", formats: { isEmpty: false } });
+  });
+
   it("lists the authors of only this reader's finished reads in a period, the latest first", async () => {
     const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
     await model.listFinishedAuthors("user-1", from, to);

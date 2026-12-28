@@ -12,7 +12,7 @@ import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { countUnfinished, getTrackedSeries } from "@/server/series/series.service";
-import { getJournalYears } from "@/server/stats/stats.service";
+import { getJournalYears, getMosaicGenres } from "@/server/stats/stats.service";
 import { getTbrYears } from "@/server/tbr/tbr.service";
 import { expectAccessible } from "../../a11y";
 
@@ -27,7 +27,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
-vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getMosaicGenres: vi.fn() }));
 vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn(), countUnfinished: vi.fn() }));
 vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn() }));
 vi.mock("@/server/notebook/notebook.request", () => ({ isNotebookWide: vi.fn() }));
@@ -64,6 +64,7 @@ beforeEach(() => {
   vi.mocked(getTrackedSeries).mockResolvedValue([]);
   vi.mocked(isNotebookWide).mockResolvedValue(false);
   vi.mocked(getTrackerDays).mockResolvedValue([]);
+  vi.mocked(getMosaicGenres).mockResolvedValue([]);
   vi.mocked(getYearGoals).mockResolvedValue({ year: null, month: null, day: null });
   const tbr = (total: number) => Array(12).fill({ initial: total, added: 0, removed: 0, total, isEstimate: false });
   vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
@@ -164,6 +165,16 @@ describe("the journal", () => {
     expect(getTrackerDays).toHaveBeenCalledExactlyOnceWith("user-1", 2025);
     expect(screen.getByRole("button", { name: "February 3. Dune, 12%. Goal reached" })).toBeTruthy();
     expect(getYearGoals).toHaveBeenCalledExactlyOnceWith("user-1", 2025);
+  });
+
+  it("reads the genres for the mosaic's key only when its page is nearby", async () => {
+    vi.mocked(getMosaicGenres).mockClear();
+    await show("2025", "reviews");
+    expect(getMosaicGenres).not.toHaveBeenCalled();
+    vi.mocked(getMosaicGenres).mockResolvedValue(["Fantasy"]);
+    await show("2025", "mosaic");
+    expect(getMosaicGenres).toHaveBeenCalledExactlyOnceWith("user-1");
+    expect(screen.getByText("Fantasy")).toBeTruthy();
   });
 
   it("offers last year's unfinished series only on an empty tracker", async () => {

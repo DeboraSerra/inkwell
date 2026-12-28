@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 and 11f2 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -382,10 +382,16 @@ Defined by the user on 2026-12-27, with photos of their paper one: a square for 
 
 ### 11f2 — The key
 
+✅ Built on 2026-12-28.
+
 - **Build:** the key page: the numbered square showing which triangle is which, then the four lists with their colors.
 - **Colors** don't have to be the user's own from the photo (the user, 2026-12-28), and must be told apart on the paper. Colors repeat between details, as on paper, since the triangle says which one it is.
 - **Tests:** neighbors in each list are different enough, and each list has all its bands.
 - **Done when:** the user agrees with the colors.
+- **Outcome:** `mosaic/MosaicKey.tsx`, `lib/mosaic-key.ts`, `stats.service.getMosaicGenres`, and the `--mosaic-*` colors in `globals.css`. The user chose the pastel set from six drawings (2026-12-28). The first shades were darkened slightly so none looks like the paper, which is what an unknown detail looks like.
+- **The numbered square** floats beside the title, at the top left, taking no room and with no text beside it, and each triangle says "Month", "Days", "Pages" or "Genre" on hover, focus or a tap (all the user, 2026-12-28).
+- **Seen only while developing** until 11f3 builds the mosaic, since the section isn't finished without it (`isBuilt`).
+- **Left for 11f3:** making the key and the mosaic face each other. The key falls on a left or a right page depending on how many pages the series take, so with one page of series it's on the right.
 
 ### 11f3 — The mosaic
 

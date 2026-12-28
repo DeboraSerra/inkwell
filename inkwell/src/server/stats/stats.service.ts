@@ -4,6 +4,7 @@ import { getYearGoals } from "@/server/goals/goal.service";
 import { readingDays } from "@/server/journal/progress.rules";
 import { shownGenre } from "@/server/library/book-topics.rules";
 import { sortReads } from "@/server/library/read-order.rules";
+import { mosaicGenres } from "./mosaic.rules";
 import * as statsModel from "./stats.model";
 import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, YearProgress } from "@/types/stats.type";
 import { authorBreakdown, bestStreak, calendarDays, dayText, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, latestStreak, pageTotal, sortByLatestStart, yearOptions } from "./stats.rules";
@@ -132,18 +133,22 @@ export async function getFormatBreakdown(userId: string, year: number): Promise<
   return formatBreakdown(rows.map(({ userBook }) => userBook.formats));
 }
 
+const cardGenre = ({ genre, genreEdited, book }: Awaited<ReturnType<typeof statsModel.listOwnedGenres>>[number]) =>
+  shownGenre(
+    { genre: genre?.name ?? null, genreEdited },
+    book.genres.map((row) => ({ name: row.genre.name, source: row.source, createdAt: row.createdAt })),
+  );
+
 // The books finished in a year by genre, the one each shows on its card.
 export async function getGenreBreakdown(userId: string, year: number): Promise<GenreBreakdown> {
   const { startDate, endDate } = goalYear(year);
   const rows = await statsModel.listFinishedGenres(userId, startDate, endDate);
-  return genreBreakdown(
-    rows.map(({ userBook: { genre, genreEdited, book } }) =>
-      shownGenre(
-        { genre: genre?.name ?? null, genreEdited },
-        book.genres.map((row) => ({ name: row.genre.name, source: row.source, createdAt: row.createdAt })),
-      ),
-    ),
-  );
+  return genreBreakdown(rows.map(({ userBook }) => cardGenre(userBook)));
+}
+
+// The genres with a color of their own in the mosaic (11f).
+export async function getMosaicGenres(userId: string): Promise<string[]> {
+  return mosaicGenres((await statsModel.listOwnedGenres(userId)).map(cardGenre));
 }
 
 // The authors of the books finished in a year, the reader's own over the catalog's.

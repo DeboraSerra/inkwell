@@ -20,7 +20,7 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
   },
   { slug: "series", title: "Series tracker", isBuilt: true, isHighlighted: true },
   { slug: "reading-tracker", title: "Reading tracker", isBuilt: true, isHighlighted: true },
-  { slug: "mosaic", title: "Goal mosaic", isBuilt: false },
+  { slug: "mosaic", title: "Goal mosaic", isBuilt: false, isHighlighted: true },
   { slug: "challenges", title: "Reading challenges", isBuilt: false },
   { slug: "favorites", title: "Book of the month", isBuilt: false },
   { slug: "matrix", title: "Book matrix", isBuilt: false },

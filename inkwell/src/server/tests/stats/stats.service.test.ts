@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getBestStreak, getDashboardYears, getFinishedByMonth, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getBestStreak, getDashboardYears, getFinishedByMonth, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaicGenres, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -238,6 +238,20 @@ describe("getGenreBreakdown", () => {
       other: [null],
     });
     expect(model.listFinishedGenres).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getMosaicGenres", () => {
+  it("ranks the genres of the owned books, the reader's own once edited", async () => {
+    const genres = [{ source: "AI" as const, createdAt: new Date("2026-01-01"), genre: { name: "Romance" } }];
+    model.listOwnedGenres.mockResolvedValue([
+      { genreEdited: true, genre: { name: "Fantasy" }, book: { genres } },
+      { genreEdited: true, genre: null, book: { genres } },
+      { genreEdited: false, genre: null, book: { genres } },
+      { genreEdited: false, genre: null, book: { genres } },
+    ]);
+    await expect(getMosaicGenres("user-1")).resolves.toEqual(["Romance", "Fantasy"]);
+    expect(model.listOwnedGenres).toHaveBeenCalledWith("user-1");
   });
 });
 

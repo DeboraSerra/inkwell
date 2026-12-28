@@ -113,6 +113,18 @@ export function listFinishedGenres(userId: string, from: Date, to: Date, db: Db 
   });
 }
 
+// The genres of each book the reader owns, in any format: their own and the catalog's.
+export function listOwnedGenres(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId, formats: { isEmpty: false } },
+    select: {
+      genreEdited: true,
+      genre: { select: { name: true } },
+      book: { select: { genres: { select: { source: true, createdAt: true, genre: { select: { name: true } } } } } },
+    },
+  });
+}
+
 // The authors of each finished read's book, the reader's own and the catalog's,
 // the latest read first. The same reads as countFinishedReads.
 export function listFinishedAuthors(userId: string, from: Date, to: Date, db: Db = prisma) {

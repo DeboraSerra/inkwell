@@ -1,11 +1,12 @@
 import { nearbyPages } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
-import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import { seriesPages } from "@/server/series/series.rules";
+import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import type { TrackedSeries } from "@/types/series.type";
 import type { TbrYears } from "@/types/tbr.type";
 import { Contents } from "./Contents";
 import { OpenedNotebook } from "./OpenedNotebook";
+import { MosaicKey } from "./mosaic/MosaicKey";
 import { ReadingTracker } from "./reading/ReadingTracker";
 import { SeriesTracker } from "./series/SeriesTracker";
 import { TbrTracker } from "./tbr/TbrTracker";
@@ -20,6 +21,7 @@ const PageContent = ({
   unfinishedSeries,
   readingDays,
   dailyGoal,
+  mosaicGenres,
   isWide,
 }: Readonly<{
   year: number;
@@ -30,6 +32,7 @@ const PageContent = ({
   unfinishedSeries: number;
   readingDays?: TrackerDay[];
   dailyGoal: number | null;
+  mosaicGenres?: string[];
   isWide: boolean;
 }>) => {
   if (!page.section) return <Contents pages={pages} />;
@@ -51,6 +54,8 @@ const PageContent = ({
   if (page.section.slug === "reading-tracker" && readingDays) {
     return <ReadingTracker year={year} days={readingDays} goal={dailyGoal} />;
   }
+  if (page.section.slug === "mosaic" && mosaicGenres)
+    return <MosaicKey genres={mosaicGenres} />;
   return <p className='text-center'>This page is still to be written.</p>;
 };
 
@@ -66,6 +71,7 @@ export const Journal = ({
   unfinishedSeries = 0,
   readingDays,
   dailyGoal = null,
+  mosaicGenres,
   isWide = false,
 }: Readonly<{
   year: number;
@@ -79,12 +85,35 @@ export const Journal = ({
   readingDays?: TrackerDay[];
   // A percentage, when the year has one.
   dailyGoal?: number | null;
+  // Those with a color of their own.
+  mosaicGenres?: string[];
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
-  const inside = pages.filter((page) => !page.isCover && (!page.section || nearby.includes(page)));
-  const contents = Object.fromEntries(
-    inside.map((page) => [page.path, <PageContent key={page.path} year={year} pages={pages} page={page} tbr={tbr} series={series} unfinishedSeries={unfinishedSeries} readingDays={readingDays} dailyGoal={dailyGoal} isWide={isWide} />]),
+  const inside = pages.filter(
+    (page) => !page.isCover && (!page.section || nearby.includes(page)),
   );
-  return <OpenedNotebook notebook={{ year, pages, path, contents, coverMessage, isWide }} />;
+  const contents = Object.fromEntries(
+    inside.map((page) => [
+      page.path,
+      <PageContent
+        key={page.path}
+        year={year}
+        pages={pages}
+        page={page}
+        tbr={tbr}
+        series={series}
+        unfinishedSeries={unfinishedSeries}
+        readingDays={readingDays}
+        dailyGoal={dailyGoal}
+        mosaicGenres={mosaicGenres}
+        isWide={isWide}
+      />,
+    ]),
+  );
+  return (
+    <OpenedNotebook
+      notebook={{ year, pages, path, contents, coverMessage, isWide }}
+    />
+  );
 };

@@ -75,3 +75,11 @@ export type ReadSpan = { startedAt: Date | null; endedAt: Date | null };
 // place in that detail's list, or null when it isn't known.
 export type MosaicRead = ReadDates & { pageCount: number | null; genre: string | null };
 export type MosaicBands = Record<"month" | "days" | "pages" | "genre", number | null>;
+
+// One of the mosaic's triangles in its key: which side it's on, and its bands.
+export type MosaicDetail = {
+  detail: keyof MosaicBands;
+  title: string;
+  side: "left" | "top" | "right" | "bottom";
+  bands: { name: string; band: number }[];
+};

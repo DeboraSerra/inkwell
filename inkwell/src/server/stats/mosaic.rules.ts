@@ -11,6 +11,16 @@ const PAGE_LIMITS = [100, 150, 200, 250, 300, 350, 400, 450];
 const DAY_BANDS = 12;
 const GENRE_BANDS = 9;
 
+// Each band in words, in the order of the bands.
+export const PAGE_BAND_NAMES = [
+  ...PAGE_LIMITS.map((limit, band) => (band === 0 ? `Up to ${limit}` : `${PAGE_LIMITS[band - 1] + 1}–${limit}`)),
+  `Over ${PAGE_LIMITS.at(-1)}`,
+];
+export const DAY_BAND_NAMES = Array.from({ length: DAY_BANDS }, (_, band) => {
+  if (band === DAY_BANDS - 1) return `${DAY_BANDS} or more`;
+  return band === 0 ? "1 day" : `${band + 1} days`;
+});
+
 // The band of a genre that isn't one of the reader's: always the last.
 export const OTHER_GENRE_BAND = GENRE_BANDS;
 
