@@ -1,4 +1,5 @@
 import { Journal } from "@/components/pages/journal";
+import { CHALLENGES, challengeName } from "@/lib/challenge-kinds";
 import {
   journalPages,
   journalPath,
@@ -7,6 +8,7 @@ import {
   shownSections,
 } from "@/lib/journal-pages";
 import { requireUser } from "@/server/auth/auth.guard";
+import { getChallenges, getStartedKinds } from "@/server/challenges/challenge.service";
 import { getYearGoals } from "@/server/goals/goal.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
@@ -34,21 +36,30 @@ const readYear = cache(async (year: string) => {
   const known = (await getJournalYears(user.id)).find(
     (option) => String(option) === year,
   );
-  const [series, finished, isWide] = await Promise.all([
+  const [series, finished, kinds, isWide] = await Promise.all([
     known ? getTrackedSeries(user.id, known) : [],
     known ? getFinishedCount(user.id, known) : 0,
+    known ? getStartedKinds(user.id, known) : [],
     isNotebookWide(),
   ]);
-  return { user, known, series, finished, isWide };
+  return { user, known, series, finished, kinds, isWide };
 });
 
 const open = async (params: JournalRouteProps["params"]) => {
   const { year, page = [] } = await params;
-  const { user, known, series, finished, isWide } = await readYear(year);
+  const { user, known, series, finished, kinds, isWide } = await readYear(year);
   const seriesCount = seriesPages(series, isWide).length;
   const seriesPage =
     page.length === 2 && page[0] === "series" ? Number(page[1]) : 0;
-  const pages = journalPages(Number(year), shownSections(), {
+  // Each challenge started has a page of its own, with its name.
+  const sections = shownSections().map((section) =>
+    section.slug === "challenges"
+      ? { ...section, more: kinds.map(challengeName) }
+      : section,
+  );
+  const challengeNumber =
+    page.length === 2 && page[0] === "challenges" ? Number(page[1]) : 0;
+  const pages = journalPages(Number(year), sections, {
     series: seriesCount,
     mosaic: mosaicPageCount(finished),
   });
@@ -63,6 +74,10 @@ const open = async (params: JournalRouteProps["params"]) => {
     // One left behind when its only series was removed, or that only a smaller
     // screen has.
     isPastSeries: seriesPage > seriesCount && seriesPage <= SERIES_PER_YEAR,
+    // The page of a challenge that was removed.
+    isPastChallenge:
+      challengeNumber > kinds.length + 1 &&
+      challengeNumber <= CHALLENGES.length + 1,
     opened: openPage(pages, ["/journal", year, ...page].join("/")),
   };
 };
@@ -88,9 +103,11 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     pages,
     opened,
     isPastSeries,
+    isPastChallenge,
   } = await open(params);
   if (known && isPastSeries)
     redirect(journalPath(known, "series", seriesCount));
+  if (known && isPastChallenge) redirect(journalPath(known, "challenges"));
   if (!known || !opened) notFound();
   const { path } = opened.page;
   // Only what the pages that come with this one need.
@@ -99,8 +116,15 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     ({ section }) => section?.slug === "reading-tracker",
   );
   const hasMosaic = nearby.some(({ section }) => section?.slug === "mosaic");
-  const [coverMessage, tbr, unfinishedSeries, readingDays, goals, mosaic] =
-    await Promise.all([
+  const [
+    coverMessage,
+    tbr,
+    unfinishedSeries,
+    readingDays,
+    goals,
+    mosaic,
+    challenges,
+  ] = await Promise.all([
       nearby.some(({ isCover }) => isCover)
         ? getCoverMessage(user.id, known)
         : undefined,
@@ -116,6 +140,9 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
         ? getYearGoals(user.id, known)
         : undefined,
       hasMosaic ? getMosaic(user.id, known) : undefined,
+      nearby.some(({ section }) => section?.slug === "challenges")
+        ? getChallenges(user.id, known)
+        : undefined,
     ]);
   return (
     <Journal
@@ -130,6 +157,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       dailyGoal={goals?.day}
       yearGoal={goals?.year}
       mosaic={mosaic}
+      challenges={challenges}
       isWide={isWide}
     />
   );

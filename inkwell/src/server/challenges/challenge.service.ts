@@ -1,53 +1,68 @@
 import "server-only";
-import type { ChallengeKind } from "@/generated/prisma/enums";
+import { randomInt } from "node:crypto";
+import type { ChallengeKind, ChallengeLook } from "@/generated/prisma/enums";
 import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { goalYear } from "@/server/goals/goal.rules";
 import { getJournalYears } from "@/server/stats/stats.service";
+import type { ListedBook } from "@/types/books.type";
 import type { Challenge, ChallengeRead } from "@/types/challenges.type";
-import type { Tx } from "@/types/server.type";
 import * as challengeModel from "./challenge.model";
-import { fillSquares, fits, newSquares } from "./challenge.rules";
+import { fillSquares, fits, newSquares, pickSome, SUGGESTIONS } from "./challenge.rules";
 
 const GONE = "That challenge isn't in your journal anymore. Reload the page.";
 
-async function listReads(userId: string, year: number, tx?: Tx): Promise<ChallengeRead[]> {
+async function listReads(userId: string, year: number): Promise<ChallengeRead[]> {
   const { startDate, endDate } = goalYear(year);
-  const reads = await challengeModel.listFinishedReads(userId, startDate, endDate, tx);
-  return reads.map(({ id, userBook }) => ({ id, title: userBook.book.title }));
+  const reads = await challengeModel.listFinishedReads(userId, startDate, endDate);
+  return reads.map(({ id, userBook }) => ({
+    id,
+    bookId: userBook.id,
+    title: userBook.book.title,
+    coverUrl: userBook.coverUrl ?? userBook.book.coverUrl,
+  }));
 }
 
 // A year's challenges, with the reads that fill their squares. A read can be in
 // several challenges.
 export async function getChallenges(userId: string, year: number): Promise<Challenge[]> {
   const [challenges, reads] = await Promise.all([challengeModel.listChallenges(userId, year), listReads(userId, year)]);
-  return challenges.map(({ id, kind, squares: stored }) => {
+  return challenges.map(({ id, kind, look, squares: stored }) => {
     const squares = fillSquares(kind, stored, reads);
-    return { id, kind, squares, filled: squares.filter(({ read }) => read).length };
+    return { id, kind, look, squares, filled: squares.filter(({ read }) => read).length };
   });
 }
 
-export async function startChallenge(userId: string, year: number, kind: ChallengeKind) {
+export async function getStartedKinds(userId: string, year: number): Promise<ChallengeKind[]> {
+  return (await challengeModel.listStartedKinds(userId, year)).map(({ kind }) => kind);
+}
+
+// It shows the covers at first. Says its place among the year's challenges, from 1.
+export async function startChallenge(userId: string, year: number, kind: ChallengeKind): Promise<number> {
   if (!(await getJournalYears(userId)).includes(year)) throw new NotFoundError("There's no journal for that year.");
   const created = await transaction((tx) => challengeModel.createChallenge(userId, { year, kind }, newSquares(kind), tx));
   if (!created) throw new ValidationError("You already have this challenge this year.");
+  return (await getStartedKinds(userId, year)).indexOf(kind) + 1;
 }
 
-// Puts a read in a square, or keeps the square empty with null.
-export async function chooseRead(userId: string, id: string, place: number, readId: string | null) {
-  await transaction(async (tx) => {
-    await challengeModel.lockChallenge(userId, id, tx);
-    const challenge = await challengeModel.findChallenge(userId, id, tx);
-    const square = challenge?.squares.find((one) => one.place === place);
-    if (!challenge || !square) throw new NotFoundError(GONE);
-    if (readId !== null) {
-      const read = (await listReads(userId, challenge.year, tx)).find((one) => one.id === readId);
-      if (!read) throw new ValidationError(`That book isn't one you finished in ${challenge.year}.`);
-      if (!fits(challenge.kind, square.asks, read)) throw new ValidationError(`${read.title} doesn't fit ${square.asks}.`);
-      if (challenge.squares.some((one) => one.place !== place && one.readId === readId)) {
-        throw new ValidationError(`${read.title} is already in another square of this challenge.`);
-      }
-    }
-    await challengeModel.updateSquare(userId, id, place, { readId, keptEmpty: readId === null }, tx);
-  });
+// A few books of the reader's TBR that would fill a square, others each time.
+export async function suggestBooks(userId: string, id: string, place: number): Promise<ListedBook[]> {
+  const [challenge, tbr] = await Promise.all([challengeModel.findChallenge(userId, id), challengeModel.listTbrBooks(userId)]);
+  const square = challenge?.squares.find((one) => one.place === place);
+  if (!challenge || !square) throw new NotFoundError(GONE);
+  const fitting = tbr.filter(({ book }) => fits(challenge.kind, square.asks, book));
+  return pickSome(fitting, SUGGESTIONS, randomInt).map(({ id: bookId, authors, coverUrl, book }) => ({
+    id: bookId,
+    title: book.title,
+    authors: authors.length ? authors : book.authors,
+    coverUrl: coverUrl ?? book.coverUrl,
+  }));
+}
+
+export async function changeLook(userId: string, id: string, look: ChallengeLook) {
+  if (!(await challengeModel.updateLook(userId, id, look))) throw new NotFoundError(GONE);
+}
+
+export async function removeChallenge(userId: string, id: string) {
+  if (!(await challengeModel.deleteChallenge(userId, id))) throw new NotFoundError(GONE);
 }

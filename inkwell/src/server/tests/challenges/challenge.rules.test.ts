@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillSquares, newSquares, titleLetter } from "@/server/challenges/challenge.rules";
+import { fillSquares, newSquares, pickSome, titleLetter } from "@/server/challenges/challenge.rules";
 
 describe("titleLetter", () => {
   it.each([
@@ -28,29 +28,24 @@ it("has a square for each letter of the alphabet", () => {
 });
 
 describe("fillSquares", () => {
-  const read = (id: string, title: string) => ({ id, title });
-  const dune = read("r1", "Dune");
-  const dracula = read("r2", "Dracula");
-  const emma = read("r3", "Emma");
-  const square = (asks: string, readId: string | null = null, keptEmpty = false) => ({ place: asks.charCodeAt(0) - 64, asks, readId, keptEmpty });
-  const fill = (...squares: ReturnType<typeof square>[]) =>
-    fillSquares("ALPHABET", squares, [dune, dracula, emma]).map((one) => [one.asks, one.read?.title, one.isChosen]);
+  const read = (id: string, title: string) => ({ id, title, bookId: `book-${id}`, coverUrl: null });
+  const reads = [read("r1", "Dune"), read("r2", "Dracula"), read("r3", "Emma")];
 
   it("puts in the first book finished that fits, and leaves the rest open", () => {
-    expect(fill(square("C"), square("D"), square("E"))).toEqual([["C", undefined, false], ["D", "Dune", false], ["E", "Emma", false]]);
-  });
-
-  it("keeps the reader's choice, and the squares they emptied", () => {
-    expect(fill(square("D", "r2"), square("E", null, true))).toEqual([["D", "Dracula", true], ["E", undefined, false]]);
-  });
-
-  it("fills by itself again when the chosen read is gone or left the year", () => {
-    expect(fill(square("D", "gone"))).toEqual([["D", "Dune", false]]);
+    const squares = [{ place: 3, asks: "C" }, { place: 4, asks: "D" }, { place: 5, asks: "E" }];
+    expect(fillSquares("ALPHABET", squares, reads).map((one) => [one.asks, one.read?.title])).toEqual([["C", undefined], ["D", "Dune"], ["E", "Emma"]]);
   });
 
   it("never puts one read in two squares", () => {
-    const twice = [square("D"), { ...square("D"), place: 5 }, { ...square("D"), place: 6 }];
-    expect(fillSquares("ALPHABET", twice, [dune, dracula]).map((one) => one.read?.id)).toEqual(["r1", "r2", undefined]);
-    expect(fillSquares("ALPHABET", [twice[0], { ...twice[1], readId: "r1" }], [dune]).map((one) => one.read?.id)).toEqual([undefined, "r1"]);
+    const twice = [{ place: 1, asks: "D" }, { place: 2, asks: "D" }, { place: 3, asks: "D" }];
+    expect(fillSquares("ALPHABET", twice, reads).map((one) => one.read?.id)).toEqual(["r1", "r2", undefined]);
+  });
+});
+
+describe("pickSome", () => {
+  it("picks by chance, each once, and no more than there are", () => {
+    expect(pickSome(["a", "b", "c", "d"], 3, (below) => below - 1)).toEqual(["d", "c", "b"]);
+    expect(pickSome(["a", "b"], 5, () => 0)).toEqual(["a", "b"]);
+    expect(pickSome([], 5, () => 0)).toEqual([]);
   });
 });

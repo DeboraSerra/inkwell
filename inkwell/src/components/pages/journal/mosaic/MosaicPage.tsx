@@ -1,7 +1,8 @@
 "use client";
 
-import { Popover, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
+import { useSquarePopup } from "@/hooks/use-square-popup";
 import { bannerDelay, popDelay, popsSooner } from "@/lib/goal-celebration";
 import {
   bandColor,
@@ -17,12 +18,12 @@ import {
   mosaicFinale,
 } from "@/server/stats/mosaic.rules";
 import type { MosaicBands, MosaicSquare } from "@/types/stats.type";
-import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import { Star } from "lucide-react";
 import Link from "next/link";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { Finale } from "../Finale";
+import { SquarePopup } from "../SquarePopup";
 
 const SIDE = 100;
 const ROWS = Array.from(
@@ -135,11 +136,7 @@ export const MosaicPage = ({
   // The year's goal of books, when it has one.
   goal: number | null;
 }>) => {
-  // One popup for all the squares.
-  const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
-  // Only hovered, the popup lets the mouse through to the squares under it. A
-  // click or a tap holds it on that square, so its link can be reached.
-  const [held, setHeld] = useState<string>();
+  const popup = useSquarePopup();
   const [visited, setVisited] = useState(0);
   const grid = useRef<HTMLTableElement>(null);
   const drawing = useRef<HTMLDivElement>(null);
@@ -234,16 +231,14 @@ export const MosaicPage = ({
                     <td key={column} className='relative p-0'>
                       {square ? (
                         <PopoverTrigger
-                          handle={popup}
+                          handle={popup.handle}
                           payload={square.id}
                           openOnHover
                           delay={100}
                           data-place={place}
                           tabIndex={place === current ? 0 : -1}
                           onFocus={() => setVisited(place)}
-                          onClick={() =>
-                            setHeld(held === square.id ? undefined : square.id)
-                          }
+                          onClick={() => popup.toggle(square.id)}
                           aria-label={squareLabel(square, goalOf(place))}
                           className={cn(
                             "absolute inset-0 cursor-pointer transition-shadow shadow-foreground/50 hover:shadow-[0_1px_8px_1px] data-popup-open:shadow-[0_1px_8px_1px] focus-ring focus-visible:ring-inset motion-reduce:transition-none",
@@ -271,39 +266,15 @@ export const MosaicPage = ({
             Goal reached: {goal} {goal === 1 ? "book" : "books"}
           </p>
         )}
-        <Popover
-          handle={popup}
-          onOpenChange={(isOpen, details) => {
-            if (held && details.reason === "trigger-hover") details.cancel();
-            else if (!isOpen) setHeld(undefined);
-          }}
-        >
-          {({ payload }) => {
+        <SquarePopup popup={popup}>
+          {(payload) => {
             const index = squares.findIndex(({ id }) => id === payload);
             const square = index < 0 ? undefined : squares[index];
             return (
-              // Not PopoverContent, whose positioner would still catch the mouse.
-              <PopoverPrimitive.Portal>
-                <PopoverPrimitive.Positioner
-                  sideOffset={4}
-                  className={cn("isolate z-50", !held && "pointer-events-none")}
-                >
-                  <PopoverPrimitive.Popup
-                    data-slot='popover-content'
-                    className={cn(
-                      "flex w-64 flex-col gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
-                      !held && "pointer-events-none",
-                    )}
-                  >
-                    {square && (
-                      <SquareInfo square={square} goal={goalOf(index)} />
-                    )}
-                  </PopoverPrimitive.Popup>
-                </PopoverPrimitive.Positioner>
-              </PopoverPrimitive.Portal>
+              square && <SquareInfo square={square} goal={goalOf(index)} />
             );
           }}
-        </Popover>
+        </SquarePopup>
       </div>
     </>
   );

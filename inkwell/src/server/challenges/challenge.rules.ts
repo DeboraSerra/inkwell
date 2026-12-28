@@ -23,27 +23,28 @@ const ASKS: Record<ChallengeKind, readonly string[]> = { ALPHABET };
 
 export const newSquares = (kind: ChallengeKind) => ASKS[kind].map((asks, index) => ({ place: index + 1, asks }));
 
-const FITS: Record<ChallengeKind, (asks: string, read: ChallengeRead) => boolean> = {
-  ALPHABET: (asks, read) => titleLetter(read.title) === asks,
+const FITS: Record<ChallengeKind, (asks: string, book: { title: string }) => boolean> = {
+  ALPHABET: (asks, { title }) => titleLetter(title) === asks,
 };
 
-export const fits = (kind: ChallengeKind, asks: string, read: ChallengeRead) => FITS[kind](asks, read);
+export const fits = (kind: ChallengeKind, asks: string, book: { title: string }) => FITS[kind](asks, book);
 
-// The reads in a card's squares. Those the reader chose come first; then each
-// other read, in the order given, goes in the first open square it fits. A read
-// fills one square of a card at most. A chosen one that isn't in `reads` any more,
-// such as one moved to another year, leaves its square to fill by itself.
+export const SUGGESTIONS = 5;
+
+// Some of them, picked by chance, each at most once. `random` gives a
+// whole number under the one it gets.
+export function pickSome<T>(items: readonly T[], count: number, random: (below: number) => number): T[] {
+  const left = [...items];
+  return Array.from({ length: Math.min(count, left.length) }, () => left.splice(random(left.length), 1)[0]);
+}
+
+// The reads in a card's squares: each, in the order given, goes in the first open
+// square it fits, and fills no other. The reader doesn't choose them (11g2).
 export function fillSquares(kind: ChallengeKind, squares: readonly StoredSquare[], reads: readonly ChallengeRead[]): ChallengeSquare[] {
-  const byId = new Map(reads.map((read) => [read.id, read]));
-  const filled = squares.map(({ place, asks, readId, keptEmpty }) => {
-    const read = (readId !== null && byId.get(readId)) || null;
-    return { place, asks, read, isChosen: read !== null, keptEmpty };
-  });
-  const used = new Set(filled.map(({ read }) => read?.id));
+  const filled: ChallengeSquare[] = squares.map(({ place, asks }) => ({ place, asks, read: null }));
   for (const read of reads) {
-    if (used.has(read.id)) continue;
-    const open = filled.find((square) => !square.read && !square.keptEmpty && fits(kind, square.asks, read));
+    const open = filled.find((square) => !square.read && fits(kind, square.asks, read));
     if (open) open.read = read;
   }
-  return filled.map(({ keptEmpty: _, ...square }) => square);
+  return filled;
 }

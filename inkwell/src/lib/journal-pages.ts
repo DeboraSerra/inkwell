@@ -22,7 +22,8 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
   { slug: "reading-tracker", title: "Reading tracker", isBuilt: true, isHighlighted: true },
   // The key, then the books.
   { slug: "mosaic", title: "Reading mosaic", isBuilt: true, isHighlighted: true },
-  { slug: "challenges", title: "Reading challenges", isBuilt: false },
+  // Picking one, then a page for each started (challenge-kinds.ts).
+  { slug: "challenges", title: "Reading challenges", isBuilt: true, isHighlighted: true },
   { slug: "favorites", title: "Book of the month", isBuilt: false },
   { slug: "matrix", title: "Book matrix", isBuilt: false },
   { slug: "statistics", title: "Reading statistics", isBuilt: false },

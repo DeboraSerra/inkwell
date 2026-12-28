@@ -444,18 +444,29 @@ Cards of squares, each filled by a finished read of the year. One way of storing
 - **The alphabet:** the first letter of the title, skipping "The", "A" and "An" and any accents. A title starting with a number fits no letter.
 - **Tests:** those titles, a read of another year refused, one that doesn't fit refused, and the rule from question 12.
 - **Done when:** a challenge can be made and filled from tests.
-- **Outcome:** `server/challenges/`: `challenge.rules.ts` (`titleLetter`, `newSquares`, `fillSquares`), `challenge.model.ts` and `challenge.service.ts` (`getChallenges`, `startChallenge`, `chooseRead`). Nothing shows it yet.
-  - **Squares fill by themselves** (question 11): the first book finished in the year that fits goes in, and later ones don't replace it. This is worked out each time, so only what the reader chose is stored: another read, or a square kept empty. A chosen read that's deleted or leaves the year leaves its square to fill by itself again.
+- **Outcome:** `server/challenges/`: `challenge.rules.ts` (`titleLetter`, `newSquares`, `fillSquares`), `challenge.model.ts` and `challenge.service.ts` (`getChallenges`, `startChallenge`). Nothing shows it yet.
+  - **Squares fill by themselves** (question 11): the first book finished in the year that fits goes in, and later ones don't replace it. This is worked out each time and never stored. `ChallengeSquare.readId` and `keptEmpty` are unused, kept for a kind whose books the reader chooses (bingo).
   - **No title** on `Challenge`: a year has one of each kind, so the kind names it.
 - **For the user:** Supabase needs the migration `20261228140000_add_challenges` before the next deploy. It's applied to the local database.
 
 ### 11g2 — The alphabet page
 
+✅ Built on 2026-12-28.
+
 - **Build:** starting the challenge, then 26 squares with the letter, or the cover of its book.
-- **Filling:** letters fill by themselves (question 11). Choosing one lists the reads that fit, to change its book or take it out.
-- **Progress** is written: "14 of 26". Hard letters can stay empty with nothing lost.
-- **Tests:** none, some and all filled, changing and clearing a square, and a letter nothing fits.
-- **Done when:** a year's reads fill their letters in a few clicks.
+- **Filling:** letters fill by themselves (question 11), with the first book read that year. The reader can't change it (asked by the user on 2026-12-28).
+- **Progress** is written below the letters: "14 of 26". Hard letters can stay empty with nothing lost.
+- **Tests:** none, some and all filled, and a letter nothing fits.
+- **Done when:** a year's reads fill their letters.
+- **Outcome:** `components/pages/journal/challenges/`, `challenge.controller.ts` and `challenge.schema.ts`. Chosen by the user:
+  - **Picking a challenge** is the section's first page, drawn like the contents (`PickChallenge.tsx`, the list in `lib/challenge-kinds.ts`). Each one started has its own page after it, `/challenges/2` on, with its name as the title; it opens on starting. A removed one's address goes back to the first page.
+  - **Two looks,** with a switch on its page between them, "Covers" on its left and "Titles" on its right, gold when on the right (`Challenge.look`): the books' covers, which it starts with, with the title written on a book with no cover as in the reading calendar, or a list of titles. All 26 on one page.
+  - **An empty letter** suggests up to 5 books of the TBR that start with it, at random, others each time it's opened, with their small covers, titles and authors (`suggestBooks`).
+  - **All 26 filled:** the letters pop up one by one, then fireworks, each time the page opens.
+  - **Removing it** asks first.
+  - **A filled letter's popup** has its book's title, with the cover beside it when the page lists titles.
+  - **Letters open on a click only,** never on hover (asked by the user). The mosaic's squares still do both (`SquarePopup.tsx`, `use-square-popup.ts`).
+- **For the user:** Supabase also needs the migration `20261228150000_add_challenge_look` before the next deploy. It's applied to the local database.
 
 ### 11g3 — Tropes
 
@@ -848,7 +859,7 @@ Asked when their step starts.
 8. **TBR tracker (11c):** is a book "added" on the day it was acquired, or the day it was added to Inkwell? A Kindle import puts hundreds of books on one day by the second. Recommended: acquired when known. **Answered (2026-12-27): the day they got it, or the day it was added when that isn't known.**
 9. **Series (11d):** ✅ answered on 2026-12-27: no series is stored on books or filled in by the AI. The reader picks the series to track each year and their books.
 10. **Battle (11h):** is the book of the year the winner of the year's matrix (recommended: it settles 12 books fairly, where a bracket can't pair them evenly), or do you want a bracket as well?
-11. **Challenges (11g):** does Inkwell suggest and the reader pick (recommended), or are squares filled by themselves? **Answered (2026-12-28): they fill by themselves, and the reader can change a square's book. One challenge of each kind a year.**
+11. **Challenges (11g):** does Inkwell suggest and the reader pick (recommended), or are squares filled by themselves? **Answered (2026-12-28): they fill by themselves. In the alphabet, the first book read is the one, and can't be changed. One challenge of each kind a year.**
 12. **Challenges (11g):** can one book fill squares in several challenges (recommended), and more than one in the same challenge (recommended: no)? **Answered (2026-12-28): several challenges yes, more than one square in the same one no; a reread is another read.** Who writes the bingo prompts: a ready list, the reader, or both?
 13. **Book matrix (11h):** what is the second kind, A to L, for: any 12 books the reader picks (recommended), or something specific, such as a season? How many can a year have?
 14. **Mosaic genres (11f):** the app has 28 genres and the key 9, and LGBT isn't one of the app's. A color for each of the reader's most read genres with one for "Other" (recommended), a color for all 28, or the reader picks which genres have one? And is LGBT added to the app's genres? **Answered (2026-12-28): the genres are picked from the owned books, the colors don't have to match the photo, and LGBT isn't added.**

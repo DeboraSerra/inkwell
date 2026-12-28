@@ -493,6 +493,12 @@ enum ChallengeKind {
   ALPHABET
 }
 
+// How the squares show their books, changed with a switch on its page (11g2).
+enum ChallengeLook {
+  COVERS
+  TITLES
+}
+
 // A card of squares filled by a year's finished reads (Phase 11g), one of each
 // kind a year. How far along it is is computed, never stored.
 model Challenge {
@@ -501,6 +507,7 @@ model Challenge {
   userId    String
   year      Int
   kind      ChallengeKind
+  look      ChallengeLook     @default(COVERS)
   squares   ChallengeSquare[]
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
@@ -508,9 +515,9 @@ model Challenge {
   @@unique([userId, year, kind])
 }
 
-// Squares fill by themselves (challenge.rules.ts), so only what the reader chose
-// is stored. When a chosen read is deleted, the square fills by itself again. The
-// server checks that the read is the same reader's.
+// Squares fill by themselves (challenge.rules.ts), so which read is in one isn't
+// stored. The read and `keptEmpty` are for challenges whose books the reader
+// chooses, such as bingo; the alphabet has none (11g2).
 model ChallengeSquare {
   id          String       @id @default(uuid())
   challenge   Challenge    @relation(fields: [challengeId], references: [id], onDelete: Cascade)

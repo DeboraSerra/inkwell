@@ -9,9 +9,14 @@ import { type SyntheticEvent, useCallback, useState } from "react";
 // redirect to the Internet Archive, which some browsers block or which can be
 // slow; the server follows those redirects instead. Must match `remotePatterns`
 // in next.config.ts, path included: next/image throws for any other address.
-const GOOGLE_COVER_PATHS = new Set(["/books/content", "/books/publisher/content"]);
+const GOOGLE_COVER_PATHS = new Set([
+  "/books/content",
+  "/books/publisher/content",
+]);
 const isOptimized = ({ hostname, pathname, search }: URL) =>
-  (hostname === "covers.openlibrary.org" && pathname.startsWith("/b/") && !search) ||
+  (hostname === "covers.openlibrary.org" &&
+    pathname.startsWith("/b/") &&
+    !search) ||
   (hostname === "books.google.com" && GOOGLE_COVER_PATHS.has(pathname));
 
 // Only https covers are shown, as the server only saves those. A URL being
@@ -29,7 +34,8 @@ const httpsUrl = (src: string) => {
 // Amazon keeps its own icons, such as the one every document gets, under
 // /images/G/, and real covers under /images/I/.
 const isAmazonIcon = ({ hostname, pathname }: URL) =>
-  /(?:^|\.)(?:media-amazon|ssl-images-amazon)\.com$/.test(hostname) && pathname.startsWith("/images/G/");
+  /(?:^|\.)(?:media-amazon|ssl-images-amazon)\.com$/.test(hostname) &&
+  pathname.startsWith("/images/G/");
 
 // A book's cover, or the placeholder when there's no real one: none, one of
 // Amazon's icons, an empty image or one that fails to load.
@@ -38,6 +44,7 @@ const isAmazonIcon = ({ hostname, pathname }: URL) =>
 // a plain <img>, since the optimizer only fetches allowed addresses. No referrer
 // is sent to those, because some cover hosts refuse requests that carry one.
 // `title` is written on the placeholder, for a place that doesn't show it elsewhere.
+// `isTitleLarge` gives it all of a small cover, below what's in its top corner.
 export function BookCover({
   src,
   className,
@@ -45,6 +52,7 @@ export function BookCover({
   height,
   lazy = false,
   title,
+  isTitleLarge = false,
 }: Readonly<{
   src?: string | null;
   className?: string;
@@ -52,6 +60,7 @@ export function BookCover({
   height: number;
   lazy?: boolean;
   title?: string;
+  isTitleLarge?: boolean;
 }>) {
   // The URL that failed, so a different cover gets its own chance.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -78,7 +87,12 @@ export function BookCover({
   if (!src || !url || failedSrc === src || isAmazonIcon(url)) {
     if (title) {
       return (
-        <span className={cn("@container relative block shrink-0 overflow-hidden rounded-sm", className)}>
+        <span
+          className={cn(
+            "@container relative block shrink-0 overflow-hidden rounded-sm",
+            className,
+          )}
+        >
           <Image
             src='/assets/cover-placeholder.jpg'
             alt=''
@@ -88,8 +102,20 @@ export function BookCover({
             height={height}
           />
           {/* Inside the frame, above the bottom ornament. Hidden: the caller names the book. */}
-          <span aria-hidden className='absolute w-full h-full x-0 top-0 bottom-0 flex items-center justify-center bg-radial from-transparent to-99% to-primary/60 px-2'>
-            <span className='line-clamp-5 text-center text-[max(0.5rem,12.5cqw)] @max-[4rem]:line-clamp-3 leading-tight font-semibold wrap-anywhere text-amber-50 hyphens-auto text-shadow-secondary text-shadow-md'>
+          <span
+            aria-hidden
+            className={cn(
+              "absolute w-full h-full x-0 top-0 bottom-0 flex items-center justify-center bg-radial from-transparent to-99% to-primary/60",
+            )}
+          >
+            <span
+              className={cn(
+                "text-center font-semibold wrap-anywhere hyphens-auto",
+                isTitleLarge
+                  ? "line-clamp-4 font-sans text-white text-[max(0.5625rem,16.5cqw)] leading-[1.1] tracking-tight"
+                  : "line-clamp-5 text-amber-50 text-shadow-secondary text-shadow-md text-[max(0.5rem,12.5cqw)] @max-[4rem]:line-clamp-3 leading-tight",
+              )}
+            >
               {title}
             </span>
           </span>

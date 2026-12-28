@@ -5,6 +5,7 @@ import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
 import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
+import { getChallenges, getStartedKinds } from "@/server/challenges/challenge.service";
 import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
 import { getYearGoals } from "@/server/goals/goal.service";
@@ -28,6 +29,8 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedCount: vi.fn(), getMosaic: vi.fn() }));
+vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedKinds: vi.fn() }));
+vi.mock("@/server/challenges/challenge.controller", () => ({}));
 vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn(), countUnfinished: vi.fn() }));
 vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn() }));
 vi.mock("@/server/notebook/notebook.request", () => ({ isNotebookWide: vi.fn() }));
@@ -66,6 +69,8 @@ beforeEach(() => {
   vi.mocked(getTrackerDays).mockResolvedValue([]);
   vi.mocked(getFinishedCount).mockResolvedValue(0);
   vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares: [] });
+  vi.mocked(getChallenges).mockResolvedValue([]);
+  vi.mocked(getStartedKinds).mockResolvedValue([]);
   vi.mocked(getYearGoals).mockResolvedValue({ year: null, month: null, day: null });
   const tbr = (total: number) => Array(12).fill({ initial: total, added: 0, removed: 0, total, isEstimate: false });
   vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
@@ -223,9 +228,29 @@ describe("the journal", () => {
   it("goes from page to page, saying where to", async () => {
     await show("2026", "challenges");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Reading challenges");
+    expect(screen.getByRole("button", { name: "Alphabet challenge Start" })).toBeTruthy();
+    expect(getChallenges).toHaveBeenCalledWith("user-1", 2026);
     expect(pageLink("Previous: Reading mosaic, page 2")).toBe("/journal/2026/mosaic/2");
     expect(pageLink("Next: Book of the month")).toBe("/journal/2026/favorites");
     await expectAccessible();
+  });
+
+  it("gives a started challenge its own page, with its name on top", async () => {
+    vi.mocked(getStartedKinds).mockResolvedValue(["ALPHABET"]);
+    vi.mocked(getChallenges).mockResolvedValue([{ id: "c1", kind: "ALPHABET", look: "COVERS", squares: [], filled: 0 }]);
+    const { unmount } = await show("2026", "challenges");
+    expect(pageLink("Next: Alphabet challenge")).toBe("/journal/2026/challenges/2");
+    unmount();
+    await show("2026", "challenges", "2");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Alphabet challenge");
+    expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
+    expect((await generateMetadata(props("2026", "challenges", "2"))).title).toBe("Alphabet challenge · Journal 2026 · Inkwell");
+  });
+
+  it("goes back to picking one from the page of a removed challenge", async () => {
+    await expect(JournalPage(props("2026", "challenges", "2"))).rejects.toThrow("redirect /journal/2026/challenges");
+    await expect(JournalPage(props("2026", "challenges", "9"))).rejects.toThrow("not found");
+    await expect(JournalPage(props("2024", "challenges", "2"))).rejects.toThrow("not found");
   });
 
   it("goes back to the cover, and has nothing after the last page", async () => {
@@ -272,7 +297,7 @@ describe("the journal", () => {
     const built = JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt).map(({ title }) => title);
     const lines = within(screen.getByRole("region", { name: "Contents" })).getAllByRole("link");
     expect(lines.map((line) => line.querySelector("span")?.textContent)).toEqual(built);
-    await expect(JournalPage(props("2026", "challenges"))).rejects.toThrow("not found");
+    await expect(JournalPage(props("2026", "favorites"))).rejects.toThrow("not found");
   });
 
   it.each([["2024"], ["2027"], ["02026"], ["2026.0"], ["abc"], ["2026", "nope"], ["2026", "reviews", "2"]])("has no page at %s %s %s", async (year, ...page) => {

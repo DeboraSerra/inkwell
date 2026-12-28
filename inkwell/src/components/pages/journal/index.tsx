@@ -2,14 +2,17 @@ import { linesByPage, nearbyPages } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
 import { seriesPages } from "@/server/series/series.rules";
 import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
+import type { Challenge } from "@/types/challenges.type";
 import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import type { TrackedSeries } from "@/types/series.type";
 import type { Mosaic } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
+import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
+import { PickChallenge } from "./challenges/PickChallenge";
 import { Contents } from "./Contents";
-import { OpenedNotebook } from "./OpenedNotebook";
 import { MosaicKey } from "./mosaic/MosaicKey";
 import { MosaicPage } from "./mosaic/MosaicPage";
+import { OpenedNotebook } from "./OpenedNotebook";
 import { ReadingTracker } from "./reading/ReadingTracker";
 import { SeriesTracker } from "./series/SeriesTracker";
 import { TbrTracker } from "./tbr/TbrTracker";
@@ -26,6 +29,7 @@ const PageContent = ({
   dailyGoal,
   yearGoal,
   mosaic,
+  challenges,
   isWide,
 }: Readonly<{
   year: number;
@@ -38,6 +42,7 @@ const PageContent = ({
   dailyGoal: number | null;
   yearGoal: number | null;
   mosaic?: Mosaic;
+  challenges?: Challenge[];
   isWide: boolean;
 }>) => {
   if (!page.section) return <Contents pages={pages} />;
@@ -73,6 +78,13 @@ const PageContent = ({
       />
     );
   }
+  if (page.section.slug === "challenges" && challenges) {
+    const challenge = challenges.at(page.number - 2);
+    if (page.number === 1 || !challenge) {
+      return <PickChallenge year={year} challenges={challenges} />;
+    }
+    return <AlphabetChallenge challenge={challenge} />;
+  }
   return <p className='text-center'>This page is still to be written.</p>;
 };
 
@@ -90,6 +102,7 @@ export const Journal = ({
   dailyGoal = null,
   yearGoal = null,
   mosaic,
+  challenges,
   isWide = false,
 }: Readonly<{
   year: number;
@@ -106,6 +119,7 @@ export const Journal = ({
   // In books, when the year has one.
   yearGoal?: number | null;
   mosaic?: Mosaic;
+  challenges?: Challenge[];
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
@@ -127,6 +141,7 @@ export const Journal = ({
         dailyGoal={dailyGoal}
         yearGoal={yearGoal}
         mosaic={mosaic}
+        challenges={challenges}
         isWide={isWide}
       />,
     ]),

@@ -1,3 +1,4 @@
+import type { useSquarePopup } from "@/hooks/use-square-popup";
 import type { BookFormat, DatePrecision, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import type { PROGRESS_MEASURES } from "@/server/journal/progress.rules";
 import type { ReactNode, RefObject } from "react";
@@ -190,3 +191,5 @@ export type JournalRouteProps = Readonly<{ params: Promise<{ year: string; page?
 export type NotebookCover = { year: number; message: string | null };
 
 export type SaveCoverResult = { error?: string };
+
+export type SquarePopupState = ReturnType<typeof useSquarePopup>;

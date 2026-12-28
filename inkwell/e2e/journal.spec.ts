@@ -119,6 +119,13 @@ test.describe("journal", () => {
     await expectAccessible(page);
   });
 
+  test("offers the alphabet challenge", async ({ page }) => {
+    await page.goto(`/journal/${THIS_YEAR}/challenges`);
+    await expect(title(page)).toHaveText("Reading challenges");
+    await expect(page.getByRole("button", { name: "Alphabet challenge Start" })).toBeVisible();
+    await expectAccessible(page);
+  });
+
   test("changes the page at once with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/journal/${THIS_YEAR}`);
