@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShelfFilterBar } from "@/components/pages/books/shelves/BookShelf/ShelfFilterBar";
 import { parseShelfFilters, searchParamsRecord, shelfHref } from "@/server/library/shelf-filters";
@@ -21,7 +22,7 @@ const searchBox = () => screen.getByRole("searchbox", { name: /Search by title/ 
 const type = (value: string) => fireEvent.change(searchBox(), { target: { value } });
 const enter = () => fireEvent.submit(searchBox().form as HTMLFormElement);
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
-const mount = (filters: ShelfFilters) => render(<ShelfFilterBar filters={filters} topics={topics} libraryTopics={{ genres: [], tropes: [] }} onlyMyTopics={false} />);
+const mount = (filters: ShelfFilters) => render(<ShelfFilterBar filters={filters} topics={topics} libraryTopics={{ genres: [], tropes: [] }} finishedYears={[2026, 2025, "none"]} onlyMyTopics={false} />);
 
 beforeEach(() => {
   // Only the search delay: React and Base UI schedule their own work on the other timers.
@@ -86,14 +87,14 @@ describe("ShelfFilterBar search", () => {
 
   it("shows a search changed from outside", () => {
     const { rerender } = mount(filtersFor("shelf=tbr&q=dune"));
-    rerender(<ShelfFilterBar filters={filtersFor("shelf=tbr&q=emma")} topics={topics} libraryTopics={{ genres: [], tropes: [] }} onlyMyTopics={false} />);
+    rerender(<ShelfFilterBar filters={filtersFor("shelf=tbr&q=emma")} topics={topics} libraryTopics={{ genres: [], tropes: [] }} finishedYears={[2026, 2025, "none"]} onlyMyTopics={false} />);
     expect(searchBox().value).toBe("emma");
   });
 
   it("runs a pending search on the filters showing when it fires", () => {
     const { rerender } = mount(filtersFor("shelf=tbr"));
     type("dune");
-    rerender(<ShelfFilterBar filters={filtersFor("shelf=tbr&format=AUDIO")} topics={topics} libraryTopics={{ genres: [], tropes: [] }} onlyMyTopics={false} />);
+    rerender(<ShelfFilterBar filters={filtersFor("shelf=tbr&format=AUDIO")} topics={topics} libraryTopics={{ genres: [], tropes: [] }} finishedYears={[2026, 2025, "none"]} onlyMyTopics={false} />);
     wait(500);
     expect(shown()).toContain("/books/shelves?shelf=tbr&format=AUDIO&q=dune");
   });
@@ -131,5 +132,63 @@ describe("ShelfFilterBar formats and topics", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Fantasy" }));
     expect(shown()).toContain("/books/shelves?shelf=tbr&genre=Fantasy&per=20");
     await expectAccessible();
+  });
+});
+
+describe("ShelfFilterBar year finished", () => {
+  const open = async (query: string) => {
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    mount(filtersFor(query));
+    await user.click(screen.getByRole("button", { name: /^Filter books/ }));
+    await screen.findByRole("dialog", { name: "Filter books" });
+    return user;
+  };
+  const years = () => screen.queryByRole("list", { name: "Years finished" });
+  const chip = (name: string) => screen.getByRole("button", { name });
+
+  it("is only on Finished", async () => {
+    await open("shelf=tbr");
+    expect(years()).toBeNull();
+  });
+
+  it("picks a year with the keyboard, back on page 1 with the other filters kept", async () => {
+    const user = await open("shelf=finished&format=EBOOK&q=dune&page=3");
+    expect(within(years() as HTMLElement).getAllByRole("button").map((it) => it.textContent?.trim())).toEqual(["2026", "2025", "No date"]);
+    await expectAccessible();
+    chip("2025").focus();
+    await user.keyboard("{Enter}");
+    expect(shown()).toEqual(["/books/shelves?shelf=finished&format=EBOOK&year=2025&q=dune"]);
+  });
+
+  it("changes to another year, or none when it's pressed again", async () => {
+    const user = await open("shelf=finished&year=none");
+    expect(chip("No date").getAttribute("aria-pressed")).toBe("true");
+    await user.click(chip("2026"));
+    await user.click(chip("No date"));
+    expect(shown()).toEqual(["/books/shelves?shelf=finished&year=2026", "/books/shelves?shelf=finished"]);
+  });
+
+  it("still lists a year whose last book left it", async () => {
+    await open("shelf=finished&year=2019");
+    expect(chip("2019").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("counts on the button, and is cleared with the topics", () => {
+    mount(filtersFor("shelf=finished&year=2025&genre=Fantasy&format=EBOOK"));
+    expect(chip("Filter books, 2 selected")).toBeTruthy();
+    fireEvent.click(chip("Clear filters"));
+    expect(shown()).toEqual(["/books/shelves?shelf=finished&format=EBOOK"]);
+  });
+
+  it("stays when a format is ticked or a search runs", () => {
+    mount(filtersFor("shelf=finished&year=2025"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ebook" }));
+    type("dune");
+    enter();
+    expect(shown()).toEqual([
+      "/books/shelves?shelf=finished&format=EBOOK&year=2025",
+      "/books/shelves?shelf=finished&year=2025&q=dune",
+    ]);
   });
 });

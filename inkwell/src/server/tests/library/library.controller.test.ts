@@ -520,6 +520,12 @@ describe("loadShelf", () => {
     );
   });
 
+  it("loads the year picked on Finished", async () => {
+    service.listShelfPage.mockResolvedValue(page);
+    await loadShelf({ shelf: "finished", year: "2025" });
+    expect(service.listShelfPage).toHaveBeenCalledWith("user-1", expect.objectContaining({ year: 2025 }), 1, 30);
+  });
+
   it("loads the Owned shelf with no status and owned books only", async () => {
     service.listShelfPage.mockResolvedValue(page);
     await loadShelf({ shelf: "owned" });

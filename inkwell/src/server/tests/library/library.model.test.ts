@@ -70,6 +70,7 @@ describe("every model function is scoped by userId", () => {
     ["listUserBookLengths", () => model.listUserBookLengths(USER, { formats: [BookFormat.EBOOK] })],
     ["listUserBookAcquiredDates", () => model.listUserBookAcquiredDates(USER, { formats: [BookFormat.EBOOK] })],
     ["findUserBooksWithCatalog", () => model.findUserBooksWithCatalog(USER, ["ub"])],
+    ["listFinishedDates", () => model.listFinishedDates(USER)],
     ["listLibraryTopics", () => model.listLibraryTopics(USER)],
     ["updateUserBookState", () => model.updateUserBookState(USER, "ub", state)],
     ["updateTracking", () => model.updateTracking(USER, "ub", { trackBy: "PAGE", pageCount: 320 })],
@@ -262,6 +263,22 @@ describe("listUserBooks genres and tropes", () => {
   it("adds no condition without them", async () => {
     await model.listUserBooks(USER, { take: 10 });
     expect(calls[0].args.where).toMatchObject({ AND: [] });
+  });
+});
+
+describe("listUserBooks by year finished", () => {
+  it("matches a finished read that ended in the year", async () => {
+    await model.listUserBooks(USER, { take: 10, finishedIn: 2025 });
+    const endedAt = { gte: new Date("2025-01-01"), lt: new Date("2026-01-01") };
+    expect(calls[0].args.where).toMatchObject({ userId: USER, AND: [{ readThroughs: { some: { outcome: "FINISHED", endedAt } } }] });
+  });
+
+  it("matches the books with no finish date", async () => {
+    await model.countUserBooks(USER, { finishedIn: "none" });
+    expect(calls[0].args.where).toMatchObject({
+      userId: USER,
+      AND: [{ readThroughs: { none: { outcome: "FINISHED", endedAt: { not: null } } } }],
+    });
   });
 });
 

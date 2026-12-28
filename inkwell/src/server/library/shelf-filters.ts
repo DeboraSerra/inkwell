@@ -4,7 +4,7 @@ import { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
 import { toDateValues } from "./partial-date.rules";
 import { canTransition, LIST_NAMES, startsNewRead } from "./status.rules";
 import type { ReadingState } from "@/types/library.type";
-import type { PageSize, ShelfFilters, ShelfParams, ShelfSort } from "@/types/shelf.type";
+import type { FinishedYear, PageSize, ShelfFilters, ShelfParams, ShelfSort } from "@/types/shelf.type";
 
 const MAX_SEARCH_LENGTH = 200;
 const MAX_TOPICS = 10;
@@ -102,6 +102,13 @@ const parseShelfSort = (value: unknown, status?: ReadingStatus): ShelfSort => {
   return sort;
 };
 
+// Only finished books have a finish year to filter by.
+const parseYear = (value: unknown, status?: ReadingStatus): FinishedYear | undefined => {
+  if (status !== ReadingStatus.FINISHED) return undefined;
+  if (value === "none") return value;
+  return /^[1-9]\d{3}$/.test(String(value)) ? Number(value) : undefined;
+};
+
 const statusOf = (slug: string) => SHELVES.find((shelf) => shelf.slug === slug)?.status;
 
 const list = (value: string | string[] | undefined) => [value ?? []].flat();
@@ -135,6 +142,7 @@ export function parseShelfFilters(params: ShelfParams): ShelfFilters {
   const formats = list(params.format).filter((format) => known.includes(format)) as BookFormat[];
   const search = String(list(params.q)[0] ?? "").trim().slice(0, MAX_SEARCH_LENGTH);
   const page = Number(list(params.page)[0]);
+  const year = parseYear(list(params.year)[0], shelf.status);
   return {
     shelf: shelf.slug,
     status: shelf.status,
@@ -142,6 +150,7 @@ export function parseShelfFilters(params: ShelfParams): ShelfFilters {
     formats: [...new Set(formats)],
     genres: topics(params.genre),
     tropes: topics(params.trope),
+    ...(year && { year }),
     search,
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
     perPage: parsePageSize(list(params.per)[0]),
@@ -169,8 +178,8 @@ export function moveDateValues(
 
 // Whether anything narrows the shelf, so an empty result is "no match" rather
 // than an empty shelf.
-export const hasFilters = ({ search, formats, genres, tropes }: ShelfFilters) =>
-  Boolean(search) || formats.length > 0 || genres.length > 0 || tropes.length > 0;
+export const hasFilters = ({ search, formats, genres, tropes, year }: ShelfFilters) =>
+  Boolean(search) || Boolean(year) || formats.length > 0 || genres.length > 0 || tropes.length > 0;
 
 // The shelf's address: only the shelf is in the URL, so a reload starts clear
 // of search, filters, order and page (they live in BooksContext).
@@ -184,16 +193,18 @@ export function shelfHref({
   formats,
   genres = [],
   tropes = [],
+  year,
   search,
   perPage,
   sort,
   page = 1,
 }: Pick<ShelfFilters, "shelf" | "formats" | "search"> &
-  Partial<Pick<ShelfFilters, "genres" | "tropes" | "perPage" | "sort">> & { page?: number }) {
+  Partial<Pick<ShelfFilters, "genres" | "tropes" | "year" | "perPage" | "sort">> & { page?: number }) {
   const query = new URLSearchParams({ shelf });
   for (const format of formats) query.append("format", format);
   for (const genre of genres) query.append("genre", genre);
   for (const trope of tropes) query.append("trope", trope);
+  if (year) query.set("year", String(year));
   if (search) query.set("q", search);
   if (perPage) query.set("per", String(perPage));
   if (sort && sort !== defaultSortFor(statusOf(shelf))) query.set("sort", sort);

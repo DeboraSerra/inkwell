@@ -1,9 +1,10 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import { type DatePrecision, type ProgressMeasure, ReadingStatus, type UserBookSource } from "@/generated/prisma/enums";
+import { type DatePrecision, type ProgressMeasure, ReadingStatus, ReadOutcome, type UserBookSource } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { ReadingState, UserBookFilter, UserBookQuery } from "@/types/library.type";
 import type { Db, Tx } from "@/types/server.type";
+import type { FinishedYear } from "@/types/shelf.type";
 
 // Every function takes the user's id and filters by it, so one user can never
 // read or change another user's books.
@@ -161,6 +162,14 @@ const tropeFilter = (names: string[]): Prisma.UserBookWhereInput => ({
   ],
 });
 
+// A book finished in two years is in both.
+const finishedInFilter = (year: FinishedYear): Prisma.UserBookWhereInput => {
+  const outcome = ReadOutcome.FINISHED;
+  if (year === "none") return { readThroughs: { none: { outcome, endedAt: { not: null } } } };
+  const endedAt = { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
+  return { readThroughs: { some: { outcome, endedAt } } };
+};
+
 const userBookWhere = (userId: string, query: UserBookFilter) => {
   const { search } = query;
   const authorMatches = search
@@ -190,7 +199,11 @@ const userBookWhere = (userId: string, query: UserBookFilter) => {
           ...topicMatches(search),
         ]
       : undefined,
-    AND: [...(query.genres ? [genreFilter(query.genres)] : []), ...(query.tropes ? [tropeFilter(query.tropes)] : [])],
+    AND: [
+      ...(query.genres ? [genreFilter(query.genres)] : []),
+      ...(query.tropes ? [tropeFilter(query.tropes)] : []),
+      ...(query.finishedIn ? [finishedInFilter(query.finishedIn)] : []),
+    ],
   } satisfies Prisma.UserBookWhereInput;
 };
 
@@ -225,6 +238,14 @@ export function listUserBookReadDates(userId: string, query: UserBookFilter, db:
       addedAt: true,
       readThroughs: { select: { outcome: true, startedAt: true, endedAt: true, createdAt: true } },
     },
+  });
+}
+
+// The books on Finished with when each was finished, for the shelf's filter by year.
+export function listFinishedDates(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId, status: ReadingStatus.FINISHED },
+    select: { readThroughs: { where: { outcome: ReadOutcome.FINISHED }, select: { endedAt: true } } },
   });
 }
 

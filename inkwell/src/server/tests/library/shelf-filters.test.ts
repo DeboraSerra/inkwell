@@ -90,6 +90,28 @@ describe("shelfHref", () => {
   });
 });
 
+describe("year finished", () => {
+  it.each([
+    ["2025", 2025],
+    ["none", "none"],
+    ["25", undefined],
+    ["0000", undefined],
+    ["2025x", undefined],
+  ])("reads %s as %s", (year, expected) => {
+    expect(parseShelfFilters({ shelf: "finished", year }).year).toBe(expected);
+  });
+
+  it("is only for Finished", () => {
+    for (const shelf of ["tbr", "reading", "dnf", "owned"]) expect(parseShelfFilters({ shelf, year: "2025" }).year).toBeUndefined();
+  });
+
+  it("stays in the view and counts as a filter", () => {
+    const filters = parseShelfFilters({ shelf: "finished", year: "2025" });
+    expect(shelfHref(filters)).toBe("/books/shelves?shelf=finished&year=2025");
+    expect(hasFilters(filters)).toBe(true);
+  });
+});
+
 describe("moveDateValues", () => {
   const today = new Date(Date.UTC(2026, 10, 1));
   const readDates = { startedYear: "2025", startedMonth: "03" };

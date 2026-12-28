@@ -103,6 +103,19 @@ describe("BooksContext", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it("drops the year when leaving Finished", async () => {
+    url.query = "shelf=finished";
+    const { result, rerender } = mount();
+    act(() => result.current.showShelf({ shelf: "finished", formats: [], search: "", year: 2025 }));
+    expect(result.current.filters.year).toBe(2025);
+    url.query = "shelf=tbr";
+    rerender();
+    url.query = "shelf=finished";
+    rerender();
+    expect(result.current.filters.year).toBeUndefined();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+  });
+
   it("goes to another shelf's address, with only the shelf in it", async () => {
     const { result } = mount();
     act(() =>

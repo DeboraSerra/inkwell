@@ -5,6 +5,10 @@ export type PageSize = (typeof PAGE_SIZES)[number];
 
 export type ShelfSort = (typeof SHELF_SORTS)[number];
 
+// A year the Finished shelf can be filtered by, or "none" for the books with no
+// finish date.
+export type FinishedYear = number | "none";
+
 export type ShelfFilters = {
   shelf: string;
   // The list shown, or undefined on Owned, which shows every list.
@@ -15,6 +19,8 @@ export type ShelfFilters = {
   // Genre and trope names: a book matches any genre ticked and any trope ticked.
   genres: string[];
   tropes: string[];
+  // Only on Finished: the books finished in this year.
+  year?: FinishedYear;
   search: string;
   page: number;
   // Only when the URL asks for one; otherwise the cookie or device decides.

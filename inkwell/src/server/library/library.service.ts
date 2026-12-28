@@ -20,6 +20,7 @@ import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, Provi
 import { matchDocuments, titleSpellings } from "./document-match.rules";
 import { catalogTopics, readerTopics, shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
 import { sortByAcquired } from "./acquired-order.rules";
+import { finishedYears } from "./finished-years.rules";
 import { heartedFirst } from "./hearted-order.rules";
 import { sortByLength } from "./length-order.rules";
 import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rules";
@@ -498,7 +499,13 @@ const databaseOrder = (sort?: ShelfSort) => {
 async function orderInMemory(userId: string, filters: UserBookFilters, sort?: ShelfSort) {
   const order = toSortOrder(sort);
   if (order?.by === "read") {
-    return sortByLastFinished(await libraryModel.listUserBookReadDates(userId, toUserBookFilter(filters)), order.direction);
+    const rows = await libraryModel.listUserBookReadDates(userId, toUserBookFilter(filters));
+    // With a year picked, a later reread doesn't change a book's place in it.
+    const { year } = filters;
+    const inYear = year
+      ? rows.map((row) => ({ ...row, readThroughs: row.readThroughs.filter(({ endedAt }) => endedAt?.getUTCFullYear() === year) }))
+      : rows;
+    return sortByLastFinished(inYear, order.direction);
   }
   if (order?.by === "length") {
     return heartedFirst(
@@ -531,6 +538,7 @@ const toUserBookFilter = (filters: UserBookFilters) => {
       : undefined,
     genres: filters.genres?.length ? filters.genres : undefined,
     tropes: filters.tropes?.length ? filters.tropes : undefined,
+    finishedIn: filters.year,
   };
 };
 
@@ -598,7 +606,7 @@ async function findInOrder(userId: string, ids: string[]) {
 // empties the page being viewed. Only the allowed page sizes are used.
 export async function listShelfPage(
   userId: string,
-  filters: Pick<UserBookFilters, "status" | "owned" | "formats" | "genres" | "tropes" | "search" | "sort">,
+  filters: Pick<UserBookFilters, "status" | "owned" | "formats" | "genres" | "tropes" | "year" | "search" | "sort">,
   requestedPage = 1,
   requestedSize: number = DEFAULT_SHELF_PAGE_SIZE,
 ) {
@@ -887,6 +895,11 @@ export function removeUserBooks(userId: string, userBookIds: string[]) {
 // shelf filter. The same on every shelf.
 export async function listLibraryTopics(userId: string) {
   return topicsInUse(await libraryModel.listLibraryTopics(userId));
+}
+
+// The years the Finished shelf can be filtered by, newest first.
+export async function listFinishedYears(userId: string) {
+  return finishedYears(await libraryModel.listFinishedDates(userId));
 }
 
 // Changes the dates of this book's reads, from the "Edit reads" dialog on its

@@ -1,5 +1,5 @@
 import type { PartialDate, ReadDates } from "./dates.type";
-import type { ShelfSort } from "./shelf.type";
+import type { FinishedYear, ShelfSort } from "./shelf.type";
 import type { BookFormat, DatePrecision, ReadOutcome, ReadingStatus, TagSource, UserBookSource } from "@/generated/prisma/enums";
 import type { choiceFields } from "@/server/library/isbn-book.schema";
 import type { readDateFields } from "@/server/library/manual-book.schema";
@@ -110,7 +110,12 @@ export type UserBookFilter = {
   search?: { text: string; normalized: string; author: string; surname: string; tag: string };
   genres?: string[];
   tropes?: string[];
+  // Finished in this year, or with no finish date.
+  finishedIn?: FinishedYear;
 };
+
+// A book's finished reads, as the shelf's filter by year needs them.
+export type FinishedDates = { readThroughs: readonly { endedAt: Date | null }[] };
 
 export type UserBookQuery = UserBookFilter & {
   // By date added (the default, newest first), purchase date or title.
@@ -207,6 +212,8 @@ export type UserBookFilters = {
   // The book has any of these genres, and any of these tropes, by name.
   genres?: string[];
   tropes?: string[];
+  // Finished in this year, or with no finish date.
+  year?: FinishedYear;
   sort?: ShelfSort;
   take?: number;
   // The id of the last row of the previous page.

@@ -1,0 +1,105 @@
+# Phase 11 fixes — Before going on with the journal
+
+[← Plan overview](README.md) · [Phase 11](phase-11-journal.md)
+
+🚧 In progress: F1 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Five steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
+
+**Applies to every step**
+
+- **Build on what's there;** pure logic in a `*.rules.ts`, tested directly. Tests follow the "Directory layout" rule in `AGENTS.md`.
+- Each step ends with `npx tsc --noEmit`, `npm run lint` and `npm test` passing, and a commit message. The user runs `npm run build` at the end.
+- **No migration** in F1 to F4. F5 depends on what the user wants.
+
+| Step | What | Needs an answer first |
+|---|---|---|
+| F1 ✅ | Finished shelf by year | answered |
+| F2 | Percentages rounded down | question 2 |
+| F3 | Best streak on the calendar | questions 3 and 4 |
+| F4 | "I read today" opens the progress form | question 5 |
+| F5 | Series tracker | question 6, a talk about how it should work |
+
+## F1 — Filter the Finished shelf by year
+
+The years in the filter popup, on the Finished tab only: each year with a finished book, newest first. (Planned as a select beside it; the user asked for it inside the popup on 2026-12-28.)
+
+1. **Filter:** `year` in `ShelfFilters`, `parseShelfFilters`, `shelfHref` and `hasFilters` (`library/shelf-filters.ts`), read only for the Finished shelf. It lives in `BooksContext` like the other filters, never in the address, and leaving the shelf drops it.
+2. **Query:** `UserBookFilter.year` in `library.model.userBookWhere`: a finished read that ended in that year. A book finished in two years shows in both.
+3. **Order:** with a year picked, "Read: newest first" goes by the finish date in that year, not by a later reread's.
+4. **Years:** `library.service.listFinishedYears`, loaded by the shelves page with the topics.
+5. **Chips:** a "Year" row in the popup (`TopicFilter`), one year at a time; pressing it again clears it. Changing it goes back to page 1; the search, formats and topics keep it, and "Clear filters" clears it.
+6. **Tests:** parsing and links, the year ignored on other shelves, the query scoped by `userId`, a reread in two years, the order, and the chips (keyboard, axe).
+
+**Done when:** picking 2025 shows only the books finished in 2025, and the count matches the dashboard's for that year, apart from rereads (the dashboard counts each read) and books no longer on Finished.
+
+✅ Built (2026-12-28). Not yet checked in a browser.
+
+**Outcome (F1)**
+
+- A "Year" row first in the filter popup (`BookShelf/TopicFilter/`), with the years and "No date" last, only when some finished book has no finish date.
+- `library/finished-years.rules.ts` for the years, `UserBookFilter.finishedIn` for the query, and `year` in the shelf's filters.
+- It counts in the number on the filter button, and "Clear filters" clears it too.
+- A year stays in the list while it's picked, even when its last book leaves it.
+
+## F2 — Percentages rounded down
+
+**Cause:** each day's amounts are added with their decimals and only the total is rounded, so 20.6% + 5.5% shows as 20% and 5%, but 26% in total.
+
+**Decided by the user:** the exact position stays saved (`ReadingSession.percent`), so page 96 of 351 still comes back as page 96. What was read on a day is rounded down for each book first, and only those whole numbers are added.
+
+1. **Round in one place:** `journal/progress.rules.readingDays`, per read and day, with `wholePercent`. The daily goal (`stats.service.getRecentProgress`) and the journal's reading tracker (`tracker.rules.trackerDays`) both use it, so they agree.
+2. **Keep telling apart** a day with a little progress (0%) from one with none (no percentage), as the tracker does now.
+3. **Tests:** 20.6 + 5.5 is 25; 10.6 is 10; two books and two reads on a day; under 1%; a correction back; float sums that fall just short of a whole number.
+
+**Effect to know about:** small days lose their decimals, so a book's days can add up to less than 100%. Days already logged change too, since they're computed.
+
+**Done when:** a day's total is always the sum of the percentages shown for its books, on the dashboard and in the journal.
+
+## F3 — Best streak of the year on the reading calendar
+
+The longest run of days in a row in the year shown, beside the "Reading calendar" title (`Frame`'s `action`).
+
+1. **Rule:** `stats.rules.bestStreak(days, year)`, pure, from the days any book was read (`stats.model.listReadingDays`, already used by the current streak).
+2. **Service:** `stats.service.getBestStreak(userId, year)`, loaded by `ReadingCalendar` with its month. It follows the dashboard's year select, and updates when a day is logged.
+3. **Loading:** the skeleton holds its place in the title's row.
+4. **Tests:** no days, one day, two equal runs, a gap, a run over New Year, and the frame on a narrow phone.
+
+**Done when:** the calendar shows the year's best streak, and changing the year changes it.
+
+## F4 — "I read today" opens the progress form
+
+Pressing "I read today" on a book that has been tracked before saves the day and opens the "Track progress" form at once. For a book never tracked, it stays as it is: the button becomes "Track progress" and the form stays closed.
+
+1. **`TrackProgress.tsx`:** after `markReadToday` succeeds, open the form for that book if it was tracked. The form appears once the refreshed book says it was read today.
+2. **Focus:** stays on the button, which becomes "Track progress" with `aria-expanded`, and the form scrolls into view as it does now.
+3. **Safety:** nothing opens when saving fails, or when another book was picked meanwhile.
+4. **Tests:** a tracked book, one never tracked, an error, and changing book while saving.
+
+**Done when:** one press on a tracked book saves the day and shows the form with the last position in it.
+
+## F5 — Series tracker
+
+**The user wants to change how it works.** This step starts with question 6; what's below is only what was reported and found. It's written in full, as substeps, after those answers.
+
+- **Reported:** not all books appear, and only 10 showed when searching by author, too few for a series of 12 or 18.
+- **Found in the "Books of…" dialog:** it loads the whole library, but draws only the first 50 matches (`BookSearch.tsx`, `SHOWN`), with a note under the list. It matches the text exactly, so accents, or initials spaced differently ("J.R.R." and "J. R. R."), hide books that the shelf's search finds.
+- **The 10 isn't explained yet.** Nothing in the dialog stops at 10. Two things do elsewhere: the title search on `/books/new` (`metadata.service.SEARCH_LIMIT`), and the tracker's 10 squares per line, which is only how they wrap. To be reproduced with the user's author before fixing.
+- **Limits today:** 60 books in a series.
+
+## Open questions
+
+1. **F1:** answered, below.
+2. **F2, the position in a book:** the carousel's percentage and the "Progress saved" message round to the nearest (37.5% shows as 38%). Round those down too? *Recommended: yes, so every percentage follows one rule.*
+3. **F3, a streak over New Year:** 28 December to 5 January. *Recommended: count only the days inside the year shown, so 2026 gets 4 and 2027 gets 5.*
+4. **F3, the text:** "Best streak: 12 days", and nothing at all in a year with no days read? *Recommended: yes.*
+5. **F4, "tracked info":** is it any book you've saved progress on, in this read or an earlier one? *Recommended: yes, so a reread opens the form too.*
+6. **F5, asked when the step starts:**
+   - What should change in how the series tracker works?
+   - Which author did you search, and how many of their books should have appeared?
+   - Do the missing books already exist in your library, or did you expect to find books you haven't added?
+
+### Answered (2026-12-28)
+
+1. F1: the filter is on the Finished shelf, not in the series dialog. A reread shows in each of its years.
+2. F2: keep the exact position, round each book's day down before adding.
+3. F5: the 10 books were seen in the series tracker's dialog; how the tracker works will change, to be asked when the step starts.
+4. F1: "No date" is one of the years, only when there are finished books without a finish date.
