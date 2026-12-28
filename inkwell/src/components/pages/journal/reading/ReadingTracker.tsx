@@ -1,8 +1,8 @@
 "use client";
 
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
-import { dayAfterKey, dayLabel, dayTitle, percentText } from "@/lib/tracker-days";
-import { daysInMonth, TRACKER_STEPS, trackerStep } from "@/server/journal/tracker.rules";
+import { dayAfterKey, dayLabel, dayTitle, goalText, percentText } from "@/lib/tracker-days";
+import { daysInMonth, isGoalReached, TRACKER_STEPS, trackerStep } from "@/server/journal/tracker.rules";
 import type { TrackerDay } from "@/types/journal.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
@@ -18,12 +18,21 @@ const SHADES = ["bg-read-1", "bg-read-2", "bg-read-3", "bg-read-4", "bg-read-5",
 const pad = (value: number) => String(value).padStart(2, "0");
 const BOX = "border border-foreground p-0";
 
+// On a day that reached the daily goal (11e2): a small gold dot in its corner,
+// in whole pixels, or it's drawn oval.
+const GoalDot = () => (
+  <span
+    aria-hidden
+    className='absolute top-px right-px size-[max(4px,round(calc(var(--square)*0.2),1px))] rounded-full border border-anzac-300 bg-anzac-300'
+  />
+);
+
 // How much was read each day of the year (11e1), drawn like the user's paper
 // tracker: a column for each month, a square for each day, darker the more was
 // read. Hovering or tapping one says how much of each book. Days that don't exist
-// are blacked out. The days are one stop for the keyboard, moved through with the
+// are blacked out. With a daily goal, those that reached it have a dot. The days are one stop for the keyboard, moved through with the
 // arrows, so they don't turn the page there.
-export const ReadingTracker = ({ year, days }: Readonly<{ year: number; days: TrackerDay[] }>) => {
+export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; days: TrackerDay[]; goal: number | null }>) => {
   // One popup for all the squares: there can be hundreds.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   const [visited, setVisited] = useState<string>();
@@ -54,12 +63,14 @@ export const ReadingTracker = ({ year, days }: Readonly<{ year: number; days: Tr
             data-day={tracked.day}
             tabIndex={tracked.day === current ? 0 : -1}
             onFocus={() => setVisited(tracked.day)}
-            aria-label={dayLabel(tracked)}
+            aria-label={dayLabel(tracked, goal)}
             className={cn(
               "absolute inset-0 cursor-pointer focus-ring focus-visible:ring-inset",
               SHADES[trackerStep(tracked.percent)],
             )}
-          />
+          >
+            {isGoalReached(tracked.percent, goal) && <GoalDot />}
+          </PopoverTrigger>
         )}
       </td>
     );
@@ -102,6 +113,14 @@ export const ReadingTracker = ({ year, days }: Readonly<{ year: number; days: Tr
             {name}
           </li>
         ))}
+        {goal !== null && (
+          <li className='flex items-center gap-1.5 whitespace-nowrap @4xl:gap-3'>
+            <span aria-hidden className='relative size-(--square) border border-foreground bg-read-4'>
+              <GoalDot />
+            </span>
+            Goal reached
+          </li>
+        )}
       </ul>
       <Popover handle={popup}>
         {({ payload }) => {
@@ -119,6 +138,7 @@ export const ReadingTracker = ({ year, days }: Readonly<{ year: number; days: Tr
                       </li>
                     ))}
                   </ul>
+                  {goalText(tracked, goal) && <p className='text-muted-foreground'>{goalText(tracked, goal)}</p>}
                 </>
               )}
             </PopoverContent>

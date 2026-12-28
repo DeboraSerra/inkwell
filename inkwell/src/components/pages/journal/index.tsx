@@ -19,6 +19,7 @@ const PageContent = ({
   series,
   unfinishedSeries,
   readingDays,
+  dailyGoal,
   isWide,
 }: Readonly<{
   year: number;
@@ -28,6 +29,7 @@ const PageContent = ({
   series: TrackedSeries[];
   unfinishedSeries: number;
   readingDays?: TrackerDay[];
+  dailyGoal: number | null;
   isWide: boolean;
 }>) => {
   if (!page.section) return <Contents pages={pages} />;
@@ -47,7 +49,7 @@ const PageContent = ({
     );
   }
   if (page.section.slug === "reading-tracker" && readingDays) {
-    return <ReadingTracker year={year} days={readingDays} />;
+    return <ReadingTracker year={year} days={readingDays} goal={dailyGoal} />;
   }
   return <p className='text-center'>This page is still to be written.</p>;
 };
@@ -63,6 +65,7 @@ export const Journal = ({
   series = [],
   unfinishedSeries = 0,
   readingDays,
+  dailyGoal = null,
   isWide = false,
 }: Readonly<{
   year: number;
@@ -74,12 +77,14 @@ export const Journal = ({
   // The year before's, which an empty tracker offers to take.
   unfinishedSeries?: number;
   readingDays?: TrackerDay[];
+  // A percentage, when the year has one.
+  dailyGoal?: number | null;
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
   const inside = pages.filter((page) => !page.isCover && (!page.section || nearby.includes(page)));
   const contents = Object.fromEntries(
-    inside.map((page) => [page.path, <PageContent key={page.path} year={year} pages={pages} page={page} tbr={tbr} series={series} unfinishedSeries={unfinishedSeries} readingDays={readingDays} isWide={isWide} />]),
+    inside.map((page) => [page.path, <PageContent key={page.path} year={year} pages={pages} page={page} tbr={tbr} series={series} unfinishedSeries={unfinishedSeries} readingDays={readingDays} dailyGoal={dailyGoal} isWide={isWide} />]),
   );
   return <OpenedNotebook notebook={{ year, pages, path, contents, coverMessage, isWide }} />;
 };

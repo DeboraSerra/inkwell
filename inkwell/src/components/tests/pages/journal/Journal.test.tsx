@@ -7,6 +7,7 @@ import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
 import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
+import { getYearGoals } from "@/server/goals/goal.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
@@ -30,6 +31,7 @@ vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn() }));
 vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn(), countUnfinished: vi.fn() }));
 vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn() }));
 vi.mock("@/server/notebook/notebook.request", () => ({ isNotebookWide: vi.fn() }));
+vi.mock("@/server/goals/goal.service", () => ({ getYearGoals: vi.fn() }));
 vi.mock("@/server/journal/journal.service", () => ({ getTrackerDays: vi.fn() }));
 vi.mock("@/server/tbr/tbr.service", () => ({ getTbrYears: vi.fn() }));
 vi.mock("@/server/notebook/notebook.service", () => ({ getCoverMessage: vi.fn() }));
@@ -62,6 +64,7 @@ beforeEach(() => {
   vi.mocked(getTrackedSeries).mockResolvedValue([]);
   vi.mocked(isNotebookWide).mockResolvedValue(false);
   vi.mocked(getTrackerDays).mockResolvedValue([]);
+  vi.mocked(getYearGoals).mockResolvedValue({ year: null, month: null, day: null });
   const tbr = (total: number) => Array(12).fill({ initial: total, added: 0, removed: 0, total, isEstimate: false });
   vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
 });
@@ -149,14 +152,18 @@ describe("the journal", () => {
     expect(within(screen.getByRole("region", { name: "Series tracker" })).getAllByRole("button", { name: /^Edit/ })).toHaveLength(11);
   });
 
-  it("reads the days for the reading tracker only when its page is nearby", async () => {
+  it("reads the days and the daily goal for the reading tracker only when its page is nearby", async () => {
     vi.mocked(getTrackerDays).mockClear();
+    vi.mocked(getYearGoals).mockClear();
     await show("2025", "reviews");
     expect(getTrackerDays).not.toHaveBeenCalled();
+    expect(getYearGoals).not.toHaveBeenCalled();
+    vi.mocked(getYearGoals).mockResolvedValue({ year: 30, month: 40, day: 12 });
     vi.mocked(getTrackerDays).mockResolvedValue([{ day: "2025-02-03", percent: 12, books: [{ id: "a", title: "Dune", percent: 12 }] }]);
     await show("2025", "reading-tracker");
     expect(getTrackerDays).toHaveBeenCalledExactlyOnceWith("user-1", 2025);
-    expect(screen.getByRole("button", { name: "February 3. Dune, 12%" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "February 3. Dune, 12%. Goal reached" })).toBeTruthy();
+    expect(getYearGoals).toHaveBeenCalledExactlyOnceWith("user-1", 2025);
   });
 
   it("offers last year's unfinished series only on an empty tracker", async () => {

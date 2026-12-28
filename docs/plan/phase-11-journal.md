@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -344,6 +344,12 @@ The whole year is on 11e1's page, so there's no moving by month. What's left is 
 - **Build:** mark the days that reach that year's daily goal, when there's one, and say so in words too. How it looks is asked when it starts.
 - **Tests:** no goal, a goal no day reaches, and a day right on it.
 - **Done when:** the days marked are those the goal counts.
+
+**Outcome (2026-12-28):** ✅ built (`tracker.rules.isGoalReached`, `tracker-days.goalText`, `GoalDot` in `reading/ReadingTracker.tsx`). A day that reached the goal has a small gold dot in its top right corner, chosen by the user from eleven drawings, and the key says "Goal reached".
+
+- **In words:** an opened day says "Reached the daily goal of 20%" or "Below the daily goal of 20%", and a reached one's name for screen readers ends in "Goal reached".
+- **Nothing is said** in a year with no daily goal, or on a day read with no progress tracked.
+- **Checked** in Chromium with the page alone, at phone and desktop widths, with made-up days. ⏳ `npm run test:a11y` still to be run.
 
 ### 11e3 — Notes on a day
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysInMonth, TRACKER_STEPS, trackerDays, trackerStep } from "@/server/journal/tracker.rules";
+import { daysInMonth, isGoalReached, TRACKER_STEPS, trackerDays, trackerStep } from "@/server/journal/tracker.rules";
 import type { SessionPosition } from "@/types/journal.type";
 
 const at = (day: string, percent: number, readThroughId: string | null = "r1"): SessionPosition => ({
@@ -72,4 +72,16 @@ describe("trackerDays", () => {
 
 it("daysInMonth knows leap years", () => {
   expect([daysInMonth(2026, 1), daysInMonth(2028, 1), daysInMonth(2026, 11), daysInMonth(2026, 3)]).toEqual([28, 29, 31, 30]);
+});
+
+it.each([
+  [20, 20, true],
+  [130, 20, true],
+  [19, 20, false],
+  [0, 1, false],
+  // Read, with no progress tracked.
+  [null, 1, false],
+  [50, null, false],
+])("isGoalReached with %s read and a goal of %s is %s", (percent, goal, reached) => {
+  expect(isGoalReached(percent, goal)).toBe(reached);
 });

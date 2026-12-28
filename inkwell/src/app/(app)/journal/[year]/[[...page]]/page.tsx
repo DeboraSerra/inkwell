@@ -1,6 +1,7 @@
 import { Journal } from "@/components/pages/journal";
 import { journalPages, journalPath, nearbyPages, openPage, shownSections } from "@/lib/journal-pages";
 import { requireUser } from "@/server/auth/auth.guard";
+import { getYearGoals } from "@/server/goals/goal.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
@@ -62,11 +63,13 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
   const { path } = opened.page;
   // Only what the pages that come with this one need.
   const nearby = nearbyPages(pages, path);
-  const [coverMessage, tbr, unfinishedSeries, readingDays] = await Promise.all([
+  const hasReadingTracker = nearby.some(({ section }) => section?.slug === "reading-tracker");
+  const [coverMessage, tbr, unfinishedSeries, readingDays, goals] = await Promise.all([
     nearby.some(({ isCover }) => isCover) ? getCoverMessage(user.id, known) : undefined,
     nearby.some(({ section }) => section?.slug === "tbr") ? getTbrYears(user.id, known) : undefined,
     series.length === 0 && nearby.some(({ section }) => section?.slug === "series") ? countUnfinished(user.id, known) : undefined,
-    nearby.some(({ section }) => section?.slug === "reading-tracker") ? getTrackerDays(user.id, known) : undefined,
+    hasReadingTracker ? getTrackerDays(user.id, known) : undefined,
+    hasReadingTracker ? getYearGoals(user.id, known) : undefined,
   ]);
   return (
     <Journal
@@ -78,6 +81,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       series={series}
       unfinishedSeries={unfinishedSeries}
       readingDays={readingDays}
+      dailyGoal={goals?.day}
       isWide={isWide}
     />
   );

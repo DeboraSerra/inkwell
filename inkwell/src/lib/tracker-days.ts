@@ -1,3 +1,4 @@
+import { isGoalReached } from "@/server/journal/tracker.rules";
 import type { TrackerDay } from "@/types/journal.type";
 
 const dayName = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
@@ -11,8 +12,15 @@ export const percentText = (percent: number | null) => {
 export const dayTitle = ({ day, percent, books }: TrackerDay) =>
   books.length > 1 && percent !== null ? `${dayName(day)}: ${percentText(percent)} in all` : dayName(day);
 
-export const dayLabel = (tracked: TrackerDay) =>
-  `${dayTitle(tracked)}. ${tracked.books.map(({ title, percent }) => `${title}, ${percentText(percent)}`).join("; ")}`;
+export const dayLabel = (tracked: TrackerDay, goal: number | null) =>
+  `${dayTitle(tracked)}. ${tracked.books.map(({ title, percent }) => `${title}, ${percentText(percent)}`).join("; ")}${isGoalReached(tracked.percent, goal) ? ". Goal reached" : ""}`;
+
+// What an opened day says about the year's daily goal. Nothing when there's none,
+// or when none of the day's progress was tracked.
+export function goalText({ percent }: TrackerDay, goal: number | null) {
+  if (goal === null || percent === null) return undefined;
+  return isGoalReached(percent, goal) ? `Reached the daily goal of ${goal}%` : `Below the daily goal of ${goal}%`;
+}
 
 // The day an arrow goes to: up and down through the days with something read, and
 // sideways to the nearest one in another month. Undefined for any other key.

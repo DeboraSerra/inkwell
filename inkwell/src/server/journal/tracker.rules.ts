@@ -14,6 +14,10 @@ export function trackerStep(percent: number | null): number {
   return Math.min(Math.max(Math.ceil(percent / 10), 2), TRACKER_STEPS.length) - 1;
 }
 
+// Whether a day reached the year's daily goal, if there's one. A day with no
+// progress tracked can't be told to have.
+export const isGoalReached = (percent: number | null, goal: number | null) => goal !== null && percent !== null && percent >= goal;
+
 // The days of a year with something read, in order, with their books, the most
 // read first. Each book needs its updates from before the year too: a day is
 // measured from the one before it.

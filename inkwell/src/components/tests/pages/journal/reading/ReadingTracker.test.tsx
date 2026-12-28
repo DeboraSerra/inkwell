@@ -14,7 +14,7 @@ const square = (name: RegExp) => screen.getByRole("button", { name });
 
 describe("ReadingTracker", () => {
   it("has a square for each day, blacks out those that don't exist, and is darker the more was read", async () => {
-    render(<ReadingTracker year={2026} days={days} />);
+    render(<ReadingTracker year={2026} days={days} goal={null} />);
     expect(screen.getAllByRole("row")).toHaveLength(32);
     // February's three, and the 31st of four months.
     expect(screen.getAllByRole("cell", { name: "No such day" })).toHaveLength(7);
@@ -28,7 +28,7 @@ describe("ReadingTracker", () => {
   });
 
   it("says how much of each book was read, in one popup for all the squares", async () => {
-    render(<ReadingTracker year={2026} days={days} />);
+    render(<ReadingTracker year={2026} days={days} goal={null} />);
     fireEvent.click(square(/^March 5/));
     const popup = within(await screen.findByRole("dialog", { name: "March 5: 50% in all" }));
     expect(popup.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Emma30%", "Dune20%"]);
@@ -39,7 +39,7 @@ describe("ReadingTracker", () => {
   });
 
   it("is one stop for the keyboard, on the latest day, moved with the arrows", () => {
-    render(<ReadingTracker year={2026} days={days} />);
+    render(<ReadingTracker year={2026} days={days} goal={null} />);
     const stops = () => screen.getAllByRole("button").filter((button) => button.tabIndex === 0);
     expect(stops()).toEqual([square(/^December 31/)]);
     stops()[0].focus();
@@ -51,9 +51,43 @@ describe("ReadingTracker", () => {
   });
 
   it("is an empty grid in a year with nothing read", async () => {
-    render(<ReadingTracker year={2028} days={[]} />);
+    render(<ReadingTracker year={2028} days={[]} goal={null} />);
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getAllByRole("cell", { name: "No such day" })).toHaveLength(6);
     await expectAccessible();
+  });
+
+  describe("with a daily goal", () => {
+    const dots = () => document.querySelectorAll("td .rounded-full");
+
+    it("has a dot on the days that reached it, one right on it too, and says so", async () => {
+      render(<ReadingTracker year={2026} days={days} goal={50} />);
+      expect(dots()).toHaveLength(2);
+      for (const name of [/^March 5.*Goal reached$/, /^December 31.*Goal reached$/]) expect(square(name).querySelector(".rounded-full")).toBeTruthy();
+      expect(square(/^January 1\./).getAttribute("aria-label")).toBe("January 1. Dune, not tracked");
+      expect(within(screen.getByRole("list", { name: "How much was read" })).getAllByRole("listitem").at(-1)?.textContent).toBe("Goal reached");
+      fireEvent.click(square(/^March 5/));
+      expect(await screen.findByText("Reached the daily goal of 50%")).toBeTruthy();
+      await expectAccessible();
+      fireEvent.click(square(/^January 1\./));
+      await screen.findByRole("dialog", { name: "January 1" });
+      expect(screen.queryByText(/daily goal/)).toBeNull();
+    });
+
+    it("has none when no day reaches it, and still says what the dot is", async () => {
+      render(<ReadingTracker year={2026} days={days.slice(0, 2)} goal={51} />);
+      expect(dots()).toHaveLength(0);
+      expect(screen.getByText("Goal reached")).toBeTruthy();
+      fireEvent.click(square(/^March 5/));
+      expect(await screen.findByText("Below the daily goal of 51%")).toBeTruthy();
+    });
+
+    it("says nothing about it in a year without one", async () => {
+      render(<ReadingTracker year={2026} days={days} goal={null} />);
+      fireEvent.click(square(/^March 5/));
+      await screen.findByRole("dialog");
+      expect(screen.queryByText(/goal/i)).toBeNull();
+      expect(dots()).toHaveLength(0);
+    });
   });
 });
