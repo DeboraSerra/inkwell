@@ -133,6 +133,24 @@ export type PageTurn = {
 // page, or out of sight to keep the closed notebook as tall as an open one.
 export type NotebookSheet = { page?: JournalPage; isLeft: boolean; role: "shown" | "beside" | "front" | "back" | "sizer" };
 
+// What a page of the notebook knows of its own place: its sheet's role, or that a
+// page is turning.
+export type NotebookPageState = NotebookSheet["role"] | "turning";
+
+// A daily goal reached for half a year, a whole month or the whole year.
+export type GoalMilestone = "half" | "month" | "year";
+
+// Its animation: not yet, while the page isn't in view; playing; or over.
+export type CelebrationPhase = "waiting" | "playing" | "done";
+
+// A burst of fireworks, in parts of the page's width and height, and when it goes
+// off. Each spark flies off at an angle (radians) and a speed.
+export type FireworkBurst = { x: number; y: number; at: number; color: number; sparks: { angle: number; speed: number }[] };
+
+// A piece of confetti, shot up from the foot of the page: where from, in parts of its
+// width, when, and how fast, in parts of the page a second.
+export type ConfettiPiece = { x: number; at: number; across: number; up: number; spin: number; size: number; color: number };
+
 export type LeafHandle = {
   // Puts the outer edge somewhere: 1 is flat on the right, -1 on the left.
   follow: (edge: number) => void;

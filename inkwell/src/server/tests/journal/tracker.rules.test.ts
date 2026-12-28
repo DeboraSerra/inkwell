@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysInMonth, isGoalReached, TRACKER_STEPS, trackerDays, trackerStep } from "@/server/journal/tracker.rules";
+import { daysInMonth, goalMilestone, isGoalReached, TRACKER_STEPS, trackerDays, trackerStep } from "@/server/journal/tracker.rules";
 import type { SessionPosition } from "@/types/journal.type";
 
 const at = (day: string, percent: number, readThroughId: string | null = "r1"): SessionPosition => ({
@@ -84,4 +84,36 @@ it.each([
   [50, null, false],
 ])("isGoalReached with %s read and a goal of %s is %s", (percent, goal, reached) => {
   expect(isGoalReached(percent, goal)).toBe(reached);
+});
+
+describe("goalMilestone", () => {
+  // So many days in a row from one, each with 20% read.
+  const read = (from: string, count: number, percent = 20) =>
+    Array.from({ length: count }, (_, index) => ({ day: new Date(Date.parse(from) + index * 86_400_000).toISOString().slice(0, 10), percent, books: [] }));
+  const of = (days: ReturnType<typeof read>, today = "2026-12-28", year = 2026, goal: number | null = 20) => goalMilestone(days, goal, year, today);
+
+  it("is half a year from 183 days on any dates", () => {
+    const spread = [...read("2026-01-01", 100), ...read("2026-06-10", 83)];
+    expect(of(spread)).toBe("half");
+    expect(of(spread.slice(1))).toBeNull();
+    expect(of([...spread.slice(1), ...read("2026-11-01", 5, 19)])).toBeNull();
+    expect(of(spread, "2026-12-28", 2026, null)).toBeNull();
+  });
+
+  it("is the month for every day of the one it is now, before half a year", () => {
+    expect(of(read("2026-02-01", 28), "2026-02-28")).toBe("month");
+    expect(of(read("2026-01-01", 212), "2026-07-31")).toBe("month");
+    expect(of(read("2026-01-01", 212), "2026-08-01")).toBe("half");
+    expect(of(read("2026-02-01", 27), "2026-02-27")).toBeNull();
+    expect(of(read("2026-02-01", 28), "2026-03-01")).toBeNull();
+    expect(of(read("2025-12-01", 31), "2026-12-31", 2025)).toBeNull();
+    expect(of(read("2028-02-01", 28), "2028-02-28", 2028)).toBeNull();
+  });
+
+  it("is the year for every day of it", () => {
+    expect(of(read("2026-01-01", 365))).toBe("year");
+    expect(of(read("2026-01-01", 364))).toBe("half");
+    expect(of(read("2028-01-01", 365), "2028-12-30", 2028)).toBe("half");
+    expect(of(read("2028-01-01", 366), "2028-12-31", 2028)).toBe("year");
+  });
 });

@@ -349,6 +349,12 @@ The whole year is on 11e1's page, so there's no moving by month. What's left is 
 
 - **In words:** an opened day says "Reached the daily goal of 20%" or "Below the daily goal of 20%", and a reached one's name for screen readers ends in "Goal reached".
 - **Beside the grid** (asked by the user): the daily goal above the key, and how many days of the year reached it at the bottom.
+- **Celebrations** (asked by the user), each time the page opens. The dots light up from the bottom row to the top one while the count goes up:
+  - **183 days in all,** on any dates: all the dots, then confetti.
+  - **Every day of the current month** (so only on its last day, chosen by the user): only that month's dots, then confetti. It comes before the 183 days.
+  - **Every day of the year:** all the dots, then fireworks.
+  - They're over in five seconds, block nothing, and don't play with reduced motion (`tracker.rules.goalMilestone`, `hooks/use-celebration.ts`, `lib/goal-celebration.ts`).
+- **A page of the notebook knows when it's in view** (`contexts/PageStateContext.tsx`), so nothing plays while it's turning or when a pulled page is put back.
 - **Nothing is said** in a year with no daily goal, or on a day read with no progress tracked.
 - **Checked** in Chromium with the page alone, at phone and desktop widths, with made-up days. ⏳ `npm run test:a11y` still to be run.
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { PageStateProvider } from "@/components/contexts/PageStateContext";
 import { usePageTurn } from "@/hooks/use-page-turn";
 import { continuedNumber, openPage } from "@/lib/journal-pages";
 import type {
@@ -137,7 +138,7 @@ export const Notebook = ({
             "hidden @4xl:grid",
         )}
       >
-        {paper(sheet)}
+        <PageStateProvider state={turn ? "turning" : role}>{paper(sheet)}</PageStateProvider>
       </div>
     );
   };

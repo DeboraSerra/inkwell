@@ -1,12 +1,17 @@
 "use client";
 
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { useCelebration } from "@/hooks/use-celebration";
+import { useToday } from "@/hooks/useToday";
+import { dotDelays } from "@/lib/goal-celebration";
 import { dayAfterKey, dayLabel, dayTitle, goalText, percentText } from "@/lib/tracker-days";
-import { daysInMonth, isGoalReached, TRACKER_STEPS, trackerStep } from "@/server/journal/tracker.rules";
+import { daysInMonth, goalMilestone, isGoalReached, TRACKER_STEPS, trackerStep } from "@/server/journal/tracker.rules";
 import type { TrackerDay } from "@/types/journal.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { CountUp } from "./CountUp";
+import { Finale } from "./Finale";
 
 const MONTHS = Array.from({ length: 12 }, (_, month) =>
   new Date(Date.UTC(2026, month)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }),
@@ -20,14 +25,20 @@ const BOX = "border border-foreground p-0";
 
 // On a day that reached the daily goal (11e2): a small gold dot in its corner,
 // in whole pixels, or it's drawn oval.
-const GoalDot = () => (
+// `delay` is when it lights up while the year's goals are celebrated.
+const GoalDot = ({ delay }: Readonly<{ delay?: number }>) => (
   <span
     aria-hidden
-    className='absolute top-px right-px size-[max(4px,round(calc(var(--square)*0.2),1px))] rounded-full border border-anzac-300 bg-anzac-300'
+    style={delay === undefined ? undefined : { animationDelay: `${delay}ms` }}
+    className={cn(
+      delay !== undefined &&
+        "group-data-[celebration=playing]/tracker:z-10 group-data-[celebration=playing]/tracker:animate-goal-dot motion-safe:group-data-[celebration=waiting]/tracker:opacity-0",
+      "absolute top-px right-px size-[max(4px,round(calc(var(--square)*0.2),1px))] rounded-full border border-anzac-300 bg-anzac-300",
+    )}
   />
 );
 
-const GoalNote = ({ label, value }: Readonly<{ label: string; value: string }>) => (
+const GoalNote = ({ label, value }: Readonly<{ label: string; value: ReactNode }>) => (
   <p className='flex flex-col gap-1 whitespace-nowrap'>
     {label} <strong className='text-xl leading-none @max-xs:text-lg @max-xs:leading-none @4xl:text-3xl @4xl:leading-none'>{value}</strong>
   </p>
@@ -38,14 +49,23 @@ const GoalNote = ({ label, value }: Readonly<{ label: string; value: string }>) 
 // read. Hovering or tapping one says how much of each book. Days that don't exist
 // are blacked out. With a daily goal, it's above the key, those that reached it
 // have a dot, and they're counted under it. The days are one stop for the keyboard,
-// moved through with the arrows, so they don't turn the page there.
+// moved through with the arrows, so they don't turn the page there. Half a year
+// of goals lights the dots up from the bottom, and a month only its own, with
+// confetti after them. A year ends in fireworks.
 export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; days: TrackerDay[]; goal: number | null }>) => {
   // One popup for all the squares: there can be hundreds.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   const [visited, setVisited] = useState<string>();
   const grid = useRef<HTMLTableElement>(null);
   const byDay = new Map(days.map((tracked) => [tracked.day, tracked]));
-  const reached = days.filter(({ percent }) => isGoalReached(percent, goal)).length;
+  const reached = days.filter(({ percent }) => isGoalReached(percent, goal)).map(({ day }) => day);
+  const place = useRef<HTMLDivElement>(null);
+  const today = useToday();
+  const milestone = goalMilestone(days, goal, year, today);
+  const celebration = useCelebration(milestone, place);
+  // A month lights up alone, with the others' dots already there.
+  const lighting = milestone === "month" ? reached.filter((day) => day.startsWith(today.slice(0, 7))) : reached;
+  const delays = dotDelays(milestone ? lighting : []);
   const current = visited && byDay.has(visited) ? visited : days.at(-1)?.day;
 
   const move = (event: KeyboardEvent) => {
@@ -77,7 +97,7 @@ export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; da
               SHADES[trackerStep(tracked.percent)],
             )}
           >
-            {isGoalReached(tracked.percent, goal) && <GoalDot />}
+            {isGoalReached(tracked.percent, goal) && <GoalDot delay={delays.get(tracked.day)} />}
           </PopoverTrigger>
         )}
       </td>
@@ -85,7 +105,7 @@ export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; da
   };
 
   return (
-    <div className='tracker-size flex justify-between gap-2 @max-xs:gap-1.5'>
+    <div ref={place} data-celebration={celebration} className='group/tracker tracker-size flex justify-between gap-2 @max-xs:gap-1.5'>
       <table
         ref={grid}
         role={days.length > 0 ? "grid" : undefined}
@@ -134,10 +154,11 @@ export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; da
         </ul>
         {goal !== null && (
           <div className='mt-auto'>
-            <GoalNote label='Goal reached on' value={`${reached} ${reached === 1 ? "day" : "days"}`} />
+            <GoalNote label='Goal reached on' value={<CountUp days={reached.length} lighting={lighting.length} phase={celebration} />} />
           </div>
         )}
       </div>
+      {milestone && celebration === "playing" && <Finale milestone={milestone} />}
       <Popover handle={popup}>
         {({ payload }) => {
           const tracked = byDay.get(String(payload));
