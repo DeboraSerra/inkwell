@@ -2,22 +2,23 @@
 
 [← Plan overview](README.md) · [Phase 11](phase-11-journal.md)
 
-🚧 In progress: F1 and F2 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Six steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
+🚧 In progress: F1 to F3 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Seven steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
 
 **Applies to every step**
 
 - **Build on what's there;** pure logic in a `*.rules.ts`, tested directly. Tests follow the "Directory layout" rule in `AGENTS.md`.
 - Each step ends with `npx tsc --noEmit`, `npm run lint` and `npm test` passing, and a commit message. The user runs `npm run build` at the end.
-- **No migration** in F1 to F5. F6 depends on what the user wants.
+- **No migration** in F1 to F6. F7 depends on what the user wants.
 
 | Step | What | Needs an answer first |
 |---|---|---|
 | F1 ✅ | Finished shelf by year | answered |
 | F2 ✅ | Percentages rounded down | answered |
-| F3 | Best streak on the calendar | questions 3 and 4 |
+| F3 ✅ | Best streak on the calendar | answered |
 | F4 | "I read today" opens the progress form | question 5 |
 | F5 | Time fields move like the date fields | questions 7 and 8 |
-| F6 | Series tracker | question 6, a talk about how it should work |
+| F6 | The calendar's days | none |
+| F7 | Series tracker | question 6, a talk about how it should work |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -74,6 +75,13 @@ The longest run of days in a row in the year shown, beside the "Reading calendar
 
 **Done when:** the calendar shows the year's best streak, and changing the year changes it.
 
+✅ Built (2026-12-28). Not yet checked in a browser.
+
+**Outcome (F3)**
+
+- The streak's lightning icon and "12 days" beside the title; screen readers hear "Best streak: 12 days". Nothing in a year with no days read.
+- `stats.rules.bestStreak` and `stats.service.getBestStreak`, from the same days as the current streak.
+
 ## F4 — "I read today" opens the progress form
 
 Pressing "I read today" on a book that has been tracked before saves the day and opens the "Track progress" form at once. For a book never tracked, it stays as it is: the button becomes "Track progress" and the form stays closed.
@@ -98,7 +106,24 @@ Asked by the user on 2026-12-28. In the progress form, the hours and minutes ("1
 
 **Done when:** a time can be typed and deleted from end to start without leaving the keyboard's number keys and Backspace.
 
-## F6 — Series tracker
+## F6 — The calendar's days
+
+Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three looks, so the month stands out from the days around it:
+
+| Day | Look |
+|---|---|
+| Of the month before or after | a border and its number, no fill |
+| Of the month shown, nothing read | filled in a muted color, with its number |
+| Of the month shown, read | as it is now: gold, with the covers |
+
+1. **Days around the month:** `stats.rules.monthWeeks` gives them instead of empty cells, still only for the weeks the month has.
+2. **They're only for looks:** no covers and nothing to press, even when something was read on them, and screen readers skip them, so a day isn't heard in two months.
+3. **Muted days:** `CalendarDay.tsx`, with a theme color that keeps the number readable in light and dark. Days still to come are filled too. Today keeps its ring, filled or read.
+4. **Tests:** a month starting on Sunday and one ending on Saturday (no days around it), December to January, a leap February, today in each look, and axe.
+
+**Done when:** every cell of the calendar has a number, and the month shown can be told from the days around it at a glance.
+
+## F7 — Series tracker
 
 **The user wants to change how it works.** This step starts with question 6; what's below is only what was reported and found. It's written in full, as substeps, after those answers.
 
@@ -111,10 +136,10 @@ Asked by the user on 2026-12-28. In the progress form, the hours and minutes ("1
 
 1. **F1:** answered, below.
 2. **F2:** answered, below.
-3. **F3, a streak over New Year:** 28 December to 5 January. *Recommended: count only the days inside the year shown, so 2026 gets 4 and 2027 gets 5.*
-4. **F3, the text:** "Best streak: 12 days", and nothing at all in a year with no days read? *Recommended: yes.*
+3. **F3:** answered, below.
+4. **F3:** answered, below.
 5. **F4, "tracked info":** is it any book you've saved progress on, in this read or an earlier one? *Recommended: yes, so a reread opens the form too.*
-6. **F6, asked when the step starts:**
+6. **F7, asked when the step starts:**
    - What should change in how the series tracker works?
    - Which author did you search, and how many of their books should have appeared?
    - Do the missing books already exist in your library, or did you expect to find books you haven't added?
@@ -125,6 +150,8 @@ Asked by the user on 2026-12-28. In the progress form, the hours and minutes ("1
 
 1. F1: the filter is on the Finished shelf, not in the series dialog. A reread shows in each of its years.
 2. F2: keep the exact position, round each book's day down before adding.
-3. F6: the 10 books were seen in the series tracker's dialog; how the tracker works will change, to be asked when the step starts.
+3. F7: the 10 books were seen in the series tracker's dialog; how the tracker works will change, to be asked when the step starts.
 4. F1: "No date" is one of the years, only when there are finished books without a finish date.
 5. F2: the position in a book is rounded down too.
+6. F3: a streak over New Year counts only the days in the year shown.
+7. F3: an icon and "12 days", chosen from examples, and nothing in a year with no days read.

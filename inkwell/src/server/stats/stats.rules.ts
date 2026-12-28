@@ -69,6 +69,22 @@ export function latestStreak(days: readonly string[]): ReadingStreak {
   return { lastDay, length: gap === -1 ? days.length : gap, days: [...days] };
 }
 
+// The longest run of days in a row within a year, or 0. One over New Year counts
+// in each year by its days there (the user's choice). `days` are distinct,
+// newest first.
+export function bestStreak(days: readonly string[], year: number): number {
+  let best = 0;
+  let run = 0;
+  let after: string | undefined;
+  for (const day of days) {
+    if (Number(day.slice(0, 4)) !== year) continue;
+    run = after && day === daysBefore(after, 1) ? run + 1 : 1;
+    best = Math.max(best, run);
+    after = day;
+  }
+  return best;
+}
+
 // The streak as it stands on the reader's day: a day not read yet doesn't end
 // it, a whole day missed does.
 export const currentStreak = ({ lastDay, length }: ReadingStreak, today: string) =>

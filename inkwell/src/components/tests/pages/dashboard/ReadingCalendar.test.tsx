@@ -6,13 +6,13 @@ import { MonthCalendar } from "@/components/pages/dashboard/ReadingCalendar/Mont
 import { useToday } from "@/hooks/useToday";
 import { requireUser } from "@/server/auth/auth.guard";
 import { loadReadingMonth } from "@/server/stats/stats.controller";
-import { getReadingMonth } from "@/server/stats/stats.service";
+import { getBestStreak, getReadingMonth } from "@/server/stats/stats.service";
 import { currentYear } from "@/server/goals/goal.rules";
 import type { CalendarBook, ReadingMonth } from "@/types/stats.type";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
-vi.mock("@/server/stats/stats.service", () => ({ getReadingMonth: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getBestStreak: vi.fn(), getReadingMonth: vi.fn() }));
 vi.mock("@/server/stats/stats.controller", () => ({ loadReadingMonth: vi.fn() }));
 vi.mock("@/hooks/useToday", () => ({ useToday: vi.fn() }));
 
@@ -34,6 +34,7 @@ beforeEach(() => {
   vi.mocked(useToday).mockReturnValue("2026-12-26");
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
   vi.mocked(getReadingMonth).mockResolvedValue(december);
+  vi.mocked(getBestStreak).mockResolvedValue(12);
   vi.mocked(loadReadingMonth).mockResolvedValue({ reading: november });
 });
 
@@ -50,6 +51,20 @@ describe("ReadingCalendar", () => {
     expect(document.querySelector("[aria-current=date]")?.textContent).toBe("26");
     expect(loadReadingMonth).not.toHaveBeenCalled();
     await expectAccessible();
+  });
+
+  it("has the shown year's best streak beside the title, and nothing in a year with none", async () => {
+    const { unmount } = render(await ReadingCalendar({ year: 2025 }));
+    expect(getBestStreak).toHaveBeenCalledWith("user-1", 2025);
+    expect(screen.getByText("Best streak:").parentElement?.textContent).toBe("Best streak: 12 days");
+    unmount();
+    vi.mocked(getBestStreak).mockResolvedValue(1);
+    const one = render(await ReadingCalendar({ year: 2025 }));
+    expect(screen.getByText("Best streak:").parentElement?.textContent).toBe("Best streak: 1 day");
+    one.unmount();
+    vi.mocked(getBestStreak).mockResolvedValue(0);
+    render(await ReadingCalendar({ year: 2025 }));
+    expect(screen.queryByText("Best streak:")).toBeNull();
   });
 
   it("piles up to three covers, the first book's in front, and counts the rest", () => {

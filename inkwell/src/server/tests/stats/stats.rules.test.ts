@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, pageTotal, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
+import { authorBreakdown, bestStreak, calendarDays, currentStreak, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, pageTotal, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -55,6 +55,25 @@ describe("the reading streak", () => {
     const week = lastSevenDays(latestStreak(["2026-12-26", "2026-12-24", "2026-12-19"]), "2026-12-26");
     expect(week.map(({ day }) => day.slice(8))).toEqual(["20", "21", "22", "23", "24", "25", "26"]);
     expect(week.filter(({ read }) => read).map(({ day }) => day)).toEqual(["2026-12-24", "2026-12-26"]);
+  });
+});
+
+describe("bestStreak", () => {
+  it.each([
+    ["no days", [], 0],
+    ["one day", ["2026-05-01"], 1],
+    ["an earlier run longer than the latest", ["2026-05-09", "2026-05-08", "2026-03-03", "2026-03-02", "2026-03-01"], 3],
+    ["two equal runs", ["2026-05-09", "2026-05-08", "2026-03-02", "2026-03-01"], 2],
+    ["a day missed", ["2026-05-05", "2026-05-03"], 1],
+    ["a run over two months", ["2026-03-01", "2026-02-28"], 2],
+    ["another year's days only", ["2027-01-02", "2027-01-01", "2025-12-31"], 0],
+  ])("%s", (_name, days, best) => {
+    expect(bestStreak(days, 2026)).toBe(best);
+  });
+
+  it("counts a run over New Year by each year's own days", () => {
+    const days = ["2027-01-03", "2027-01-02", "2027-01-01", "2026-12-31", "2026-12-30"];
+    expect([bestStreak(days, 2026), bestStreak(days, 2027)]).toEqual([2, 3]);
   });
 });
 

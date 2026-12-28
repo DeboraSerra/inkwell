@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getDashboardYears, getFinishedByMonth, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getBestStreak, getDashboardYears, getFinishedByMonth, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -105,6 +105,12 @@ describe("getReadingStreak", () => {
     });
     expect(model.listReadingDays).toHaveBeenCalledWith("user-1");
   });
+});
+
+it("getBestStreak is this reader's, in the year", async () => {
+  model.listReadingDays.mockResolvedValue(["2026-12-26", "2025-03-02", "2025-03-01"].map((day) => ({ date: new Date(day) })) as never);
+  await expect(getBestStreak("user-1", 2025)).resolves.toBe(2);
+  expect(model.listReadingDays).toHaveBeenCalledWith("user-1");
 });
 
 describe("getDashboardYears", () => {
