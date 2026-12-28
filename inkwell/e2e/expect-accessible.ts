@@ -7,6 +7,11 @@ import { A11Y_ALLOWLIST } from "./a11y-allowlist";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
 export async function expectAccessible(page: Page) {
+  // Colors are measured wrong on something still fading in.
+  await page.evaluate(async () => {
+    const ending = document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.allSettled(ending.map((animation) => animation.finished));
+  });
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   const allowed = (rule: string, target: string) =>
     A11Y_ALLOWLIST.some((entry) => entry.rule === rule && target.startsWith(entry.target));

@@ -335,7 +335,7 @@ Designed by the user on 2026-12-27 from a photo of their paper tracker, replacin
 - **The keyboard** has one stop, on the latest day read, and the arrows move between the days read, so they don't turn the page there.
 - **A book's first update** counts everything up to it as read that day, as on the dashboard. The square doesn't say so, unlike in the first plan.
 - **The squares** are 14 pixels on a phone, so that the whole year fits on the page; they grow with the notebook.
-- **Checked** against the dashboard's calendar and daily goal for every local reader, and drawn in Chrome at seven sizes. ⏳ `npm run test:a11y` covers the page too, still to be run.
+- **Checked** against the dashboard's calendar and daily goal for every local reader, and drawn in Chrome at seven sizes. `npm run test:a11y` covers the page too and passed, after two fixes it led to: toasts have a name, and with reduced motion the focus goes to the new page's title.
 
 ### 11e2 — The daily goal
 

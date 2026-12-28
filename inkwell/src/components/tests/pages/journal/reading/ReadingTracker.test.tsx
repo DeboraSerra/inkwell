@@ -34,7 +34,7 @@ describe("ReadingTracker", () => {
     expect(popup.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Emma30%", "Dune20%"]);
     await expectAccessible();
     fireEvent.click(square(/^January 1\./));
-    expect(within(await screen.findByRole("dialog", { name: "January 1" })).getByRole("listitem").textContent).toBe("Duneno progress noted");
+    expect(within(await screen.findByRole("dialog", { name: "January 1" })).getByRole("listitem").textContent).toBe("Dunenot tracked");
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 

@@ -351,7 +351,9 @@
   ::after {
     animation-duration: 0.01ms;
     animation-iteration-count: 1;
-    transition-duration: 0.01ms;
+    /* Not 0.01ms: that would give a transition to every element, even those with
+       none, and one just shown couldn't take the focus yet. */
+    transition-duration: 0s;
     scroll-behavior: auto;
   }
 }

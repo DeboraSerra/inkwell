@@ -1,5 +1,6 @@
+import { Toasts } from "@/components/layout/Toasts";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { Toaster, ToastProvider } from "@/components/ui/toast";
+import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -34,7 +35,7 @@ export default function RootLayout({
         <ToastProvider>
           <SidebarProvider>
             <TooltipProvider>{children}</TooltipProvider>
-            <Toaster />
+            <Toasts />
           </SidebarProvider>
         </ToastProvider>
       </body>

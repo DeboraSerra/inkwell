@@ -27,5 +27,5 @@ it("dayLabel says how much of each book", () => {
   const dune = { id: "a", title: "Dune", percent: 20 };
   expect(dayLabel({ day: "2026-03-05", percent: 20, books: [dune] })).toBe("March 5. Dune, 20%");
   expect(dayLabel({ day: "2026-03-05", percent: 20, books: [dune, { id: "b", title: "Emma", percent: 0 }] })).toBe("March 5: 20% in all. Dune, 20%; Emma, less than 1%");
-  expect(dayLabel({ day: "2026-03-05", percent: null, books: [{ ...dune, percent: null }] })).toBe("March 5. Dune, no progress noted");
+  expect(dayLabel({ day: "2026-03-05", percent: null, books: [{ ...dune, percent: null }] })).toBe("March 5. Dune, not tracked");
 });
