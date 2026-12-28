@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ReadingStatus } from "@/generated/prisma/enums";
-import { isSameSeries, lastSquare, SERIES_BOOKS_MAX, SERIES_PER_YEAR, seriesBookLook, seriesPages } from "@/server/series/series.rules";
+import { isSameSeries, isUnfinished, lastSquare, SERIES_BOOKS_MAX, SERIES_PER_YEAR, seriesBookLook, seriesPages } from "@/server/series/series.rules";
 
 describe("seriesPages", () => {
   const counts = (isWide: boolean, books: number[], name = "Dune") =>
@@ -71,4 +71,12 @@ describe("seriesBookLook", () => {
 
 it("lastSquare is the last in use, or 0", () => {
   expect([lastSquare([]), lastSquare([{ square: 4 }, { square: 9 }, { square: 2 }])]).toEqual([0, 9]);
+});
+
+it("isUnfinished until every square is painted", () => {
+  const book = (square: number, paint: "now" | "before" | null) => ({ id: `${square}`, title: "", square, paint, isInk: true, note: "" });
+  expect(isUnfinished({ bookCount: 2, books: [book(1, "before"), book(2, "now")] })).toBe(false);
+  expect(isUnfinished({ bookCount: 2, books: [book(1, "before"), book(2, null)] })).toBe(true);
+  // An empty square is a book not read.
+  expect(isUnfinished({ bookCount: 3, books: [book(1, "before"), book(2, "now")] })).toBe(true);
 });

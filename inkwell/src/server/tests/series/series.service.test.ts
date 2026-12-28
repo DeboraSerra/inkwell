@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { SERIES_PER_YEAR } from "@/server/series/series.rules";
 import { findUserBooks, listLibraryCovers } from "@/server/library/library.model";
-import { addSeries, chooseBooks, editSeries, getTrackedSeries, listLibrary, removeSeries } from "@/server/series/series.service";
+import { addSeries, bringUnfinished, chooseBooks, countUnfinished, editSeries, getTrackedSeries, listLibrary, removeSeries } from "@/server/series/series.service";
 import * as model from "@/server/series/tracked-series.model";
 import { getJournalYears } from "@/server/stats/stats.service";
 
@@ -40,7 +40,7 @@ it("lists a year's series without their places", async () => {
     },
     { id: "s2", name: "Sarah J. Maas", bookCount: 10, books: [] },
   ]);
-  expect(model.listTrackedSeries).toHaveBeenCalledWith("user-1", 2026);
+  expect(model.listTrackedSeries).toHaveBeenCalledWith("user-1", 2026, undefined);
 });
 
 describe("addSeries", () => {
@@ -138,4 +138,54 @@ it("says when the series to remove isn't there", async () => {
   vi.mocked(model.deleteTrackedSeries).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   await expect(removeSeries("user-1", "s1")).resolves.toBeUndefined();
   await expect(removeSeries("user-1", "s1")).rejects.toThrow(NotFoundError);
+});
+
+describe("last year's unfinished series", () => {
+  const done = row("s3", "Dune", 2, 1, [inSquare(1, "Dune")]);
+  let created = 0;
+  beforeEach(() => {
+    created = 0;
+    vi.mocked(getJournalYears).mockResolvedValue([2026, 2027]);
+    vi.mocked(model.createTrackedSeries).mockImplementation((async () => ({ id: `new-${++created}` })) as never);
+  });
+  const years = (before: (typeof potter)[], there: (typeof potter)[] = []) =>
+    vi.mocked(model.listTrackedSeries).mockImplementation((async (_userId: string, year: number) => (year === 2026 ? before : there)) as never);
+
+  it("come over with their books, in order, and finished ones stay behind", async () => {
+    years([potter, done, maas]);
+    expect(await countUnfinished("user-1", 2027)).toBe(2);
+    expect(await bringUnfinished("user-1", 2027)).toBe(2);
+    expect(vi.mocked(model.createTrackedSeries).mock.calls).toEqual([
+      ["user-1", { name: "Harry Potter", bookCount: 7, year: 2027, position: 1 }, "tx"],
+      ["user-1", { name: "Sarah J. Maas", bookCount: 10, year: 2027, position: 2 }, "tx"],
+    ]);
+    expect(model.replaceSeriesBooks).toHaveBeenCalledWith("user-1", "new-1", [1, 3, 5].map((square) => ({ square, bookId: `book-${square}` })), "tx");
+    expect(model.replaceSeriesBooks).toHaveBeenCalledWith("user-1", "new-2", [], "tx");
+  });
+
+  it("aren't brought twice, and what's there is left alone", async () => {
+    years([potter, maas], [row("n1", "harry potter", 3, 2)]);
+    expect(await bringUnfinished("user-1", 2027)).toBe(1);
+    expect(model.createTrackedSeries).toHaveBeenCalledExactlyOnceWith("user-1", { name: "Sarah J. Maas", bookCount: 10, year: 2027, position: 4 }, "tx");
+    // Two presses wait for each other before the list is read.
+    const [lock] = vi.mocked(model.lockSeriesLists).mock.invocationCallOrder;
+    expect(lock).toBeLessThan(vi.mocked(model.listTrackedSeries).mock.invocationCallOrder[0]);
+    vi.mocked(model.createTrackedSeries).mockClear();
+    years([potter, maas], [potter, maas]);
+    expect(await bringUnfinished("user-1", 2027)).toBe(0);
+    expect(model.createTrackedSeries).not.toHaveBeenCalled();
+  });
+
+  it("are none with nothing the year before, and never more than a year can have", async () => {
+    years([]);
+    expect(await countUnfinished("user-1", 2027)).toBe(0);
+    expect(await bringUnfinished("user-1", 2027)).toBe(0);
+    years([potter, maas], Array.from({ length: SERIES_PER_YEAR - 1 }, (_, index) => row(`${index}`, `Series ${index}`, index)));
+    expect(await bringUnfinished("user-1", 2027)).toBe(1);
+  });
+
+  it("need a journal for the year", async () => {
+    await expect(bringUnfinished("user-1", 2030)).rejects.toThrow(NotFoundError);
+    expect(model.createTrackedSeries).not.toHaveBeenCalled();
+  });
 });

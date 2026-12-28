@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/server/auth/auth.guard";
 import { DomainError, ValidationError } from "@/server/errors";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
-import type { LoadSeriesLibraryResult, RemoveSeriesResult, SaveSeriesResult } from "@/types/series.type";
+import type { BringSeriesResult, LoadSeriesLibraryResult, RemoveSeriesResult, SaveSeriesResult } from "@/types/series.type";
 import { FewerSquaresError } from "./series.rules";
 import { parseChoices, parseSeries, seriesIdInput, yearInput } from "./series.schema";
 import * as seriesService from "./series.service";
@@ -36,6 +36,19 @@ export async function addSeries(year: unknown, value: unknown): Promise<SaveSeri
     return { page };
   } catch (problem) {
     return problemOf(problem);
+  }
+}
+
+export async function bringUnfinishedSeries(year: unknown): Promise<BringSeriesResult> {
+  const user = await requireUser();
+  const parsedYear = yearInput.safeParse(year);
+  if (!parsedYear.success) return { error: INVALID_REQUEST };
+  try {
+    const count = await seriesService.bringUnfinished(user.id, parsedYear.data);
+    refreshJournal();
+    return { count };
+  } catch (problem) {
+    return { error: problemOf(problem).error };
   }
 }
 

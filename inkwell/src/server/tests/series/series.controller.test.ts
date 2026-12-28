@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
-import { addSeries, chooseSeriesBooks, editSeries, loadSeriesLibrary, removeSeries } from "@/server/series/series.controller";
+import { addSeries, bringUnfinishedSeries, chooseSeriesBooks, editSeries, loadSeriesLibrary, removeSeries } from "@/server/series/series.controller";
 import { FewerSquaresError } from "@/server/series/series.rules";
 import * as service from "@/server/series/series.service";
 
@@ -76,6 +76,25 @@ describe("the series tracker's actions", () => {
     vi.mocked(service.chooseBooks).mockRejectedValue(new ValidationError("Not yours."));
     expect(await chooseSeriesBooks(ID, [])).toEqual({ error: "Not yours." });
     await expect(removeSeries(ID)).rejects.toThrow("database");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("bringUnfinishedSeries", () => {
+  it("brings the signed-in reader's, and refreshes the journal", async () => {
+    vi.mocked(service.bringUnfinished).mockResolvedValue(3);
+    expect(await bringUnfinishedSeries(2027)).toEqual({ count: 3 });
+    expect(service.bringUnfinished).toHaveBeenCalledWith("user-1", 2027);
+    expect(revalidatePath).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a bad year, one with no journal and anyone signed out", async () => {
+    expect((await bringUnfinishedSeries("soon")).error).toBeTruthy();
+    expect(service.bringUnfinished).not.toHaveBeenCalled();
+    vi.mocked(service.bringUnfinished).mockRejectedValueOnce(new NotFoundError("No journal."));
+    expect(await bringUnfinishedSeries(2030)).toEqual({ error: "No journal." });
+    vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
+    await expect(bringUnfinishedSeries(2027)).rejects.toThrow("redirect");
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

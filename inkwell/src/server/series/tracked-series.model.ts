@@ -39,6 +39,12 @@ export function lockTrackedSeries(userId: string, id: string, tx: Tx) {
   return tx.$queryRaw`SELECT 1 FROM "TrackedSeries" WHERE "id" = ${id} AND "userId" = ${userId} FOR UPDATE`;
 }
 
+// Holds the reader's lists, so two presses can't bring the same series twice. It
+// doesn't keep others from adding rows that point to the reader.
+export function lockSeriesLists(userId: string, tx: Tx) {
+  return tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
+}
+
 export function findTrackedSeries(userId: string, id: string, db: Db = prisma) {
   return db.trackedSeries.findFirst({ where: { id, userId }, select: { year: true, bookCount: true } });
 }

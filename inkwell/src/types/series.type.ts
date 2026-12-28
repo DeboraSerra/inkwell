@@ -30,6 +30,8 @@ export type SaveSeriesResult = { error?: string; field?: "name" | "bookCount"; p
 
 export type LoadSeriesLibraryResult = { books?: ListedBook[]; error?: string };
 
+export type BringSeriesResult = { count?: number; error?: string };
+
 export type RemoveSeriesResult = { error?: string };
 
 // What the page's dialog is for.

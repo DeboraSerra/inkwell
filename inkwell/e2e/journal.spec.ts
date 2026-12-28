@@ -77,6 +77,28 @@ test.describe("journal", () => {
     await expect(page.getByText("Which series are you following this year?")).toBeVisible();
   });
 
+  test("brings last year's unfinished series to an empty tracker", async ({ page }) => {
+    const remove = async () => {
+      await page.getByRole("button", { name: "Edit Discworld" }).click();
+      await page.getByRole("button", { name: "Remove series" }).click();
+      await page.getByRole("button", { name: "Remove", exact: true }).click();
+      await expect(page.getByText("Which series are you following this year?")).toBeVisible();
+    };
+    await page.goto(`/journal/${THIS_YEAR - 1}/series`);
+    await page.getByRole("button", { name: "Add a series" }).click();
+    await page.getByLabel(/^Name/).fill("Discworld");
+    await page.getByLabel(/^Number of books/).fill("5");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("list", { name: /^Discworld: 5 books/ })).toBeVisible();
+    await page.goto(`/journal/${THIS_YEAR}/series`);
+    await expectAccessible(page);
+    await page.getByRole("button", { name: `Bring 1 unfinished from ${THIS_YEAR - 1}` }).click();
+    await expect(page.getByRole("list", { name: /^Discworld: 5 books/ })).toBeVisible();
+    await remove();
+    await page.goto(`/journal/${THIS_YEAR - 1}/series`);
+    await remove();
+  });
+
   test("changes the page at once with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/journal/${THIS_YEAR}`);

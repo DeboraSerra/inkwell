@@ -16,6 +16,7 @@ const PageContent = ({
   page,
   tbr,
   series,
+  unfinishedSeries,
   isWide,
 }: Readonly<{
   year: number;
@@ -23,6 +24,7 @@ const PageContent = ({
   page: JournalPage;
   tbr?: TbrYears;
   series: TrackedSeries[];
+  unfinishedSeries: number;
   isWide: boolean;
 }>) => {
   if (!page.section) return <Contents pages={pages} />;
@@ -31,7 +33,15 @@ const PageContent = ({
   }
   if (page.section.slug === "series") {
     const list = seriesPages(series, isWide);
-    return <SeriesTracker year={year} page={page.number} series={list[page.number - 1] ?? []} isLast={page.number === list.length} />;
+    return (
+      <SeriesTracker
+        year={year}
+        page={page.number}
+        series={list[page.number - 1] ?? []}
+        isLast={page.number === list.length}
+        unfinished={unfinishedSeries}
+      />
+    );
   }
   return <p className='text-center'>This page is still to be written.</p>;
 };
@@ -45,6 +55,7 @@ export const Journal = ({
   coverMessage,
   tbr,
   series = [],
+  unfinishedSeries = 0,
   isWide = false,
 }: Readonly<{
   year: number;
@@ -53,12 +64,14 @@ export const Journal = ({
   coverMessage?: string | null;
   tbr?: TbrYears;
   series?: TrackedSeries[];
+  // The year before's, which an empty tracker offers to take.
+  unfinishedSeries?: number;
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
   const inside = pages.filter((page) => !page.isCover && (!page.section || nearby.includes(page)));
   const contents = Object.fromEntries(
-    inside.map((page) => [page.path, <PageContent key={page.path} year={year} pages={pages} page={page} tbr={tbr} series={series} isWide={isWide} />]),
+    inside.map((page) => [page.path, <PageContent key={page.path} year={year} pages={pages} page={page} tbr={tbr} series={series} unfinishedSeries={unfinishedSeries} isWide={isWide} />]),
   );
   return <OpenedNotebook notebook={{ year, pages, path, contents, coverMessage, isWide }} />;
 };

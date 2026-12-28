@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d1 and 11d2 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c and 11d ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -310,6 +310,13 @@ The series a reader chose to track that year, drawn like the user's paper page (
 - **The two years are separate** afterwards: changing one never changes the other.
 - **Tests:** a finished series left behind, pressing it twice, and a year with nothing before it.
 - **Done when:** 2027's page can take 2026's unfinished series, and the books read in 2026 are in the lighter colour.
+
+**Outcome (2026-12-27):** ✅ built (`BringSeries.tsx`, `series.service.bringUnfinished`, `series.rules.isUnfinished`). An empty tracker has "Bring 4 unfinished from 2026" above "Add a series".
+
+- **All of them come at once,** at the end of the list, and any can be removed. An empty square counts as a book not read.
+- **Pressing it twice** brings nothing more: the second press waits for the first, and a series with the same name is left alone.
+- **Only the year just before** is looked at, and only while the tracker is empty: once a series is added by hand, the button is gone.
+- **Checked** with the real queries on a temporary copy of the local database, since dropped, three presses at once included. ⏳ `npm run test:a11y` covers it too, still to be run.
 
 ## 11e — Reading tracker
 

@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SeriesTracker } from "@/components/pages/journal/series/SeriesTracker";
-import { addSeries, chooseSeriesBooks, editSeries, loadSeriesLibrary, removeSeries } from "@/server/series/series.controller";
+import { addSeries, bringUnfinishedSeries, chooseSeriesBooks, editSeries, loadSeriesLibrary, removeSeries } from "@/server/series/series.controller";
 import type { TrackedSeries } from "@/types/series.type";
 import { expectAccessible } from "../../../a11y";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn(), loadSeriesLibrary: vi.fn(), chooseSeriesBooks: vi.fn() }));
+vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn(), bringUnfinishedSeries: vi.fn(), loadSeriesLibrary: vi.fn(), chooseSeriesBooks: vi.fn() }));
 
 const potter: TrackedSeries = { id: "s1", name: "Harry Potter", bookCount: 7, books: [] };
 const withBooks: TrackedSeries = {
@@ -180,5 +180,36 @@ describe("SeriesTracker", () => {
     expect(removeSeries).not.toHaveBeenCalled();
     fireEvent.click(within(question).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(removeSeries).toHaveBeenCalledExactlyOnceWith("s1"));
+  });
+});
+
+describe("last year's unfinished series", () => {
+  const offer = (series: TrackedSeries[] = []) => <SeriesTracker year={2027} page={1} series={series} isLast unfinished={2} />;
+  const NAME = "Bring 2 unfinished from 2026";
+
+  it("come over at a press, once, and the focus goes to the list", async () => {
+    vi.mocked(bringUnfinishedSeries).mockResolvedValue({ count: 2 });
+    const { rerender } = render(offer());
+    await expectAccessible();
+    click(NAME);
+    click(NAME);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("list", { name: "Series in 2027" })));
+    expect(bringUnfinishedSeries).toHaveBeenCalledExactlyOnceWith(2027);
+    rerender(offer([potter]));
+    expect(screen.queryByRole("button", { name: NAME })).toBeNull();
+  });
+
+  it("can be tried again when they couldn't", async () => {
+    vi.mocked(bringUnfinishedSeries).mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ count: 2 });
+    render(offer());
+    click(NAME);
+    await waitFor(() => expect(screen.getByRole("button", { name: NAME }).getAttribute("aria-disabled")).toBe("false"));
+    click(NAME);
+    await waitFor(() => expect(bringUnfinishedSeries).toHaveBeenCalledTimes(2));
+  });
+
+  it("aren't offered when there are none", () => {
+    show([]);
+    expect(screen.queryByRole("button", { name: /^Bring/ })).toBeNull();
   });
 });

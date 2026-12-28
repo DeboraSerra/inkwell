@@ -5,14 +5,15 @@ import { findUserBooks, listLibraryCovers } from "@/server/library/library.model
 import { getJournalYears } from "@/server/stats/stats.service";
 import type { ListedBook } from "@/types/books.type";
 import type { SeriesDetails, SquareChoice, TrackedSeries } from "@/types/series.type";
-import { FewerSquaresError, isSameSeries, lastSquare, SERIES_PER_YEAR, seriesBookLook, seriesPages } from "./series.rules";
+import type { Tx } from "@/types/server.type";
+import { FewerSquaresError, isSameSeries, isUnfinished, lastSquare, SERIES_PER_YEAR, seriesBookLook, seriesPages } from "./series.rules";
 import * as seriesModel from "./tracked-series.model";
 
 const GONE = "That series isn't in your journal anymore. Reload the page.";
 
 // The series a reader tracks in a year, in order, with their books as that year sees them.
-export async function getTrackedSeries(userId: string, year: number): Promise<TrackedSeries[]> {
-  const list = await seriesModel.listTrackedSeries(userId, year);
+export async function getTrackedSeries(userId: string, year: number, tx?: Tx): Promise<TrackedSeries[]> {
+  const list = await seriesModel.listTrackedSeries(userId, year, tx);
   return list.map(({ id, name, bookCount, books }) => ({
     id,
     name,
@@ -24,6 +25,11 @@ export async function getTrackedSeries(userId: string, year: number): Promise<Tr
       ...seriesBookLook({ status: userBook.status, finished: userBook.readThroughs }, year),
     })),
   }));
+}
+
+// How many of the year before's series a new year can take.
+export async function countUnfinished(userId: string, year: number): Promise<number> {
+  return (await getTrackedSeries(userId, year - 1)).filter(isUnfinished).length;
 }
 
 // The whole library, wished for and read books too, to choose a series' books from.
@@ -49,9 +55,35 @@ async function pageOf(userId: string, year: number, id: string, isWide: boolean)
   return Math.max(0, pages.findIndex((page) => page.some((series) => series.id === id))) + 1;
 }
 
+const requireJournal = async (userId: string, year: number) => {
+  if (!(await getJournalYears(userId)).includes(year)) throw new NotFoundError("There's no journal for that year.");
+};
+
+// Copies the year before's unfinished series to the end of a year's list, with the
+// books in their squares, and says how many. Those already on it are left alone.
+// They're the new year's own from then on.
+export async function bringUnfinished(userId: string, year: number): Promise<number> {
+  await requireJournal(userId, year);
+  return transaction(async (tx) => {
+    await seriesModel.lockSeriesLists(userId, tx);
+    const there = await seriesModel.listTrackedSeries(userId, year, tx);
+    const unfinished = (await getTrackedSeries(userId, year - 1, tx)).filter(isUnfinished);
+    const missing = unfinished
+      .filter(({ name }) => !there.some((other) => isSameSeries(other.name, name)))
+      .slice(0, Math.max(0, SERIES_PER_YEAR - there.length));
+    let position = there.at(-1)?.position ?? 0;
+    for (const { name, bookCount, books } of missing) {
+      position += 1;
+      const { id } = await seriesModel.createTrackedSeries(userId, { name, bookCount, year, position }, tx);
+      await seriesModel.replaceSeriesBooks(userId, id, books.map((book) => ({ square: book.square, bookId: book.id })), tx);
+    }
+    return missing.length;
+  });
+}
+
 // Adds a series at the end of a year's list, and says which page it's on.
 export async function addSeries(userId: string, year: number, series: SeriesDetails, isWide: boolean): Promise<number> {
-  if (!(await getJournalYears(userId)).includes(year)) throw new NotFoundError("There's no journal for that year.");
+  await requireJournal(userId, year);
   const list = await seriesModel.listTrackedSeries(userId, year);
   refuseRepeated(list, series.name);
   if (list.length >= SERIES_PER_YEAR) throw new ValidationError(`A year can have at most ${SERIES_PER_YEAR} series.`);

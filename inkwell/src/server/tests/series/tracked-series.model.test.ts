@@ -56,3 +56,10 @@ it("gives a book's squares to another, only in this reader's series without it",
     data: { userBookId: "to" },
   });
 });
+
+it("holds only this reader's lists", async () => {
+  await model.lockSeriesLists("user-1", tx as never);
+  const [sql, ...values] = tx.$queryRaw.mock.calls[0];
+  expect(sql.join("?")).toContain('"User" WHERE "id" = ? FOR NO KEY UPDATE');
+  expect(values).toEqual(["user-1"]);
+});

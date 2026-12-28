@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { SeriesDialogState, TrackedSeries } from "@/types/series.type";
 import { Edit, Plus } from "lucide-react";
 import { useRef, useState } from "react";
+import { BringSeries } from "./BringSeries";
 import { RemoveSeriesDialog } from "./RemoveSeriesDialog";
 import { SeriesBooksDialog } from "./SeriesBooksDialog";
 import { SeriesDialog } from "./SeriesDialog";
@@ -17,15 +18,19 @@ export const SeriesTracker = ({
   page,
   series,
   isLast,
+  unfinished = 0,
 }: Readonly<{
   year: number;
   page: number;
   series: TrackedSeries[];
   isLast: boolean;
+  // How many the year before left unfinished, for an empty tracker.
+  unfinished?: number;
 }>) => {
   const [dialog, setDialog] = useState<SeriesDialogState>();
   const opener = useRef<HTMLElement | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const close = () => setDialog(undefined);
   // A removed series takes its button with it.
   const finalFocus = () =>
@@ -42,7 +47,7 @@ export const SeriesTracker = ({
           Which series are you following this year?
         </p>
       )}
-      <ul>
+      <ul ref={list} tabIndex={-1} aria-label={`Series in ${year}`} className='outline-none'>
         {series.map((one) => (
           <li
             key={one.id}
@@ -76,6 +81,13 @@ export const SeriesTracker = ({
           </li>
         ))}
       </ul>
+      {series.length === 0 && unfinished > 0 && (
+        <BringSeries
+          year={year}
+          count={unfinished}
+          onDone={() => list.current?.focus()}
+        />
+      )}
       {isLast && (
         <Button
           ref={addButton}

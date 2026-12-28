@@ -80,5 +80,9 @@ export function seriesBookLook({ status, finished }: SeriesBookState, year: numb
   return { paint: null, isInk, note: LIST_NOTES[status] };
 }
 
+// Whether a year ended with a square that isn't painted, seen from that year.
+export const isUnfinished = ({ bookCount, books }: Pick<TrackedSeries, "bookCount" | "books">) =>
+  books.filter(({ paint }) => paint).length < bookCount;
+
 // The last square in use, or 0.
 export const lastSquare = (books: readonly Pick<SquareChoice, "square">[]) => Math.max(0, ...books.map(({ square }) => square));

@@ -4,7 +4,7 @@ import { requireUser } from "@/server/auth/auth.guard";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { SERIES_PER_YEAR, seriesPages } from "@/server/series/series.rules";
-import { getTrackedSeries } from "@/server/series/series.service";
+import { countUnfinished, getTrackedSeries } from "@/server/series/series.service";
 import { getJournalYears } from "@/server/stats/stats.service";
 import { getTbrYears } from "@/server/tbr/tbr.service";
 import type { JournalRouteProps } from "@/types/journal.type";
@@ -61,9 +61,10 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
   const { path } = opened.page;
   // Only what the pages that come with this one need.
   const nearby = nearbyPages(pages, path);
-  const [coverMessage, tbr] = await Promise.all([
+  const [coverMessage, tbr, unfinishedSeries] = await Promise.all([
     nearby.some(({ isCover }) => isCover) ? getCoverMessage(user.id, known) : undefined,
     nearby.some(({ section }) => section?.slug === "tbr") ? getTbrYears(user.id, known) : undefined,
+    series.length === 0 && nearby.some(({ section }) => section?.slug === "series") ? countUnfinished(user.id, known) : undefined,
   ]);
   return (
     <Journal
@@ -73,6 +74,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       coverMessage={coverMessage}
       tbr={tbr}
       series={series}
+      unfinishedSeries={unfinishedSeries}
       isWide={isWide}
     />
   );

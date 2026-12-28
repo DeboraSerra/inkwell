@@ -9,7 +9,7 @@ import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
-import { getTrackedSeries } from "@/server/series/series.service";
+import { countUnfinished, getTrackedSeries } from "@/server/series/series.service";
 import { getJournalYears } from "@/server/stats/stats.service";
 import { getTbrYears } from "@/server/tbr/tbr.service";
 import { expectAccessible } from "../../a11y";
@@ -26,7 +26,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn() }));
-vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn() }));
+vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn(), countUnfinished: vi.fn() }));
 vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn() }));
 vi.mock("@/server/notebook/notebook.request", () => ({ isNotebookWide: vi.fn() }));
 vi.mock("@/server/tbr/tbr.service", () => ({ getTbrYears: vi.fn() }));
@@ -144,6 +144,18 @@ describe("the journal", () => {
     vi.mocked(getTrackedSeries).mockResolvedValue(Array.from({ length: 11 }, (_, index) => ({ id: `${index}`, name: `S${index}`, bookCount: 3, books: [] })));
     await show("2026", "series");
     expect(within(screen.getByRole("region", { name: "Series tracker" })).getAllByRole("button", { name: /^Edit/ })).toHaveLength(11);
+  });
+
+  it("offers last year's unfinished series only on an empty tracker", async () => {
+    vi.mocked(countUnfinished).mockResolvedValue(2);
+    const { unmount } = await show("2026", "series");
+    expect(countUnfinished).toHaveBeenCalledExactlyOnceWith("user-1", 2026);
+    expect(screen.getByRole("button", { name: "Bring 2 unfinished from 2025" })).toBeTruthy();
+    unmount();
+    await show("2026", "reviews");
+    vi.mocked(getTrackedSeries).mockResolvedValue([{ id: "a", name: "Dune", bookCount: 6, books: [] }]);
+    await show("2026", "series");
+    expect(countUnfinished).toHaveBeenCalledTimes(1);
   });
 
   it("goes to the last page of series from one that's gone, and has none further", async () => {
