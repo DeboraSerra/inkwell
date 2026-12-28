@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardTropes, fillSquares, fits, newSquares, titleLetter, tropeGenres } from "@/server/challenges/challenge.rules";
+import { cardTropes, countFillable, fillSquares, fits, newSquares, titleLetter, tropeGenres } from "@/server/challenges/challenge.rules";
 import { pickSome } from "@/server/challenges/pick.rules";
 import type { ChallengeBook } from "@/types/challenges.type";
 import { bookWith } from "./book-with";
@@ -67,6 +67,12 @@ describe("filling a card whose squares a book can fit several of", () => {
     expect(filled(squares, [yardSale], [printed, printed, memoir])).toEqual([undefined, "yard sale"]);
     expect(filled(squares, [yardSale], [printed, memoir, memoir])).toEqual(["yard sale", undefined]);
     expect(filled(squares, [yardSale])).toEqual(["yard sale", undefined]);
+  });
+
+  it("counts the squares a TBR could fill, each book in only one", () => {
+    const squares = card("Makes you laugh", "A true story", "A printed book");
+    const [both, comedy] = [bookWith({ tags: ["memoir", "humor"] }), bookWith({ tags: ["humor"] })];
+    expect([[], [both], [both, both], [both, comedy], [comedy, comedy]].map((books) => countFillable(bingo, squares, books))).toEqual([0, 1, 2, 2, 1]);
   });
 
   it("moves a book to another it fits when that lets one more be filled", () => {

@@ -30,6 +30,12 @@ export const popsSooner = (count: number) => LIGHTING_MS - count * popEvery(coun
 // When the banner comes up, with the confetti.
 export const bannerDelay = (count: number) => LIGHTING_MS + DOT_MS / 2 - popsSooner(count);
 
+// A bingo's lines are drawn one after another (11g5), as long as the dots at most.
+const LINE_MS = 450;
+const lineEvery = (count: number) => Math.min(LINE_MS, LIGHTING_MS / count);
+export const lineDelay = (place: number, count: number) => Math.round(place * lineEvery(count));
+export const linesSooner = (count: number) => LIGHTING_MS - count * lineEvery(count);
+
 const BURSTS = 9;
 const SPARKS = 34;
 const RISE_MS = 450;

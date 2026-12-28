@@ -75,11 +75,11 @@ it("starts another trope challenge, of a genre the year doesn't have", async () 
 });
 
 describe("the bingo", () => {
-  const card = (first: string) => ({ prompts: [first, ...Array.from({ length: 23 }, (_, index) => `Prompt ${index}`)], shape: "CAT" as const });
+  const card = (first: string, fillable = 17) => ({ prompts: [first, ...Array.from({ length: 23 }, (_, index) => `Prompt ${index}`)], shape: "CAT" as const, fillable });
   const open = () => fireEvent.click(screen.getByRole("button", { name: "Bingo challenge Start" }));
 
   it("shows a card to shuffle, and starts the one shown", async () => {
-    vi.mocked(dealBingo).mockResolvedValueOnce({ card: card("A classic") }).mockResolvedValueOnce({ card: card("Magic") });
+    vi.mocked(dealBingo).mockResolvedValueOnce({ card: card("A classic") }).mockResolvedValueOnce({ card: card("Magic", 9) });
     render(<PickChallenge year={2026} challenges={[]} tropeGenres={[]} />);
     expect(dealBingo).not.toHaveBeenCalled();
     open();
@@ -87,14 +87,16 @@ describe("the bingo", () => {
     expect(await dialog.findByText("A classic")).toBeTruthy();
     expect(dialog.getAllByRole("listitem")).toHaveLength(25);
     expect(dialog.getAllByRole("listitem")[12].textContent).toBe("Free");
+    expect(dialog.getByText("Your TBR can fill 17 of 24 squares")).toBeTruthy();
     await expectAccessible();
     fireEvent.click(dialog.getByRole("button", { name: "Shuffle" }));
     expect(await dialog.findByText("Magic")).toBeTruthy();
+    expect(dialog.getByText("Your TBR can fill 9 of 24 squares")).toBeTruthy();
     expect(dialog.queryByText("A classic")).toBeNull();
     expect(startChallenge).not.toHaveBeenCalled();
     fireEvent.click(dialog.getByRole("button", { name: "Start" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/journal/2026/challenges/2", { scroll: false }));
-    expect(startChallenge).toHaveBeenCalledExactlyOnceWith(2026, "BINGO", "", card("Magic"));
+    expect(startChallenge).toHaveBeenCalledExactlyOnceWith(2026, "BINGO", "", { prompts: card("Magic").prompts, shape: "CAT" });
   });
 
   it("offers another only once the ones started are full", async () => {
@@ -102,11 +104,14 @@ describe("the bingo", () => {
     const bingo = (id: string, asks: string, isFull: boolean) => ({ id, kind: "BINGO" as const, look: "COVERS" as const, genre: "", shape: "SUN" as const, squares: [{ place: 1, asks, read: isFull ? read : null }], filled: isFull ? 1 : 0 });
     const show = (...challenges: ReturnType<typeof bingo>[]) => <PickChallenge year={2026} challenges={challenges} tropeGenres={[]} />;
     const { rerender } = render(show(bingo("c1", "Magic", false)));
-    expect(screen.getByRole("link", { name: "Bingo challenge 0 of 1" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Bingo challenge 1 0 of 1" })).toBeTruthy();
+    // The line stays, with those started under it.
+    expect(screen.getByText("In progress").closest("li")?.querySelectorAll("li a")).toHaveLength(1);
+    await expectAccessible();
     expect(screen.queryByRole("button", { name: /bingo/i })).toBeNull();
     rerender(show(bingo("c1", "Magic", true)));
     vi.mocked(dealBingo).mockResolvedValue({ card: card("A classic") });
-    fireEvent.click(screen.getByRole("button", { name: "Another bingo challenge Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bingo challenge Start" }));
     expect(await within(await screen.findByRole("dialog")).findByText("A classic")).toBeTruthy();
     expect(dealBingo).toHaveBeenCalledWith(2026);
     // Started: its dialog closes, and the two are told apart.

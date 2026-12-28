@@ -5,8 +5,8 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/server/auth/auth.guard";
 import { DomainError } from "@/server/errors";
-import type { ChallengeResult, DealResult, SuggestionsResult } from "@/types/challenges.type";
-import { bingoDealInput, challengeGenreInput, challengeIdInput, challengeKindInput, challengeLookInput, challengeYearInput, suggestionsInput } from "./challenge.schema";
+import type { ChallengeResult, ChoicesResult, DealResult, SuggestionsResult } from "@/types/challenges.type";
+import { bingoDealInput, challengeGenreInput, challengeIdInput, challengeKindInput, challengeLookInput, challengeYearInput, newReadInput, squareInput } from "./challenge.schema";
 import * as challengeService from "./challenge.service";
 
 const INVALID_REQUEST = "That challenge couldn't be read. Reload the page and try again.";
@@ -50,7 +50,7 @@ export async function dealBingo(year: unknown): Promise<DealResult> {
 
 export async function loadSuggestions(id: unknown, place: unknown): Promise<SuggestionsResult> {
   const user = await requireUser();
-  const square = suggestionsInput.safeParse({ id, place });
+  const square = squareInput.safeParse({ id, place });
   if (!square.success) return { error: INVALID_REQUEST };
   try {
     return { suggestions: await challengeService.suggestBooks(user.id, square.data.id, square.data.place) };
@@ -58,6 +58,26 @@ export async function loadSuggestions(id: unknown, place: unknown): Promise<Sugg
     if (problem instanceof DomainError) return { error: problem.message };
     throw problem;
   }
+}
+
+export async function loadSquareChoices(id: unknown, place: unknown): Promise<ChoicesResult> {
+  const user = await requireUser();
+  const square = squareInput.safeParse({ id, place });
+  if (!square.success) return { error: INVALID_REQUEST };
+  try {
+    return { choices: await challengeService.listSquareChoices(user.id, square.data.id, square.data.place) };
+  } catch (problem) {
+    if (problem instanceof DomainError) return { error: problem.message };
+    throw problem;
+  }
+}
+
+export async function changeSquareBook(id: unknown, place: unknown, readId: unknown): Promise<ChallengeResult> {
+  const user = await requireUser();
+  const square = squareInput.safeParse({ id, place });
+  const read = newReadInput.safeParse(readId);
+  if (!square.success || !read.success) return { error: INVALID_REQUEST };
+  return save(() => challengeService.changeSquareBook(user.id, square.data.id, square.data.place, read.data));
 }
 
 export async function changeChallengeLook(id: unknown, look: unknown): Promise<ChallengeResult> {

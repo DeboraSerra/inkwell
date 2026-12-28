@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
-import { changeChallengeLook, dealBingo, loadSuggestions, removeChallenge, startChallenge } from "@/server/challenges/challenge.controller";
+import { changeChallengeLook, changeSquareBook, dealBingo, loadSquareChoices, loadSuggestions, removeChallenge, startChallenge } from "@/server/challenges/challenge.controller";
 import * as service from "@/server/challenges/challenge.service";
 import { ValidationError } from "@/server/errors";
 
@@ -32,7 +32,7 @@ it("changes the signed-in reader's challenges, and refreshes the journal", async
 const dune = { id: "b1", title: "Dune", authors: ["Frank Herbert"], coverUrl: null };
 
 it("deals the signed-in reader a bingo card without refreshing", async () => {
-  const card = { prompts: ["A classic"], shape: "CAT" as const };
+  const card = { prompts: ["A classic"], shape: "CAT" as const, fillable: 1 };
   vi.mocked(service.dealBingo).mockResolvedValueOnce(card).mockRejectedValueOnce(new ValidationError("None left.")).mockRejectedValueOnce(new Error("bug"));
   expect(await dealBingo(2026)).toEqual({ card });
   expect(service.dealBingo).toHaveBeenCalledWith("user-1", 2026);
@@ -61,6 +61,11 @@ it("refuses what isn't a year, a challenge or a square", async () => {
     startChallenge(2026, "TROPES", "x".repeat(101)),
     changeChallengeLook(ID, "PHOTOS"),
     changeChallengeLook("c1", "TITLES"),
+    loadSquareChoices(ID, 0),
+    changeSquareBook(ID, 0, null),
+    changeSquareBook(ID, 4, "r1"),
+    changeSquareBook(ID, 4, undefined),
+    changeSquareBook("c1", 4, ID),
     loadSuggestions(ID, 0),
     loadSuggestions(ID, "4"),
     loadSuggestions(null, 4),
@@ -78,4 +83,16 @@ it("says why a service refused, and lets a bug through", async () => {
   await expect(changeChallengeLook(ID, "COVERS")).rejects.toThrow("bug");
   expect(await loadSuggestions(ID, 4)).toEqual({ error: "Gone." });
   await expect(loadSuggestions(ID, 4)).rejects.toThrow("bug");
+});
+
+it("changes the book of the signed-in reader's square, and says why when it can't", async () => {
+  vi.mocked(service.listSquareChoices).mockResolvedValueOnce([{ ...dune, isFitting: true }]).mockRejectedValueOnce(new ValidationError("Changed.")).mockRejectedValueOnce(new Error("bug"));
+  expect(await loadSquareChoices(ID, 4)).toEqual({ choices: [{ ...dune, isFitting: true }] });
+  expect(service.listSquareChoices).toHaveBeenCalledWith("user-1", ID, 4);
+  expect(await loadSquareChoices(ID, 4)).toEqual({ error: "Changed." });
+  await expect(loadSquareChoices(ID, 4)).rejects.toThrow("bug");
+  expect(revalidatePath).not.toHaveBeenCalled();
+  expect([await changeSquareBook(ID, 4, ID), await changeSquareBook(ID, 5, null)]).toEqual([{}, {}]);
+  expect(vi.mocked(service.changeSquareBook).mock.calls).toEqual([["user-1", ID, 4, ID], ["user-1", ID, 5, null]]);
+  expect(revalidatePath).toHaveBeenCalledTimes(2);
 });

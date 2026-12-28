@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { type BingoShape, type ChallengeKind, type ChallengeLook, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
-import type { StoredSquare } from "@/types/challenges.type";
+import type { SquareChange, StoredSquare } from "@/types/challenges.type";
 import type { Db, Tx } from "@/types/server.type";
 
 // Every query is of one reader's challenges only.
@@ -15,7 +15,7 @@ const CARD = {
   genre: true,
   number: true,
   shape: true,
-  squares: { select: { place: true, asks: true }, orderBy: { place: "asc" } },
+  squares: { select: { place: true, asks: true, readId: true, keptEmpty: true, passedOver: true }, orderBy: { place: "asc" } },
 } as const;
 
 // The order of their pages: by kind, then as they were started.
@@ -77,6 +77,15 @@ export async function createChallenge(
 
 export async function updateLook(userId: string, id: string, look: ChallengeLook, db: Db = prisma) {
   return (await db.challenge.updateMany({ where: { id, userId }, data: { look } })).count > 0;
+}
+
+// Only a square still as it was read: `from` is the read stored on it. False once changed.
+export async function changeSquare(userId: string, challengeId: string, place: number, from: string | null, change: SquareChange, db: Db = prisma) {
+  const { count } = await db.challengeSquare.updateMany({
+    where: { challengeId, place, readId: from, keptEmpty: false, challenge: { userId } },
+    data: { readId: change.readId, keptEmpty: change.keptEmpty, passedOver: change.passedOver },
+  });
+  return count > 0;
 }
 
 export async function deleteChallenge(userId: string, id: string, db: Db = prisma) {

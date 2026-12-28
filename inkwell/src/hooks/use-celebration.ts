@@ -5,8 +5,8 @@ import { type RefObject, useEffect, useState } from "react";
 import { usePageState } from "./use-page-state";
 
 // Plays an animation, when there's one to play, each time its page of the notebook opens: once it
-// has landed, not while it turns, nor when a page pulled a little is put back.
-export function useCelebration(hasAnimation: boolean, place: RefObject<HTMLElement | null>): CelebrationPhase {
+// has landed, not while it turns, nor when a page pulled a little is put back. It plays again on an open page when `round` goes up.
+export function useCelebration(hasAnimation: boolean, place: RefObject<HTMLElement | null>, round = 0): CelebrationPhase {
   const page = usePageState();
   const [phase, setPhase] = useState<CelebrationPhase>("waiting");
 
@@ -19,10 +19,15 @@ export function useCelebration(hasAnimation: boolean, place: RefObject<HTMLEleme
   }, [hasAnimation, page, place]);
 
   useEffect(() => {
+    if (round > 0) setPhase((now) => (now === "waiting" || prefersStill() ? now : "playing"));
+  }, [round]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another round while one plays starts its time over
+  useEffect(() => {
     if (phase !== "playing" || !hasAnimation) return;
     const timer = setTimeout(() => setPhase("done"), CELEBRATION_MS);
     return () => clearTimeout(timer);
-  }, [phase, hasAnimation]);
+  }, [phase, hasAnimation, round]);
 
   return hasAnimation ? phase : "done";
 }

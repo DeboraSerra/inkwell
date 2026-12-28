@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BingoShape } from "@/generated/prisma/enums";
 import * as model from "@/server/challenges/challenge.model";
-import { changeLook, dealBingo, getChallenges, getStartedCards, getTropeGenres, removeChallenge, startChallenge, suggestBooks } from "@/server/challenges/challenge.service";
+import { changeLook, changeSquareBook, dealBingo, getChallenges, getStartedCards, getTropeGenres, listSquareChoices, removeChallenge, startChallenge, suggestBooks } from "@/server/challenges/challenge.service";
 import { bingoSquares, PROMPTS } from "@/server/challenges/bingo.rules";
+import type { SquareChange } from "@/types/challenges.type";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { listTopics } from "@/server/books/book.service";
 import { getJournalYears } from "@/server/stats/stats.service";
@@ -28,7 +29,7 @@ const read = (id: string, title: string, genre?: string, trope?: string) => ({
   endedAtPrecision: "DAY" as const,
   userBook: { id: `book-${id}`, coverUrl: null as string | null, ...own, book: { title, authors: [] as string[], coverUrl: "https://covers.test/catalog", ...catalog(genre, trope) } },
 });
-const square = (place: number, asks: string) => ({ place, asks });
+const square = (place: number, asks: string, change: Partial<SquareChange> = {}) => ({ place, asks, readId: null, keptEmpty: false, passedOver: [], ...change });
 const alphabet = { id: "c1", year: 2026, kind: "ALPHABET" as const, look: "TITLES" as const, genre: "", number: 1, shape: null, squares: [square(3, "C"), square(4, "D"), square(5, "E")] };
 
 beforeEach(() => {
@@ -172,7 +173,7 @@ describe("the tropes challenge", () => {
 
 describe("the bingo", () => {
   const [prompts, others] = [PROMPTS.slice(0, 24), PROMPTS.slice(24, 48)].map((some) => some.map(({ asks }) => asks));
-  const card = (id: string, number: number, squares: { place: number; asks: string }[]) => ({ id, year: 2026, kind: "BINGO" as const, look: "COVERS" as const, genre: "", number, shape: "CAT" as const, squares });
+  const card = (id: string, number: number, squares: { place: number; asks: string }[]) => ({ id, year: 2026, kind: "BINGO" as const, look: "COVERS" as const, genre: "", number, shape: "CAT" as const, squares: squares.map((one) => ({ ...square(one.place, one.asks), ...one })) });
 
   it("deals a card, others each time, without keeping it", async () => {
     vi.mocked(model.listTbrBooks).mockResolvedValue([]);
@@ -180,6 +181,7 @@ describe("the bingo", () => {
     expect(new Set(first.prompts).size).toBe(24);
     expect(second.prompts).not.toEqual(first.prompts);
     expect(Object.values(BingoShape)).toContain(first.shape);
+    expect(first.fillable).toBe(0);
     expect(model.listTbrBooks).toHaveBeenCalledWith("user-1");
     expect(model.createChallenge).not.toHaveBeenCalled();
   });
@@ -249,5 +251,84 @@ describe("the bingo", () => {
     await expect(startChallenge("user-1", 2026, "BINGO")).rejects.toThrow(ValidationError);
     await expect(startChallenge("user-1", 2026, "BINGO", "Romance", { prompts, shape: "CAT" })).rejects.toThrow(ValidationError);
     expect(model.createChallenge).not.toHaveBeenCalled();
+  });
+
+  describe("changing a square's book", () => {
+    const first = (change?: Partial<SquareChange>) => card("c4", 1, [square(1, "A classic", change), square(2, "Magic")]);
+    const show = (...cards: ReturnType<typeof card>[]) => {
+      vi.mocked(model.findChallenge).mockResolvedValue(cards[0]);
+      vi.mocked(model.listChallenges).mockResolvedValue(cards);
+    };
+    const titles = async () => (await getChallenges("user-1", 2026)).map(({ squares }) => squares.map(({ read: one, isChanged }) => [one?.title, isChanged]));
+
+    beforeEach(() => {
+      vi.mocked(model.listTbrBooks).mockResolvedValue([]);
+      vi.mocked(model.changeSquare).mockResolvedValue(true);
+      vi.mocked(model.listFinishedReads).mockResolvedValue([read("r1", "Dracula", "Classics"), read("r2", "Zorro", "Classics"), read("r3", "Dune", "Fantasy"), read("r4", "Emma", "Romance")]);
+      show(first());
+    });
+
+    it("offers the year's finished books that are on no bingo, those that fit first", async () => {
+      expect((await listSquareChoices("user-1", "c4", 1)).map(({ id, isFitting }) => [id, isFitting])).toEqual([["r2", true], ["r3", false], ["r4", false]]);
+      expect(model.findChallenge).toHaveBeenCalledWith("user-1", "c4");
+      show(first(), card("c5", 2, [square(1, "A romance")]));
+      expect((await listSquareChoices("user-1", "c4", 1)).map(({ title }) => title)).toEqual(["Zorro", "Dune"]);
+    });
+
+    it("keeps the one chosen, though it doesn't fit, and only once", async () => {
+      await changeSquareBook("user-1", "c4", 1, "r3");
+      const change = { readId: "r3", keptEmpty: false, passedOver: ["r1"] };
+      expect(model.changeSquare).toHaveBeenCalledExactlyOnceWith("user-1", "c4", 1, null, change);
+      show(first(change));
+      expect(await titles()).toEqual([[["Dune", true], [undefined, false]]]);
+      await expect(changeSquareBook("user-1", "c4", 1, "r2")).rejects.toThrow("already changed");
+      await expect(listSquareChoices("user-1", "c4", 1)).rejects.toThrow("already changed");
+    });
+
+    it("leaves it empty until a new read fits", async () => {
+      await changeSquareBook("user-1", "c4", 1, null);
+      const change = { readId: null, keptEmpty: true, passedOver: ["r1", "r2", "r3", "r4"] };
+      expect(model.changeSquare).toHaveBeenCalledWith("user-1", "c4", 1, null, change);
+      show(first(change));
+      expect(await titles()).toEqual([[[undefined, true], [undefined, false]]]);
+      vi.mocked(model.listFinishedReads).mockResolvedValue([read("r1", "Dracula", "Classics"), read("r9", "Persuasion", "Classics")]);
+      expect(await titles()).toEqual([[["Persuasion", true], [undefined, false]]]);
+    });
+
+    it("keeps a chosen book off the other cards, whichever comes first", async () => {
+      show(card("c4", 1, [square(1, "A classic")]), card("c5", 2, [square(1, "Magic", { readId: "r1", passedOver: ["r3"] })]));
+      expect(await titles()).toEqual([[["Zorro", false]], [["Dracula", true]]]);
+    });
+
+    it("fills by itself again when the chosen read is gone", async () => {
+      show(first({ readId: "gone", passedOver: ["r1"] }));
+      expect(await titles()).toEqual([[["Zorro", false], [undefined, false]]]);
+    });
+
+    it("adds one to an empty square, which is its one change", async () => {
+      expect((await listSquareChoices("user-1", "c4", 2)).map(({ id }) => id)).toEqual(["r3", "r4", "r2"]);
+      await changeSquareBook("user-1", "c4", 2, "r4");
+      const change = { readId: "r4", keptEmpty: false, passedOver: [] };
+      expect(model.changeSquare).toHaveBeenCalledExactlyOnceWith("user-1", "c4", 2, null, change);
+      show(card("c4", 1, [square(1, "A classic"), square(2, "Magic", change)]));
+      expect(await titles()).toEqual([[["Dracula", false], ["Emma", true]]]);
+      await expect(changeSquareBook("user-1", "c4", 2, "r3")).rejects.toThrow("already changed");
+    });
+
+    it("refuses one that's used, unknown or on another challenge, and emptying an empty square", async () => {
+      for (const id of ["r1", "r99"]) await expect(changeSquareBook("user-1", "c4", 1, id)).rejects.toThrow("can't be chosen");
+      await expect(changeSquareBook("user-1", "c4", 2, null)).rejects.toThrow("no book to take out");
+      await expect(changeSquareBook("user-1", "c4", 9, "r2")).rejects.toThrow(NotFoundError);
+      vi.mocked(model.findChallenge).mockResolvedValue(alphabet);
+      await expect(changeSquareBook("user-1", "c1", 4, "r2")).rejects.toThrow("Only a bingo's");
+      vi.mocked(model.findChallenge).mockResolvedValue(null);
+      await expect(listSquareChoices("user-2", "c4", 1)).rejects.toThrow(NotFoundError);
+      expect(model.changeSquare).not.toHaveBeenCalled();
+    });
+
+    it("says so when it was changed meanwhile", async () => {
+      vi.mocked(model.changeSquare).mockResolvedValue(false);
+      await expect(changeSquareBook("user-1", "c4", 1, "r2")).rejects.toThrow("already changed");
+    });
   });
 });

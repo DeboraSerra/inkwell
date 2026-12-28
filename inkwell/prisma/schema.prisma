@@ -535,9 +535,8 @@ model Challenge {
   @@unique([userId, year, kind, genre, number])
 }
 
-// Squares fill by themselves (challenge.rules.ts), the bingo's too, so which read is
-// in one isn't stored. The read and `keptEmpty` were for books the reader chooses,
-// which no challenge has (11g2, 11g4).
+// Squares fill by themselves (challenge.rules.ts), so which read is in one isn't stored,
+// except on a bingo, where the reader can change each square's book once.
 model ChallengeSquare {
   id          String       @id @default(uuid())
   challenge   Challenge    @relation(fields: [challengeId], references: [id], onDelete: Cascade)
@@ -547,10 +546,14 @@ model ChallengeSquare {
   // What it wants: a letter in the alphabet, a trope's name, or a bingo prompt. The
   // bingo's free square, place 13, isn't stored.
   asks        String
+  // The read the reader chose instead.
   read        ReadThrough? @relation(fields: [readId], references: [id], onDelete: SetNull)
   readId      String?
-  // The reader took its book out, so nothing fills it until they choose one.
+  // The reader took its book out without choosing another.
   keptEmpty   Boolean      @default(false)
+  // Reads that no longer fill it by themselves: the one taken out first, and for a square
+  // left empty, all those finished by then, so only a new one can.
+  passedOver  String[]     @default([])
 
   @@unique([challengeId, place])
   @@unique([challengeId, readId])

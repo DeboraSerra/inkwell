@@ -3,13 +3,13 @@
 import type { Challenge } from "@/types/challenges.type";
 import { AllChallenges } from "../AllChallenges";
 import { RemoveChallenge } from "../RemoveChallenge";
-import { BingoCard } from "./BingoCard";
+import { PlayedBingo } from "./PlayedBingo";
 
 // The bingo's own page (11g4): its card, and how many squares have a book. The free
 // one isn't counted.
 export const BingoChallenge = ({ year, challenge }: Readonly<{ year: number; challenge: Challenge }>) => (
   <>
-    <BingoCard squares={challenge.squares} shape={challenge.shape ?? "HEART"} className='h-[calc(26.25rem+var(--page-extra))] @4xl:h-[calc(28rem+var(--page-extra))]' />
+    <PlayedBingo challenge={challenge} className='h-[calc(26.25rem+var(--page-extra))] @4xl:h-[calc(28rem+var(--page-extra))]' />
     <div className='mt-2 flex items-center justify-center gap-2'>
       <AllChallenges year={year} />
       <p>

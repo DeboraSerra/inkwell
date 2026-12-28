@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   challenge: { findMany: vi.fn(), findFirst: vi.fn(), createManyAndReturn: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn() },
-  challengeSquare: { createMany: vi.fn() },
+  challengeSquare: { createMany: vi.fn(), updateMany: vi.fn() },
   readThrough: { findMany: vi.fn() },
   userBook: { findMany: vi.fn() },
 }));
@@ -50,4 +50,11 @@ it("changes the look of only this reader's", async () => {
   db.challenge.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
   expect([await model.updateLook("user-1", "c1", "TITLES"), await model.updateLook("user-1", "c1", "TITLES")]).toEqual([true, false]);
   expect(db.challenge.updateMany).toHaveBeenCalledWith({ where: { id: "c1", userId: "user-1" }, data: { look: "TITLES" } });
+});
+
+it("changes a square of only this reader's, while it's as it was read", async () => {
+  db.challengeSquare.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+  const change = { readId: "r2", keptEmpty: false, passedOver: ["r1"] };
+  expect([await model.changeSquare("user-1", "c1", 3, null, change), await model.changeSquare("user-1", "c1", 3, null, change)]).toEqual([true, false]);
+  expect(db.challengeSquare.updateMany).toHaveBeenCalledWith({ where: { challengeId: "c1", place: 3, readId: null, keptEmpty: false, challenge: { userId: "user-1" } }, data: change });
 });

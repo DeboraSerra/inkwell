@@ -495,21 +495,31 @@ Cards of squares, each filled by a finished read of the year. One way of storing
 - **Done when:** a card can be made and started on a phone.
 - **Outcome:** `components/pages/journal/challenges/bingo/` (`StartBingo.tsx`, `BingoCard.tsx`, `BingoChallenge.tsx`), `bingo.rules.ts`, `challenge-book.rules.ts` and `pick.rules.ts` in `server/challenges/`. Chosen by the user on 2026-12-28:
   - **Prompts come from a ready list only** (98 of them, `PROMPTS`), and **squares fill by themselves**, so each prompt is one Inkwell can check: genre, tags, length category, format, title, number of authors and reading dates. None uses page counts or publication years, which most imported books don't have.
-  - **Starting** opens a dialog with a card. "Shuffle" deals another; single squares can't be swapped. Nothing is stored until "Start", which sends the card seen, checked against the list.
+  - **Starting** opens a dialog with a card. "Shuffle" deals another; single squares can't be swapped. Under it, how many squares the reader's TBR can fill, each book in only one (`countFillable`). Nothing is stored until "Start", which sends the card seen, checked against the list.
   - **The hardest squares are filled first** (`fillSquares`, asked by the user): those the fewest books of the TBR fit, so a printed memoir goes in "A true story" before "A printed book". A book is on a card only once, even when read twice in the year, and moves to another square it fits when that lets one more be filled.
   - **18 easy and 6 hard:** the hard ones are drawn from the prompts no TBR book fits, or in a big TBR, from the 12 that the fewest fit.
   - **The look** is a printed white card with a navy "BINGO" header, slightly crooked, with a gold shape on filled squares, whose prompt still shows. Each card has one shape, dealt at random with its prompts: heart, star, flower, cat, sun or apple (`Challenge.shape`, `lib/bingo-shapes.ts`).
   - **Another bingo** can start once all of the year's are full (`canStartBingo`), checked on the server too. No prompt is on two of a year's cards, so there are at most four. A book is on only one of them, the first started filling first. Two or more are numbered, as the trope challenges are (`Challenge.number`, which is part of the unique key).
   - Prompts are stored by what they say in `ChallengeSquare.asks`, as the tropes are; the free square (place 13) isn't stored or counted.
-- **Also asked by the user:** on the first page, trope challenges started are listed under "Trope challenge", which stays there, as "All started", with none left. Each challenge's page has "All challenges" in its bottom left corner, back to that page. The link back from the bingo to the trope challenges only says "Trope challenges".
+- **Also asked by the user:** on the first page, trope challenges started are listed under "Trope challenge", which stays there, as "All started", with none left. So are the bingos under "Bingo challenge", always numbered; its line says "In progress" while one is still to fill. Each challenge's page has "All challenges" in its bottom left corner, back to that page. The link back from the bingo to the trope challenges only says "Trope challenges".
 - **For the user:** Supabase also needs the migrations `20261229000000_add_bingo_challenge` and `20261229010000_add_bingo_shapes` before the next deploy. They're applied to the local database.
 
 ### 11g5 — Bingo: playing
 
+✅ Built on 2026-12-28.
+
 - **Build:** counting lines: rows, columns and diagonals. Squares already fill by themselves (11g4). Opening one says its book, or suggests some from the TBR, as in the other challenges.
-- **A line** is announced in words and marked with more than color. The free square counts.
-- **Tests:** each kind of line, two at once, a full card, and a line lost when a read is removed.
+- **Tests:** each kind of line, two at once, a full card, a line lost when a read is removed, and when each celebration plays.
 - **Done when:** a line made by the last square is noticed at once.
+- **Outcome:** `bingo-lines.rules.ts` (`madeLines`), `PlayedBingo.tsx` and `BingoLines.tsx`. Chosen by the user on 2026-12-28:
+  - **A line** is a red pen line drawn across its squares, whose prompts still show through. The free square counts. Lines are also said in words for screen readers.
+  - **Lines** draw themselves and end in confetti, each time the page opens, then fade away. Without animations, they stay.
+  - **A full card** has no pen lines, since all twelve hide it. It's stamped again square by square, then fireworks, each time the page opens.
+  - **A book that finishes a line or the card** while its page is open starts the celebration too, for only what it finished (`useBingoCelebration`).
+  - A square's popup is the other challenges', and on a filled one, "Change book" (`ChangeBook.tsx`).
+  - **Each square's book can be changed once** (bingo only), for any book finished that year that isn't on one of the year's bingos, those that seem to fit listed first and apart from the others, or for none: the square then stays empty until a new read fits. Kept in `ChallengeSquare.readId`, `keptEmpty` and `passedOver` (the reads that no longer fill it by themselves). If the chosen read is deleted or leaves the year, the square fills by itself again and can be changed again.
+  - **An empty square** has two tabs: the TBR's suggestions, then the same finished books to put one in it (`AddFinishedBook`). That is its one change, so a square the reader emptied only has the suggestions.
+- **For the user:** Supabase also needs the migration `20261229020000_add_square_passed_over` before the next deploy. It's applied to the local database.
 
 ## 11h — Book of the month, the matrix and the year
 

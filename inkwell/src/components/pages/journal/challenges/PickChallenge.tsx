@@ -24,9 +24,9 @@ import { StartBingo } from "./bingo/StartBingo";
 // The first page of the challenges (11g2), drawn like the contents, as asked by
 // the user: a line starts its challenge and opens its page, or only opens it when the
 // year has it. The tropes ask for a genre first, and
-// can be started once for each (11g3): theirs are listed under their line, which stays
-// even with all of them started (asked by the user). The bingo shows its card first (11g4),
-// and offers another once those started are full.
+// can be started once for each (11g3). The bingo shows its card first (11g4), and
+// offers another once those started are full. Both have those started listed under their
+// line, which always stays (asked by the user).
 export const PickChallenge = ({
   year,
   challenges,
@@ -44,8 +44,8 @@ export const PickChallenge = ({
   };
   const genresLeft = tropeGenres.filter(({ name }) => !challenges.some((one) => one.kind === "TROPES" && one.genre === name));
   const numbers = challengeNumbers(challenges);
-  // Two bingos have the same name, so their numbers tell them apart.
-  const nameOf = (one: Challenge, index: number) => (one.kind === "BINGO" && numbers[index] ? `${challengeName(one)} ${numbers[index]}` : challengeName(one));
+  // Bingos have the same name as their line, so even the only one has its number.
+  const nameOf = (one: Challenge, index: number) => (one.kind === "BINGO" ? `${challengeName(one)} ${numbers[index] ?? 1}` : challengeName(one));
   const linesOf = (kind: ChallengeInfo["kind"]) =>
     challenges.map(
       (one, index) =>
@@ -62,11 +62,20 @@ export const PickChallenge = ({
         ),
     );
   const isStarted = (kind: ChallengeInfo["kind"]) => challenges.some((one) => one.kind === kind);
+  const startedUnder = (kind: ChallengeInfo["kind"]) => isStarted(kind) && <ul className='pl-5 @max-xs:pl-3 @max-xs:text-base'>{linesOf(kind)}</ul>;
+  const lineSaying = (name: string, why: string) => (
+    <p className={cn(CONTENTS_LINE, "pointer-events-none")}>
+      <ContentsLine name={name}>
+        <span>{why}</span>
+      </ContentsLine>
+    </p>
+  );
+  const hasBingoToFill = challenges.some((one) => one.kind === "BINGO" && one.filled < one.squares.length);
   return (
     <ul className='mx-auto max-w-md'>
       {CHALLENGES.map((info) => (
         <Fragment key={info.kind}>
-          {info.kind !== "TROPES" && linesOf(info.kind)}
+          {info.kind === "ALPHABET" && linesOf(info.kind)}
           {info.kind === "TROPES" && (
             <li>
               {genresLeft.length > 0 ? (
@@ -96,22 +105,23 @@ export const PickChallenge = ({
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <p className={cn(CONTENTS_LINE, "pointer-events-none")}>
-                  <ContentsLine name={info.name}>
-                    <span>All started</span>
-                  </ContentsLine>
-                </p>
+                lineSaying(info.name, "All started")
               )}
-              {isStarted("TROPES") && <ul className='pl-5 @max-xs:pl-3 @max-xs:text-base'>{linesOf("TROPES")}</ul>}
+              {startedUnder(info.kind)}
             </li>
           )}
-          {info.kind === "BINGO" && canStartBingo(challenges) && (
+          {info.kind === "BINGO" && (
             <li>
-              <StartBingo key={challenges.length} year={year} isStarting={isStarting} onStart={(card) => start(info, "", card)} className={cn(CONTENTS_LINE, "cursor-pointer")}>
-                <ContentsLine name={isStarted("BINGO") ? "Another bingo challenge" : info.name}>
-                  <span>Start</span>
-                </ContentsLine>
-              </StartBingo>
+              {canStartBingo(challenges) ? (
+                <StartBingo key={challenges.length} year={year} isStarting={isStarting} onStart={(card) => start(info, "", card)} className={cn(CONTENTS_LINE, "cursor-pointer")}>
+                  <ContentsLine name={info.name}>
+                    <span>Start</span>
+                  </ContentsLine>
+                </StartBingo>
+              ) : (
+                lineSaying(info.name, hasBingoToFill ? "In progress" : "All started")
+              )}
+              {startedUnder(info.kind)}
             </li>
           )}
           {info.kind === "ALPHABET" && !isStarted("ALPHABET") && (

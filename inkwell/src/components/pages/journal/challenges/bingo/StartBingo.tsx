@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from "@/components/ui/toast";
 import { bingoSquares } from "@/server/challenges/bingo.rules";
 import { dealBingo } from "@/server/challenges/challenge.controller";
-import type { BingoDeal, DealResult } from "@/types/challenges.type";
+import type { BingoDeal, DealResult, DealtBingo } from "@/types/challenges.type";
 import { Shuffle } from "lucide-react";
 import { type ReactNode, startTransition, useState, useTransition } from "react";
 import { BingoCard } from "./BingoCard";
@@ -18,7 +18,7 @@ export const StartBingo = ({
   children,
 }: Readonly<{ year: number; isStarting: boolean; onStart: (card: BingoDeal) => void; className: string; children: ReactNode }>) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [card, setCard] = useState<BingoDeal>();
+  const [card, setCard] = useState<DealtBingo>();
   const prompts = card?.prompts ?? [];
   const [isDealing, startDealing] = useTransition();
   const deal = () => {
@@ -48,14 +48,15 @@ export const StartBingo = ({
         <div aria-busy={isDealing} className='px-0.5'>
           <BingoCard squares={bingoSquares(prompts).map((square) => ({ ...square, read: null }))} shape={card?.shape ?? "HEART"} className='h-88' />
         </div>
-        <p role='status' className='sr-only'>
-          {isDealing ? "Dealing a card" : prompts.length > 0 && `A card starting with ${prompts.slice(0, 3).join(", ")}`}
+        <p role='status' className='min-h-5 text-center text-sm'>
+          <span className='sr-only'>{isDealing ? "Dealing a card." : card && `A card starting with ${prompts.slice(0, 3).join(", ")}.`} </span>
+          {card && `Your TBR can fill ${card.fillable} of ${prompts.length} squares`}
         </p>
         <DialogFooter className='flex-row justify-end'>
           <Button type='button' variant='outline' aria-disabled={isDealing || isStarting} onClick={deal}>
             <Shuffle aria-hidden /> Shuffle
           </Button>
-          <Button type='button' aria-disabled={isDealing || isStarting || !card} onClick={() => !isDealing && card && onStart(card)}>
+          <Button type='button' aria-disabled={isDealing || isStarting || !card} onClick={() => !isDealing && card && onStart({ prompts, shape: card.shape })}>
             Start
           </Button>
         </DialogFooter>

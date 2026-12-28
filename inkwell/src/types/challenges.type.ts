@@ -55,7 +55,13 @@ export type BingoDeal = { prompts: string[]; shape: BingoShape };
 // How a shape is drawn, in a 24 × 24 square.
 export type BingoShapePath = { path: string; corner: number };
 
-export type DealResult = { card?: BingoDeal; error?: string };
+// With how many of its squares the reader's TBR could fill, each book in only one.
+export type DealtBingo = BingoDeal & { fillable: number };
+
+export type DealResult = { card?: DealtBingo; error?: string };
+
+// Five squares in a row, a column or a diagonal. `name` is as in "You made row 1".
+export type BingoLine = { id: string; name: string; places: number[] };
 
 // The card a square is on: its kind, and its genre, empty for
 // all but the tropes.
@@ -70,8 +76,13 @@ export type TropeGenre = { name: string; covered: number; tropes: number };
 // A square as stored: `asks` is what it wants, such as a letter or a trope.
 export type StoredSquare = { place: number; asks: string };
 
-// The same with the read that fills it.
-export type ChallengeSquare = StoredSquare & { read: ChallengeRead | null };
+// How the reader changed a bingo square's book, as stored: the read they chose, or none.
+// `passedOver` are the reads that don't fill it by themselves, first the one taken out.
+export type SquareChange = { readId: string | null; keptEmpty: boolean; passedOver: string[] };
+
+// The same with the read that fills it. `isChanged` once the reader changed its book,
+// which they can do once.
+export type ChallengeSquare = StoredSquare & { read: ChallengeRead | null; isChanged?: boolean };
 
 // One the reader can start.
 export type ChallengeInfo = { kind: ChallengeKind; name: string };
@@ -81,6 +92,12 @@ export type ChallengeResult = { error?: string; place?: number };
 
 // Books waiting in the TBR that would fill a square.
 export type SuggestionsResult = { suggestions?: ListedBook[]; error?: string };
+
+// A book that can take the place of a square's, and whether it seems to fit. The id is
+// of the read.
+export type SquareChoice = ListedBook & { isFitting: boolean };
+
+export type ChoicesResult = { choices?: SquareChoice[]; error?: string };
 
 export type Challenge = {
   id: string;

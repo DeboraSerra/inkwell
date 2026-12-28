@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CELEBRATION_MS, dotDelays, drawConfetti, drawFireworks, LIGHTING_MS, litBy, planConfetti, planFireworks, popDelay, popsSooner } from "@/lib/goal-celebration";
+import { CELEBRATION_MS, dotDelays, drawConfetti, drawFireworks, LIGHTING_MS, lineDelay, linesSooner, litBy, planConfetti, planFireworks, popDelay, popsSooner } from "@/lib/goal-celebration";
 
 it("lights the days up from none to all", () => {
   expect([litBy(0, 200), litBy(LIGHTING_MS / 2, 200), litBy(LIGHTING_MS, 200), litBy(LIGHTING_MS * 2, 200)]).toEqual([0, 100, 200, 200]);
@@ -10,6 +10,13 @@ it("lights the bottom row first, from January, and the top one last", () => {
   expect([...delays.keys()]).toEqual(["2026-01-31", "2026-03-31", "2026-02-15", "2026-01-01"]);
   expect([...delays.values()]).toEqual([0, 0.25, 0.5, 0.75].map((part) => part * LIGHTING_MS));
   expect(dotDelays([]).size).toBe(0);
+});
+
+it("draws a bingo's lines one after another, in the time of the dots at most", () => {
+  expect([0, 1].map((place) => lineDelay(place, 2))).toEqual([0, 450]);
+  expect(linesSooner(2)).toBe(LIGHTING_MS - 900);
+  expect(lineDelay(11, 12)).toBeLessThan(LIGHTING_MS);
+  expect(linesSooner(12)).toBeCloseTo(0);
 });
 
 it("ends within five seconds", () => {

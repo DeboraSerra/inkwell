@@ -435,6 +435,30 @@
   }
 }
 
+/* A pen line drawn across a bingo card (11g5), from its left or its top. */
+@theme {
+  --animate-pen-across: pen-across 0.45s ease-in-out both;
+  --animate-pen-down: pen-down 0.45s ease-in-out both;
+
+  @keyframes pen-across {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes pen-down {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+
 /* A dot lighting up on the reading tracker, once its goals add up (11e2). */
 @theme {
   --animate-goal-dot: goal-dot 0.4s ease-out both;
