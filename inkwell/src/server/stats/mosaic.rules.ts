@@ -5,6 +5,14 @@ import { DatePrecision } from "@/generated/prisma/enums";
 import { daysToRead } from "@/server/library/read-label.rules";
 import type { MosaicBands, MosaicRead } from "@/types/stats.type";
 
+// The mosaic's squares are in rows of 8, and 11 rows fill a page.
+export const MOSAIC_COLUMNS = 8;
+export const MOSAIC_PER_PAGE = MOSAIC_COLUMNS * 11;
+
+// How many pages a year's mosaic takes: its key, a page of squares, and another
+// only once there's a read for its first square.
+export const mosaicPageCount = (finished: number) => 1 + Math.max(1, Math.ceil(finished / MOSAIC_PER_PAGE));
+
 // The most pages of each band but the last, which is anything longer.
 const PAGE_LIMITS = [100, 150, 200, 250, 300, 350, 400, 450];
 // 1 to 11 days, then 12 or more.

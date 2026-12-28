@@ -83,3 +83,17 @@ export type MosaicDetail = {
   side: "left" | "top" | "right" | "bottom";
   bands: { name: string; band: number }[];
 };
+
+// A square of the mosaic: a finished read, by its id, with its book and what its
+// colors stand for, null when it isn't known. The month is its band.
+export type MosaicSquare = {
+  id: string;
+  bands: MosaicBands;
+  book: { id: string; title: string };
+  days: number | null;
+  pages: number | null;
+  genre: string | null;
+};
+
+// A year's mosaic, with the genres that have a color of their own.
+export type Mosaic = { genres: string[]; squares: MosaicSquare[] };

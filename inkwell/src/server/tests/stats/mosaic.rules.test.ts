@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DatePrecision } from "@/generated/prisma/enums";
-import { mosaicBands, mosaicGenres, OTHER_GENRE_BAND } from "@/server/stats/mosaic.rules";
+import { MOSAIC_PER_PAGE, mosaicBands, mosaicGenres, mosaicPageCount, OTHER_GENRE_BAND } from "@/server/stats/mosaic.rules";
 
 const { DAY, MONTH, YEAR } = DatePrecision;
 const at = (iso: string, precision: DatePrecision = DAY) => ({ date: new Date(`${iso}T00:00:00Z`), precision });
@@ -49,6 +49,10 @@ describe("mosaicBands", () => {
     expect(mosaicBands({ ...read, ended: at("2026-03-01", MONTH) }, genres)).toMatchObject({ month: 2, days: null });
     expect(mosaicBands({ ...read, ended: at("2026-01-01", YEAR) }, genres)).toMatchObject({ month: null, days: null });
   });
+});
+
+it.each([[0, 2], [1, 2], [MOSAIC_PER_PAGE, 2], [MOSAIC_PER_PAGE + 1, 3], [MOSAIC_PER_PAGE * 2 + 1, 4]])("takes, with the key, for %i books %i pages", (finished, count) => {
+  expect(mosaicPageCount(finished)).toBe(count);
 });
 
 describe("mosaicGenres", () => {

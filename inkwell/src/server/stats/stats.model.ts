@@ -153,6 +153,37 @@ export function listFinishedPages(userId: string, from: Date, to: Date, db: Db =
   });
 }
 
+// What the mosaic colors of each finished read, in the order they were finished.
+// The same reads as countFinishedReads.
+export function listMosaicReads(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+    orderBy: [{ endedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      startedAt: true,
+      startedAtPrecision: true,
+      endedAt: true,
+      endedAtPrecision: true,
+      userBook: {
+        select: {
+          id: true,
+          pageCount: true,
+          genreEdited: true,
+          genre: { select: { name: true } },
+          book: {
+            select: {
+              title: true,
+              pageCount: true,
+              genres: { select: { source: true, createdAt: true, genre: { select: { name: true } } } },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 // When this reader first finished a book, by the dates known.
 export function findFirstFinished(userId: string, db: Db = prisma) {
   return db.readThrough.findFirst({

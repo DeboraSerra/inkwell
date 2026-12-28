@@ -18,7 +18,7 @@ import { PageYear } from "./PageYear";
 import { Paper } from "./Paper";
 
 // A year's notebook: its cover, alone, or two pages side by side where there's
-// room for them (56rem), and only the opened one where there isn't (11a3). CSS
+// room for them (56rem), the contents beside the inside of the cover, and only the opened one where there isn't (11a3). CSS
 // chooses, so nothing moves on loading, and the page stays the same when the
 // window changes. While a page turns, the notebook shows what's under it.
 export const Notebook = ({
@@ -38,24 +38,26 @@ export const Notebook = ({
   const sheets: NotebookSheet[] = [];
   if (turn) {
     const { lower, upper, isWide } = turn;
-    if (isWide && !lower.isCover)
+    // With no left page, it's the inside of the cover that is seen there.
+    if (isWide && lower.left)
       sheets.push({ page: lower.left, isLeft: true, role: "shown" });
     sheets.push({ page: lower.right, isLeft: false, role: "front" });
-    sheets.push({
-      page: isWide ? upper.left : undefined,
-      isLeft: true,
-      role: "back",
-    });
+    if (!isWide || upper.left)
+      sheets.push({
+        page: isWide ? upper.left : undefined,
+        isLeft: true,
+        role: "back",
+      });
     sheets.push({ page: upper.right, isLeft: false, role: "shown" });
   } else if (current.isCover) {
     sheets.push({ page: current, isLeft: false, role: "shown" });
-    sheets.push({ page: pages[2], isLeft: false, role: "sizer" });
   } else {
-    sheets.push({
-      page: spread.left,
-      isLeft: true,
-      role: spread.left === current ? "shown" : "beside",
-    });
+    if (spread.left)
+      sheets.push({
+        page: spread.left,
+        isLeft: true,
+        role: spread.left === current ? "shown" : "beside",
+      });
     sheets.push({
       page: spread.right,
       isLeft: false,
@@ -84,7 +86,9 @@ export const Notebook = ({
       <div className='relative grid min-w-0'>
         {page ? (
           <Paper
-            title={pageNumber ? (page.section?.title ?? page.title) : page.title}
+            title={
+              pageNumber ? (page.section?.title ?? page.title) : page.title
+            }
             pageNumber={pageNumber}
             heading={page.path === current.path ? "h1" : "h2"}
             className={corners}
@@ -131,14 +135,12 @@ export const Notebook = ({
           // The cover is a little bigger than the pages.
           page?.isCover && "-m-2 @4xl:ml-0",
           isUnseen && "invisible",
-          // The contents keep their place on a phone, for the height.
-          role === "beside" && isContents(page) && "invisible @4xl:visible",
-          ((role === "beside" && !isContents(page)) ||
-            (role === "sizer" && !isLeft)) &&
-            "hidden @4xl:grid",
+          role === "beside" && "hidden @4xl:grid",
         )}
       >
-        <PageStateProvider state={turn ? "turning" : role}>{paper(sheet)}</PageStateProvider>
+        <PageStateProvider state={turn ? "turning" : role}>
+          {paper(sheet)}
+        </PageStateProvider>
       </div>
     );
   };
@@ -202,7 +204,8 @@ export const Notebook = ({
             {/* The same elements during a turn, or the finger pulling one would lose it. */}
             <Corner
               side='previous'
-              hasFold={!turn && !current.isCover}
+              // The inside of the cover doesn't fold either.
+              hasFold={!turn && !!spread.left}
               className={cn(!turn && !previous && "hidden")}
               {...corner("previous")}
             />
@@ -219,10 +222,11 @@ export const Notebook = ({
         </div>
         <div ref={setFormPlace} className='empty:hidden' />
         <div className='@4xl:hidden'>
-          <PageLinks previous={previous} next={next} onOpen={open} />
+          <PageLinks current={current} previous={previous} next={next} onOpen={open} />
         </div>
         <div className='hidden @4xl:block'>
           <PageLinks
+            current={current}
             previous={besideSpread.previous}
             next={besideSpread.next}
             onOpen={open}

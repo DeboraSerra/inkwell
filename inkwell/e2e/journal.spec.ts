@@ -109,6 +109,16 @@ test.describe("journal", () => {
     await expectAccessible(page);
   });
 
+  test("has the mosaic's key, and its squares", async ({ page }) => {
+    await page.goto(`/journal/${THIS_YEAR}/mosaic`);
+    await expect(title(page)).toHaveText("Reading mosaic");
+    await expectAccessible(page);
+    await page.goto(`/journal/${THIS_YEAR}/mosaic/2`);
+    await expect(title(page)).toHaveText("Reading mosaic");
+    await expect(page.getByLabel(/^Mosaic of/)).toBeVisible();
+    await expectAccessible(page);
+  });
+
   test("changes the page at once with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/journal/${THIS_YEAR}`);

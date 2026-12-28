@@ -3,10 +3,11 @@ import { currentYear, goalYear } from "@/server/goals/goal.rules";
 import { getYearGoals } from "@/server/goals/goal.service";
 import { readingDays } from "@/server/journal/progress.rules";
 import { shownGenre } from "@/server/library/book-topics.rules";
+import { daysToRead } from "@/server/library/read-label.rules";
 import { sortReads } from "@/server/library/read-order.rules";
-import { mosaicGenres } from "./mosaic.rules";
+import { mosaicBands, mosaicGenres } from "./mosaic.rules";
 import * as statsModel from "./stats.model";
-import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, YearProgress } from "@/types/stats.type";
+import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, Mosaic, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, YearProgress } from "@/types/stats.type";
 import { authorBreakdown, bestStreak, calendarDays, dayText, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, latestStreak, pageTotal, sortByLatestStart, yearOptions } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
@@ -146,9 +147,38 @@ export async function getGenreBreakdown(userId: string, year: number): Promise<G
   return genreBreakdown(rows.map(({ userBook }) => cardGenre(userBook)));
 }
 
-// The genres with a color of their own in the mosaic (11f).
-export async function getMosaicGenres(userId: string): Promise<string[]> {
-  return mosaicGenres((await statsModel.listOwnedGenres(userId)).map(cardGenre));
+// How many books were finished in a year, which decides the pages of its mosaic.
+export async function getFinishedCount(userId: string, year: number): Promise<number> {
+  const { startDate, endDate } = goalYear(year);
+  return statsModel.countFinishedReads(userId, startDate, endDate);
+}
+
+// A year's mosaic (11f): a square for each finished read, a reread too, with the
+// reader's own page count and genre over the catalog's.
+export async function getMosaic(userId: string, year: number): Promise<Mosaic> {
+  const { startDate, endDate } = goalYear(year);
+  const [owned, reads] = await Promise.all([
+    statsModel.listOwnedGenres(userId),
+    statsModel.listMosaicReads(userId, startDate, endDate),
+  ]);
+  const genres = mosaicGenres(owned.map(cardGenre));
+  const squares = reads.map(({ id, startedAt, startedAtPrecision, endedAt, endedAtPrecision, userBook }) => {
+    const read = {
+      started: startedAt ? { date: startedAt, precision: startedAtPrecision } : undefined,
+      ended: endedAt ? { date: endedAt, precision: endedAtPrecision } : undefined,
+      pageCount: userBook.pageCount ?? userBook.book.pageCount,
+      genre: cardGenre(userBook),
+    };
+    return {
+      id,
+      bands: mosaicBands(read, genres),
+      book: { id: userBook.id, title: userBook.book.title },
+      days: daysToRead(read),
+      pages: read.pageCount || null,
+      genre: read.genre,
+    };
+  });
+  return { genres, squares };
 }
 
 // The authors of the books finished in a year, the reader's own over the catalog's.

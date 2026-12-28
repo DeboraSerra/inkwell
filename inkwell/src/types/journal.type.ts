@@ -87,9 +87,9 @@ export type JournalPage = {
   path: string;
 };
 
-// Two pages side by side (11a3). The cover stands alone, and the last has no
-// right one when they're odd.
-type JournalSpread = { left: JournalPage; right?: JournalPage };
+// Two pages side by side (11a3). The cover and the contents have no left one, and
+// the last has no right one when they're odd.
+type JournalSpread = { left?: JournalPage; right?: JournalPage };
 
 // Where the links beside a page go.
 type PagesBeside = { previous?: JournalPage; next?: JournalPage };

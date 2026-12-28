@@ -42,7 +42,7 @@ describe("Sidebar Content", () => {
     expect(list.getAllByRole("link")).toHaveLength(12);
     expect(list.getByRole("link", { name: "Cover" }).getAttribute("href")).toBe("/journal/2024");
     expect(list.getByRole("link", { name: "Contents" }).getAttribute("href")).toBe("/journal/2024/contents");
-    expect(list.getByRole("link", { name: "Goal mosaic" }).getAttribute("href")).toBe("/journal/2024/mosaic");
+    expect(list.getByRole("link", { name: "Reading mosaic" }).getAttribute("href")).toBe("/journal/2024/mosaic");
     await expectAccessible();
   });
 

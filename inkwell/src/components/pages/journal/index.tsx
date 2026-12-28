@@ -1,12 +1,15 @@
-import { nearbyPages } from "@/lib/journal-pages";
+import { linesByPage, nearbyPages } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
 import { seriesPages } from "@/server/series/series.rules";
+import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
 import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import type { TrackedSeries } from "@/types/series.type";
+import type { Mosaic } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
 import { Contents } from "./Contents";
 import { OpenedNotebook } from "./OpenedNotebook";
 import { MosaicKey } from "./mosaic/MosaicKey";
+import { MosaicPage } from "./mosaic/MosaicPage";
 import { ReadingTracker } from "./reading/ReadingTracker";
 import { SeriesTracker } from "./series/SeriesTracker";
 import { TbrTracker } from "./tbr/TbrTracker";
@@ -21,7 +24,7 @@ const PageContent = ({
   unfinishedSeries,
   readingDays,
   dailyGoal,
-  mosaicGenres,
+  mosaic,
   isWide,
 }: Readonly<{
   year: number;
@@ -32,7 +35,7 @@ const PageContent = ({
   unfinishedSeries: number;
   readingDays?: TrackerDay[];
   dailyGoal: number | null;
-  mosaicGenres?: string[];
+  mosaic?: Mosaic;
   isWide: boolean;
 }>) => {
   if (!page.section) return <Contents pages={pages} />;
@@ -54,8 +57,18 @@ const PageContent = ({
   if (page.section.slug === "reading-tracker" && readingDays) {
     return <ReadingTracker year={year} days={readingDays} goal={dailyGoal} />;
   }
-  if (page.section.slug === "mosaic" && mosaicGenres)
-    return <MosaicKey genres={mosaicGenres} />;
+  if (page.section.slug === "mosaic" && mosaic) {
+    if (page.number === 1) return <MosaicKey genres={mosaic.genres} />;
+    const squares =
+      linesByPage(mosaic.squares, MOSAIC_PER_PAGE)[page.number - 2] ?? [];
+    return (
+      <MosaicPage
+        year={year}
+        squares={squares}
+        finished={mosaic.squares.length}
+      />
+    );
+  }
   return <p className='text-center'>This page is still to be written.</p>;
 };
 
@@ -71,7 +84,7 @@ export const Journal = ({
   unfinishedSeries = 0,
   readingDays,
   dailyGoal = null,
-  mosaicGenres,
+  mosaic,
   isWide = false,
 }: Readonly<{
   year: number;
@@ -85,8 +98,7 @@ export const Journal = ({
   readingDays?: TrackerDay[];
   // A percentage, when the year has one.
   dailyGoal?: number | null;
-  // Those with a color of their own.
-  mosaicGenres?: string[];
+  mosaic?: Mosaic;
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
@@ -106,7 +118,7 @@ export const Journal = ({
         unfinishedSeries={unfinishedSeries}
         readingDays={readingDays}
         dailyGoal={dailyGoal}
-        mosaicGenres={mosaicGenres}
+        mosaic={mosaic}
         isWide={isWide}
       />,
     ]),

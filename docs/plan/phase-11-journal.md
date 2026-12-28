@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 and 11f2 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 to 11f4 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -11,10 +11,10 @@ Goal: a reading journal that looks and feels like a paper one: a dotted, cream n
 - **It looks like a book journal:** yellowish white, dotted paper, with pages that turn. Motion was tried and not chosen (11a5).
 - **One notebook per year.** Each year is its own notebook, with a way to open past ones. A review is in the year its read ended.
 - **The sidebar's "Journal" group links to each section.**
-- **Sections:** reading list, book reviews with their rating, reading tracker, reading statistics, TBR tracker, series tracker, goal mosaic, book of the month and of the year battle, book matrix, and reading challenges. "Book rating/book review" and "Book reviews" are one section.
+- **Sections:** reading list, book reviews with their rating, reading tracker, reading statistics, TBR tracker, series tracker, reading mosaic, book of the month and of the year battle, book matrix, and reading challenges. "Book rating/book review" and "Book reviews" are one section.
 - **Clicking a book in the reading list** turns the notebook to its review.
 - **Collages:** the cover, quotes and built-in decorations first; the reader's own photos in a later step.
-- **Goal mosaic:** a square per book, in four triangles colored by month, days, pages and genre (11f).
+- **Reading mosaic:** a square per book, in four triangles colored by month, days, pages and genre (11f).
 - **Book matrix:** every book against every other, with the wins counted, to rank them (11h).
 
 ## What's there and what's missing
@@ -24,7 +24,7 @@ Goal: a reading journal that looks and feels like a paper one: a dotted, cream n
 | TBR tracker | acquired and added dates, read starts, and what enters and leaves the TBR (11b) | nothing |
 | Series tracker | nothing | the series tracked each year, and their books |
 | Reading tracker | percentage per day (`journal/progress.rules.readingDays`) | nothing |
-| Goal mosaic | finished reads, their dates, pages and genre | nothing |
+| Reading mosaic | finished reads, their dates, pages and genre | nothing |
 | Challenges | titles, genres, tropes, finished books | the challenges and what fills each square |
 | Battles | finished books by month | the reader's picks |
 | Book matrix | finished books, and the books of the month (11h1) | the winner of each pair |
@@ -362,7 +362,9 @@ The whole year is on 11e1's page, so there's no moving by month. What's left is 
 
 ❌ Dropped by the user on 2026-12-28, before it started: no note, mood or minutes for a day. The reading tracker is finished with 11e2.
 
-## 11f — Goal mosaic
+## 11f — Reading mosaic
+
+Called "Goal mosaic" until 2026-12-28, when the user renamed it.
 
 Defined by the user on 2026-12-27, with photos of their paper one: a square for each book finished in the year, cut into four triangles by its diagonals, each colored by a detail. The key and the mosaic face each other. Nothing is stored. It has nothing to do with the reading goals, and the colors don't have to be those of the photo (both the user, 2026-12-28; questions 14 and 15).
 
@@ -390,24 +392,33 @@ Defined by the user on 2026-12-27, with photos of their paper one: a square for 
 - **Done when:** the user agrees with the colors.
 - **Outcome:** `mosaic/MosaicKey.tsx`, `lib/mosaic-key.ts`, `stats.service.getMosaicGenres`, and the `--mosaic-*` colors in `globals.css`. The user chose the pastel set from six drawings (2026-12-28). The first shades were darkened slightly so none looks like the paper, which is what an unknown detail looks like.
 - **The numbered square** floats beside the title, at the top left, taking no room and with no text beside it, and each triangle says "Month", "Days", "Pages" or "Genre" on hover, focus or a tap (all the user, 2026-12-28).
-- **Seen only while developing** until 11f3 builds the mosaic, since the section isn't finished without it (`isBuilt`).
-- **Left for 11f3:** making the key and the mosaic face each other. The key falls on a left or a right page depending on how many pages the series take, so with one page of series it's on the right.
 
 ### 11f3 — The mosaic
+
+✅ Built on 2026-12-28.
 
 - **Build:** a whole page of squares, in rows of 8, facing the key, whatever the goal. Each finished read fills the next one, in the order they were finished.
 - **When the page is full,** a second one is added, but only once there's a read for its first square, and so on (question 15).
 - **Drawn as SVG,** so it stays sharp, with a thin outline on every triangle so an unknown one is seen to be empty.
 - **Tests:** none, some, exactly a full page and one more; rereads; and a full page at 320px.
 - **Done when:** the filled squares are the year's finished count.
+- **Outcome:** `mosaic/MosaicPage.tsx`, `stats.service.getMosaic` and `getFinishedCount`, `mosaic.rules.mosaicPageCount`. A page has 88 squares (8 by 11) at every width, so an address always has the same books. The section is in the deployed notebook from now on.
+- **The contents stand alone** (asked by the user, 2026-12-28): on two pages, they're on the right with the inside of the cover on their left. Every spread after them moved by one page, so the TBR tracker faces the Ebook TBR (`lib/journal-pages.openPage`).
+- **The key and the squares face each other** when the series take 1 or 3 pages. With 2 or 4 they're split, chosen by the user over a blank page or a change of order.
+- **A read known only by its year** has the year's first squares, since its date is kept as January 1, and no color for its month.
+- **Checked** in Chromium with made-up books at seven widths, and the cover's turn. ⏳ `npm run test:a11y` still to be run, with a new test for both pages.
 
 ### 11f4 — Choosing a square
+
+✅ Built on 2026-12-28, together with 11f3.
 
 - **Build:** choosing a square shows its book and four details in words, with a link to the book's page (to its review, once 11j7 is built).
 - **Keyboard:** the mosaic is one stop, with the arrow keys moving between squares. That's inside the grid, so the arrows don't turn the page there (11a7).
 - **Screen readers:** each square is named by its book, and an empty one says "not read yet".
 - **Tests:** the keys at the ends of rows, unknown details in words, and closing with Escape.
 - **Done when:** the mosaic can be understood with no colors at all.
+- **Outcome:** hovering a square (asked by the user), tapping it or pressing Enter on it opens the book's title, a link to its page, with the month, the days, the pages and the genre, each beside its color. They're the book's own values, not the key's bands ("512", and the genre behind "Other"). Hovering goes through the popup to the squares under it, and a click or a tap holds it so its link can be used. One popup serves every square, as in the reading tracker (`mosaic/MosaicPage.tsx`, `lib/mosaic-key.ts`).
+- **⏳ Still to do:** `npm run test:a11y`, and the link to the review once 11j7 is built.
 
 ## 11g — Reading challenges
 
@@ -836,11 +847,11 @@ Asked when their step starts.
 ### Answered (2026-12-27)
 
 - **Notebooks:** one per year.
-- **Order of the sections (asked by the user on 2026-12-27):** as a reading year goes: TBR tracker, Series tracker, Reading tracker, Goal mosaic, Reading challenges, Book of the month, Book matrix, Reading statistics, Reading list, Book reviews. The steps are built in the same order (11c to 11k), except that Book reviews comes before Reading list, which shows its stars and links to it.
+- **Order of the sections (asked by the user on 2026-12-27):** as a reading year goes: TBR tracker, Series tracker, Reading tracker, Reading mosaic, Reading challenges, Book of the month, Book matrix, Reading statistics, Reading list, Book reviews. The steps are built in the same order (11c to 11k), except that Book reviews comes before Reading list, which shows its stars and links to it.
 - **Font (question 2):** handwritten, titles and text alike (changed by the user on 2026-12-27; it was titles only). Text is 20px, since the font is small for its size.
 - **Motion (question 2):** may be added for the trial in 11a5, and stays only if chosen.
 - **Opening (question 3):** `/journal` opens on a cover with the year, then the contents. Links to a section skip the cover. The cover has a message the reader can change, and later an image of their own (11l1).
 - **From the first plan (question 1):** notes per day (dropped on 2026-12-28), other goals and ordering the TBR are kept, see "From the first plan".
 - **Collages:** decorations first, own photos later.
-- **Goal mosaic:** shown by the user in photos of their paper journal, and described in 11f.
+- **Reading mosaic:** shown by the user in photos of their paper journal, and described in 11f.
 - **Book matrix:** shown by the user in photos of their paper journal, and described in 11h.

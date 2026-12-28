@@ -12,7 +12,7 @@ import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { countUnfinished, getTrackedSeries } from "@/server/series/series.service";
-import { getJournalYears, getMosaicGenres } from "@/server/stats/stats.service";
+import { getFinishedCount, getJournalYears, getMosaic } from "@/server/stats/stats.service";
 import { getTbrYears } from "@/server/tbr/tbr.service";
 import { expectAccessible } from "../../a11y";
 
@@ -27,7 +27,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
-vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getMosaicGenres: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedCount: vi.fn(), getMosaic: vi.fn() }));
 vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn(), countUnfinished: vi.fn() }));
 vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn() }));
 vi.mock("@/server/notebook/notebook.request", () => ({ isNotebookWide: vi.fn() }));
@@ -64,7 +64,8 @@ beforeEach(() => {
   vi.mocked(getTrackedSeries).mockResolvedValue([]);
   vi.mocked(isNotebookWide).mockResolvedValue(false);
   vi.mocked(getTrackerDays).mockResolvedValue([]);
-  vi.mocked(getMosaicGenres).mockResolvedValue([]);
+  vi.mocked(getFinishedCount).mockResolvedValue(0);
+  vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares: [] });
   vi.mocked(getYearGoals).mockResolvedValue({ year: null, month: null, day: null });
   const tbr = (total: number) => Array(12).fill({ initial: total, added: 0, removed: 0, total, isEstimate: false });
   vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
@@ -89,7 +90,7 @@ describe("the journal", () => {
     const paper = screen.getByRole("region", { name: "Contents" });
     expect(paper.className).toContain("notebook");
     expect(within(paper).getAllByRole("link")).toHaveLength(10);
-    expect(link("Goal mosaic")).toBe("/journal/2025/mosaic");
+    expect(link("Reading mosaic")).toBe("/journal/2025/mosaic");
     expect(getJournalYears).toHaveBeenCalledWith("user-1");
     await expectAccessible();
   });
@@ -97,14 +98,14 @@ describe("the journal", () => {
   it("is the same in the HTML the server sends as in the notebook the layout keeps", async () => {
     const page = await JournalPage(props("2025", "contents"));
     const server = renderToString(<NotebookLayout>{page}</NotebookLayout>);
-    expect(server).toContain("Goal mosaic");
+    expect(server).toContain("Reading mosaic");
     render(<NotebookLayout>{page}</NotebookLayout>);
     expect(papers()).toEqual(["Contents"]);
   });
 
   it("reads the cover's message only when the cover is nearby", async () => {
     vi.mocked(getCoverMessage).mockClear();
-    await show("2026", "tbr");
+    await show("2026", "contents");
     expect(getCoverMessage).toHaveBeenCalledTimes(1);
     await show("2026", "reviews");
     expect(getCoverMessage).toHaveBeenCalledTimes(1);
@@ -167,14 +168,26 @@ describe("the journal", () => {
     expect(getYearGoals).toHaveBeenCalledExactlyOnceWith("user-1", 2025);
   });
 
-  it("reads the genres for the mosaic's key only when its page is nearby", async () => {
-    vi.mocked(getMosaicGenres).mockClear();
+  it("reads the mosaic only when one of its pages is nearby", async () => {
+    vi.mocked(getMosaic).mockClear();
     await show("2025", "reviews");
-    expect(getMosaicGenres).not.toHaveBeenCalled();
-    vi.mocked(getMosaicGenres).mockResolvedValue(["Fantasy"]);
+    expect(getMosaic).not.toHaveBeenCalled();
+    vi.mocked(getMosaic).mockResolvedValue({ genres: ["Fantasy"], squares: [] });
     await show("2025", "mosaic");
-    expect(getMosaicGenres).toHaveBeenCalledExactlyOnceWith("user-1");
+    expect(getMosaic).toHaveBeenCalledExactlyOnceWith("user-1", 2025);
     expect(screen.getByText("Fantasy")).toBeTruthy();
+  });
+
+  it("adds a page to the mosaic once there's a book for its first square", async () => {
+    const squares = Array.from({ length: 89 }, (_, index) => ({ id: `${index}`, bands: { month: 0, days: 0, pages: 0, genre: 0 }, book: { id: "b", title: "Emma" }, days: 1, pages: 90, genre: "Fantasy" }));
+    vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares });
+    vi.mocked(getFinishedCount).mockResolvedValue(88);
+    await expect(JournalPage(props("2026", "mosaic", "3"))).rejects.toThrow("not found");
+    vi.mocked(getFinishedCount).mockResolvedValue(89);
+    await show("2026", "mosaic", "3");
+    expect(getFinishedCount).toHaveBeenLastCalledWith("user-1", 2026);
+    const paper = screen.getByRole("region", { name: "Reading mosaic, page 3" });
+    expect(paper.querySelectorAll("[data-filled]")).toHaveLength(1);
   });
 
   it("offers last year's unfinished series only on an empty tracker", async () => {
@@ -201,7 +214,7 @@ describe("the journal", () => {
   it("goes from page to page, saying where to", async () => {
     await show("2026", "challenges");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Reading challenges");
-    expect(pageLink("Previous: Goal mosaic")).toBe("/journal/2026/mosaic");
+    expect(pageLink("Previous: Reading mosaic, page 2")).toBe("/journal/2026/mosaic/2");
     expect(pageLink("Next: Book of the month")).toBe("/journal/2026/favorites");
     await expectAccessible();
   });
@@ -250,7 +263,7 @@ describe("the journal", () => {
     const built = JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt).map(({ title }) => title);
     const lines = within(screen.getByRole("region", { name: "Contents" })).getAllByRole("link");
     expect(lines.map((line) => line.querySelector("span")?.textContent)).toEqual(built);
-    await expect(JournalPage(props("2026", "mosaic"))).rejects.toThrow("not found");
+    await expect(JournalPage(props("2026", "challenges"))).rejects.toThrow("not found");
   });
 
   it.each([["2024"], ["2027"], ["02026"], ["2026.0"], ["abc"], ["2026", "nope"], ["2026", "reviews", "2"]])("has no page at %s %s %s", async (year, ...page) => {
