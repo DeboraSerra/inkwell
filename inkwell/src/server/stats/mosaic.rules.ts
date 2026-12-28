@@ -1,0 +1,48 @@
+// The mosaic in a year's notebook (11f): a square for each finished read, cut into
+// four triangles colored by its month, days, pages and genre. A band is a place in
+// that detail's list, from 0, and an unknown detail has none.
+import { DatePrecision } from "@/generated/prisma/enums";
+import { daysToRead } from "@/server/library/read-label.rules";
+import type { MosaicBands, MosaicRead } from "@/types/stats.type";
+
+// The most pages of each band but the last, which is anything longer.
+const PAGE_LIMITS = [100, 150, 200, 250, 300, 350, 400, 450];
+// 1 to 11 days, then 12 or more.
+const DAY_BANDS = 12;
+const GENRE_BANDS = 9;
+
+// The band of a genre that isn't one of the reader's: always the last.
+export const OTHER_GENRE_BAND = GENRE_BANDS;
+
+// The genres with a color of their own: the ones most of the reader's owned books
+// have, ties by name.
+export function mosaicGenres(owned: readonly (string | null)[]): string[] {
+  const counts = new Map<string, number>();
+  for (const genre of owned) if (genre) counts.set(genre, (counts.get(genre) ?? 0) + 1);
+  return [...counts]
+    .sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b))
+    .slice(0, GENRE_BANDS)
+    .map(([genre]) => genre);
+}
+
+function pagesBand(pageCount: number | null) {
+  if (!pageCount) return null;
+  const band = PAGE_LIMITS.findIndex((limit) => pageCount <= limit);
+  return band === -1 ? PAGE_LIMITS.length : band;
+}
+
+function genreBand(genre: string | null, genres: readonly string[]) {
+  if (!genre) return null;
+  const band = genres.indexOf(genre);
+  return band === -1 ? OTHER_GENRE_BAND : band;
+}
+
+export function mosaicBands({ started, ended, pageCount, genre }: MosaicRead, genres: readonly string[]): MosaicBands {
+  const days = daysToRead({ started, ended });
+  return {
+    month: ended && ended.precision !== DatePrecision.YEAR ? ended.date.getUTCMonth() : null,
+    days: days ? Math.min(days, DAY_BANDS) - 1 : null,
+    pages: pagesBand(pageCount),
+    genre: genreBand(genre, genres),
+  };
+}

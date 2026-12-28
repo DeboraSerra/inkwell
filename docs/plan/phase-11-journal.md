@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -24,7 +24,7 @@ Goal: a reading journal that looks and feels like a paper one: a dotted, cream n
 | TBR tracker | acquired and added dates, read starts, and what enters and leaves the TBR (11b) | nothing |
 | Series tracker | nothing | the series tracked each year, and their books |
 | Reading tracker | percentage per day (`journal/progress.rules.readingDays`) | nothing |
-| Goal mosaic | goals, finished reads, their dates, pages and genre | nothing |
+| Goal mosaic | finished reads, their dates, pages and genre | nothing |
 | Challenges | titles, genres, tropes, finished books | the challenges and what fills each square |
 | Battles | finished books by month | the reader's picks |
 | Book matrix | finished books, and the books of the month (11h1) | the winner of each pair |
@@ -360,40 +360,39 @@ The whole year is on 11e1's page, so there's no moving by month. What's left is 
 
 ### 11e3 — Notes on a day
 
-- **Kept from the first plan** by the user, and placed here so the tracker is finished in one go. Question 17 first; its details are written with the user when it starts.
-- **Build:** a note, a mood and the minutes read, each optional, on a day with reading, added and changed from the tracker's day.
-- **Then** `/privacy` lists them.
-- **Tests:** each one left empty, clearing them, a day with nothing read refused, and too long a note refused.
-- **Done when:** a day's note can be written on a phone and read back in the tracker.
+❌ Dropped by the user on 2026-12-28, before it started: no note, mood or minutes for a day. The reading tracker is finished with 11e2.
 
 ## 11f — Goal mosaic
 
-Defined by the user on 2026-12-27, with photos of their paper one: a square for each book in the year's goal, cut into four triangles by its diagonals, each colored by a detail. The key and the mosaic face each other. Nothing is stored. Questions 14 and 15 first.
+Defined by the user on 2026-12-27, with photos of their paper one: a square for each book finished in the year, cut into four triangles by its diagonals, each colored by a detail. The key and the mosaic face each other. Nothing is stored. It has nothing to do with the reading goals, and the colors don't have to be those of the photo (both the user, 2026-12-28; questions 14 and 15).
 
 ### 11f1 — The rules
+
+✅ Built on 2026-12-28.
 
 - **Build:** `server/stats/mosaic.rules.ts`: the band of each detail, clockwise from the left.
   - **1, left, month** it was finished: 12.
   - **2, top, days** it took: 1 to 11, and 12 or more. The first and last day both count, as on the book's page.
   - **3, right, pages:** up to 100, 101–150, 151–200, 201–250, 251–300, 301–350, 351–400, 401–450, and more than 450.
-  - **4, bottom, genre:** the one its card shows. The user's own key has Romance, Young Adult, Fantasy, Thriller, Literary Fiction, Classics, Sci-Fi, LGBT and Mystery (question 14).
+  - **4, bottom, genre:** the one its card shows. The genres with a color are picked from the books the reader owns, and any other is "Other" (question 14).
 - **Unknown:** no page count, no start date or only a year gives no band, never a guess.
 - **Tests:** each band's edges (100 and 101, 450 and 451, 11 and 12 days), one-day reads, and each unknown.
 - **Done when:** any read gives its four bands.
+- **Outcome:** `stats/mosaic.rules.ts`: `mosaicBands` and `mosaicGenres`, the 9 genres most of the owned books have. Nine is Claude's choice, as many as the user's paper key, so the colors can be told apart. `read-label.rules.daysToRead` is now shared with the book's page. Nothing shows it yet.
 
 ### 11f2 — The key
 
 - **Build:** the key page: the numbered square showing which triangle is which, then the four lists with their colors.
-- **Colors** start from the user's own (reds and oranges to purple over the year, yellows to greens to blues for the days), adjusted to be told apart on the paper. Colors repeat between details, as on paper, since the triangle says which one it is.
+- **Colors** don't have to be the user's own from the photo (the user, 2026-12-28), and must be told apart on the paper. Colors repeat between details, as on paper, since the triangle says which one it is.
 - **Tests:** neighbors in each list are different enough, and each list has all its bands.
 - **Done when:** the user agrees with the colors.
 
 ### 11f3 — The mosaic
 
-- **Build:** a square per book in the goal, in rows of 8, on the page facing the key. Each finished read fills the next one, in the order they were finished.
-- **Past the goal,** or with no goal: as answered in question 15.
+- **Build:** a whole page of squares, in rows of 8, facing the key, whatever the goal. Each finished read fills the next one, in the order they were finished.
+- **When the page is full,** a second one is added, but only once there's a read for its first square, and so on (question 15).
 - **Drawn as SVG,** so it stays sharp, with a thin outline on every triangle so an unknown one is seen to be empty.
-- **Tests:** none, some, exactly all and more than the goal; rereads; and 104 squares at 320px.
+- **Tests:** none, some, exactly a full page and one more; rereads; and a full page at 320px.
 - **Done when:** the filled squares are the year's finished count.
 
 ### 11f4 — Choosing a square
@@ -790,7 +789,7 @@ Different looks for the notebook, asked by the user on 2026-12-27. Question 16 f
 
 - **Kept:** the review's rating as 1–10, percentage read per day, books added per year, then vs now, and challenges, in the steps above.
 - **Already built since:** progress by format (9a1), goals per year, month and day (9b1, 9b8), the finish flow, and the book's page (9.0).
-- **Kept by the user (2026-12-27):** a note, mood and minutes for each reading day is 11e3. Still to be placed and written as steps, both outside the notebook:
+- **Kept by the user (2026-12-27):** a note, mood and minutes for each reading day was 11e3, dropped by the user on 2026-12-28. Still to be placed and written as steps, both outside the notebook:
   - Goals in pages or minutes, or between chosen dates. Proposed: after 11i, on the dashboard and in Settings with the other goals.
   - Dragging the TBR into the order to read it. Proposed: after 11c. It's on the shelves, not in the notebook.
 
@@ -819,10 +818,10 @@ Asked when their step starts.
 11. **Challenges (11g):** does Inkwell suggest and the reader pick (recommended), or are squares filled by themselves?
 12. **Challenges (11g):** can one book fill squares in several challenges (recommended), and more than one in the same challenge (recommended: no)? Who writes the bingo prompts: a ready list, the reader, or both?
 13. **Book matrix (11h):** what is the second kind, A to L, for: any 12 books the reader picks (recommended), or something specific, such as a season? How many can a year have?
-14. **Mosaic genres (11f):** the app has 28 genres and the key 9, and LGBT isn't one of the app's. A color for each of the reader's most read genres with one for "Other" (recommended), a color for all 28, or the reader picks which genres have one? And is LGBT added to the app's genres?
-15. **Mosaic size (11f):** past the goal, do extra squares appear (recommended)? With no yearly goal, does the page ask for one (recommended) or show only the finished books?
+14. **Mosaic genres (11f):** the app has 28 genres and the key 9, and LGBT isn't one of the app's. A color for each of the reader's most read genres with one for "Other" (recommended), a color for all 28, or the reader picks which genres have one? And is LGBT added to the app's genres? **Answered (2026-12-28): the genres are picked from the owned books, the colors don't have to match the photo, and LGBT isn't added.**
+15. **Mosaic size (11f):** past the goal, do extra squares appear (recommended)? With no yearly goal, does the page ask for one (recommended) or show only the finished books? **Answered (2026-12-28): the mosaic isn't related to goals. It's a whole page of squares, with a second page once its first square can be filled.**
 16. **Themes (11m):** which looks: a few ready-made ones (recommended: today's, a dark one, a plain lined one and a floral or pastel one), or can the reader also mix their own cover color, paper and font? Is the theme chosen for each year (recommended) or for all notebooks at once?
-17. **Notes on a day (11e3):** one for the whole day (recommended), or one for each book read that day? Which moods: a short ready list (recommended) or the reader's own words?
+17. **Notes on a day (11e3):** dropped on 2026-12-28.
 
 ### Answered (2026-12-26)
 
@@ -835,7 +834,7 @@ Asked when their step starts.
 - **Font (question 2):** handwritten, titles and text alike (changed by the user on 2026-12-27; it was titles only). Text is 20px, since the font is small for its size.
 - **Motion (question 2):** may be added for the trial in 11a5, and stays only if chosen.
 - **Opening (question 3):** `/journal` opens on a cover with the year, then the contents. Links to a section skip the cover. The cover has a message the reader can change, and later an image of their own (11l1).
-- **From the first plan (question 1):** notes per day, other goals and ordering the TBR are kept, see "From the first plan".
+- **From the first plan (question 1):** notes per day (dropped on 2026-12-28), other goals and ordering the TBR are kept, see "From the first plan".
 - **Collages:** decorations first, own photos later.
 - **Goal mosaic:** shown by the user in photos of their paper journal, and described in 11f.
 - **Book matrix:** shown by the user in photos of their paper journal, and described in 11h.

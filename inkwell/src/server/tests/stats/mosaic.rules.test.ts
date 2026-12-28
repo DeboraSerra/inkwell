@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { DatePrecision } from "@/generated/prisma/enums";
+import { mosaicBands, mosaicGenres, OTHER_GENRE_BAND } from "@/server/stats/mosaic.rules";
+
+const { DAY, MONTH, YEAR } = DatePrecision;
+const at = (iso: string, precision: DatePrecision = DAY) => ({ date: new Date(`${iso}T00:00:00Z`), precision });
+const read = { started: at("2026-03-01"), ended: at("2026-03-04"), pageCount: 320, genre: "Fantasy" };
+const genres = ["Romance", "Fantasy"];
+
+describe("mosaicBands", () => {
+  it("gives a read its four bands", () => {
+    expect(mosaicBands(read, genres)).toEqual({ month: 2, days: 3, pages: 5, genre: 1 });
+  });
+
+  it.each([
+    ["2026-01-01", 0],
+    ["2026-01-31", 0],
+    ["2026-12-31", 11],
+  ])("puts a read finished on %s in month %i", (ended, month) => {
+    expect(mosaicBands({ ...read, ended: at(ended) }, genres).month).toBe(month);
+  });
+
+  it.each([
+    ["2026-03-20", 0],
+    ["2026-03-19", 1],
+    ["2026-03-10", 10],
+    ["2026-03-09", 11],
+    ["2025-03-20", 11],
+  ])("counts both days for a read from %s to 20 March", (started, days) => {
+    expect(mosaicBands({ ...read, started: at(started), ended: at("2026-03-20") }, genres).days).toBe(days);
+  });
+
+  it.each([
+    [1, 0], [100, 0], [101, 1], [150, 1], [151, 2], [200, 2], [201, 3], [250, 3], [251, 4], [300, 4],
+    [301, 5], [350, 5], [351, 6], [400, 6], [401, 7], [450, 7], [451, 8], [1200, 8],
+  ])("puts %i pages in band %i", (pageCount, pages) => {
+    expect(mosaicBands({ ...read, pageCount }, genres).pages).toBe(pages);
+  });
+
+  it("puts a genre with no color of its own in the last band", () => {
+    expect(mosaicBands({ ...read, genre: "War" }, genres).genre).toBe(OTHER_GENRE_BAND);
+  });
+
+  it("never guesses what isn't known", () => {
+    expect(mosaicBands({ pageCount: null, genre: null }, genres)).toEqual({ month: null, days: null, pages: null, genre: null });
+    expect(mosaicBands({ ...read, pageCount: 0 }, genres).pages).toBeNull();
+    expect(mosaicBands({ ...read, started: undefined }, genres)).toMatchObject({ month: 2, days: null });
+    expect(mosaicBands({ ...read, started: at("2026-03-01", MONTH) }, genres).days).toBeNull();
+    expect(mosaicBands({ ...read, ended: at("2026-03-01", MONTH) }, genres)).toMatchObject({ month: 2, days: null });
+    expect(mosaicBands({ ...read, ended: at("2026-01-01", YEAR) }, genres)).toMatchObject({ month: null, days: null });
+  });
+});
+
+describe("mosaicGenres", () => {
+  it("takes the genres of the owned books, the most owned first and ties by name", () => {
+    expect(mosaicGenres(["War", "Romance", null, "Fantasy", "Romance"])).toEqual(["Romance", "Fantasy", "War"]);
+    expect(mosaicGenres([null])).toEqual([]);
+  });
+
+  it("keeps nine, so the colors can be told apart", () => {
+    const owned = Array.from({ length: 12 }, (_, index) => Array.from({ length: 12 - index }, () => `Genre ${index}`)).flat();
+    expect(mosaicGenres(owned)).toHaveLength(OTHER_GENRE_BAND);
+    expect(mosaicGenres(owned)).not.toContain("Genre 9");
+  });
+});

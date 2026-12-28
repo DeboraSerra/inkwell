@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { BookFormat } from "@/generated/prisma/enums";
+import type { ReadDates } from "./dates.type";
 import type { YearGoals } from "./goals.type";
 import type { TrackedBook } from "./journal.type";
 
@@ -69,3 +70,8 @@ export type PageTotal = { finished: number; pages: number; missing: ListedBook[]
 
 // When a read started and ended, as stored.
 export type ReadSpan = { startedAt: Date | null; endedAt: Date | null };
+
+// A finished read as the mosaic colors it (11f), and the band of each detail: its
+// place in that detail's list, or null when it isn't known.
+export type MosaicRead = ReadDates & { pageCount: number | null; genre: string | null };
+export type MosaicBands = Record<"month" | "days" | "pages" | "genre", number | null>;
