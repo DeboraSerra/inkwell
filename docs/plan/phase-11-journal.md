@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 to 11f5 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 66 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 to 11f5 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 12 steps in 51 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -152,7 +152,7 @@ Asked by the user on 2026-12-27. Built with 11a6.
 - **Tests:** the years on offer, the section kept, a new reader with only this year, and 1 January.
 - **Done when:** last year's notebook opens, and the browser accessibility tests cover the notebook.
 
-**Outcome, cover (2026-12-27):** ✅ built early, as asked by the user. Each notebook's address, `/journal/<year>`, is its cover, which stands alone at any width; the contents moved to `/journal/<year>/contents`, and spreads start there. The cover is a blue notebook with a gold elastic band, the year large at the top, then a message and "Reading journal" (chosen by the user from three, for every screen). It keeps a notebook's 3:4 shape and grows for a long message. A pencil on it edits the message (up to 80 characters), shown as it's typed; blank goes back to "My year in books". It's in the new `Notebook` table (`server/notebook/`, one row per reader and year), and `/privacy` says so. **Supabase needs the migration `20261227150000_add_notebook` before the next deploy.** The reader's own image waits for uploads (11l1, chosen by the user).
+**Outcome, cover (2026-12-27):** ✅ built early, as asked by the user. Each notebook's address, `/journal/<year>`, is its cover, which stands alone at any width; the contents moved to `/journal/<year>/contents`, and spreads start there. The cover is a blue notebook with a gold elastic band, the year large at the top, then a message and "Reading journal" (chosen by the user from three, for every screen). It keeps a notebook's 3:4 shape and grows for a long message. A pencil on it edits the message (up to 80 characters), shown as it's typed; blank goes back to "My year in books". It's in the new `Notebook` table (`server/notebook/`, one row per reader and year), and `/privacy` says so. **Supabase needs the migration `20261227150000_add_notebook` before the next deploy.** The reader's own image waits for uploads (11.2p, chosen by the user).
 
 **Outcome, past years (2026-12-27):** ✅ built. The year is handwritten in the top outer corner of every page (`PageYear.tsx`, chosen by the user) and turns with it. `e2e/journal.spec.ts` opens and closes this year's notebook and last year's, for which the test library has a read, and checks a new reader has only this year; the keyboard and 320px checks include the journal.
 
@@ -412,13 +412,13 @@ Defined by the user on 2026-12-27, with photos of their paper one: a square for 
 
 ✅ Built on 2026-12-28, together with 11f3.
 
-- **Build:** choosing a square shows its book and four details in words, with a link to the book's page (to its review, once 11j7 is built).
+- **Build:** choosing a square shows its book and four details in words, with a link to the book's page (to its review, once 11.2g is built).
 - **Keyboard:** the mosaic is one stop, with the arrow keys moving between squares. That's inside the grid, so the arrows don't turn the page there (11a7).
 - **Screen readers:** each square is named by its book, and an empty one says "not read yet".
 - **Tests:** the keys at the ends of rows, unknown details in words, and closing with Escape.
 - **Done when:** the mosaic can be understood with no colors at all.
 - **Outcome:** hovering a square (asked by the user), tapping it or pressing Enter on it opens the book's title, a link to its page, with the month, the days, the pages and the genre, each beside its color. They're the book's own values, not the key's bands ("512", and the genre behind "Other"). Hovering goes through the popup to the squares under it, and a click or a tap holds it so its link can be used. One popup serves every square, as in the reading tracker (`mosaic/MosaicPage.tsx`, `lib/mosaic-key.ts`).
-- **⏳ Still to do:** `npm run test:a11y`, and the link to the review once 11j7 is built.
+- **⏳ Still to do:** `npm run test:a11y`, and the link to the review once 11.2g is built.
 
 ### 11f5 — The mosaic's animation
 
@@ -548,18 +548,21 @@ Two sections built as one step, since each needs the other: the matrix ranks the
 
 - **Build:** the page with twelve places, each with its month and the picked cover. A month without a pick says "Choose", and months to come are empty.
 - **On phones** three across, and four on wider pages.
-- **Opens** the choice for that month, with a link to the picked book's page (to its review, once 11j7 is built).
+- **Opens** the choice for that month, with a link to the picked book's page (to its review, once 11.2g is built).
 - **Tests:** this year and a past one, months with no books, and cover fallbacks.
 - **Done when:** the whole year is seen at once, and any month can be changed from it.
 - **Outcome:** `components/pages/journal/favorites/` (`MonthFavorites.tsx`, `MonthChoice.tsx`). The look is a clothesline, chosen by the user from eight: covers pegged to three strings, four to a string on every screen. Clicking a month opens a popup with its book's link and the others finished in it, and clicking one picks it. Months with nothing finished, past or to come, are blank sheets.
 
 ### 11h3 — The rules
 
+✅ Built on 2026-12-28.
+
 - **Build:** `server/matrix/matrix.rules.ts`: the pairs of a set of books, the wins of each, and their places.
 - **Counting:** a book's own square doesn't count. With all pairs chosen, the wins add up to the number of pairs (66 for 12 books).
 - **Ties:** two books with the same wins are ordered by the pair between them. When that doesn't settle it (three in a circle), they share the place.
 - **Tests:** the user's own example: 11 books and 55 pairs, with wins 5, 0, 2, 8, 9, 3, 1, 10, 4, 6 and 7 from A to K. Also ties, a circle, one book, and pairs not chosen yet.
 - **Done when:** the example gives *HP*, *Astrid Parker Doesn't Fail* and *Silver Tears* as the first three.
+- **Outcome:** `server/matrix/matrix.rules.ts` (`matrixPairs`, `matrixPlaces`) and `types/matrix.type.ts`. A book is known by its month, since there's only the year's matrix. A tie of more than two is settled by the wins among those in it, over and over, until nothing tells them apart. After a shared place, the next counts everyone before it (1, 1, 3). Nothing uses the rules until 11h4.
 
 ### 11h4 — The year's matrix
 
@@ -656,168 +659,19 @@ Decided by the user on 2026-12-28: the matrix's winner, with no bracket.
 - **Tests:** a book in two formats, no acquired date, and a year with none.
 - **Done when:** the totals add up to the library, by the rule chosen.
 
-## 11j — Book reviews
-
-A page for each finished read, first showing what Inkwell knows, then what the reader writes. Questions 4 and 5 first. Written here as one review per read, as recommended.
-
-Reviews are private: only their reader sees them, and they're never sent to the AI.
-
-**In three parts:** the review itself (11j1–11j7), its collage (11j8–11j11), and the reader's own photos in it (11j12–11j14).
-
-**Collages:** a space on the review page to decorate, as the user does on paper. Decorations first; own photos from 11j12.
-
-**Own photos:** photos need a file storage, which is a new service with a cost and privacy changes. To be confirmed with the user before 11j12; without them, the reviews are done at 11j11.
-
-### 11j1 — The review page
-
-- **Build:** `/journal/<year>/reviews/<read id>`: cover, title, authors, genre, year, pages or audiobook length, format, and start and end dates.
-- **Data:** a new `getReview(userId, readId)` in `server/reviews/`, with the reader's values first. The year in the address must be the one the read ended in; otherwise it goes to the right one.
-- **In the notebook:** the year's reviews are its pages, in the order the books were finished. The section's first page is the year's first review.
-- **Dates** as the book's page writes them (`read-label.rules`), partial ones too.
-- **Tests:** another reader's read is "not found", missing details, a reread with its own dates, and moving between reviews.
-- **Done when:** every read finished in the year has its page.
-
-### 11j2 — The rating
-
-- **Build:** stars on the review page, saved at once.
-- **Data:** `Review`: one per read (`readThroughId` unique), `rating` from 1 to 10 or empty, dates. Deleted with its read.
-- **Stars:** halves if chosen in question 5. One control for mouse, touch and arrow keys, named in words ("3 and a half stars"), that can also be cleared.
-- **Where:** `common/StarRating.tsx`, with a small one that only shows, for the lists.
-- **Tests:** 1 and 10, 0 and 11 refused, clearing, a read still going refused, and a failed save putting the old stars back.
-- **Done when:** a rating given on a phone shows after a reload.
-
-### 11j3 — The review text
-
-- **Build:** a pencil turns the review into a text field on the paper, with Save and Cancel, as in the profile.
-- **Data:** `Review.body`, plain text up to 10,000 characters. Line breaks are kept, and nothing in it is run as HTML.
-- **Not losing text:** leaving the page with unsaved text asks first, by turn, link, reload or closing the tab.
-- **Tests:** the limit, text that looks like HTML, saving an empty one, each way of leaving, and a failed save keeping what was typed.
-- **Done when:** a long review can be written on a phone and read back with its paragraphs.
-
-### 11j4 — Quotes
-
-- **Build:** a section on the review page to add, edit and remove quotes, each with an optional page.
-- **Data:** `Quote`: `readThroughId`, `text` up to 2,000 characters, `page` or empty, `createdAt`. Ordered by page, then by when they were added.
-- **Removing** asks first, since it can't be undone.
-- **Tests:** the order, a page over the book's length refused only when the length is known, an audiobook with no pages, and the limit of 100 quotes a read.
-- **Done when:** three quotes can be added in a row without leaving the keyboard.
-
-### 11j5 — Year first published
-
-- **Now:** `Book.publishedYear` is mixed: a book added by search has the year it was first published, one added by ISBN has its edition's.
-- **Build:** `Book.firstPublishedYear` and the reader's own on `UserBook`, looked up from Open Library's work when a book is added, and edited in `AddBookForm`. The review shows the one chosen in question 5.
-- **Books already there:** a one-time script fills in what Open Library knows, a few at a time to respect its limits, and never writes over a value.
-- **Tests:** the lookup with recorded answers, blanks only, the reader's value first, and a year in the future refused.
-- **Done when:** an old classic in a new edition shows the right year.
-
-### 11j6 — Original language
-
-- **Build:** the same path as 11j5: `Book.originalLanguage` and the reader's own, as a language code, shown by name.
-- **Source:** Open Library often doesn't have it, so empty is normal and the reader picks it from a list in `AddBookForm`. The edition's own language is never taken as the original one.
-- **Tests:** codes that don't exist refused, names shown, and an edition's language not used.
-- **Done when:** it can be set in the form and shows on the review.
-
-### 11j7 — Ways in
-
-- **Build:** "Review" on the book's page for each finished read, showing its stars; and after marking a book as finished, a message with a link to its review. Never a form in the way.
-- **From the earlier spreads:** the mosaic's squares (11f4) and the books of the month (11h2) link to the review instead of the book's page.
-- **Where:** `books/details/ReadsTimeline.tsx`, `useBookActions`. This adds the rating to what the book's page shows, which `AGENTS.md` limits to the reads and their dates, so its rule is updated with the user's OK.
-- **Then** `/privacy` lists ratings, reviews and quotes.
-- **Tests:** each way in, from the other spreads too, a bulk move giving no link, and a finish with no known date.
-- **Done when:** finishing a book leads to its review in one click, or can be ignored.
-
-### 11j8 — The space and the cover
-
-- **Build:** the space, with an Edit button, where the book's cover can be placed and moved.
-- **Data:** `CollageItem`: its read, kind, place, width, angle, order and contents. Places are shares of the space (0 to 1), so it's the same collage on a phone and a laptop.
-- **Moving:** by dragging, with the arrow keys, and with buttons, so dragging is never needed. While editing, a drag doesn't turn the page.
-- **Saved** with Save, all at once, with the same warning as the review text before leaving.
-- **Screen readers:** out of editing it's one picture with a text listing what's in it.
-- **Tests:** places outside the space refused, each way of moving, the limit of 40 items, and Cancel.
-- **Done when:** a cover placed on a laptop is in the same place on a phone.
-
-### 11j9 — Size, angle and order
-
-- **Build:** resizing, turning, bringing to front, sending to back, copying and removing the chosen item.
-- **On a phone** by two fingers on an item, and by buttons everywhere.
-- **Undo** for the last changes while editing.
-- **Tests:** the smallest and largest sizes, angles past a full turn, the order after removing one, and undo at both ends.
-- **Done when:** everything can be done with the keyboard alone.
-
-### 11j10 — Quotes and papers
-
-- **Build:** the read's quotes as pieces of paper, and colored or patterned papers to put behind things, with a short text of the reader's own on them.
-- **A quote stays linked:** editing it on the review changes it here, and deleting it removes its piece, after saying so.
-- **Text** wraps and shrinks to fit its paper, down to a readable size. Each paper's text color is checked for contrast.
-- **Tests:** a very long quote, a deleted one, and the text list including the quotes.
-- **Done when:** a quote can be placed on a paper in three clicks.
-
-### 11j11 — Tape and stickers
-
-- **Build:** a drawer with tape, stickers and stamps, grouped and named.
-- **Where from:** drawn for the app as SVG, or with a license that allows it, listed in the repository. The user approves the set.
-- **Colors** of some can be changed, among the notebook's own.
-- **Loaded** only when the drawer opens, and only the ones used when it's just shown.
-- **Tests:** every sticker has a name, an unknown one refused, and one later removed from the set not breaking a collage.
-- **Done when:** the user can make one like their paper ones.
-
-### 11j12 — The storage
-
-- **Decide with the user:** Firebase Storage or Supabase Storage, both already used by the app for other things: their free limits, cost past them, and which side enforces who can open a file.
-- **Build:** the adapter in `src/config/`, private by default, with a local or emulated one for tests. The user makes the bucket and adds the keys, and `.env.example` lists them.
-- **The same choice** serves the profile picture upload in [Phase 15](phase-15-subscriptions.md).
-- **Tests:** a file saved, read and deleted against the emulator, and no address that opens without permission.
-- **Done when:** a test file can only be opened by its owner.
-
-### 11j13 — Uploading safely
-
-- **Build:** an upload route for one photo at a time, with progress and a clear refusal.
-- **On the server:** the type is checked from the content and not the name (JPEG, PNG, WebP), the size is limited, and the picture is made again smaller, which removes the location and other hidden data. HEIC photos from iPhones need an answer: convert them, or say which types work.
-- **Data:** `Photo`: reader, file, size and dates. A limit per reader and a rate limit (`consumeRateLimit`).
-- **Tests:** a renamed file that isn't a picture, one too large, hidden location removed, the limits, and another reader's photo.
-- **Done when:** a photo from the user's phone uploads with no location in the stored file.
-
-### 11j14 — Photos in the collage
-
-- **Build:** adding a photo from the drawer, on a phone also from the camera, and placing it like any other item.
-- **A description** is asked for, optional, and used in the collage's text.
-- **Deleting:** a photo no collage uses is deleted from the storage, also with its book and with the account. A daily check catches what was missed.
-- **Then** `/privacy` says where photos are kept, for how long, and how to delete them.
-- **Tests:** the same photo used twice, each way of deleting, a failed upload while editing, and Cancel after an upload.
-- **Done when:** deleting a collage leaves nothing of it in the storage.
-
 ## 11k — Reading list
 
-The year's finished reads as a list, as in a paper journal. Question 4 decides whether DNF books are in it.
+The year's finished reads as a list, as in a paper journal. Question 4 decides whether DNF books are in it. Built before the reviews (asked by the user on 2026-12-28), which are [Phase 11.2](phase-11-2-reviews.md).
 
 ### 11k1 — The list
 
-- **Build:** a line per read: title, author, start and end dates, and stars, over as many pages as it needs.
+- **Build:** a line per read: title, author, and start and end dates, over as many pages as it needs.
 - **Order:** by the day finished. A read with only a month goes at the end of that month, and one with only a year at the end of the list. A reread has its own line.
-- **On phones** each line folds in two: title and stars, then author and dates.
-- **Data:** `stats.model.listFinishedReads` extended, with the rating.
-- **Tests:** the order with partial dates, rereads, no stars yet, and page breaks.
+- **On phones** each line folds in two: title, then author and dates.
+- **Data:** `stats.model.listFinishedReads` extended.
+- **Choosing a line** opens the book's page, with the whole line as the target. Its stars and its review come with 11.2h.
+- **Tests:** the order with partial dates, rereads, and page breaks.
 - **Done when:** its number of lines is the year's finished count on the dashboard.
-
-### 11k2 — From a line to its review
-
-- **Build:** choosing a line turns the notebook to that review, and Back returns to the same page with the focus on that line.
-- **The whole line is the target,** with the title as the link's name.
-- **Tests:** a line on a further page, Back, and the keyboard.
-- **Done when:** the list can be read review by review, going back each time without losing the place.
-
-## 11l — An image on the cover
-
-The cover's own picture. Needs the uploads from 11j12 and 11j13.
-
-### 11l1 — An image on the cover
-
-- **Asked by the user on 2026-12-27,** who chose to wait for uploads rather than use an image address.
-- **Build:** on the cover's pencil (`journal/Cover.tsx`), choosing, changing and removing an image, seen on the cover before saving. Without one the cover stays as it is.
-- **Data:** the photo on `Notebook`, uploaded as in 11j13. Deleted from the storage when it's changed or removed, and with the account.
-- **The message and year stay readable** over any picture, light or dark, with a panel behind them.
-- **Tests:** Cancel after choosing one, removing it, a failed upload, and contrast over a white and a black picture.
-- **Done when:** each year's notebook can have its own picture, on a phone and a laptop.
 
 ## 11m — Themes
 
@@ -827,7 +681,7 @@ Different looks for the notebook, asked by the user on 2026-12-27. Question 16 f
 
 - **Build:** `src/lib/journal-themes.ts`: the list of themes, each with a name, its cover (color, spine, band, text), its paper (color, pattern and its color), its font and its colors for text, accents and charts. Today's look is the first one, and the default.
 - **How:** each theme is a set of the tokens `.notebook` already has in `globals.css`, chosen with `data-theme` on the notebook. `Cover.tsx` takes its colors from tokens too, instead of naming them. No section's code knows about themes.
-- **What must follow it:** anything built with a fixed color since 11a, such as the mosaic's bands, the tracker's segments and the collage's papers. Those that carry a meaning keep it in every theme.
+- **What must follow it:** anything built with a fixed color since 11a, such as the mosaic's bands, the tracker's segments, and later the collage's papers (11.2k). Those that carry a meaning keep it in every theme.
 - **Tests:** `paper-contrast.test.ts` run over every theme and its cover: 4.5:1 for text, 3:1 for large text, borders and charts.
 - **Done when:** the notebook looks exactly as before, with all of its colors coming from the theme.
 
@@ -856,14 +710,14 @@ Different looks for the notebook, asked by the user on 2026-12-27. Question 16 f
 ### 11n1 — Browser tests
 
 - **Build:** `e2e/journal.spec.ts`: every page with a library and for a new reader, on desktop and phone, with axe, the keyboard, and reduced motion. Axe runs in every theme.
-- **Also:** 320px, 200% zoom, a past year, and the library given ratings, quotes, picks and a matrix in the test setup.
+- **Also:** 320px, 200% zoom, a past year, and the library given picks and a matrix in the test setup.
 - **Done when:** `npm run test:a11y` passes with the journal in it.
 
 ### 11n2 — Speed and phones
 
 - **Measure** with a few hundred finished books and a year full of sessions: how long each page takes to show, its queries, and what the journal adds to the download.
 - **Fix** what is slow, or write down why it stays.
-- **On the user's phone:** turning pages, the mosaic, the matrix and a collage.
+- **On the user's phone:** turning pages, the mosaic and the matrix.
 - **Done when:** no page takes over a second on the local build, or the Outcome says which does and why.
 
 ### 11n3 — The user's checks and closing
@@ -873,7 +727,7 @@ Different looks for the notebook, asked by the user on 2026-12-27. Question 16 f
 
 ## From the first plan
 
-- **Kept:** the review's rating as 1–10, percentage read per day, books added per year, then vs now, and challenges, in the steps above.
+- **Kept:** the review's rating as 1–10 (11.2b), percentage read per day, books added per year, then vs now, and challenges, in the steps above.
 - **Already built since:** progress by format (9a1), goals per year, month and day (9b1, 9b8), the finish flow, and the book's page (9.0).
 - **Kept by the user (2026-12-27):** a note, mood and minutes for each reading day was 11e3, dropped by the user on 2026-12-28. Still to be placed and written as steps, both outside the notebook:
   - Goals in pages or minutes, or between chosen dates. Proposed: after 11i, on the dashboard and in Settings with the other goals.
@@ -881,8 +735,7 @@ Different looks for the notebook, asked by the user on 2026-12-27. Question 16 f
 
 ## Done when
 
-- Every section opens from the sidebar and by turning pages, in this year's notebook and in past ones.
-- A finished book can be rated and reviewed, and is reached from the reading list.
+- Every section but the book reviews opens from the sidebar and by turning pages, in this year's notebook and in past ones.
 - The TBR tracker's current total matches the TBR shelf, for each format.
 - The notebook works by keyboard, with a screen reader, at 320px wide and with reduced motion.
 - `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build` and `npm run test:a11y` pass.
@@ -894,8 +747,8 @@ Asked when their step starts.
 1. **From the first plan:** answered on 2026-12-27, below.
 2. **The notebook (11a):** answered on 2026-12-27, below.
 3. **The notebook (11a):** answered on 2026-12-27, below.
-4. **Reviews (11j):** one per read, so a reread has its own (recommended, since notebooks are by year), or one per book? Do DNF books get a review and a line in the reading list, marked as DNF?
-5. **Reviews (11j):** whole or half stars (recommended: half)? Is the year shown the one it was first published (recommended) or the edition's?
+4. **Reading list (11k):** do DNF books get a line, marked as DNF?
+5. **Reviews:** in [Phase 11.2](phase-11-2-reviews.md#open-questions).
 6. **Then vs now (11i):** last year up to the same day with its full total beside it (recommended), or always the whole year?
 7. **TBR tracker (11b, 11c):** does a book leave the TBR when it's started (recommended, as on the shelf) or when it's finished? **Answered (2026-12-27): when it's started.**
 8. **TBR tracker (11c):** is a book "added" on the day it was acquired, or the day it was added to Inkwell? A Kindle import puts hundreds of books on one day by the second. Recommended: acquired when known. **Answered (2026-12-27): the day they got it, or the day it was added when that isn't known.**
@@ -916,10 +769,10 @@ Asked when their step starts.
 ### Answered (2026-12-27)
 
 - **Notebooks:** one per year.
-- **Order of the sections (asked by the user on 2026-12-27):** as a reading year goes: TBR tracker, Series tracker, Reading tracker, Reading mosaic, Reading challenges, Book of the month, Book matrix, Reading statistics, Reading list, Book reviews. The steps are built in the same order (11c to 11k), except that Book reviews comes before Reading list, which shows its stars and links to it.
+- **Order of the sections (asked by the user on 2026-12-27):** as a reading year goes: TBR tracker, Series tracker, Reading tracker, Reading mosaic, Reading challenges, Book of the month, Book matrix, Reading statistics, Reading list, Book reviews. The steps are built in the same order (11c to 11k). Book reviews are last, as [Phase 11.2](phase-11-2-reviews.md) (changed by the user on 2026-12-28).
 - **Font (question 2):** handwritten, titles and text alike (changed by the user on 2026-12-27; it was titles only). Text is 20px, since the font is small for its size.
 - **Motion (question 2):** may be added for the trial in 11a5, and stays only if chosen.
-- **Opening (question 3):** `/journal` opens on a cover with the year, then the contents. Links to a section skip the cover. The cover has a message the reader can change, and later an image of their own (11l1).
+- **Opening (question 3):** `/journal` opens on a cover with the year, then the contents. Links to a section skip the cover. The cover has a message the reader can change, and later an image of their own (11.2p).
 - **From the first plan (question 1):** notes per day (dropped on 2026-12-28), other goals and ordering the TBR are kept, see "From the first plan".
 - **Collages:** decorations first, own photos later.
 - **Reading mosaic:** shown by the user in photos of their paper journal, and described in 11f.

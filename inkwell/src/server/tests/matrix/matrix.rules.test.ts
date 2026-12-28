@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { matrixPairs, matrixPlaces } from "@/server/matrix/matrix.rules";
+import type { MatrixChoice } from "@/types/matrix.type";
+
+const upTo = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
+// "2>1": the second month's book was liked more than the first's.
+const choices = (...texts: string[]): MatrixChoice[] =>
+  texts.map((text) => {
+    const [winner, loser] = text.split(">").map(Number);
+    return { pair: winner < loser ? [winner, loser] : [loser, winner], winner };
+  });
+const places = (count: number, ...texts: string[]) => matrixPlaces(upTo(count), choices(...texts)).map(({ month, wins, place }) => [month, wins, place]);
+
+describe("matrixPairs", () => {
+  it("has every pair once, by row, whatever the months' order", () => {
+    expect(matrixPairs([4, 1, 3])).toEqual([[1, 3], [1, 4], [3, 4]]);
+    expect([0, 1, 2, 11, 12].map((count) => matrixPairs(upTo(count)).length)).toEqual([0, 0, 1, 55, 66]);
+  });
+});
+
+describe("matrixPlaces", () => {
+  it("ranks the user's paper matrix, from A to K", () => {
+    const WINS = [5, 0, 2, 8, 9, 3, 1, 10, 4, 6, 7];
+    const letters = upTo(WINS.length);
+    const chosen = matrixPairs(letters).map((pair) => ({ pair, winner: WINS[pair[0] - 1] > WINS[pair[1] - 1] ? pair[0] : pair[1] }));
+    const ranked = matrixPlaces(letters, chosen);
+    // H, E and D: HP, Astrid Parker Doesn't Fail and Silver Tears.
+    expect(ranked.slice(0, 3)).toEqual([{ month: 8, wins: 10, place: 1 }, { month: 5, wins: 9, place: 2 }, { month: 4, wins: 8, place: 3 }]);
+    expect(letters.map((month) => ranked.find((one) => one.month === month)?.wins)).toEqual(WINS);
+    expect(ranked.map(({ place }) => place)).toEqual(letters);
+    expect(ranked.reduce((sum, { wins }) => sum + wins, 0)).toBe(55);
+  });
+
+  it("orders two with the same wins by the pair between them", () => {
+    // 1 and 2 have two each, 3 and 4 one each.
+    expect(places(4, "2>1", "1>3", "1>4", "3>2", "2>4", "4>3")).toEqual([[2, 2, 1], [1, 2, 2], [4, 1, 3], [3, 1, 4]]);
+  });
+
+  it("shares the place of three in a circle, and goes on after them", () => {
+    expect(places(4, "1>2", "2>3", "3>1", "1>4", "2>4", "3>4")).toEqual([[1, 2, 1], [2, 2, 1], [3, 2, 1], [4, 0, 4]]);
+  });
+
+  it("ranks what's chosen so far, sharing the place while a pair isn't chosen", () => {
+    expect(places(3)).toEqual([[1, 0, 1], [2, 0, 1], [3, 0, 1]]);
+    expect(places(3, "3>1")).toEqual([[3, 1, 1], [1, 0, 2], [2, 0, 2]]);
+    expect(places(4, "1>3", "2>4")).toEqual([[1, 1, 1], [2, 1, 1], [3, 0, 3], [4, 0, 3]]);
+  });
+
+  it("takes one book or none, and leaves out choices of a month that isn't there", () => {
+    expect(places(1)).toEqual([[1, 0, 1]]);
+    expect(places(0)).toEqual([]);
+    expect(places(2, "2>1", "1>5", "1>6")).toEqual([[2, 1, 1], [1, 0, 2]]);
+  });
+});
