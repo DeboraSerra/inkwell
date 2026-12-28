@@ -33,6 +33,14 @@ export type SessionPosition = { readThroughId: string | null; date: Date; percen
 // A day this book was read, and how much of it was read that day (0 to 100).
 export type ReadingDay = { date: Date; percent: number };
 
+// A day of the reading tracker (11e): how much was read on it, of every book added
+// up and of each one, in whole percentages. 0 is less than 1%, and null is a day
+// logged as read with no progress on it.
+export type TrackerDay = { day: string; percent: number | null; books: { id: string; title: string; percent: number | null }[] };
+
+// A book with its updates, to work those out.
+export type TrackerBook = { id: string; title: string; sessions: SessionPosition[] };
+
 export type TrackProgressResult = { error?: string; percent?: number };
 
 // A book in a day of the streak log. `logged` is whether it was read that day.

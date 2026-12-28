@@ -14,7 +14,7 @@ vi.mock("@/server/library/library.service");
 vi.mock("@/server/library/read-through.model");
 vi.mock("@/server/stats/stats.service");
 
-const { listLogBooks, markRead, markReadToday, saveLogDay, trackProgress } = await import("@/server/journal/journal.service");
+const { getTrackerDays, listLogBooks, markRead, markReadToday, saveLogDay, trackProgress } = await import("@/server/journal/journal.service");
 const model = vi.mocked(sessionModel);
 
 const date = new Date("2026-12-26T00:00:00Z");
@@ -354,4 +354,14 @@ describe("listLogBooks", () => {
     await expect(listLogBooks("user-1", new Date("2025-12-31"))).rejects.toThrow("Pick a day from 2026 on.");
     expect(model.listLogBooks).not.toHaveBeenCalled();
   });
+});
+
+it("getTrackerDays works out a year's days from this reader's books", async () => {
+  model.listYearBooks.mockResolvedValue([
+    { id: "ub-1", book: { title: "Dune" }, sessions: [{ readThroughId: "r1", date, percent: 25, createdAt: date }] },
+  ]);
+  await expect(getTrackerDays("user-1", 2026)).resolves.toEqual([
+    { day: "2026-12-26", percent: 25, books: [{ id: "ub-1", title: "Dune", percent: 25 }] },
+  ]);
+  expect(model.listYearBooks).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
 });

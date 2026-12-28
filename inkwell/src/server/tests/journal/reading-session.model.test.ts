@@ -100,3 +100,13 @@ describe("reading-session.model", () => {
     );
   });
 });
+
+it("lists only this reader's books read in a year, with the updates before it", async () => {
+  const { userBook, db } = fakeDb();
+  const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+  await model.listYearBooks("user-1", from, to, db);
+  expect(userBook.findMany).toHaveBeenCalledWith({
+    where: { userId: "user-1", sessions: { some: { date: { gte: from, lte: to } } } },
+    select: expect.objectContaining({ sessions: expect.objectContaining({ where: { date: { lte: to } } }) }),
+  });
+});

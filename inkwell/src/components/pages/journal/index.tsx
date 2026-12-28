@@ -1,11 +1,12 @@
 import { nearbyPages } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
-import type { JournalPage } from "@/types/journal.type";
+import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import { seriesPages } from "@/server/series/series.rules";
 import type { TrackedSeries } from "@/types/series.type";
 import type { TbrYears } from "@/types/tbr.type";
 import { Contents } from "./Contents";
 import { OpenedNotebook } from "./OpenedNotebook";
+import { ReadingTracker } from "./reading/ReadingTracker";
 import { SeriesTracker } from "./series/SeriesTracker";
 import { TbrTracker } from "./tbr/TbrTracker";
 
@@ -17,6 +18,7 @@ const PageContent = ({
   tbr,
   series,
   unfinishedSeries,
+  readingDays,
   isWide,
 }: Readonly<{
   year: number;
@@ -25,6 +27,7 @@ const PageContent = ({
   tbr?: TbrYears;
   series: TrackedSeries[];
   unfinishedSeries: number;
+  readingDays?: TrackerDay[];
   isWide: boolean;
 }>) => {
   if (!page.section) return <Contents pages={pages} />;
@@ -43,6 +46,9 @@ const PageContent = ({
       />
     );
   }
+  if (page.section.slug === "reading-tracker" && readingDays) {
+    return <ReadingTracker year={year} days={readingDays} />;
+  }
   return <p className='text-center'>This page is still to be written.</p>;
 };
 
@@ -56,6 +62,7 @@ export const Journal = ({
   tbr,
   series = [],
   unfinishedSeries = 0,
+  readingDays,
   isWide = false,
 }: Readonly<{
   year: number;
@@ -66,12 +73,13 @@ export const Journal = ({
   series?: TrackedSeries[];
   // The year before's, which an empty tracker offers to take.
   unfinishedSeries?: number;
+  readingDays?: TrackerDay[];
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
   const inside = pages.filter((page) => !page.isCover && (!page.section || nearby.includes(page)));
   const contents = Object.fromEntries(
-    inside.map((page) => [page.path, <PageContent key={page.path} year={year} pages={pages} page={page} tbr={tbr} series={series} unfinishedSeries={unfinishedSeries} isWide={isWide} />]),
+    inside.map((page) => [page.path, <PageContent key={page.path} year={year} pages={pages} page={page} tbr={tbr} series={series} unfinishedSeries={unfinishedSeries} readingDays={readingDays} isWide={isWide} />]),
   );
   return <OpenedNotebook notebook={{ year, pages, path, contents, coverMessage, isWide }} />;
 };

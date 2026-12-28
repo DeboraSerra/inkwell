@@ -86,6 +86,22 @@ export function listLogBooks(userId: string, date: Date, db: Db = prisma) {
   });
 }
 
+// The books read on some day of a year, with every update up to its end: how much
+// was read on a day depends on the updates before it.
+export function listYearBooks(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId, sessions: { some: { date: { gte: from, lte: to } } } },
+    select: {
+      id: true,
+      book: { select: { title: true } },
+      sessions: {
+        where: { date: { lte: to } },
+        select: { readThroughId: true, date: true, percent: true, createdAt: true },
+      },
+    },
+  });
+}
+
 export function deleteDaySessions(userId: string, userBookId: string, date: Date, db: Db = prisma) {
   return db.readingSession.deleteMany({ where: { userBookId, date, userBook: { userId } } });
 }

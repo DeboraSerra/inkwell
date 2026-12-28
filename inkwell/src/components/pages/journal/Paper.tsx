@@ -33,7 +33,7 @@ export function Paper({
     <section
       aria-labelledby={headingId}
       className={cn(
-        "relative notebook paper min-h-full rounded-sm px-4 pt-1 pb-5 font-hand text-xl leading-6 shadow-md wrap-anywhere sm:px-12 @4xl:pt-5",
+        "relative notebook paper page-extra min-h-full rounded-sm px-4 pt-1 pb-5 font-hand text-xl leading-6 shadow-md wrap-anywhere sm:px-12 @4xl:pt-5",
         className,
       )}
     >

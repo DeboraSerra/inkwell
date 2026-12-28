@@ -2,17 +2,19 @@ import "server-only";
 import { ReadingStatus } from "@/generated/prisma/enums";
 import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
+import { goalYear } from "@/server/goals/goal.rules";
 import { formatAudioLength } from "@/server/library/audio-length.rules";
 import { updateTracking } from "@/server/library/library.model";
 import { updateStatus } from "@/server/library/library.service";
 import { createReads, findNewestRead, updateReadDates } from "@/server/library/read-through.model";
 import { getFirstLogYear } from "@/server/stats/stats.service";
-import type { LogBook, LogDayChanges, ProgressEntry, ProgressMeasure } from "@/types/journal.type";
+import type { LogBook, LogDayChanges, ProgressEntry, ProgressMeasure, TrackerDay } from "@/types/journal.type";
 import type { Tx } from "@/types/server.type";
 import { finishedReadOn } from "./finished-read.rules";
 import { readCovers, readToLog } from "./log-books.rules";
 import { isTime, measuresFor, percentAt, totalFor } from "./progress.rules";
 import * as sessionModel from "./reading-session.model";
+import { trackerDays } from "./tracker.rules";
 
 const inTransaction = <T>(outerTx: Tx | undefined, fn: (tx: Tx) => Promise<T>) =>
   outerTx ? fn(outerTx) : transaction(fn);
@@ -191,4 +193,11 @@ export async function listLogBooks(userId: string, date: Date): Promise<LogBook[
     ...rest.filter(({ details }) => details.status === ReadingStatus.FINISHED),
     ...rest.filter(({ details }) => details.status === ReadingStatus.TO_READ),
   ].map(({ details }) => details);
+}
+
+// How much was read on each day of a year, for the notebook's reading tracker.
+export async function getTrackerDays(userId: string, year: number): Promise<TrackerDay[]> {
+  const { startDate, endDate } = goalYear(year);
+  const books = await sessionModel.listYearBooks(userId, startDate, endDate);
+  return trackerDays(books.map(({ id, book, sessions }) => ({ id, title: book.title, sessions })), year);
 }

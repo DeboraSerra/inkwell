@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c and 11d ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -322,21 +322,28 @@ The series a reader chose to track that year, drawn like the user's paper page (
 
 How much was read each day (moved from Phase 9b2 by the user, 2026-12-26: only in the journal).
 
-### 11e1 — The latest days
+### 11e1 — The year's grid
 
-- **Build:** a bar per day with a segment for each book, stacked: 14 days on phones, 30 on wider pages.
-- **Data:** `journal/progress.rules.readingDays`, which needs each book's whole history, since a day is measured from the update before it.
-- **Two special days:** one read with no progress tracked has a dot, and a first update, which counts everything up to it, says so.
-- **In words:** choosing a day lists its books with their percentages; the same is a table for screen readers.
-- **Tests:** two books on a day, a reread starting again, a correction backwards, and both special days.
-- **Done when:** the days with something read are the same as on the dashboard's calendar.
+Designed by the user on 2026-12-27 from a photo of their paper tracker, replacing the plan's bars of the latest days.
 
-### 11e2 — The whole year and the goal
+- **Build:** a column for each month and a square for each day, with days that don't exist blacked out. The more was read, the darker the square, in ten steps of one palette color (blue, chosen by the user), with a key beside the grid. The paper one's note under the key isn't needed.
+- **Several books on a day** are added up (chosen by the user), as in the daily goal; over 100% is the darkest. A day read with no progress tracked has the lightest shade (chosen by the user).
+- **Hovering or tapping a square** says how much of each book was read.
 
-- **Build:** moving by month through the notebook's year, opening on the latest days (December in a past year), and the daily goal as a line across when there's one.
-- **The goal** is that year's. Days that reach it are said in words too.
-- **Tests:** the first and last months, no goal, and a goal above every bar.
-- **Done when:** any day of the year can be reached, and matches 11e1's rules.
+**Outcome (2026-12-27):** ✅ built (`journal/tracker.rules.ts`, `journal.service.getTrackerDays`, `reading/ReadingTracker.tsx`, `lib/tracker-days.ts`, the `read-1` to `read-10` colors in `globals.css`).
+
+- **The keyboard** has one stop, on the latest day read, and the arrows move between the days read, so they don't turn the page there.
+- **A book's first update** counts everything up to it as read that day, as on the dashboard. The square doesn't say so, unlike in the first plan.
+- **The squares** are 14 pixels on a phone, so that the whole year fits on the page; they grow with the notebook.
+- **Checked** against the dashboard's calendar and daily goal for every local reader, and drawn in Chrome at seven sizes. ⏳ `npm run test:a11y` covers the page too, still to be run.
+
+### 11e2 — The daily goal
+
+The whole year is on 11e1's page, so there's no moving by month. What's left is the goal.
+
+- **Build:** mark the days that reach that year's daily goal, when there's one, and say so in words too. How it looks is asked when it starts.
+- **Tests:** no goal, a goal no day reaches, and a day right on it.
+- **Done when:** the days marked are those the goal counts.
 
 ### 11e3 — Notes on a day
 

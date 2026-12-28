@@ -99,6 +99,12 @@ test.describe("journal", () => {
     await remove();
   });
 
+  test("shows how much was read each day in the reading tracker", async ({ page }) => {
+    await page.goto(`/journal/${THIS_YEAR}/reading-tracker`);
+    await expect(title(page)).toHaveText("Reading tracker");
+    await expectAccessible(page);
+  });
+
   test("changes the page at once with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/journal/${THIS_YEAR}`);

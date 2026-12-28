@@ -91,6 +91,18 @@
   --color-big-stone-900: #1a2b3c;
   --color-big-stone-950: #0b1d2d;
 
+  /* The reading tracker's shades (11e1), in even steps of the same blue. */
+  --color-read-1: var(--color-big-stone-100);
+  --color-read-2: color-mix(in oklab, var(--color-big-stone-400) 21%, var(--color-big-stone-100));
+  --color-read-3: color-mix(in oklab, var(--color-big-stone-400) 41%, var(--color-big-stone-100));
+  --color-read-4: color-mix(in oklab, var(--color-big-stone-400) 61%, var(--color-big-stone-100));
+  --color-read-5: color-mix(in oklab, var(--color-big-stone-400) 81%, var(--color-big-stone-100));
+  --color-read-6: var(--color-big-stone-400);
+  --color-read-7: color-mix(in oklab, var(--color-big-stone-800) 26%, var(--color-big-stone-400));
+  --color-read-8: color-mix(in oklab, var(--color-big-stone-800) 51%, var(--color-big-stone-400));
+  --color-read-9: color-mix(in oklab, var(--color-big-stone-800) 76%, var(--color-big-stone-400));
+  --color-read-10: var(--color-big-stone-800);
+
   --color-merino-50: #f9f7f3;
   --color-merino-100: #f5f2e9;
   --color-merino-200: #e4dbc4;
@@ -197,16 +209,35 @@
   color: var(--foreground);
 }
 
-/* The space after a series in the journal (11d2). It grows with the notebook, whose
-   width is worked out as in Notebook.tsx, so a full page (11 series, or 7 on one
-   page) is as full on a big screen. seriesPages counts with the smallest space. */
-@utility series-gap {
+/* How much taller a page of the journal is than on the smallest notebook, whose
+   width is worked out as in Notebook.tsx. What fills a page grows by it, so the
+   page is as full on a big screen. */
+@utility page-extra {
   --notebook: min(100cqw, 36rem, max(24rem, (100svh - 10rem) * 0.75));
-  margin-bottom: calc(0.75rem + max(0rem, (var(--notebook) - 1rem) * 4 / 3 - 33rem) / 7);
+  --page-extra: max(0rem, (var(--notebook) - 1rem) * 4 / 3 - 33rem);
 
   @container (min-width: 56rem) {
     --notebook: min(100cqw, 72rem, max(56rem, (100svh - 10rem) * 1.5));
-    margin-bottom: calc(1rem + (var(--notebook) - 56rem) * 2 / 3 / 11);
+    --page-extra: calc((var(--notebook) - 56rem) * 2 / 3);
+  }
+}
+
+/* The space after a series (11d2): a full page has 11, or 7 on one page.
+   seriesPages counts with the smallest space. */
+@utility series-gap {
+  margin-bottom: calc(0.75rem + var(--page-extra) / 7);
+
+  @container (min-width: 56rem) {
+    margin-bottom: calc(1rem + var(--page-extra) / 11);
+  }
+}
+
+/* The side of a square of the reading tracker (11e1): 32 rows fill a page. */
+@utility tracker-size {
+  --square: calc(0.875rem + var(--page-extra) / 32);
+
+  @container (min-width: 56rem) {
+    --square: calc(0.9375rem + var(--page-extra) / 32);
   }
 }
 
