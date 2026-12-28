@@ -1,0 +1,125 @@
+import type {
+  JournalPage,
+  JournalSection,
+  NotebookView,
+  OpenedPage,
+} from "@/types/journal.type";
+
+// The notebook's sections, in the order of a reading year: what's waiting to be
+// read, the reading, the challenges, the favorites, then looking back. Reviews
+// are last since they take the most pages. One is only in the notebook once
+// it's built, so no link leads to an empty page.
+export const JOURNAL_SECTIONS: readonly JournalSection[] = [
+  {
+    slug: "tbr",
+    title: "TBR tracker",
+    // In the order of TBR_VIEWS (tbr-views.ts).
+    more: ["Ebook TBR", "Physical TBR", "Audiobook TBR"],
+    isBuilt: true,
+    isHighlighted: true,
+  },
+  { slug: "series", title: "Series tracker", isBuilt: true, isHighlighted: true },
+  { slug: "reading-tracker", title: "Reading tracker", isBuilt: true, isHighlighted: true },
+  { slug: "mosaic", title: "Goal mosaic", isBuilt: false },
+  { slug: "challenges", title: "Reading challenges", isBuilt: false },
+  { slug: "favorites", title: "Book of the month", isBuilt: false },
+  { slug: "matrix", title: "Book matrix", isBuilt: false },
+  { slug: "statistics", title: "Reading statistics", isBuilt: false },
+  { slug: "reading-list", title: "Reading list", isBuilt: false },
+  { slug: "reviews", title: "Book reviews", isBuilt: false },
+];
+
+// While developing, those still to be built are there too, as blank pages, so
+// there is something to turn.
+export const shownSections = (
+  isDevelopment = process.env.NODE_ENV === "development",
+) => JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt || isDevelopment);
+
+// A section's first page has no number, so each page has one address.
+export function journalPath(year: number, slug?: string, number = 1) {
+  const parts = ["/journal", year, slug, number > 1 ? number : undefined];
+  return parts.filter((part) => part !== undefined).join("/");
+}
+
+// A year's pages: the cover, the contents, then each section's. `counts` has how many a
+// section takes when that depends on the reader.
+export function journalPages(
+  year: number,
+  sections: readonly JournalSection[],
+  counts: Readonly<Record<string, number>> = {},
+): JournalPage[] {
+  const front = { section: null, number: 1 };
+  const cover = { ...front, isCover: true, title: "Cover", path: journalPath(year) };
+  const contents = { ...front, isCover: false, title: "Contents", path: journalPath(year, "contents") };
+  const rest = sections.flatMap((section) =>
+    Array.from({ length: counts[section.slug] ?? 1 + (section.more?.length ?? 0) }, (_, index) => ({
+      section,
+      isCover: false,
+      number: index + 1,
+      title: index > 0 ? (section.more?.[index - 1] ?? `${section.title}, page ${index + 1}`) : section.title,
+      path: journalPath(year, section.slug, index + 1),
+    })),
+  );
+  return [cover, contents, ...rest];
+}
+
+// The number of a page that goes on with its section, or undefined for a first
+// page and for one with a name of its own.
+export const continuedNumber = ({ section, number }: JournalPage) =>
+  section && number > 1 && !section.more?.[number - 2] ? number : undefined;
+
+// Whether an address is a page's section, on any of its pages.
+export const isPageOpen = ({ section, path }: JournalPage, pathname: string) =>
+  pathname === path || (section !== null && pathname.startsWith(`${path}/`));
+
+// The page an address opens, alone and in its spread, or undefined. The cover
+// stands alone, and spreads are the pages after it, two by two.
+export function openPage(
+  pages: readonly JournalPage[],
+  path: string,
+): OpenedPage | undefined {
+  const index = pages.findIndex((page) => page.path === path);
+  if (index < 0) return undefined;
+  const left = index === 0 ? 0 : index - ((index - 1) % 2);
+  return {
+    page: pages[index],
+    previous: index > 0 ? pages[index - 1] : undefined,
+    next: pages.at(index + 1),
+    spread: { left: pages[left], right: left > 0 ? pages.at(left + 1) : undefined },
+    besideSpread: {
+      previous: left > 0 ? pages[Math.max(left - 2, 0)] : undefined,
+      next: pages.at(left > 0 ? left + 2 : 1),
+    },
+  };
+}
+
+// The pages in the spreads before, at and after an address, which are loaded
+// with it so that a turn has nothing to wait for.
+export function nearbyPages(pages: readonly JournalPage[], path: string) {
+  const left = pages.findIndex((page) => page.path === openPage(pages, path)?.spread.left.path);
+  if (left < 0) return [];
+  return pages.slice(Math.max(0, left - 2), left === 0 ? 3 : left + 4);
+}
+
+// What is seen of an open notebook: a spread, or one page, which is always on
+// the right of the spine. So is the cover, with nothing on its left.
+export function viewOf(
+  pages: readonly JournalPage[],
+  path: string,
+  isWide: boolean,
+): NotebookView | undefined {
+  const opened = openPage(pages, path);
+  if (!opened) return undefined;
+  const { page, spread } = opened;
+  if (page.isCover || !isWide) return { place: pages.indexOf(page), isCover: page.isCover, right: page };
+  return { place: pages.indexOf(spread.left), isCover: false, left: spread.left, right: spread.right };
+}
+
+// A long list cut into the lines of each page. One with nothing still has a
+// page, to say so.
+export function linesByPage<T>(lines: readonly T[], perPage: number): T[][] {
+  const count = Math.max(1, Math.ceil(lines.length / perPage));
+  return Array.from({ length: count }, (_, index) =>
+    lines.slice(index * perPage, (index + 1) * perPage),
+  );
+}

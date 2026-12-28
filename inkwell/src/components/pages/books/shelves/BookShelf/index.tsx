@@ -4,12 +4,13 @@ import { hasFilters } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
 import Link from "next/link";
 import { Button } from "../../../../ui/button";
-import { useLoadedShelf } from "../../../context";
+import { useLoadedShelf } from "@/hooks/use-books-context";
 import { BookCard } from "../BookCard";
 import { BooksPagination } from "./BooksPagination";
 import { BooksPerPageSelect } from "./BooksPerPageSelect";
 import { SelectedBooksBar } from "./SelectedBooksBar";
-import { ShelfSelectionProvider, useShelfSelection } from "./ShelfSelection";
+import { useShelfSelection } from "@/hooks/use-shelf-selection";
+import { ShelfSelectionProvider } from "@/components/contexts/ShelfSelectionContext";
 
 // The bar shows only while books are selected.
 const SelectionBar = () => {

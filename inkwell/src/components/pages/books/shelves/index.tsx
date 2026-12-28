@@ -1,7 +1,7 @@
 "use client";
 
 import { ScrollingTabsList } from "@/components/common/ScrollingTabsList";
-import { TopicsProvider } from "@/components/common/topics-context";
+import { TopicsProvider } from "@/components/contexts/TopicsContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -15,7 +15,7 @@ import type { ShelfType } from "@/types";
 import type { ShelfFilters, TopicLists, TopicNames } from "@/types/shelf.type";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useBooksContext } from "../../context";
+import { useBooksContext } from "@/hooks/use-books-context";
 import { BooksShelf } from "./BookShelf";
 import { ShelfFilterBar } from "./BookShelf/ShelfFilterBar";
 import { WishlistShare } from "./WishlistShare";

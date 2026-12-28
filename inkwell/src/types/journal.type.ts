@@ -1,5 +1,6 @@
-import type { BookFormat, DatePrecision, ReadingStatus } from "@/generated/prisma/enums";
+import type { BookFormat, DatePrecision, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import type { PROGRESS_MEASURES } from "@/server/journal/progress.rules";
+import type { ReactNode, RefObject } from "react";
 
 // How the reader says where they are in a book. The position is stored as a
 // percentage; only which way they used last is kept with the book.
@@ -32,6 +33,14 @@ export type SessionPosition = { readThroughId: string | null; date: Date; percen
 // A day this book was read, and how much of it was read that day (0 to 100).
 export type ReadingDay = { date: Date; percent: number };
 
+// A day of the reading tracker (11e): how much was read on it, of every book added
+// up and of each one, in whole percentages. 0 is less than 1%, and null is a day
+// logged as read with no progress on it.
+export type TrackerDay = { day: string; percent: number | null; books: { id: string; title: string; percent: number | null }[] };
+
+// A book with its updates, to work those out.
+export type TrackerBook = { id: string; title: string; sessions: SessionPosition[] };
+
 export type TrackProgressResult = { error?: string; percent?: number };
 
 // A book in a day of the streak log. `logged` is whether it was read that day.
@@ -54,3 +63,108 @@ export type LogDayResult = { error?: string; moved?: boolean };
 
 // When a finished read ended, as far as it's known.
 export type FinishedRead = { endedAt: Date | null; endedAtPrecision: DatePrecision };
+
+// A read as the streak log orders its books by. No outcome means it's still open.
+export type LogRead = FinishedRead & {
+  startedAt: Date | null;
+  startedAtPrecision: DatePrecision;
+  outcome: ReadOutcome | null;
+};
+
+// A section of the notebook. `isBuilt` once its page exists (11a2).
+// `more` names the pages after its first, when they're always there.
+// `isHighlighted` draws a highlighter under its title.
+export type JournalSection = { slug: string; title: string; isBuilt: boolean; more?: readonly string[]; isHighlighted?: boolean };
+
+// A page of a year's notebook, in order. The cover and the contents have no
+// section, and a long section goes on to pages 2, 3 and so on.
+export type JournalPage = {
+  section: JournalSection | null;
+  isCover: boolean;
+  number: number;
+  title: string;
+  path: string;
+};
+
+// Two pages side by side (11a3). The cover stands alone, and the last has no
+// right one when they're odd.
+type JournalSpread = { left: JournalPage; right?: JournalPage };
+
+// Where the links beside a page go.
+type PagesBeside = { previous?: JournalPage; next?: JournalPage };
+
+// The page an address opens, with those beside it, and the spread it's in, with
+// the left page of those beside that.
+export type OpenedPage = PagesBeside & { page: JournalPage; spread: JournalSpread; besideSpread: PagesBeside };
+
+// What an address brings: the page to open, and what's written on it and on
+// those nearby, by path. `coverMessage` is undefined when the cover isn't nearby.
+// `isWide` is whether the pages were counted for two side by side.
+export type OpenNotebook = {
+  year: number;
+  pages: JournalPage[];
+  path: string;
+  contents: Record<string, ReactNode>;
+  isWide: boolean;
+  coverMessage?: string | null;
+};
+
+// The notebook the year's layout keeps open, and how a page hands it a new one.
+export type NotebookState = { notebook: OpenNotebook | null; open: (notebook: OpenNotebook) => void };
+
+// `place` tells which of two views comes first.
+export type NotebookView = { place: number; isCover: boolean; left?: JournalPage; right?: JournalPage };
+
+// A page being turned, between two views. `isHeld` while it's in the reader's
+// hand, and `to` is the address it leads to.
+export type PageTurn = {
+  id: number;
+  isForward: boolean;
+  isWide: boolean;
+  isHeld: boolean;
+  lower: NotebookView;
+  upper: NotebookView;
+  to: string;
+};
+
+// A place for a page in the notebook. `role` is what it's for: to be read, only
+// on a notebook wide enough for two pages, out of sight as a side of the turning
+// page, or out of sight to keep the closed notebook as tall as an open one.
+export type NotebookSheet = { page?: JournalPage; isLeft: boolean; role: "shown" | "beside" | "front" | "back" | "sizer" };
+
+export type LeafHandle = {
+  // Puts the outer edge somewhere: 1 is flat on the right, -1 on the left.
+  follow: (edge: number) => void;
+  // Lets the page fall to one side. `speed` is in whole turns a second.
+  settle: (isTurned: boolean, speed: number, done: () => void) => void;
+};
+
+// A page in the reader's hand. `furthest` is the most it was pulled, and `shift`
+// is from the finger to the page's edge, for one not taken by its corner.
+export type HeldCorner = {
+  turn: PageTurn;
+  startX: number;
+  x: number;
+  furthest: number;
+  time: number;
+  speed: number;
+  isMoved: boolean;
+  shift: number;
+  listeners: AbortController;
+};
+
+// What turns a page without a link or a corner (use-page-gestures.ts). `lift`
+// says whether there was a page to put in the reader's hand.
+export type PageGestures = {
+  stage: RefObject<HTMLDivElement | null>;
+  step: (side: "previous" | "next") => void;
+  lift: (event: PointerEvent, side: "previous" | "next") => boolean;
+};
+
+// /journal/<year>, then a section, then its page's number.
+export type JournalRouteProps = Readonly<{ params: Promise<{ year: string; page?: string[] }> }>;
+
+// A year's cover. Null is the ready-made message.
+export type NotebookCover = { year: number; message: string | null };
+
+export type SaveCoverResult = { error?: string };

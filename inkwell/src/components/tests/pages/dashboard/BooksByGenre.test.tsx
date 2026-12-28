@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BooksByGenre, BooksByGenreSkeleton } from "@/components/pages/dashboard/BooksByGenre";
 import { requireUser } from "@/server/auth/auth.guard";
@@ -36,6 +37,7 @@ describe("BooksByGenre", () => {
         { genre: "Thriller", count: 1 },
         { genre: null, count: 2 },
       ],
+      other: ["Mystery", null],
     });
     expect(getGenreBreakdown).toHaveBeenCalledWith("user-1", YEAR);
     expect(chart().getByText("so far this year").parentElement?.textContent).toBe("Romanceso far this year");
@@ -49,14 +51,22 @@ describe("BooksByGenre", () => {
     await expectAccessible();
   });
 
+  it.each(["hover", "click"] as const)("lists the genres in Other on %s", async (action) => {
+    await show({ finished: 4, parts: [{ genre: "Romance", count: 1 }, { genre: null, count: 3 }], other: ["Mystery", "Horror", null] });
+    expect(screen.queryByText("Mystery, Horror, No genre")).toBeNull();
+    await userEvent[action](chart().getByRole("button", { name: "Other: Mystery, Horror, No genre" }));
+    expect(await screen.findByText("Mystery, Horror, No genre")).toBeTruthy();
+    await expectAccessible();
+  });
+
   it("names none when no finished book has a genre", async () => {
-    await show({ finished: 2, parts: [{ genre: null, count: 2 }] });
+    await show({ finished: 2, parts: [{ genre: null, count: 2 }], other: [null] });
     expect(chart().getByText("so far this year").parentElement?.textContent).toBe("so far this year");
     expect(items()).toEqual(["Other"]);
   });
 
   it("says when nothing was finished this year", async () => {
-    await show({ finished: 0, parts: [] });
+    await show({ finished: 0, parts: [], other: [] });
     expect(chart().getByText("No books finished this year yet.")).toBeTruthy();
     expect(chart().queryByRole("list")).toBeNull();
     await expectAccessible();
@@ -68,7 +78,7 @@ describe("BooksByGenre", () => {
   });
 
   it("names a past year", async () => {
-    vi.mocked(getGenreBreakdown).mockResolvedValue({ finished: 0, parts: [] });
+    vi.mocked(getGenreBreakdown).mockResolvedValue({ finished: 0, parts: [], other: [] });
     render(await BooksByGenre({ year: YEAR - 1 }));
     expect(chart().getByText(`No books finished in ${YEAR - 1}.`)).toBeTruthy();
   });

@@ -1,13 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BooksShelves, shelfSummary } from "@/components/pages/books/shelves";
-import { useTopics } from "@/components/common/topics-context";
+import { useTopics } from "@/hooks/use-topics";
 import type { ShelfType } from "@/types";
 import { filtersFor, shelfOf, testContext } from "./shelf-fixtures";
 import { expectAccessible } from "../../../a11y";
 
 const context = vi.hoisted(() => ({ current: {} as Omit<ReturnType<typeof testContext>, "shelf"> & { shelf: ShelfType | null } }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context.current }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => context.current }));
 vi.mock("next/link", () => ({ default: (props: Record<string, unknown>) => <a {...props} /> }));
 vi.mock("@/components/pages/books/shelves/BookShelf/ShelfFilterBar", () => ({ ShelfFilterBar: () => null }));
 vi.mock("@/components/pages/books/shelves/BookShelf", () => ({

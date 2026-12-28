@@ -107,6 +107,8 @@ export type SearchResult = ProviderRef & {
   isbn13?: string;
   // The list it's on, when the reader already has it.
   inLibrary?: ReadingStatus;
+  // What they have is a document of theirs, which adding this book replaces.
+  isDocument?: boolean;
 };
 
 // The book form

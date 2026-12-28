@@ -3,7 +3,7 @@
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { rememberShelfPageSize } from "@/server/library/library.controller";
 import { PAGE_SIZES, pageHolding } from "@/server/library/shelf-filters";
-import { useLoadedShelf } from "../../../context";
+import { useLoadedShelf } from "@/hooks/use-books-context";
 import type { PageSize } from "@/types/shelf.type";
 
 const ITEMS = PAGE_SIZES.map((size) => ({ label: String(size), value: size }));

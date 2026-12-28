@@ -70,6 +70,12 @@ describe("reading-session.model", () => {
           userId: "user-1",
           OR: [{ status: { in: ["READING", "TO_READ", "FINISHED"] } }, { sessions: { some: { date } } }],
         },
+        select: expect.objectContaining({
+          readThroughs: expect.objectContaining({
+            where: { OR: [{ outcome: null }, { outcome: "FINISHED" }] },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          }),
+        }),
       }),
     );
   });
@@ -92,5 +98,15 @@ describe("reading-session.model", () => {
         orderBy: [{ date: "asc" }, { createdAt: "asc" }],
       }),
     );
+  });
+});
+
+it("lists only this reader's books read in a year, with the updates before it", async () => {
+  const { userBook, db } = fakeDb();
+  const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+  await model.listYearBooks("user-1", from, to, db);
+  expect(userBook.findMany).toHaveBeenCalledWith({
+    where: { userId: "user-1", sessions: { some: { date: { gte: from, lte: to } } } },
+    select: expect.objectContaining({ sessions: expect.objectContaining({ where: { date: { lte: to } } }) }),
   });
 });

@@ -1,14 +1,32 @@
 import "server-only";
 import { prisma } from "@/server/db";
-import type { UserProfile } from "@/types/auth.type";
+import type { ProfileChanges, UserProfile } from "@/types/auth.type";
 import type { Db } from "@/types/server.type";
 
-export function upsertUser({ id, email, name, photoUrl }: UserProfile, db: Db = prisma) {
+export function upsertUser({ id, email, name, photoUrl, birthDate }: UserProfile, db: Db = prisma) {
   return db.user.upsert({
     where: { id },
-    create: { id, email, name, photoUrl },
-    update: { email, photoUrl },
+    create: { id, email, name, photoUrl, birthDate },
+    update: { email },
   });
+}
+
+// Google's latest photo, unless the reader has changed or removed theirs.
+export function refreshPhoto(id: string, photoUrl: string, db: Db = prisma) {
+  return db.user.updateMany({ where: { id, photoEdited: false }, data: { photoUrl } });
+}
+
+// Only for a user with none, so it never replaces a timezone they chose.
+export function setDefaultTimeZone(id: string, timeZone: string, db: Db = prisma) {
+  return db.user.updateMany({ where: { id, timeZone: null }, data: { timeZone } });
+}
+
+export function updateProfile(id: string, data: ProfileChanges & { photoEdited?: boolean }, db: Db = prisma) {
+  return db.user.update({ where: { id }, data });
+}
+
+export function setHiddenSections(id: string, hiddenSections: string[], db: Db = prisma) {
+  return db.user.update({ where: { id }, data: { hiddenSections } });
 }
 
 export function findUserById(id: string, db: Db = prisma) {

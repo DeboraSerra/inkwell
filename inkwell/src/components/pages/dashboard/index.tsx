@@ -1,3 +1,4 @@
+import { dashboardLayout } from "@/lib/dashboard-layout";
 import { requireUser } from "@/server/auth/auth.guard";
 import {
   EXTENSION_GUIDE_COOKIE,
@@ -5,6 +6,7 @@ import {
   showsExtensionGuide,
 } from "@/server/dashboard/extension-guide.rules";
 import { currentYear } from "@/server/goals/goal.rules";
+import { getShownSections } from "@/server/dashboard/dashboard.service";
 import { getDashboardYears } from "@/server/stats/stats.service";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
@@ -13,13 +15,17 @@ import { ExtensionGuide } from "./ExtensionGuide";
 import { YearSections } from "./YearSections";
 import { YearView } from "./YearView";
 
-const READING = "col-span-12 @3xl:col-span-7";
-
 // A Server Component: each section that loads data streams in on its own
 // inside Suspense, so a slow query doesn't hold up the rest.
 export const Dashboard = async () => {
   const [user, store] = await Promise.all([requireUser(), cookies()]);
-  const years = await getDashboardYears(user.id);
+  const [years, sections] = await Promise.all([
+    getDashboardYears(user.id),
+    getShownSections(user.id),
+  ]);
+  const reading = dashboardLayout(sections).beside
+    ? "col-span-12 @3xl:col-span-7"
+    : "col-span-12";
   const current = currentYear();
   const showExtensionGuide = showsExtensionGuide(
     store.get(EXTENSION_GUIDE_COOKIE)?.value,
@@ -29,7 +35,8 @@ export const Dashboard = async () => {
       <h1 className='sr-only'>Dashboard</h1>
       <YearView
         current={current}
-        years={years}
+        // With no section that follows the year, there is none to pick.
+        years={sections.length > 0 ? years : []}
         always={
           <>
             {showExtensionGuide && (
@@ -41,13 +48,13 @@ export const Dashboard = async () => {
                 />
               </div>
             )}
-            <Suspense fallback={<ReadingNowSkeleton className={READING} />}>
-              <CurrentlyReading className={READING} />
+            <Suspense fallback={<ReadingNowSkeleton className={reading} />}>
+              <CurrentlyReading className={reading} />
             </Suspense>
           </>
         }
       >
-        <YearSections year={current} />
+        <YearSections year={current} sections={sections} />
       </YearView>
     </div>
   );

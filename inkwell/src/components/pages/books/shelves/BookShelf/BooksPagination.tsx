@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/pagination";
 import { pageLinks, shelfPath } from "@/server/library/shelf-filters";
 import type { MouseEvent } from "react";
-import { useLoadedShelf } from "../../../context";
+import { useLoadedShelf } from "@/hooks/use-books-context";
 
 export const BooksPagination = () => {
   const {

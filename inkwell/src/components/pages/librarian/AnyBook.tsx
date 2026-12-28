@@ -3,9 +3,9 @@
 import { Frame } from "@/components/common/Frame";
 import { pickAnyBook } from "@/server/librarian/librarian.controller";
 import Link from "next/link";
+import { usePick } from "@/hooks/use-pick";
 import { PickButtons } from "./PickButtons";
 import { PickResult } from "./PickResult";
-import { usePick } from "./use-pick";
 
 // A random pick, for a reader in no particular mood.
 export function AnyBook({ count }: Readonly<{ count: number }>) {
@@ -17,7 +17,10 @@ export function AnyBook({ count }: Readonly<{ count: number }>) {
       {count === 0 && !book && !reading && (
         <p className='text-muted-foreground'>
           Your TBR is empty.{" "}
-          <Link href='/books/new' className='rounded-sm underline underline-offset-4 hover:text-foreground focus-ring'>
+          <Link
+            href='/books/new'
+            className='rounded-sm underline underline-offset-4 hover:text-foreground focus-ring'
+          >
             Add a book to it
           </Link>
           .
@@ -29,8 +32,13 @@ export function AnyBook({ count }: Readonly<{ count: number }>) {
           TBR.
         </p>
       )}
-      <PickResult pick={pick} startedOverText="You've seen your whole TBR, so it started over." />
-      {(count > 0 || book) && <PickButtons pick={pick} onPick={() => pick.pick(pickAnyBook)} />}
+      <PickResult
+        pick={pick}
+        startedOverText="You've seen your whole TBR, so it started over."
+      />
+      {(count > 0 || book) && (
+        <PickButtons pick={pick} onPick={() => pick.pick(pickAnyBook)} />
+      )}
     </Frame>
   );
 }

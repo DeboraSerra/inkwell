@@ -7,7 +7,7 @@ import type { ShelfBook } from "@/types/books.type";
 import { cn } from "cn";
 import { Heart } from "lucide-react";
 import { useState, useTransition } from "react";
-import { useBooksContext } from "../pages/context";
+import { useBooksContext } from "@/hooks/use-books-context";
 
 // Marks a wishlist book as one the reader really wants (8.3c), on its card and
 // its page: outlined when off, filled when on. Nothing on any other list. It

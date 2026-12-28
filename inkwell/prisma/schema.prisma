@@ -16,10 +16,20 @@ model User {
   email     String     @unique
   name      String?
   photoUrl  String?
+  // Set once the reader changes or removes their photo, so signing in stops
+  // copying Google's over it (Phase 10a).
+  photoEdited Boolean @default(false)
+  // Never filled in: birthDate replaced it. Kept because migrations only add.
   age       Int?
+  birthDate DateTime? @db.Date
+  // An IANA name, like "Europe/Lisbon", or null when not chosen.
+  timeZone  String?
   // The secret in the reader's public wishlist link (8.2f), or null while it's
   // private. Turning sharing off and on again makes a new one.
   wishlistToken String? @unique
+  // The dashboard sections the reader hides (Phase 10e), so a new one shows for
+  // everyone. The names are in sections.rules.ts.
+  hiddenSections String[] @default([])
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   apiTokens ApiToken[]
@@ -27,6 +37,9 @@ model User {
   userBooks UserBook[]
   rateLimits RateLimit[]
   goals     ReadingGoal[]
+  notebooks Notebook[]
+  tbrEvents TbrEvent[]
+  trackedSeries TrackedSeries[]
 }
 
 // What a reading goal counts, and over how long. Phase 11 adds the others.
@@ -57,6 +70,21 @@ model ReadingGoal {
   updatedAt DateTime   @updatedAt
 
   @@unique([userId, metric, period, startDate, endDate])
+}
+
+// What a reader made of a year's journal (Phase 11). A year with no row has the
+// ready-made cover.
+model Notebook {
+  id           String   @id @default(uuid())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String
+  year         Int
+  // Null for the ready-made one.
+  coverMessage String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, year])
 }
 
 // Personal access tokens, used by the Chrome extension. Only the SHA-256 hash
@@ -300,6 +328,8 @@ model UserBook {
   updatedAt    DateTime       @updatedAt
   readThroughs ReadThrough[]
   sessions     ReadingSession[]
+  tbrEvents    TbrEvent[]
+  seriesBooks  TrackedSeriesBook[]
 
   @@unique([userId, bookId])
   @@index([userId, status])
@@ -360,6 +390,45 @@ model ReadingSession {
   @@index([readThroughId])
 }
 
+// Why a book's place on the TBR changed.
+enum TbrReason {
+  // New to the reader's books, or a wishlist book they got.
+  ADDED
+  STARTED
+  FINISHED
+  STOPPED
+  // Not owned any more.
+  WISHLIST
+  // From Reading, Finished or DNF.
+  BACK
+  // Still on the TBR, in other formats.
+  FORMATS
+  REMOVED
+  // Already there when the recording began: a starting number, not an addition.
+  COUNTED
+}
+
+// One change to what's on a reader's TBR (Phase 11b), so its months can be
+// counted later. A TBR book always has a format, so no formats means "not on
+// the TBR". See src/server/tbr/tbr.rules.ts.
+model TbrEvent {
+  id            String       @id @default(uuid())
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  // Null once the book is removed: it was still on the TBR until then.
+  userBook      UserBook?    @relation(fields: [userBookId], references: [id], onDelete: SetNull)
+  userBookId    String?
+  // The reader's calendar day.
+  date          DateTime     @db.Date
+  formatsBefore BookFormat[]
+  formatsAfter  BookFormat[]
+  reason        TbrReason
+  createdAt     DateTime     @default(now())
+
+  @@index([userId, date])
+  @@index([userBookId])
+}
+
 enum EnrichmentBatchStatus {
   SUBMITTED
   COLLECTED
@@ -380,4 +449,40 @@ model EnrichmentBatch {
   endedAt          DateTime?
 
   @@index([status])
+}
+
+// A series the reader chose to track in a year's notebook (Phase 11d). The name
+// is theirs, so it can be an author's.
+model TrackedSeries {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  year      Int
+  name      String
+  // How many books it has, with those that aren't in the library.
+  bookCount Int
+  // Its place in the year's list.
+  position  Int
+  books     TrackedSeriesBook[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, year, position])
+}
+
+// A library book in one of a tracked series' squares (Phase 11d2). Whether it's
+// drawn in ink or painted comes from the book itself. The server checks that both
+// are the same reader's.
+model TrackedSeriesBook {
+  id         String        @id @default(uuid())
+  series     TrackedSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  seriesId   String
+  userBook   UserBook      @relation(fields: [userBookId], references: [id], onDelete: Cascade)
+  userBookId String
+  // From 1 to the series' number of books.
+  square     Int
+
+  @@unique([seriesId, square])
+  @@unique([seriesId, userBookId])
+  @@index([userBookId])
 }

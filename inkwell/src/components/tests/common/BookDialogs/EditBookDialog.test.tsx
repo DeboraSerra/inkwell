@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EditBookDialog } from "@/components/common/BookDialogs/EditBookDialog";
-import { TopicsProvider } from "@/components/common/topics-context";
+import { TopicsProvider } from "@/components/contexts/TopicsContext";
 import { bookWith } from "../../pages/books/shelves/shelf-fixtures";
 import { expectAccessible } from "../../a11y";
 

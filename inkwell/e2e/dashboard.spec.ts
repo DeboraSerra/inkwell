@@ -12,6 +12,7 @@ const SECTIONS = [
   "Books finished by format",
   "Most read genres",
   "Most read authors",
+  "Total pages",
 ];
 
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
@@ -36,6 +37,7 @@ test.describe("dashboard with a library", () => {
     const errors = await openDashboard(page);
     await expect(section(page, "Currently reading").getByRole("button", { name: /Glass Harbour/ })).toBeVisible();
     await expect(section(page, "Most read authors")).toContainText("Arun Mehta");
+    await expect(section(page, "Total pages")).toContainText("900 pages");
     await expect(page.getByText(/^No books finished/)).toHaveCount(0);
     await expectNoSidewaysScroll(page);
     await expectAccessible(page);
@@ -50,6 +52,26 @@ test.describe("dashboard with a library", () => {
     await page.getByRole("menuitem", { name: "Open book details" }).press("Enter");
     await expect(page.getByRole("heading", { name: "Glass Harbour" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Actions for / })).toBeVisible();
+  });
+
+  test("keeps an audiobook's times on one line with the way it's tracked", async ({ page }) => {
+    await openDashboard(page);
+    const reading = section(page, "Currently reading");
+    // The other project may have logged today first, on the same library.
+    const readToday = reading.getByRole("button", { name: "I read today" });
+    if (await readToday.isVisible()) await readToday.click();
+    await reading.getByRole("button", { name: "Track progress" }).click();
+    const trackBy = reading.getByRole("combobox", { name: "Track by" });
+    await trackBy.click();
+    await page.getByRole("option", { name: "Time remaining" }).click();
+    // It fades out, and what is still open fails the accessibility check below.
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    await expect(reading.getByLabel("Hours remaining")).toBeVisible();
+    const times = await reading.getByRole("group", { name: "Progress" }).boundingBox();
+    const select = await trackBy.boundingBox();
+    expect(Math.abs((times?.y ?? 0) - (select?.y ?? Number.POSITIVE_INFINITY))).toBeLessThan(2);
+    await expectNoSidewaysScroll(page);
+    await expectAccessible(page);
   });
 
   test("rolls a die for a TBR book", async ({ page }) => {
@@ -71,7 +93,7 @@ test.describe("dashboard of a new reader", () => {
   test("shows every section empty", async ({ page }) => {
     const errors = await openDashboard(page);
     await expect(section(page, "Currently reading").getByRole("button", { name: /^Add a book/ })).toBeVisible();
-    for (const name of ["Books finished by format", "Most read genres"]) await expect(section(page, name)).toContainText("No books finished");
+    for (const name of ["Books finished by format", "Most read genres", "Total pages"]) await expect(section(page, name)).toContainText("No books finished");
     await expectNoSidewaysScroll(page);
     await expectAccessible(page);
     expect(errors).toEqual([]);

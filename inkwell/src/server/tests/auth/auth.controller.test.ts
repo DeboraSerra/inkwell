@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { revalidatePath } from "next/cache";
 import { clearSessionCookie, requireUser, setSessionCookie } from "@/server/auth/auth.guard";
 import * as authService from "@/server/auth/auth.service";
-import { UnauthorizedError, ValidationError } from "@/server/errors";
+import { NotFoundError, UnauthorizedError, ValidationError } from "@/server/errors";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // The real redirect throws to end the action; so does this one.
@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/server/auth/auth.guard");
 vi.mock("@/server/auth/auth.service");
 
-const { createApiToken, revokeApiToken, signIn, signOut } = await import("@/server/auth/auth.controller");
+const { createApiToken, renewSession, revokeApiToken, saveDefaultTimeZone, signIn, signOut, updateProfile } = await import("@/server/auth/auth.controller");
 const service = vi.mocked(authService);
 
 const form = (fields: Record<string, string>) => {
@@ -32,8 +32,32 @@ beforeEach(() => {
 describe("signIn", () => {
   it("sets the session cookie and redirects to the next page", async () => {
     await expect(signIn("id-token", "/books/shelves?shelf=tbr")).rejects.toThrow("redirect /books/shelves?shelf=tbr");
-    expect(service.createSession).toHaveBeenCalledWith("id-token");
+    expect(service.createSession).toHaveBeenCalledWith("id-token", undefined);
     expect(setSessionCookie).toHaveBeenCalledWith("session-cookie");
+  });
+
+  it("passes on a new account's name and birthday, and nothing else sent with them", async () => {
+    const details = form({
+      name: " Ada ",
+      birthDay: "10",
+      birthMonth: "12",
+      birthYear: "1990",
+      photoUrl: "https://example.com/a.png",
+      email: "other@example.com",
+    });
+    await expect(signIn("id-token", "/", details)).rejects.toThrow("redirect /");
+    expect(service.createSession).toHaveBeenCalledWith("id-token", {
+      name: "Ada",
+      birthDate: new Date(Date.UTC(1990, 11, 10)),
+    });
+  });
+
+  it.each([
+    ["a bad birthday", form({ name: "Ada", birthDay: "", birthMonth: "", birthYear: "1990" })],
+    ["something that isn't a form", { name: "Ada" } as never],
+  ])("still signs in with %s, leaving the details out", async (_label, details) => {
+    await expect(signIn("id-token", "/", details)).rejects.toThrow("redirect /");
+    expect(service.createSession).toHaveBeenCalledWith("id-token", undefined);
   });
 
   it.each([
@@ -70,6 +94,30 @@ describe("signOut", () => {
   it("clears the cookie and redirects to /login", async () => {
     await expect(signOut()).rejects.toThrow("redirect /login");
     expect(clearSessionCookie).toHaveBeenCalled();
+  });
+});
+
+describe("renewSession", () => {
+  it("gives this device a new session, without leaving the page", async () => {
+    await expect(renewSession("id-token")).resolves.toEqual({});
+    expect(service.createSession).toHaveBeenCalledWith("id-token");
+    expect(setSessionCookie).toHaveBeenCalledWith("session-cookie");
+  });
+
+  it.each([
+    ["a non-string token", 123 as never],
+    ["an oversized token", "x".repeat(4097)],
+  ])("refuses %s before touching Firebase", async (_label, token) => {
+    await expect(renewSession(token)).resolves.toEqual({ error: "Invalid sign-in request." });
+    expect(service.createSession).not.toHaveBeenCalled();
+  });
+
+  it("sets no cookie when Firebase refuses the token", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    service.createSession.mockRejectedValue(new UnauthorizedError("Recent sign-in required"));
+    await expect(renewSession("id-token")).resolves.toEqual({ error: "Couldn't sign you in. Please try again." });
+    expect(setSessionCookie).not.toHaveBeenCalled();
+    logged.mockRestore();
   });
 });
 
@@ -118,5 +166,50 @@ describe("revokeApiToken", () => {
     vi.mocked(requireUser).mockRejectedValue(new Error("redirect /login"));
     await expect(revokeApiToken(form({ tokenId: "tok-1" }))).rejects.toThrow("redirect /login");
     expect(service.revokeApiToken).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateProfile", () => {
+  it("saves the signed-in reader's changes and refreshes the sidebar", async () => {
+    await expect(updateProfile({}, form({ name: " Ada ", email: "other@example.com" }))).resolves.toEqual({ saved: true });
+    expect(service.updateProfile).toHaveBeenCalledWith("user-1", { name: "Ada" });
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("returns each bad field's message and saves nothing", async () => {
+    const state = await updateProfile({}, form({ name: "Ada", photoUrl: "http://example.com/a.png" }));
+    expect(state.errors).toHaveProperty("photoUrl");
+    expect(service.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("shows a domain error, and rethrows anything else", async () => {
+    service.updateProfile.mockRejectedValueOnce(new NotFoundError("Account not found"));
+    await expect(updateProfile({}, form({ name: "Ada" }))).resolves.toEqual({ error: "Account not found" });
+    service.updateProfile.mockRejectedValueOnce(new Error("database down"));
+    await expect(updateProfile({}, form({ name: "Ada" }))).rejects.toThrow("database down");
+  });
+
+  it("refuses anyone signed out", async () => {
+    vi.mocked(requireUser).mockRejectedValue(new Error("redirect /login"));
+    await expect(updateProfile({}, form({ name: "Ada" }))).rejects.toThrow("redirect /login");
+    expect(service.updateProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveDefaultTimeZone", () => {
+  it("stores the browser's timezone for the signed-in reader", async () => {
+    await saveDefaultTimeZone("Europe/Lisbon");
+    expect(service.setDefaultTimeZone).toHaveBeenCalledWith("user-1", "Europe/Lisbon");
+  });
+
+  it.each([["an unknown one", "Mars/Olympus"], ["an empty one", ""], ["something else", { zone: 1 }]])("ignores %s", async (_label, value) => {
+    await saveDefaultTimeZone(value);
+    expect(service.setDefaultTimeZone).not.toHaveBeenCalled();
+  });
+
+  it("refuses anyone signed out", async () => {
+    vi.mocked(requireUser).mockRejectedValue(new Error("redirect /login"));
+    await expect(saveDefaultTimeZone("Europe/Lisbon")).rejects.toThrow("redirect /login");
+    expect(service.setDefaultTimeZone).not.toHaveBeenCalled();
   });
 });

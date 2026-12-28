@@ -7,7 +7,8 @@ import { Fragment, type ReactNode, startTransition, useEffect, useState } from "
 
 // The dashboard with the year select over it. `children` are this year's
 // sections, sent with the page; another year's load when it's picked. `always`
-// is what doesn't follow the year. The year isn't kept: a reload starts on this one.
+// is what doesn't follow the year. With no years, there's nothing to
+// pick. The year isn't kept: a reload starts on this one.
 export function YearView({
   current,
   years,
@@ -51,33 +52,35 @@ export function YearView({
 
   return (
     <>
-      <div className='flex flex-wrap items-center justify-end gap-3'>
+      <div className='flex flex-wrap items-center justify-end gap-3 empty:hidden'>
         {error && (
           <p role='alert' className='text-sm text-destructive'>
             {error}
           </p>
         )}
-        <Select
-          items={items}
-          value={year}
-          onValueChange={(value) => {
-            setError(undefined);
-            setPicked(value ?? undefined);
-          }}
-        >
-          <SelectTrigger aria-label='Year shown'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent align='end' className='w-fit min-w-0'>
-            <SelectGroup>
-              {items.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        {years.length > 0 && (
+          <Select
+            items={items}
+            value={year}
+            onValueChange={(value) => {
+              setError(undefined);
+              setPicked(value ?? undefined);
+            }}
+          >
+            <SelectTrigger aria-label='Year shown'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align='end' className='w-fit min-w-0'>
+              <SelectGroup>
+                {items.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        )}
       </div>
       <div className='grid grid-flow-dense grid-cols-12 gap-4 overflow-y-auto'>
         {always}

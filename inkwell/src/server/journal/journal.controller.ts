@@ -45,7 +45,12 @@ export async function loadLogBooks(day: unknown): Promise<LoadLogBooksResult> {
   const user = await requireUser();
   const { date, error } = parseLogDay(day);
   if (!date) return { error };
-  return { books: await journalService.listLogBooks(user.id, date) };
+  try {
+    return { books: await journalService.listLogBooks(user.id, date) };
+  } catch (caught) {
+    if (caught instanceof DomainError) return { error: caught.message };
+    throw caught;
+  }
 }
 
 export async function saveLogDay(day: unknown, changes: unknown): Promise<LogDayResult> {

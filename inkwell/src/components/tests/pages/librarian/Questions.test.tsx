@@ -10,7 +10,7 @@ import { expectAccessible } from "../../a11y";
 vi.mock("@/server/librarian/librarian.controller", () => ({ pickByAnswers: vi.fn() }));
 vi.mock("@/server/library/library.controller", () => ({ changeBookStatus: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => ({ refresh: vi.fn() }) }));
 
 const traits = (fields: Partial<BookTraits>): BookTraits => ({
   mood: [],

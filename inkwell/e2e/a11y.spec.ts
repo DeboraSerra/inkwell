@@ -88,5 +88,8 @@ test.describe("signed in", () => {
     await page.getByRole("tab", { name: "Extension tokens" }).click();
     await expect(page.getByRole("tab", { name: "Extension tokens" })).toHaveAttribute("aria-selected", "true");
     await expectAccessible(page);
+    await page.getByRole("tab", { name: "Dashboard" }).click();
+    await expect(page.getByRole("switch", { name: "Calendar" })).toBeVisible();
+    await expectAccessible(page);
   });
 });

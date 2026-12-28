@@ -3,7 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { type DatePrecision, type ProgressMeasure, ReadingStatus, type UserBookSource } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { ReadingState, UserBookFilter, UserBookQuery } from "@/types/library.type";
-import type { Db } from "@/types/server.type";
+import type { Db, Tx } from "@/types/server.type";
 
 // Every function takes the user's id and filters by it, so one user can never
 // read or change another user's books.
@@ -33,7 +33,7 @@ export function findUserBooksMatching(
 ) {
   return db.userBook.findMany({
     where: { userId, book: { OR: [{ isbn13: { in: isbn13s } }, { dedupeKey: { in: dedupeKeys } }] } },
-    select: { status: true, book: { select: { isbn13: true, dedupeKey: true } } },
+    select: { status: true, book: { select: { isbn13: true, dedupeKey: true, ownerId: true } } },
   });
 }
 
@@ -76,6 +76,20 @@ export function changeUserBookBook(userId: string, userBookId: string, bookId: s
 
 export function findUserBook(userId: string, userBookId: string, db: Db = prisma) {
   return db.userBook.findFirst({ where: { id: userBookId, userId } });
+}
+
+// Holds a book until the transaction ends, so of two changes at once (a double
+// tap) the second sees what the first did. Read the book after it, not before.
+export function lockUserBook(userId: string, { id, bookId }: { id: string; bookId?: never } | { id?: never; bookId: string }, tx: Tx) {
+  return id
+    ? tx.$queryRaw`SELECT 1 FROM "UserBook" WHERE "id" = ${id} AND "userId" = ${userId} FOR UPDATE`
+    : tx.$queryRaw`SELECT 1 FROM "UserBook" WHERE "bookId" = ${bookId} AND "userId" = ${userId} FOR UPDATE`;
+}
+
+// The same for many. Always in the same order, so two moves of the same books
+// can't each wait for the other.
+export function lockUserBooks(userId: string, userBookIds: string[], tx: Tx) {
+  return tx.$queryRaw`SELECT 1 FROM "UserBook" WHERE "id" = ANY(${userBookIds}) AND "userId" = ${userId} ORDER BY "id" FOR UPDATE`;
 }
 
 export function findUserBooks(userId: string, userBookIds: string[], db: Db = prisma) {
@@ -232,6 +246,30 @@ export function listUserBookAcquiredDates(userId: string, query: UserBookFilter,
 }
 
 // These books with their catalog details, in no particular order.
+// The whole library as covers, whatever each book's list, to choose from.
+export function listLibraryCovers(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId },
+    select: { id: true, authors: true, coverUrl: true, book: { select: { title: true, authors: true, coverUrl: true } } },
+    orderBy: [{ book: { title: "asc" } }, { id: "asc" }],
+  });
+}
+
+// The owned books with a read, and their dates, for the TBR tracker's past (11c3).
+export function listReadBooks(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId, formats: { isEmpty: false }, readThroughs: { some: {} } },
+    select: {
+      id: true,
+      formats: true,
+      acquiredAt: true,
+      acquiredAtPrecision: true,
+      addedAt: true,
+      readThroughs: { select: { startedAt: true, startedAtPrecision: true, endedAt: true, endedAtPrecision: true } },
+    },
+  });
+}
+
 export function findUserBooksWithCatalog(userId: string, userBookIds: string[], db: Db = prisma) {
   return db.userBook.findMany({ where: { id: { in: userBookIds }, userId }, include: withCatalog });
 }

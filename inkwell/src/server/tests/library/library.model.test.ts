@@ -36,6 +36,24 @@ beforeEach(() => {
   results.createManyAndReturn = [[{ id: "new" }]];
 });
 
+describe("lockUserBook", () => {
+  it.each([{ id: "ub" }, { bookId: "b" }])("holds only this user's book: %o", async (which) => {
+    const raw = vi.fn();
+    await model.lockUserBook(USER, which as { id: string }, { $queryRaw: raw } as never);
+    const [sql, ...values] = raw.mock.calls[0];
+    expect(sql.join("?")).toContain('"userId" = ? FOR UPDATE');
+    expect(values).toEqual([Object.values(which)[0], USER]);
+  });
+});
+
+it("lockUserBooks holds only this user's books, always in the same order", async () => {
+  const raw = vi.fn();
+  await model.lockUserBooks(USER, ["b", "a"], { $queryRaw: raw } as never);
+  const [sql, ...values] = raw.mock.calls[0];
+  expect(sql.join("?")).toContain('"userId" = ? ORDER BY "id" FOR UPDATE');
+  expect(values).toEqual([["b", "a"], USER]);
+});
+
 describe("every model function is scoped by userId", () => {
   it.each([
     ["findUserBookByBookId", () => model.findUserBookByBookId(USER, "b")],
@@ -340,4 +358,16 @@ describe("the rest of the queries", () => {
     expect(findMany).toHaveBeenCalled();
     expect(calls).toHaveLength(0);
   });
+});
+
+it("listReadBooks reads only this user's owned books that were read", async () => {
+  await model.listReadBooks(USER);
+  expect(calls).toEqual([
+    { method: "findMany", args: expect.objectContaining({ where: { userId: USER, formats: { isEmpty: false }, readThroughs: { some: {} } } }) },
+  ]);
+});
+
+it("listLibraryCovers reads only this user's books", async () => {
+  await model.listLibraryCovers(USER);
+  expect(calls).toEqual([{ method: "findMany", args: expect.objectContaining({ where: { userId: USER } }) }]);
 });

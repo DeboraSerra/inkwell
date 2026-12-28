@@ -123,12 +123,38 @@ export function listFinishedAuthors(userId: string, from: Date, to: Date, db: Db
   });
 }
 
+// Each finished read's book with its page count, the reader's own details and the
+// catalog's. The same reads as countFinishedReads.
+export function listFinishedPages(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+    select: {
+      userBook: {
+        select: {
+          id: true,
+          coverUrl: true,
+          pageCount: true,
+          book: { select: { title: true, coverUrl: true, pageCount: true } },
+        },
+      },
+    },
+  });
+}
+
 // When this reader first finished a book, by the dates known.
 export function findFirstFinished(userId: string, db: Db = prisma) {
   return db.readThrough.findFirst({
     where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { not: null } },
     orderBy: { endedAt: "asc" },
     select: { endedAt: true },
+  });
+}
+
+// The dates of this reader's reads, for the years with any.
+export function listReadDates(userId: string, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, OR: [{ startedAt: { not: null } }, { endedAt: { not: null } }] },
+    select: { startedAt: true, endedAt: true },
   });
 }
 

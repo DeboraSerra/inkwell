@@ -1,12 +1,21 @@
 import type { BookFormat, LengthCategory } from "@/generated/prisma/enums";
-import type { usePick } from "@/components/pages/librarian/use-pick";
+import type { usePick } from "@/hooks/use-pick";
 import type { DICE } from "@/server/librarian/librarian.rules";
 import type { BookDetails, ListedBook } from "./books.type";
 
 // The book the Librarian picked, with what helps the reader decide.
 export type PickedBook = Pick<
   BookDetails,
-  "id" | "title" | "authors" | "coverUrl" | "formats" | "genre" | "trope" | "pageCount" | "audioMinutes" | "lengthCategory"
+  | "id"
+  | "title"
+  | "authors"
+  | "coverUrl"
+  | "formats"
+  | "genre"
+  | "trope"
+  | "pageCount"
+  | "audioMinutes"
+  | "lengthCategory"
 >;
 
 // `startedOver` when every book had been picked, so they all count again. No
@@ -24,7 +33,13 @@ export type PickBookResult = LibrarianPick & { error?: string };
 
 export type BookPick = ReturnType<typeof usePick>;
 
-export type Mood = "COZY" | "FUNNY" | "ROMANTIC" | "DARK" | "MAGICAL" | "EMOTIONAL";
+export type Mood =
+  | "COZY"
+  | "FUNNY"
+  | "ROMANTIC"
+  | "DARK"
+  | "MAGICAL"
+  | "EMOTIONAL";
 export type LengthChoice = "FAST" | "MEDIUM" | "LONG";
 export type SeriesChoice = "SERIES" | "STANDALONE";
 
@@ -63,7 +78,11 @@ export type BookTraits = {
 };
 
 // `left` is how many books meet the answers before it.
-export type AskedQuestion = { id: LibrarianQuestion; options: string[]; left: number };
+export type AskedQuestion = {
+  id: LibrarianQuestion;
+  options: string[];
+  left: number;
+};
 
 // The dice, by how many sides they have.
 export type DieSides = (typeof DICE)[number];

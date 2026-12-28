@@ -1,6 +1,6 @@
 "use client";
 
-import { TextField } from "@/components/common/TextField";
+import { TextField } from "@/components/common/FormFields/TextField";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { FieldDescription, FieldError } from "@/components/ui/field";
+import { useCameraSupported } from "@/hooks/use-camera-supported";
 import { formatIsbn } from "@/server/books/isbn";
 import { lookUpIsbn } from "@/server/library/library.controller";
 import type { IsbnPreview } from "@/types/books.type";
@@ -16,7 +17,7 @@ import type { IsbnLookupResult } from "@/types/library.type";
 import type { ScanMethod } from "@/types/ui.type";
 import { Camera, Loader, ScanLine } from "lucide-react";
 import { type KeyboardEvent, useRef, useState, useTransition } from "react";
-import { LiveScanButton, useCameraSupported } from "./LiveScanButton";
+import { LiveScanButton } from "./LiveScanButton";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
 
 // The book form's ISBN field with "Look up" and "Scan barcode" beside it.
@@ -147,8 +148,8 @@ export function IsbnLookupField({
       <FieldError>{result?.error}</FieldError>
       {notFound && (
         <FieldDescription>
-          We couldn’t find ISBN {formatIsbn(notFound.isbn13)} on Open Library
-          or Google Books. Fill in the rest by hand.
+          We couldn’t find ISBN {formatIsbn(notFound.isbn13)} on Open Library or
+          Google Books. Fill in the rest by hand.
         </FieldDescription>
       )}
     </div>

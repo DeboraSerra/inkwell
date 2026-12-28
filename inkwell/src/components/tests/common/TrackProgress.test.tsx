@@ -1,19 +1,27 @@
+import { TrackProgress } from "@/components/common/FormFields/TrackProgress";
+import { toast } from "@/components/ui/toast";
+import { localToday } from "@/lib/date-input";
+import {
+  markReadToday,
+  trackProgress,
+} from "@/server/journal/journal.controller";
+import type { TrackedBook } from "@/types/journal.type";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TrackProgress } from "@/components/common/TrackProgress";
-import { localToday } from "@/components/common/date-input";
-import { toast } from "@/components/ui/toast";
-import { markReadToday, trackProgress } from "@/server/journal/journal.controller";
-import type { TrackedBook } from "@/types/journal.type";
 import { expectAccessible } from "../a11y";
 
 const context = vi.hoisted(() => ({ refresh: vi.fn() }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
+vi.mock("@/hooks/use-books-context", () => ({
+  useBooksContext: () => context,
+}));
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
-vi.mock("@/server/journal/journal.controller", () => ({ markReadToday: vi.fn(), trackProgress: vi.fn() }));
+vi.mock("@/server/journal/journal.controller", () => ({
+  markReadToday: vi.fn(),
+  trackProgress: vi.fn(),
+}));
 
 const book: TrackedBook = {
   id: "ub-1",
@@ -43,13 +51,16 @@ const trackBy = async (name: string) => {
   await userEvent.click(screen.getByRole("combobox", { name: "Track by" }));
   await userEvent.click(await screen.findByRole("option", { name }));
 };
-const value = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
-const sent = () => Object.fromEntries(vi.mocked(trackProgress).mock.calls[0][1]);
+const value = (label: string) =>
+  screen.getByLabelText<HTMLInputElement>(label).value;
+const sent = () =>
+  Object.fromEntries(vi.mocked(trackProgress).mock.calls[0][1]);
 const retype = async (label: string, text: string) => {
   await userEvent.clear(screen.getByLabelText(label));
   await userEvent.type(screen.getByLabelText(label), text);
 };
-const update = () => userEvent.click(screen.getByRole("button", { name: "Update" }));
+const update = () =>
+  userEvent.click(screen.getByRole("button", { name: "Update" }));
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -60,7 +71,10 @@ describe("TrackProgress", () => {
   it("opens in place on where the reader was, and saves the new page with their day", async () => {
     await open();
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
-    expect([value("Page you're on"), value("Pages in the book")]).toEqual(["80", "320"]);
+    expect([value("Page you're on"), value("Pages in the book")]).toEqual([
+      "80",
+      "320",
+    ]);
     await expectAccessible();
     await retype("Page you're on", "160");
     await update();
@@ -75,7 +89,9 @@ describe("TrackProgress", () => {
     expect(screen.queryByRole("form")).toBeNull();
     expect(document.activeElement).toBe(toggle());
     expect(router.refresh).toHaveBeenCalledTimes(1);
-    expect(toast.add).toHaveBeenCalledWith({ description: "Progress saved: 50%." });
+    expect(toast.add).toHaveBeenCalledWith({
+      description: "Progress saved: 50%.",
+    });
   });
 
   it("scrolls to the form when it opens, which can be below a phone's screen", async () => {
@@ -91,19 +107,66 @@ describe("TrackProgress", () => {
     await trackBy("Percentage");
     expect(value("Percentage read")).toBe("25");
     await trackBy("Time listened");
-    expect([value("Hours listened"), value("Minutes listened")]).toEqual(["2", "30"]);
-    expect([value("Audiobook's length, hours"), value("Audiobook's length, minutes")]).toEqual(["10", "0"]);
+    expect([value("Hours listened"), value("Minutes listened")]).toEqual([
+      "2",
+      "30",
+    ]);
+    expect([
+      value("Audiobook's length, hours"),
+      value("Audiobook's length, minutes"),
+    ]).toEqual(["10", "00"]);
     await trackBy("Time remaining");
-    expect([value("Hours remaining"), value("Minutes remaining")]).toEqual(["7", "30"]);
+    expect([value("Hours remaining"), value("Minutes remaining")]).toEqual([
+      "7",
+      "30",
+    ]);
     await expectAccessible();
     await update();
-    expect(sent()).toMatchObject({ measure: "TIME_LEFT", hours: "7", minutes: "30", audioHours: "10" });
+    expect(sent()).toMatchObject({
+      measure: "TIME_LEFT",
+      hours: "7",
+      minutes: "30",
+      audioHours: "10",
+    });
+  });
+
+  it("shows times as 0:00, with two digits for the minutes", async () => {
+    await open({ trackBy: "TIME_LISTENED", audioMinutes: 605, progress: 20 });
+    expect(screen.getByRole("group", { name: "Progress" }).textContent).toBe(
+      ":/:",
+    );
+    expect([value("Hours listened"), value("Minutes listened")]).toEqual([
+      "2",
+      "01",
+    ]);
+    expect([
+      value("Audiobook's length, hours"),
+      value("Audiobook's length, minutes"),
+    ]).toEqual(["10", "05"]);
+    await retype("Minutes listened", "5");
+    // Not while it's being typed, which could be the start of 50.
+    expect(value("Minutes listened")).toBe("5");
+    await userEvent.tab();
+    expect(value("Minutes listened")).toBe("05");
+    await expectAccessible();
+    await update();
+    expect(sent()).toMatchObject({
+      hours: "2",
+      minutes: "05",
+      audioHours: "10",
+      audioMinutes: "05",
+    });
   });
 
   it("opens on the way the book was tracked last", async () => {
     await open({ trackBy: "TIME_LISTENED" });
-    expect(screen.getByRole("combobox", { name: "Track by" }).textContent).toContain("Time listened");
-    expect([value("Hours listened"), value("Minutes listened")]).toEqual(["2", "30"]);
+    expect(
+      screen.getByRole("combobox", { name: "Track by" }).textContent,
+    ).toContain("Time listened");
+    expect([value("Hours listened"), value("Minutes listened")]).toEqual([
+      "2",
+      "30",
+    ]);
   });
 
   it("converts what's typed, and back without losing the page", async () => {
@@ -125,33 +188,84 @@ describe("TrackProgress", () => {
   it("offers no time for a book without an audiobook", async () => {
     await open({ formats: ["PHYSICAL"] });
     await userEvent.click(screen.getByRole("combobox", { name: "Track by" }));
-    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Pages", "Percentage"]);
+    expect(
+      (await screen.findAllByRole("option")).map(
+        (option) => option.textContent,
+      ),
+    ).toEqual(["Pages", "Percentage"]);
+  });
+
+  it("leaves pages and times blank at 0%, with the total filled in", async () => {
+    vi.mocked(trackProgress).mockResolvedValue({
+      error: "Enter the hours, the minutes or both.",
+    });
+    await open({ trackBy: "TIME_LEFT", progress: 0 });
+    expect([value("Hours remaining"), value("Minutes remaining")]).toEqual([
+      "",
+      "",
+    ]);
+    expect([
+      value("Audiobook's length, hours"),
+      value("Audiobook's length, minutes"),
+    ]).toEqual(["10", "00"]);
+    // Sent blank, which is refused, rather than as nothing remaining.
+    await update();
+    expect(sent()).toMatchObject({
+      measure: "TIME_LEFT",
+      hours: "",
+      minutes: "",
+    });
+    await trackBy("Time listened");
+    expect([value("Hours listened"), value("Minutes listened")]).toEqual([
+      "",
+      "",
+    ]);
+    await trackBy("Pages");
+    expect([value("Page you're on"), value("Pages in the book")]).toEqual([
+      "",
+      "320",
+    ]);
+    await trackBy("Percentage");
+    expect(value("Percentage read")).toBe("0");
   });
 
   it("starts empty for a book with no progress or length", async () => {
     await open({ pageCount: null, audioMinutes: null, progress: null });
     expect(value("Percentage read")).toBe("");
     await trackBy("Pages");
-    expect([value("Page you're on"), value("Pages in the book")]).toEqual(["", ""]);
+    expect([value("Page you're on"), value("Pages in the book")]).toEqual([
+      "",
+      "",
+    ]);
   });
 
   it("marks the book as finished, and shows the shelves again", async () => {
     vi.mocked(trackProgress).mockResolvedValue({ percent: 100 });
     await open();
-    await userEvent.click(screen.getByRole("checkbox", { name: "Mark as finished" }));
-    expect(screen.getByLabelText<HTMLInputElement>("Page you're on").disabled).toBe(true);
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Mark as finished" }),
+    );
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Page you're on").disabled,
+    ).toBe(true);
     await update();
     expect(sent()).toMatchObject({ finished: "1" });
     expect(context.refresh).toHaveBeenCalledTimes(1);
-    expect(toast.add).toHaveBeenCalledWith({ description: "Moved to Finished." });
+    expect(toast.add).toHaveBeenCalledWith({
+      description: "Moved to Finished.",
+    });
   });
 
   it("stays open with what was typed when it's refused", async () => {
-    vi.mocked(trackProgress).mockResolvedValue({ error: "This book has 320 pages." });
+    vi.mocked(trackProgress).mockResolvedValue({
+      error: "This book has 320 pages.",
+    });
     await open();
     await retype("Page you're on", "400");
     await update();
-    expect(screen.getByRole("alert").textContent).toBe("This book has 320 pages.");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "This book has 320 pages.",
+    );
     expect(value("Page you're on")).toBe("400");
     expect(router.refresh).not.toHaveBeenCalled();
   });
@@ -185,10 +299,15 @@ describe("“I read today”", () => {
   });
 
   it("says why when it isn't saved", async () => {
-    vi.mocked(markReadToday).mockResolvedValue({ error: "Move this book to Reading to mark it as read today." });
+    vi.mocked(markReadToday).mockResolvedValue({
+      error: "Move this book to Reading to mark it as read today.",
+    });
     render(show(null));
     await userEvent.click(readToday());
-    expect(toast.add).toHaveBeenCalledWith({ description: expect.stringContaining("Move this book"), type: "error" });
+    expect(toast.add).toHaveBeenCalledWith({
+      description: expect.stringContaining("Move this book"),
+      type: "error",
+    });
     expect(router.refresh).not.toHaveBeenCalled();
   });
 });

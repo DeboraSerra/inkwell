@@ -5,8 +5,8 @@ import { readingDays } from "@/server/journal/progress.rules";
 import { shownGenre } from "@/server/library/book-topics.rules";
 import { sortReads } from "@/server/library/read-order.rules";
 import * as statsModel from "./stats.model";
-import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingMonth, ReadingStreak, RecentProgress, YearProgress } from "@/types/stats.type";
-import { authorBreakdown, calendarDays, dayText, finishedByMonth, formatBreakdown, genreBreakdown, latestStreak, sortByLatestStart, wholePercent, yearOptions } from "./stats.rules";
+import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, YearProgress } from "@/types/stats.type";
+import { authorBreakdown, calendarDays, dayText, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, latestStreak, pageTotal, sortByLatestStart, wholePercent, yearOptions } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
@@ -52,6 +52,17 @@ export async function getReadingStreak(userId: string): Promise<ReadingStreak> {
 export async function getDashboardYears(userId: string, now = new Date()): Promise<number[]> {
   const first = await statsModel.findFirstFinished(userId);
   return yearOptions(first?.endedAt ?? null, now);
+}
+
+// The years that have a notebook.
+export async function getJournalYears(userId: string, now = new Date()): Promise<number[]> {
+  return journalYears(await statsModel.listReadDates(userId), now);
+}
+
+// The first year whose days can be changed in the streak log.
+export async function getFirstLogYear(userId: string, now = new Date()): Promise<number> {
+  const first = await statsModel.findFirstFinished(userId);
+  return firstLogYear(first?.endedAt ?? null, now);
 }
 
 // The books finished in a year, and its goals.
@@ -134,4 +145,17 @@ export async function getAuthorBreakdown(userId: string, year: number): Promise<
   const { startDate, endDate } = goalYear(year);
   const rows = await statsModel.listFinishedAuthors(userId, startDate, endDate);
   return authorBreakdown(rows.map(({ userBook: { authors, book } }) => (authors.length ? authors : book.authors)));
+}
+
+// The pages of the books finished in a year, by the reader's own page count over
+// the catalog's, whatever format they were read in.
+export async function getPageTotal(userId: string, year: number): Promise<PageTotal> {
+  const { startDate, endDate } = goalYear(year);
+  const rows = await statsModel.listFinishedPages(userId, startDate, endDate);
+  return pageTotal(
+    rows.map(({ userBook: { id, coverUrl, pageCount, book } }) => ({
+      book: { id, title: book.title, coverUrl: coverUrl ?? book.coverUrl },
+      pageCount: pageCount ?? book.pageCount,
+    })),
+  );
 }

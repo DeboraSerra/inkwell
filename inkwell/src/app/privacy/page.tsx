@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "What Inkwell and its Kindle import extension collect, and where it goes.",
 };
 
-const LAST_UPDATED = "26 December 2026";
+const LAST_UPDATED = "27 December 2026";
 
 function Section({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   return (
@@ -38,14 +38,20 @@ export default function PrivacyPage() {
           Inkwell keeps your email address, and your name and profile photo when Google provides
           them, so it can show who’s signed in. Your session is kept in a secure cookie.
         </p>
+        <p>
+          When you create an account with an email, you can also give your name and birthday. Both are
+          optional. In settings you can add, change or remove your name, photo and birthday. Inkwell also stores your timezone, taken from your browser until you choose another
+          there. These stay in Inkwell and are deleted with your account. A photo is only stored as the address of an image, which your browser loads
+          from the site it’s on.
+        </p>
       </Section>
 
       <Section title='Your library'>
         <p>
           Inkwell stores the books you add, and for each one the list it’s on, the formats you own,
-          your read dates, the days you read it, how far you got and how you track it, when you got it, an audiobook’s
+          your read dates, the days you read it, how far you got and how you track it, when you got it, when it entered or left your TBR, an audiobook’s
           length, and any cover, authors, page
-          count, genre, trope or tags you edit. It also stores the reading goals you set for each year. Only you can see your library and goals.
+          count, genre, trope or tags you edit. It also stores the reading goals you set for each year, the message on each year’s journal cover, the series you track in it and which dashboard sections you hide. Only you can see your library, goals and journal.
         </p>
         <p>
           When you look up a book by ISBN or search for one, the ISBN or the words you typed are sent

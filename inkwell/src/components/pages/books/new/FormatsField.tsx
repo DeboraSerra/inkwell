@@ -1,12 +1,17 @@
 "use client";
 
+import { AudioLengthField } from "@/components/common/FormFields/AudioLengthField";
+import { TapTooltip } from "@/components/common/TapTooltip";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { BookFormat } from "@/generated/prisma/enums";
 import { Info } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { AudioLengthField } from "@/components/common/AudioLengthField";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { TapTooltip } from "@/components/common/TapTooltip";
-import { BookFormat } from "@/generated/prisma/enums";
 
 const FORMATS = [
   { value: BookFormat.EBOOK, label: "Ebook" },
@@ -44,13 +49,23 @@ export function FormatsField({
   }, [ticked, onOwnedChange]);
 
   const toggle = (format: string, checked: boolean) =>
-    setTicked((current) => (checked ? [...current, format] : current.filter((item) => item !== format)));
+    setTicked((current) =>
+      checked
+        ? [...current, format]
+        : current.filter((item) => item !== format),
+    );
   return (
     // Named by the legend's text alone, without the ⓘ button's "About formats".
-    <FieldSet className='flex flex-col' aria-labelledby={`${uid}-formats-legend`}>
+    <FieldSet
+      className='flex flex-col'
+      aria-labelledby={`${uid}-formats-legend`}
+    >
       <FieldLegend variant='label' className='flex gap-1 items-center'>
         <span id={`${uid}-formats-legend`}>Formats you own</span>
-        <TapTooltip label='About formats' content={<p>Leave these empty if you don’t own the book.</p>}>
+        <TapTooltip
+          label='About formats'
+          content={<p>Leave these empty if you don’t own the book.</p>}
+        >
           <Info size={16} />
         </TapTooltip>
       </FieldLegend>
@@ -65,7 +80,10 @@ export function FormatsField({
               disabled={owned.includes(value)}
               onCheckedChange={(checked) => toggle(value, checked)}
             />
-            <FieldLabel htmlFor={`${uid}-format-${value}`} className='font-normal'>
+            <FieldLabel
+              htmlFor={`${uid}-format-${value}`}
+              className='font-normal'
+            >
               {label}
             </FieldLabel>
           </Field>

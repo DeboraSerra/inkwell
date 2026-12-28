@@ -15,10 +15,21 @@ describe("MobileTabBar", () => {
     render(<MobileTabBar />, { wrapper: withSidebar });
     const nav = screen.getByRole("navigation", { name: "Main" });
     const links = [...nav.querySelectorAll("a")].map((link) => `${link.textContent} ${link.getAttribute("href")}`);
-    expect(links).toEqual(["Home /", "Shelves /books/shelves", "Add /books/new", "Librarian /librarian"]);
+    expect(links).toEqual(["Home /", "Shelves /books/shelves", "Add /books/new", "Journal /journal"]);
     expect(screen.getByRole("link", { name: "Shelves" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
     await expectAccessible();
+  });
+
+  it.each([
+    ["/journal/2026", "true"],
+    ["/journal/2025/mosaic", "true"],
+    ["/journals", null],
+    ["/librarian", null],
+  ])("marks the journal's tab at %s: %s", (pathname, current) => {
+    path.current = pathname;
+    render(<MobileTabBar />, { wrapper: withSidebar });
+    expect(screen.getByRole("link", { name: "Journal" }).getAttribute("aria-current")).toBe(current);
   });
 
   it("opens and closes the sidebar drawer from More", async () => {

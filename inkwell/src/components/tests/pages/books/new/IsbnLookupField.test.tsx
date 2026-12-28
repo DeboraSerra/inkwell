@@ -1,14 +1,14 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readBarcodes } from "@/components/pages/books/new/barcode-scan";
+import { readBarcodes } from "@/lib/barcode-scan";
 import { IsbnLookupField } from "@/components/pages/books/new/IsbnLookupField";
 import { lookUpIsbn } from "@/server/library/library.controller";
 import type { IsbnPreview } from "@/types/books.type";
 import { expectAccessible } from "../../../a11y";
 
 vi.mock("@/server/library/library.controller", () => ({ lookUpIsbn: vi.fn() }));
-vi.mock("@/components/pages/books/new/barcode-scan", () => ({
+vi.mock("@/lib/barcode-scan", () => ({
   readBarcodes: vi.fn(),
   prepareReader: vi.fn(),
   readVideoFrame: vi.fn(),

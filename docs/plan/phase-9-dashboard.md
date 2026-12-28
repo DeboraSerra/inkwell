@@ -205,6 +205,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 
 - `stats.model.listFinishedGenres` → `library/book-topics.rules.shownGenre` (taken out of `shownTopics`) → `stats.rules.genreBreakdown` → `stats.service.getGenreBreakdown`: the same reads as the goal's count. Ties go by name.
 - `components/pages/dashboard/BooksByGenre/`, with each genre's books in the legend. `Donut.tsx` moved up to `dashboard/`, shared with the format chart. Colors go by place, not by genre.
+- **What's in "Other"** (asked by the user, 2026-12-27): hovering or tapping "Other" in the legend lists its genres, the most read first, with "No genre" last (`GenreBreakdown.other`).
 - One local book ("The MacGregors") had two genres: it was enriched on 2026-11-21, minutes before the limit went from 3 genres to 1 (`559f72e`). Historical Fiction was removed from it locally on 2026-12-26 (the user kept Romance). Supabase wasn't checked for others.
 
 ### 9b7 — Author breakdown (chart 7)
@@ -397,7 +398,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 25. **Year picker (9b8): is the picked year kept?** Decided on 2026-12-26: no. In the address (`?year=2025`, so back and reload keep it) or back to the current year on every visit? The shelf's filters were taken out of the address on purpose, so this needs asking.
 26. **Goals in settings (9b8): what should change?** Decided on 2026-12-26: books per year, books per month and percentage per day, for this year and the next. The user asked to be asked at this step. For example: a goal for each year in a list, or a year select beside the goal; whether past years' goals can be edited; and whether next year's can be set from 20 December.
 27. **A year with no goal (9b8): what does the goal chart show?** Decided on 2026-12-26 as recommended. Only the count for a past year, or the form to set one as for this year? Recommended: only the count for past years, the form for this year and the next.
-28. **Librarian (9g1): in the phone tab bar?** Built on 2026-12-26 as recommended: a tab. A fourth tab beside Home, Shelves and Add, or only under "More"? Recommended: a tab.
+28. **Librarian (9g1): in the phone tab bar?** Built on 2026-12-26 as recommended: a tab. Moved to "More" on 2026-12-27 for the Journal's tab (11a4). A fourth tab beside Home, Shelves and Add, or only under "More"? Recommended: a tab.
 29. **Librarian (9g2): what moods?** Built on 2026-12-26 as proposed. Books have no mood saved, so each mood stands for certain genres, tropes and tags. Proposed: Cozy (cozy, small town, sweet romance), Funny (humor, romantic comedy), Romantic (romance, slow burn), Dark or tense (suspense, crime, thrillers), Magical (fantasy, magic, paranormal), Emotional (family drama, coming of age).
 30. **Librarian (9g3): fewer books than sides?** Built on 2026-12-26 as recommended: it rolls again by itself. For example 5 books on a 6-sided die: roll again by itself when it lands on an empty number, or require exactly as many books as sides? Recommended: roll again by itself, as part of the animation.
 31. **Librarian (9g3): how is the die drawn?** Built on 2026-12-26 as recommended: illustrated. Flat illustrated dice in the app's colors that tumble and land (no new dependency), or real 3D dice (needs a 3D library, a much heavier page)? Recommended: illustrated.

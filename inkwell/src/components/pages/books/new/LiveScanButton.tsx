@@ -17,7 +17,7 @@ import {
   shouldReadFrame,
 } from "@/server/books/barcode.rules";
 import { useEffect, useRef, useState } from "react";
-import { prepareReader, readVideoFrame } from "./barcode-scan";
+import { prepareReader, readVideoFrame } from "@/lib/barcode-scan";
 
 // The camera's video, read a few frames a second until a book's barcode shows.
 // Mounted only while the dialog is open, so closing it in any way, finding a
@@ -123,17 +123,6 @@ function Viewfinder({
       </p>
     </div>
   );
-}
-
-// Whether this browser can open a camera (HTTPS or localhost), so the
-// "Scan live" menu item only shows where it works. Checked after mounting, so
-// the server and the browser render the same.
-export function useCameraSupported() {
-  const [supported, setSupported] = useState(false);
-  useEffect(() => {
-    setSupported(typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia));
-  }, []);
-  return supported;
 }
 
 // The live scan dialog behind the "Scan live" menu item, which opens it. It

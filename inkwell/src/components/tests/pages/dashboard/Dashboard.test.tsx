@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Dashboard } from "@/components/pages/dashboard";
 import { requireUser } from "@/server/auth/auth.guard";
 import { loadDashboardYear } from "@/server/dashboard/dashboard.controller";
+import { getShownSections } from "@/server/dashboard/dashboard.service";
+import { SECTIONS } from "@/server/dashboard/sections.rules";
 import { currentYear } from "@/server/goals/goal.rules";
 import { getDashboardYears } from "@/server/stats/stats.service";
 
@@ -14,6 +16,7 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => (guideCookie.value === undefined ? undefined : { value: guideCookie.value }) }),
 }));
 vi.mock("@/server/dashboard/dashboard.controller", () => ({ loadDashboardYear: vi.fn() }));
+vi.mock("@/server/dashboard/dashboard.service", () => ({ getShownSections: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getDashboardYears: vi.fn() }));
 vi.mock("@/components/pages/dashboard/ExtensionGuide", () => ({ ExtensionGuide: () => <p>Extension guide</p> }));
 vi.mock("@/components/pages/dashboard/CurrentlyReading", () => ({
@@ -44,6 +47,13 @@ vi.mock("@/components/pages/dashboard/BooksByAuthor", () => ({
     return <p className={className}>Books by author</p>;
   },
   BooksByAuthorSkeleton: ({ className }: { className?: string }) => <p className={className}>Loading authors</p>,
+}));
+vi.mock("@/components/pages/dashboard/TotalPages", () => ({
+  TotalPages: ({ className }: { className?: string }) => {
+    if (loading.value) throw new Promise(() => undefined);
+    return <p className={className}>Total pages</p>;
+  },
+  TotalPagesSkeleton: ({ className }: { className?: string }) => <p className={className}>Loading pages</p>,
 }));
 vi.mock("@/components/pages/dashboard/BooksByMonth", () => ({
   BooksByMonth: ({ className }: { className?: string }) => {
@@ -81,6 +91,7 @@ beforeEach(() => {
   guideCookie.value = undefined;
   loading.value = false;
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1", name: "Ada" } as never);
+  vi.mocked(getShownSections).mockResolvedValue([...SECTIONS]);
   vi.mocked(getDashboardYears).mockResolvedValue([YEAR, YEAR - 1, YEAR - 2]);
   vi.mocked(loadDashboardYear).mockImplementation(async (year) => ({ sections: <p>Sections of {String(year)}</p> }));
 });
@@ -99,13 +110,35 @@ describe("Dashboard", () => {
   });
 
   it("keeps each section's place in the grid while it loads", async () => {
+    const placeOf = (text: string) => screen.getByText(text).closest("[class*='col-span-']")?.className;
     const { unmount } = await show();
-    const places = ["Currently reading", `Year goal of ${YEAR}`, "Reading calendar", "Books by month", "Books by format", "Books by genre", "Books by author"].map((text) => screen.getByText(text).className);
+    const places = ["Currently reading", `Year goal of ${YEAR}`, "Reading calendar", "Books by month", "Books by format", "Books by genre", "Books by author", "Total pages"].map(placeOf);
+    // Above the calendar, in the same place.
+    expect(screen.getByText("Total pages").nextElementSibling).toBe(screen.getByText("Reading calendar"));
     for (const place of places) expect(place).toContain("col-span-");
     unmount();
     loading.value = true;
     await show();
-    expect(["Loading books", "Loading goal", "Loading month", "Loading months", "Loading formats", "Loading genres", "Loading authors"].map((text) => screen.getByText(text).className)).toEqual(places);
+    expect(["Loading books", "Loading goal", "Loading month", "Loading months", "Loading formats", "Loading genres", "Loading authors", "Loading pages"].map(placeOf)).toEqual(places);
+  });
+
+  it("shows only the sections the reader keeps, still with the books being read", async () => {
+    vi.mocked(getShownSections).mockResolvedValue(["calendar"]);
+    await show();
+    expect(getShownSections).toHaveBeenCalledWith("user-1");
+    expect(screen.getByText("Reading calendar")).toBeTruthy();
+    for (const hidden of [`Year goal of ${YEAR}`, "Total pages", "Books by month", "Books by format", "Books by genre", "Books by author"]) {
+      expect(screen.queryByText(hidden)).toBeNull();
+    }
+    // Nothing beside it, so it takes the row.
+    expect(screen.getByText("Currently reading").className).toBe("col-span-12");
+  });
+
+  it("has no year to pick when every section is hidden", async () => {
+    vi.mocked(getShownSections).mockResolvedValue([]);
+    await show();
+    expect(screen.getByText("Currently reading")).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Year shown" })).toBeNull();
   });
 
   it("leaves the extension guide out once it's hidden", async () => {

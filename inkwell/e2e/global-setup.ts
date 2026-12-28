@@ -30,7 +30,7 @@ async function signIn(user: TestUser, state: string) {
   const page = await browser.newPage();
   await page.goto(`${BASE_URL}/login`);
   await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill(user.password);
+  await page.getByLabel("Password", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL(`${BASE_URL}/`);
   mkdirSync("e2e/.auth", { recursive: true });
@@ -42,7 +42,7 @@ const BOOKS: { title: string; authors: string[]; status: string; formats: string
   { title: "The Quiet Orchard", authors: ["Mara Lind"], status: "TO_READ", formats: ["EBOOK"], tags: ["slow burn", "found family"] },
   { title: "Salt and Lanterns", authors: ["Ines Okafor", "Tom Vale"], status: "TO_READ", formats: ["PHYSICAL", "AUDIO"], tags: [] },
   { title: "A Map of Small Hours", authors: ["June Park"], status: "WISHLIST", formats: [], tags: ["epistolary"] },
-  { title: "Glass Harbour", authors: ["Petra Novak"], status: "READING", formats: ["EBOOK"], tags: [] },
+  { title: "Glass Harbour", authors: ["Petra Novak"], status: "READING", formats: ["EBOOK", "AUDIO"], tags: [] },
   { title: "The Ninth Bell", authors: ["Arun Mehta"], status: "FINISHED", formats: ["PHYSICAL"], tags: ["heist"] },
   { title: "Winter Ledger", authors: ["Cleo Hart"], status: "DNF", formats: ["EBOOK"], tags: [] },
   { title: "The Tenth Bell", authors: ["Arun Mehta"], status: "FINISHED", formats: ["EBOOK", "AUDIO"], tags: [] },
@@ -89,6 +89,15 @@ async function seedLibrary(userId: string) {
           `INSERT INTO "ReadThrough" ("id", "userBookId", "startedAt", "endedAt", "outcome", "updatedAt")
            VALUES (gen_random_uuid()::text, $1, now() - interval '20 days', $2, $3::"ReadOutcome", now())`,
           [userBook.rows[0].id, outcome ? new Date() : null, outcome],
+        );
+      }
+      // Read last year too, which gives that year a notebook.
+      if (book.title === "The Ninth Bell") {
+        const lastYear = new Date().getUTCFullYear() - 1;
+        await client.query(
+          `INSERT INTO "ReadThrough" ("id", "userBookId", "startedAt", "endedAt", "outcome", "updatedAt")
+           VALUES (gen_random_uuid()::text, $1, $2, $3, 'FINISHED', now())`,
+          [userBook.rows[0].id, `${lastYear}-07-01`, `${lastYear}-07-20`],
         );
       }
       if (book.status === "READING") {

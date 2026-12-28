@@ -9,6 +9,9 @@ import { findPendingBookIds } from "@/server/enrichment/enrichment.model";
 import { enrichBook } from "@/server/enrichment/enrichment.service";
 import { lookupById, lookupIsbn, searchBooks } from "@/server/metadata/metadata.service";
 import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
+import { moveSeriesBook } from "@/server/series/tracked-series.model";
+import { recordTbrChanges } from "@/server/tbr/tbr.service";
+import type { BookChange } from "@/types/tbr.type";
 import * as libraryModel from "./library.model";
 import * as readModel from "./read-through.model";
 import { canTransition, changeFormats, initialState, notStartedStatusFor, readChangeFor } from "./status.rules";
@@ -23,7 +26,7 @@ import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rul
 import { parsePageSize } from "./shelf-filters";
 import type { ManualBookDetails } from "@/types/books.type";
 import type { PartialDate, ReadDates } from "@/types/dates.type";
-import type { ActedOn, AddBookInput, LibraryCatalogRow, JustAddedBook, ReadEdit, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, OwnDocument, PastRead, ReadChange, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookEntry, UserBookFilters } from "@/types/library.type";
+import type { ActedOn, AddBookInput, LibraryCatalogRow, JustAddedBook, ReadEdit, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, OwnDocument, PastRead, ReadChange, ReadingState, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookEntry, UserBookFilters } from "@/types/library.type";
 import type { BookMetadata } from "@/types/metadata.type";
 import type { Tx } from "@/types/server.type";
 import type { PageSize, ShelfSort } from "@/types/shelf.type";
@@ -41,6 +44,22 @@ const NOT_IN_LIBRARY = "Book not found in your library";
 // Joins the caller's transaction if there is one, or starts a new one.
 const inTransaction = <T>(tx: Tx | undefined, fn: (tx: Tx) => Promise<T>) =>
   tx ? fn(tx) : transaction(fn);
+
+// The reader's book, held until the change is saved: what it was before decides
+// what is recorded.
+async function findToChange(userId: string, userBookId: string, tx: Tx) {
+  await libraryModel.lockUserBook(userId, { id: userBookId }, tx);
+  const current = await libraryModel.findUserBook(userId, userBookId, tx);
+  if (!current) throw new NotFoundError(NOT_IN_LIBRARY);
+  return current;
+}
+
+// Saves a book's list and formats, and what that does to the TBR.
+async function saveState(userId: string, before: ReadingState & { id: string }, after: ReadingState, tx: Tx) {
+  const updated = await libraryModel.updateUserBookState(userId, before.id, after, tx);
+  await recordTbrChanges(userId, [{ userBookId: before.id, before, after }], tx);
+  return updated;
+}
 
 const CREATED = "created";
 
@@ -144,6 +163,7 @@ function addFormats(
   acquired?: PartialDate,
 ) {
   return inTransaction(outerTx, async (tx) => {
+    await libraryModel.lockUserBook(userId, { bookId }, tx);
     let current = await libraryModel.findUserBookByBookId(userId, bookId, tx);
     if (!current) throw new NotFoundError(NOT_IN_LIBRARY);
     if (isEarlierAcquired(current.acquiredAt, acquired)) {
@@ -151,7 +171,7 @@ function addFormats(
     }
     const next = changeFormats(current, [...current.formats, ...formats]);
     if (next.formats.length === current.formats.length) return current;
-    return libraryModel.updateUserBookState(userId, current.id, next, tx);
+    return saveState(userId, current, next, tx);
   });
 }
 
@@ -175,6 +195,7 @@ export async function addBookToLibrary(userId: string, input: AddBookInput, oute
       if (state.status === ReadingStatus.FINISHED && pastReads?.length) {
         await savePastReads(userId, userBook.id, pastReads.filter(({ id }) => !id), tx);
       }
+      await recordTbrChanges(userId, [{ userBookId: userBook.id, before: null, after: state }], tx);
     }
     return userBook;
   });
@@ -194,12 +215,16 @@ const hasHistory = ({ _count }: OwnDocument) => _count.readThroughs + _count.ses
 // date; a document with reads of its own is then left alone, so none are lost.
 // The private book goes once nothing uses it. Returns whether it was replaced.
 async function replaceDocument(userId: string, documentId: string, bookId: string, tx: Tx) {
+  await libraryModel.lockUserBook(userId, { id: documentId }, tx);
   const document = await libraryModel.findOwnDocument(userId, documentId, tx);
   if (!document) throw new NotFoundError("That document is no longer in your library. Look the book up again.");
   const existing = await libraryModel.findUserBookByBookId(userId, bookId, tx);
   if (existing) {
     if (hasHistory(document)) return false;
+    // Its squares in the series tracker go to the book that stays.
+    await moveSeriesBook(userId, document.id, existing.id, tx);
     await libraryModel.deleteUserBook(userId, document.id, tx);
+    await recordTbrChanges(userId, [{ userBookId: document.id, before: document, after: null }], tx);
     await addFormats(userId, bookId, document.formats, tx, acquiredOf(document));
   } else {
     await libraryModel.changeUserBookBook(userId, document.id, bookId, tx);
@@ -346,9 +371,11 @@ export async function searchForLibrary(userId: string, query: string): Promise<S
   const owned = await libraryModel.findUserBooksMatching(userId, { isbn13s: isbns, dedupeKeys: keys });
 
   return results.map((result, index) => {
-    const mine = owned.find(
+    const matches = owned.filter(
       ({ book }) => (result.isbn13 && book.isbn13 === result.isbn13) || book.dedupeKey === keys[index],
     );
+    // The published book first, when the reader has it and a document of it.
+    const mine = matches.find(({ book }) => !book.ownerId) ?? matches.at(0);
     return {
       source: result.source,
       sourceId: result.sourceId,
@@ -359,6 +386,7 @@ export async function searchForLibrary(userId: string, query: string): Promise<S
       publishedYear: result.publishedYear,
       isbn13: result.isbn13,
       inLibrary: mine?.status,
+      isDocument: Boolean(mine?.book.ownerId),
     };
   });
 }
@@ -664,13 +692,12 @@ export function updateStatus(
   outerTx?: Tx,
 ) {
   return inTransaction(outerTx, async (tx) => {
-    const current = await libraryModel.findUserBook(userId, userBookId, tx);
-    if (!current) throw new NotFoundError(NOT_IN_LIBRARY);
+    const current = await findToChange(userId, userBookId, tx);
     const change = readChangeFor(current, status);
     if (current.status === status) return current;
     const when = at ?? (status === ReadingStatus.DNF ? (today ?? null) : null);
     await applyReadChanges(userId, [{ userBookId, change }], when, tx);
-    return libraryModel.updateUserBookState(userId, userBookId, { status, formats: current.formats }, tx);
+    return saveState(userId, current, { status, formats: current.formats }, tx);
   });
 }
 
@@ -693,21 +720,27 @@ export async function updateStatuses(
   }
 
   return transaction(async (tx) => {
+    await libraryModel.lockUserBooks(userId, ids, tx);
     const books = await libraryModel.findUserBooks(userId, ids, tx);
     const byId = new Map(books.map((book) => [book.id, book]));
     const changes: { userBookId: string; change: ReadChange }[] = [];
+    const tbrChanges: BookChange[] = [];
     const skipped: SkippedBook[] = [];
     for (const userBookId of ids) {
       const book = byId.get(userBookId);
       if (!book) skipped.push({ userBookId, reason: NOT_IN_LIBRARY });
       else if (book.status === status) skipped.push({ userBookId, reason: "Already on that list" });
       else if (!canTransition(book, status)) skipped.push({ userBookId, reason: "Can't move to that list" });
-      else changes.push({ userBookId, change: readChangeFor(book, status) });
+      else {
+        changes.push({ userBookId, change: readChangeFor(book, status) });
+        tbrChanges.push({ userBookId, before: book, after: { status, formats: book.formats } });
+      }
     }
     const moved = changes.map(({ userBookId }) => userBookId);
     if (moved.length) {
       await applyReadChanges(userId, changes, null, tx);
       await libraryModel.updateUserBookStatuses(userId, moved, status, tx);
+      await recordTbrChanges(userId, tbrChanges, tx);
     }
     return { moved, skipped };
   });
@@ -715,9 +748,8 @@ export async function updateStatuses(
 
 export function updateFormats(userId: string, userBookId: string, formats: BookFormat[]) {
   return transaction(async (tx) => {
-    const current = await libraryModel.findUserBook(userId, userBookId, tx);
-    if (!current) throw new NotFoundError(NOT_IN_LIBRARY);
-    return libraryModel.updateUserBookState(userId, userBookId, changeFormats(current, formats), tx);
+    const current = await findToChange(userId, userBookId, tx);
+    return saveState(userId, current, changeFormats(current, formats), tx);
   });
 }
 
@@ -777,11 +809,10 @@ async function savePastReads(userId: string, userBookId: string, pastReads: Past
 // Moves one book with the dates the reader chose. Dates left blank stay unknown.
 export function moveUserBook(userId: string, userBookId: string, status: ReadingStatus, dates: ReadDates) {
   return transaction(async (tx) => {
-    const current = await libraryModel.findUserBook(userId, userBookId, tx);
-    if (!current) throw new NotFoundError(NOT_IN_LIBRARY);
+    const current = await findToChange(userId, userBookId, tx);
     const change = readChangeFor(current, status);
     const actedOn = await applyReadChanges(userId, [{ userBookId, change }], null, tx);
-    const updated = await libraryModel.updateUserBookState(userId, userBookId, { status, formats: current.formats }, tx);
+    const updated = await saveState(userId, current, { status, formats: current.formats }, tx);
     await saveLatestReadDates(userId, userBookId, status, dates, tx, actedOn.get(userBookId));
     return updated;
   });
@@ -794,6 +825,7 @@ const sameList = (a: string[], b: string[]) => a.join(";") === b.join(";");
 // InvalidTransitionError for a status change that isn't allowed.
 export function editUserBook(userId: string, userBookId: string, edit: BookEdit) {
   return transaction(async (tx) => {
+    await libraryModel.lockUserBook(userId, { id: userBookId }, tx);
     const current = await libraryModel.findUserBookWithCatalog(userId, userBookId, tx);
     if (!current) throw new NotFoundError(NOT_IN_LIBRARY);
 
@@ -816,6 +848,7 @@ export function editUserBook(userId: string, userBookId: string, edit: BookEdit)
       tx,
     );
 
+    await recordTbrChanges(userId, [{ userBookId, before: current, after: { status, formats: owned.formats } }], tx);
     await saveLatestReadDates(userId, userBookId, status, edit.dates, tx, actedOn.get(userBookId));
     if (status === ReadingStatus.FINISHED && edit.pastReads?.length) {
       await savePastReads(userId, userBookId, edit.pastReads, tx);
@@ -826,9 +859,12 @@ export function editUserBook(userId: string, userBookId: string, edit: BookEdit)
 
 // Takes the book out of this user's library, with its read history. The shared
 // catalog book stays, for other readers and for adding it again later.
-export async function removeUserBook(userId: string, userBookId: string) {
-  const removed = await libraryModel.deleteUserBook(userId, userBookId);
-  if (removed === 0) throw new NotFoundError(NOT_IN_LIBRARY);
+export function removeUserBook(userId: string, userBookId: string) {
+  return transaction(async (tx) => {
+    const current = await findToChange(userId, userBookId, tx);
+    await libraryModel.deleteUserBook(userId, userBookId, tx);
+    await recordTbrChanges(userId, [{ userBookId, before: current, after: null }], tx);
+  });
 }
 
 // The same as removeUserBook for many books. Returns how many were removed, which
@@ -838,7 +874,13 @@ export function removeUserBooks(userId: string, userBookIds: string[]) {
   if (ids.length > MAX_BULK_BOOKS) {
     throw new ValidationError(`You can delete up to ${MAX_BULK_BOOKS} books at once.`);
   }
-  return libraryModel.deleteUserBooks(userId, ids);
+  return transaction(async (tx) => {
+    await libraryModel.lockUserBooks(userId, ids, tx);
+    const books = await libraryModel.findUserBooks(userId, ids, tx);
+    const removed = await libraryModel.deleteUserBooks(userId, ids, tx);
+    await recordTbrChanges(userId, books.map((book) => ({ userBookId: book.id, before: book, after: null })), tx);
+    return removed;
+  });
 }
 
 // The genres and tropes in use across the reader's whole library, for the

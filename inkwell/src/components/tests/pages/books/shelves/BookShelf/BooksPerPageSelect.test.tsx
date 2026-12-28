@@ -8,7 +8,7 @@ import { expectAccessible } from "../../../../a11y";
 
 vi.mock("@/server/library/library.controller", () => ({ rememberShelfPageSize: vi.fn() }));
 const context = vi.hoisted(() => ({ current: {} as ReturnType<typeof testContext> }));
-vi.mock("@/components/pages/context", () => ({ useLoadedShelf: () => context.current }));
+vi.mock("@/hooks/use-books-context", () => ({ useLoadedShelf: () => context.current }));
 
 const choose = async (size: string) => {
   await userEvent.click(screen.getByRole("combobox", { name: "Books per page" }));

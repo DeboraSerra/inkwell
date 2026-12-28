@@ -1,6 +1,6 @@
 import { BookCover } from "@/components/common/BookCover";
-import { FORMAT_LABELS } from "@/components/common/formats";
-import { LENGTH_LABELS } from "@/components/common/length-labels";
+import { FORMAT_LABELS } from "@/lib/formats";
+import { LENGTH_LABELS } from "@/lib/length-labels";
 import { formatAudioLength } from "@/server/library/audio-length.rules";
 import type { PickedBook } from "@/types/librarian.type";
 import Link from "next/link";

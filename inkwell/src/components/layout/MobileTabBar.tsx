@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 import {
   BookPlus,
   Ellipsis,
-  Glasses,
   House,
+  NotebookPen,
   SquareLibrary,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,14 +22,15 @@ const tabs = [
     Icon: SquareLibrary,
   },
   { id: "new", text: "Add", link: "/books/new", Icon: BookPlus },
-  { id: "librarian", text: "Librarian", link: "/librarian", Icon: Glasses },
+  // Goes on to this year's notebook; every page of any year's is in this tab.
+  { id: "journal", text: "Journal", link: "/journal", Icon: NotebookPen },
 ];
 
 const tabClass =
   "flex flex-1 flex-col items-center gap-1 py-2 text-xs text-muted-foreground transition-colors hover:text-foreground focus-ring focus-visible:ring-inset focus-visible:text-foreground";
 
 // Phone navigation: the main pages stay one tap away, and "More" opens the
-// sidebar drawer for everything else (settings, account, sign out).
+// sidebar drawer for everything else (the Librarian, settings, account, sign out).
 // Hidden from md up, where the sidebar itself is visible.
 export const MobileTabBar = () => {
   const pathname = usePathname();
@@ -42,12 +43,14 @@ export const MobileTabBar = () => {
     >
       <ul className='flex'>
         {tabs.map(({ id, text, link, Icon }) => {
-          const isActive = pathname === link;
+          const isPage = pathname === link;
+          const isActive =
+            isPage || (id === "journal" && pathname.startsWith(`${link}/`));
           return (
             <li key={id} className='flex flex-1'>
               <Link
                 href={link}
-                aria-current={isActive ? "page" : undefined}
+                aria-current={isPage ? "page" : isActive || undefined}
                 className={cn(
                   tabClass,
                   isActive && "text-primary hover:text-primary",

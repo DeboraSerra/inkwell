@@ -2,7 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SelectedBooksBar } from "@/components/pages/books/shelves/BookShelf/SelectedBooksBar";
-import { ShelfSelectionProvider, useShelfSelection } from "@/components/pages/books/shelves/BookShelf/ShelfSelection";
+import { useShelfSelection } from "@/hooks/use-shelf-selection";
+import { ShelfSelectionProvider } from "@/components/contexts/ShelfSelectionContext";
 import { toast } from "@/components/ui/toast";
 import { countBooksToEnrich, enrichAllLibraryBooks, enrichLibraryBooks } from "@/server/enrichment/enrichment.controller";
 import { moveBooks, removeBooks } from "@/server/library/library.controller";
@@ -17,7 +18,7 @@ vi.mock("@/server/enrichment/enrichment.controller", () => ({
   enrichLibraryBooks: vi.fn(),
 }));
 const context = vi.hoisted(() => ({ current: {} as ReturnType<typeof testContext> }));
-vi.mock("@/components/pages/context", () => ({
+vi.mock("@/hooks/use-books-context", () => ({
   useBooksContext: () => context.current,
   useLoadedShelf: () => context.current,
 }));

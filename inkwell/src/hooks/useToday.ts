@@ -1,6 +1,6 @@
 "use client";
 
-import { localToday } from "@/components/common/date-input";
+import { localToday } from "@/lib/date-input";
 import { useSyncExternalStore } from "react";
 
 const never = () => () => undefined;

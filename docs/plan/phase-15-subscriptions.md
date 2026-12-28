@@ -14,6 +14,15 @@ Moved here from Phase 5b (open question 4), where Haiku 5.5 alone enriches every
 - **Still applies:** catalog books only, never private documents; curated lists only; AI never overwrites a reader's edits.
 - **Open:** since enrichment is per catalog book, a subscriber's retry improves the book for every reader. Decide whether that's fine or whether subscriber results stay per user.
 
+## Profile picture upload
+
+Moved here from Phase 10 (open question 3) on 2026-12-27, where the photo is an image address.
+
+- **What:** the reader uploads a picture instead of pasting an address.
+- **Needs deciding first:** where it's stored (Firebase Storage or Supabase Storage), and whether it's for subscribers only.
+- **On the server:** limits on the file's size and type, checked from its content; the old picture deleted when it's replaced or removed, and with the account.
+- `/privacy` must say where pictures are stored.
+
 ## SonarQube Cloud in CI
 
 Moved here from Phase 6 (suggestion g) on 2026-11-22, to apply if subscriptions are enabled.
@@ -46,6 +55,11 @@ Asked by the user on 2026-11-21. Free accounts get a capped Inkwell, and subscri
 - **Pages of the Kindle content list:** the extension stops after N pages for free accounts (for example 5). It reads the limit from `GET /api/me`.
 - **On the server:** `POST /api/imports/amazon` counts the books in a free account's import against the book limit below, and refuses the rest with a message saying how many were skipped. A re-import that only adds formats to books already in the library is never refused.
 - **Docs tab imports** follow the same limits.
+
+### Dashboard sections
+
+- Built ready in 10e: `src/server/plan/plan.rules.ts` `lockedSections` is the one place that says which sections a plan leaves out. Give it the reader's plan and return the list; the dashboard, the server's check and the disabled switches ("Upgrade plan") follow it. The other limits go in the same file.
+- Decide which sections are for subscribers, and make "Upgrade plan" a link once there's a page to upgrade on.
 
 ### Journal (Phase 11)
 

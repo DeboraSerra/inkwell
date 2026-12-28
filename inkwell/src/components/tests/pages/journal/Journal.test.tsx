@@ -1,0 +1,252 @@
+import { render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import JournalHome from "@/app/(app)/journal/page";
+import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
+import NotebookLayout from "@/app/(app)/journal/[year]/layout";
+import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
+import { requireUser } from "@/server/auth/auth.guard";
+import { currentYear } from "@/server/goals/goal.rules";
+import { getTrackerDays } from "@/server/journal/journal.service";
+import { isNotebookWide } from "@/server/notebook/notebook.request";
+import { getCoverMessage } from "@/server/notebook/notebook.service";
+import { countUnfinished, getTrackedSeries } from "@/server/series/series.service";
+import { getJournalYears } from "@/server/stats/stats.service";
+import { getTbrYears } from "@/server/tbr/tbr.service";
+import { expectAccessible } from "../../a11y";
+
+vi.mock("next/font/google", () => ({ Caveat: () => ({ variable: "font-caveat" }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  notFound: () => {
+    throw new Error("not found");
+  },
+  redirect: (path: string) => {
+    throw new Error(`redirect ${path}`);
+  },
+}));
+vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn() }));
+vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn(), countUnfinished: vi.fn() }));
+vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn() }));
+vi.mock("@/server/notebook/notebook.request", () => ({ isNotebookWide: vi.fn() }));
+vi.mock("@/server/journal/journal.service", () => ({ getTrackerDays: vi.fn() }));
+vi.mock("@/server/tbr/tbr.service", () => ({ getTbrYears: vi.fn() }));
+vi.mock("@/server/notebook/notebook.service", () => ({ getCoverMessage: vi.fn() }));
+vi.mock("@/server/notebook/notebook.controller", () => ({ saveCover: vi.fn() }));
+
+const props = (year: string, ...page: string[]) => ({ params: Promise.resolve({ year, page: page.length ? page : undefined }) });
+// Tailwind's classes as a narrow notebook and one with room for two pages have them.
+const NARROW = ".hidden { display: none }";
+const WIDE = String.raw`.\@4xl\:hidden { display: none }`;
+const setNotebookWidth = (css: string) => {
+  const style = document.createElement("style");
+  style.id = "width";
+  style.textContent = css;
+  document.querySelector("#width")?.remove();
+  document.head.append(style);
+};
+const papers = () => screen.getAllByRole("region").map((paper) => within(paper).getByRole("heading").textContent);
+const show = async (year: string, ...page: string[]) => render(await JournalPage(props(year, ...page)));
+const link = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+// Links with the look of a button, which Base UI gives a button's role.
+const pageLink = (name: string) => screen.getByRole("button", { name }).getAttribute("href");
+
+beforeEach(() => {
+  setNotebookWidth(NARROW);
+  vi.unstubAllEnvs();
+  // Every section, built or not.
+  vi.stubEnv("NODE_ENV", "development");
+  vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
+  vi.mocked(getJournalYears).mockResolvedValue([2025, 2026]);
+  vi.mocked(getTrackedSeries).mockResolvedValue([]);
+  vi.mocked(isNotebookWide).mockResolvedValue(false);
+  vi.mocked(getTrackerDays).mockResolvedValue([]);
+  const tbr = (total: number) => Array(12).fill({ initial: total, added: 0, removed: 0, total, isEstimate: false });
+  vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
+});
+
+describe("the journal", () => {
+  it.each([NARROW, WIDE])("opens a year's notebook on its cover, alone", async (width) => {
+    setNotebookWidth(width);
+    vi.mocked(getCoverMessage).mockResolvedValue("Dragons, mostly");
+    await show("2025");
+    expect(getCoverMessage).toHaveBeenCalledWith("user-1", 2025);
+    const cover = within(screen.getByRole("region", { name: "Cover of the 2025 reading journal" }));
+    expect(cover.getByRole("heading", { level: 1 }).textContent).toBe("Dragons, mostly");
+    expect(screen.getAllByRole("region")).toHaveLength(1);
+    expect(pageLink("Next: Contents")).toBe("/journal/2025/contents");
+    expect(screen.queryByRole("button", { name: /^Previous/ })).toBeNull();
+    await expectAccessible();
+  });
+
+  it("has a link to each section in the contents", async () => {
+    await show("2025", "contents");
+    const paper = screen.getByRole("region", { name: "Contents" });
+    expect(paper.className).toContain("notebook");
+    expect(within(paper).getAllByRole("link")).toHaveLength(10);
+    expect(link("Goal mosaic")).toBe("/journal/2025/mosaic");
+    expect(getJournalYears).toHaveBeenCalledWith("user-1");
+    await expectAccessible();
+  });
+
+  it("is the same in the HTML the server sends as in the notebook the layout keeps", async () => {
+    const page = await JournalPage(props("2025", "contents"));
+    const server = renderToString(<NotebookLayout>{page}</NotebookLayout>);
+    expect(server).toContain("Goal mosaic");
+    render(<NotebookLayout>{page}</NotebookLayout>);
+    expect(papers()).toEqual(["Contents"]);
+  });
+
+  it("reads the cover's message only when the cover is nearby", async () => {
+    vi.mocked(getCoverMessage).mockClear();
+    await show("2026", "tbr");
+    expect(getCoverMessage).toHaveBeenCalledTimes(1);
+    await show("2026", "reviews");
+    expect(getCoverMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the TBR only when its page is nearby", async () => {
+    vi.mocked(getTbrYears).mockClear();
+    await show("2025", "reviews");
+    expect(getTbrYears).not.toHaveBeenCalled();
+    await show("2025", "tbr");
+    expect(getTbrYears).toHaveBeenCalledExactlyOnceWith("user-1", 2025);
+    expect(screen.getByRole("heading", { level: 1, name: "TBR tracker" }).querySelector(".highlighter")).toBeTruthy();
+  });
+
+  it.each([
+    [["tbr"], "TBR tracker", "60"],
+    [["tbr", "2"], "Ebook TBR", "30"],
+    [["tbr", "3"], "Physical TBR", "20"],
+    [["tbr", "4"], "Audiobook TBR", "15"],
+  ])("has a page of the TBR at %s", async (page, title, total) => {
+    await show("2025", ...page);
+    const paper = within(screen.getByRole("region", { name: title }));
+    expect(within(paper.getByRole("row", { name: /^May/ })).getAllByRole("cell").at(-1)?.textContent).toBe(total);
+  });
+
+  it("has as many pages of series as they take, and the contents count them", async () => {
+    vi.mocked(getTrackedSeries).mockResolvedValue(Array.from({ length: 8 }, (_, index) => ({ id: `${index}`, name: `Series ${index}`, bookCount: 3, books: [] })));
+    const { unmount } = await show("2026", "series", "2");
+    expect(getTrackedSeries).toHaveBeenCalledWith("user-1", 2026);
+    const paper = within(screen.getByRole("region", { name: "Series tracker, page 2" }));
+    // The same title as the first page, with the number by the year.
+    expect(paper.getByText("Series tracker")).toBeTruthy();
+    expect(paper.getByText("2026").textContent).toBe("2026 · 2");
+    expect(paper.getAllByRole("button", { name: /^Edit/ })).toHaveLength(1);
+    expect(paper.getByRole("button", { name: "Edit Series 7" })).toBeTruthy();
+    await expect(generateMetadata(props("2026", "series", "2"))).resolves.toEqual({ title: "Series tracker, page 2 · Journal 2026 · Inkwell" });
+    unmount();
+    await show("2026", "contents");
+    expect(screen.getByRole("link", { name: "Reading tracker" }).textContent).toContain("8");
+  });
+
+  it("fits more series on a page of a notebook with two side by side", async () => {
+    vi.mocked(isNotebookWide).mockResolvedValue(true);
+    vi.mocked(getTrackedSeries).mockResolvedValue(Array.from({ length: 11 }, (_, index) => ({ id: `${index}`, name: `S${index}`, bookCount: 3, books: [] })));
+    await show("2026", "series");
+    expect(within(screen.getByRole("region", { name: "Series tracker" })).getAllByRole("button", { name: /^Edit/ })).toHaveLength(11);
+  });
+
+  it("reads the days for the reading tracker only when its page is nearby", async () => {
+    vi.mocked(getTrackerDays).mockClear();
+    await show("2025", "reviews");
+    expect(getTrackerDays).not.toHaveBeenCalled();
+    vi.mocked(getTrackerDays).mockResolvedValue([{ day: "2025-02-03", percent: 12, books: [{ id: "a", title: "Dune", percent: 12 }] }]);
+    await show("2025", "reading-tracker");
+    expect(getTrackerDays).toHaveBeenCalledExactlyOnceWith("user-1", 2025);
+    expect(screen.getByRole("button", { name: "February 3. Dune, 12%" })).toBeTruthy();
+  });
+
+  it("offers last year's unfinished series only on an empty tracker", async () => {
+    vi.mocked(countUnfinished).mockResolvedValue(2);
+    const { unmount } = await show("2026", "series");
+    expect(countUnfinished).toHaveBeenCalledExactlyOnceWith("user-1", 2026);
+    expect(screen.getByRole("button", { name: "Bring 2 unfinished from 2025" })).toBeTruthy();
+    unmount();
+    await show("2026", "reviews");
+    vi.mocked(getTrackedSeries).mockResolvedValue([{ id: "a", name: "Dune", bookCount: 6, books: [] }]);
+    await show("2026", "series");
+    expect(countUnfinished).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes to the last page of series from one that's gone, and has none further", async () => {
+    await expect(JournalPage(props("2026", "series", "2"))).rejects.toThrow("redirect /journal/2026/series");
+    // One only a smaller screen had goes to the last too.
+    await expect(JournalPage(props("2026", "series", "5"))).rejects.toThrow("redirect /journal/2026/series");
+    await expect(JournalPage(props("2026", "series", "101"))).rejects.toThrow("not found");
+    await expect(JournalPage(props("2026", "series", "x"))).rejects.toThrow("not found");
+    await expect(JournalPage(props("2024", "series", "2"))).rejects.toThrow("not found");
+  });
+
+  it("goes from page to page, saying where to", async () => {
+    await show("2026", "challenges");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Reading challenges");
+    expect(pageLink("Previous: Goal mosaic")).toBe("/journal/2026/mosaic");
+    expect(pageLink("Next: Book of the month")).toBe("/journal/2026/favorites");
+    await expectAccessible();
+  });
+
+  it("goes back to the cover, and has nothing after the last page", async () => {
+    const { unmount } = await show("2026", "contents");
+    expect(pageLink("Next: TBR tracker")).toBe("/journal/2026/tbr");
+    expect(pageLink("Previous: Cover")).toBe("/journal/2026");
+    unmount();
+    await show("2026", "reviews");
+    expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
+  });
+
+  it("shows two pages where they fit, and moves by two", async () => {
+    setNotebookWidth(WIDE);
+    const { unmount } = await show("2026", "matrix");
+    expect(papers()).toEqual(["Book matrix", "Reading statistics"]);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Book matrix");
+    expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
+    expect(pageLink("Next: Reading list")).toBe("/journal/2026/reading-list");
+    await expectAccessible();
+    unmount();
+    await show("2026", "reviews");
+    expect(papers()).toEqual(["Reading list", "Book reviews"]);
+    expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
+  });
+
+  it.each(["2025", "2026"])("says it's %s on every page, in the outer corner", async (year) => {
+    setNotebookWidth(WIDE);
+    await show(year, "matrix");
+    const [left, right] = screen.getAllByRole("region").map((paper) => within(paper).getByText(year));
+    expect(left.className).toContain("@4xl:left-3");
+    expect(right.className).not.toContain("left-3");
+    expect(right.className).toContain("right-3");
+  });
+
+  it("shows only the opened page where two don't fit", async () => {
+    await show("2026", "favorites");
+    expect(papers()).toEqual(["Book of the month"]);
+    expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
+  });
+
+  it("leaves out what isn't built once deployed", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    await show("2026", "contents");
+    const built = JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt).map(({ title }) => title);
+    const lines = within(screen.getByRole("region", { name: "Contents" })).getAllByRole("link");
+    expect(lines.map((line) => line.querySelector("span")?.textContent)).toEqual(built);
+    await expect(JournalPage(props("2026", "mosaic"))).rejects.toThrow("not found");
+  });
+
+  it.each([["2024"], ["2027"], ["02026"], ["2026.0"], ["abc"], ["2026", "nope"], ["2026", "reviews", "2"]])("has no page at %s %s %s", async (year, ...page) => {
+    await expect(JournalPage(props(year, ...page.filter(Boolean)))).rejects.toThrow("not found");
+  });
+
+  it("names each page in the browser's tab", async () => {
+    await expect(generateMetadata(props("2026", "tbr"))).resolves.toEqual({ title: "TBR tracker · Journal 2026 · Inkwell" });
+    await expect(generateMetadata(props("2026", "nope"))).resolves.toEqual({ title: "Journal · Inkwell" });
+  });
+
+  it("goes to this year's notebook from /journal, once signed in", async () => {
+    await expect(JournalHome()).rejects.toThrow(`redirect /journal/${currentYear()}`);
+    vi.mocked(requireUser).mockRejectedValue(new Error("sign in"));
+    await expect(JournalHome()).rejects.toThrow("sign in");
+  });
+});

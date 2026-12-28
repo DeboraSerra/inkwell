@@ -10,7 +10,7 @@ import { expectAccessible } from "../../a11y";
 vi.mock("@/server/librarian/librarian.controller", () => ({ loadDiceBooks: vi.fn(), rollDice: vi.fn() }));
 vi.mock("@/server/library/library.controller", () => ({ changeBookStatus: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => ({ refresh: vi.fn() }) }));
 
 const ids = ["a", "b", "c", "d", "e", "f", "g"];
 const tbr = ids.map((id) => ({ id, title: `Title ${id}`, authors: [`Author ${id}`], coverUrl: null }));

@@ -1,4 +1,4 @@
-import { localToday } from "@/components/common/date-input";
+import { localToday } from "@/lib/date-input";
 import { StreakMenu } from "@/components/pages/dashboard/CurrentlyReading/StreakMenu";
 import { toast } from "@/components/ui/toast";
 import { loadLogBooks, saveLogDay } from "@/server/journal/journal.controller";
@@ -11,7 +11,7 @@ import { expectAccessible } from "../../a11y";
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 const shelves = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => shelves }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => shelves }));
 vi.mock("@/server/journal/journal.controller", () => ({ loadLogBooks: vi.fn(), saveLogDay: vi.fn() }));
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 
@@ -30,8 +30,9 @@ const books = [
   book("t1", "The Hobbit", { status: "TO_READ" }),
 ];
 
-const openCalendar = async (days: string[] = []) => {
-  render(<StreakMenu days={days} />);
+const YEAR = Number(localToday().slice(0, 4));
+const openCalendar = async (days: string[] = [], firstYear = YEAR) => {
+  render(<StreakMenu days={days} firstYear={firstYear} />);
   await userEvent.click(screen.getByRole("button", { name: "Streak options" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Edit streak log" }));
   return screen.findByRole("dialog", { name: "Edit streak log" });
@@ -54,6 +55,15 @@ describe("the streak log", () => {
     expect(screen.getByRole("button", { name: /^Today, .*, read$/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /next month/i }).getAttribute("aria-disabled")).toBe("true");
     await expectAccessible();
+  });
+
+  it.each([
+    [YEAR, [YEAR]],
+    [YEAR - 2, [YEAR - 2, YEAR - 1, YEAR]],
+  ])("offers only the reader's years, from %i to this one", async (firstYear, years) => {
+    const dialog = await openCalendar([], firstYear);
+    const select = within(dialog).getByRole("combobox", { name: /year/i });
+    expect(within(select).getAllByRole("option").map((option) => Number(option.textContent))).toEqual(years);
   });
 
   it("lists the day's books ticked, and saves what was added and removed", async () => {

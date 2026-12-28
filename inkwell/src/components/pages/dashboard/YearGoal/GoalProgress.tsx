@@ -1,6 +1,6 @@
 "use client";
 
-import { goalPercent } from "@/server/goals/goal.rules";
+import { goalLoop } from "@/server/goals/goal.rules";
 import type { GoalKind } from "@/types/goals.type";
 import { cn } from "cn";
 import { useRef } from "react";
@@ -12,23 +12,27 @@ const books = (count: number) => `${count} ${count === 1 ? "book" : "books"}`;
 const RADIUS = 100 / (2 * Math.PI);
 const CIRCLE = { cx: 18, cy: 18, r: RADIUS, fill: "none", strokeWidth: 3 };
 
-const Ring = ({ percent }: Readonly<{ percent: number }>) => (
-  <svg
-    viewBox='0 0 36 36'
-    aria-hidden='true'
-    className='absolute inset-0 size-full -rotate-90'
-  >
-    <circle {...CIRCLE} className='stroke-muted' />
-    {percent > 0 && (
-      <circle
-        {...CIRCLE}
-        strokeDasharray={`${percent} 100`}
-        strokeLinecap='round'
-        className='stroke-chart-2'
-      />
-    )}
-  </svg>
-);
+// One for each time around the goal, then from the first again.
+const LOOP_COLORS = ["stroke-chart-2", "stroke-primary", "stroke-chart-3", "stroke-chart-4", "stroke-chart-5"];
+
+const loopColor = (loop: number) => LOOP_COLORS[(loop - 1) % LOOP_COLORS.length];
+
+const Ring = ({ done, goal }: Readonly<{ done: number; goal: number }>) => {
+  const { loop, percent } = goalLoop(done, goal);
+  const arc = { ...CIRCLE, strokeDasharray: `${percent} 100`, strokeLinecap: "round" } as const;
+  return (
+    <svg
+      viewBox='0 0 36 36'
+      aria-hidden='true'
+      className='absolute inset-0 size-full -rotate-90'
+    >
+      <circle {...CIRCLE} className={loop > 1 ? loopColor(loop - 1) : "stroke-muted"} />
+      {/* A gap around the arc's ends, since some neighbouring colors are close in contrast. */}
+      {loop > 1 && <circle {...arc} strokeWidth={4} className='stroke-background' />}
+      {percent > 0 && <circle {...arc} className={loopColor(loop)} />}
+    </svg>
+  );
+};
 
 const PERIODS: Record<GoalKind, string> = { year: "this year", month: "this month", day: "today" };
 
@@ -66,7 +70,7 @@ export function GoalProgress({
   return (
     <div className='flex grow flex-col items-center justify-center gap-3'>
       <div className={cn("relative flex shrink-0 items-center justify-center", goal !== null && "size-32")}>
-        {goal !== null && <Ring percent={goalPercent(done, goal)} />}
+        {goal !== null && <Ring done={done} goal={goal} />}
         <p
           ref={count}
           tabIndex={-1}

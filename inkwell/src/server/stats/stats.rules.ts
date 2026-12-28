@@ -1,7 +1,7 @@
 import { BookFormat } from "@/generated/prisma/enums";
 import { normalizeAuthorName } from "@/server/books/dedupe";
 import { currentYear, goalYears } from "@/server/goals/goal.rules";
-import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, ReadingStreak } from "@/types/stats.type";
+import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, ListedBook, MonthDates, PageTotal, ReadingStreak, ReadSpan } from "@/types/stats.type";
 
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
 // without a database.
@@ -29,6 +29,21 @@ export function yearOptions(first: Date | null, now = new Date()): number[] {
   const earliest = Math.min(first?.getUTCFullYear() ?? last, currentYear(now));
   return Array.from({ length: last - earliest + 1 }, (_, index) => last - index);
 }
+
+// The years with a notebook, oldest first: each with a book started or ended in
+// it, this one, which /journal opens, and the next once its goals can be set.
+export function journalYears(reads: readonly ReadSpan[], now = new Date()): number[] {
+  const years = reads.flatMap(({ startedAt, endedAt }) =>
+    [startedAt, endedAt].flatMap((date) => (date ? [date.getUTCFullYear()] : [])),
+  );
+  return [...new Set([...years, ...goalYears(now)])].sort((a, b) => a - b);
+}
+
+// The first year of the streak log's calendar: the first the dashboard shows. On
+// 1 January the day before can still be logged, which is also today for a reader
+// whose timezone is behind the server's.
+export const firstLogYear = (first: Date | null, now = new Date()) =>
+  Math.min(...yearOptions(first, now), currentYear(new Date(now.getTime() - DAY_MS)));
 
 // The month the calendar opens on: this one, the last of a past year, or the
 // first of the next.
@@ -135,12 +150,14 @@ const TOP_GENRES = 4;
 export function genreBreakdown(reads: readonly (string | null)[]): GenreBreakdown {
   const counts = new Map<string, number>();
   for (const genre of reads) if (genre) counts.set(genre, (counts.get(genre) ?? 0) + 1);
-  const top = [...counts]
+  const ranked = [...counts]
     .map(([genre, count]) => ({ genre, count }))
-    .sort((a, b) => b.count - a.count || a.genre.localeCompare(b.genre))
-    .slice(0, TOP_GENRES);
-  const other = reads.length - top.reduce((sum, { count }) => sum + count, 0);
-  return { finished: reads.length, parts: other > 0 ? [...top, { genre: null, count: other }] : top };
+    .sort((a, b) => b.count - a.count || a.genre.localeCompare(b.genre));
+  const top = ranked.slice(0, TOP_GENRES);
+  const other: (string | null)[] = ranked.slice(TOP_GENRES).map(({ genre }) => genre);
+  if (reads.some((genre) => !genre)) other.push(null);
+  const count = reads.length - top.reduce((sum, part) => sum + part.count, 0);
+  return { finished: reads.length, parts: count > 0 ? [...top, { genre: null, count }] : top, other };
 }
 
 const TOP_AUTHORS = 8;
@@ -162,4 +179,15 @@ export function authorBreakdown(reads: readonly (readonly string[])[]): AuthorBr
     .filter(({ count }) => count >= MIN_AUTHOR_READS)
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   return { authors: sorted.slice(0, TOP_AUTHORS), more: Math.max(0, sorted.length - TOP_AUTHORS) };
+}
+
+// The pages of the finished reads given, a reread's again. A book with no page
+// count is listed once as missing, however often it was read, by title.
+export function pageTotal(reads: readonly { book: ListedBook; pageCount: number | null }[]): PageTotal {
+  const missing = new Map(reads.filter(({ pageCount }) => !pageCount).map(({ book }) => [book.id, book]));
+  return {
+    finished: reads.length,
+    pages: reads.reduce((sum, { pageCount }) => sum + (pageCount ?? 0), 0),
+    missing: [...missing.values()].sort((a, b) => a.title.localeCompare(b.title)),
+  };
 }

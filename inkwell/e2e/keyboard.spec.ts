@@ -6,7 +6,7 @@ import { AUTH_STATE } from "./global-setup";
 // back, nothing scrolls sideways at 320px, and reduced motion stops animations.
 // VoiceOver and browser zoom stay manual (docs/plan/phase-8-accessibility-tests.md).
 
-const PAGES = ["/", "/books/shelves?shelf=tbr", "/books/new", "/librarian", "/settings"];
+const PAGES = ["/", "/books/shelves?shelf=tbr", "/books/new", "/librarian", "/journal", "/settings"];
 const PUBLIC_PAGES = ["/login", "/privacy"];
 const MAX_TABS = 150;
 

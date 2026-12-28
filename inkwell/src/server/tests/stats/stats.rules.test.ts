@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, formatBreakdown, genreBreakdown, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
+import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, pageTotal, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -146,22 +146,23 @@ describe("formatBreakdown", () => {
 
 describe("genreBreakdown", () => {
   it("puts the most read first, ties by name, and adds up the rest with the books with none", () => {
-    const reads = ["Romance", "Mystery", "Romance", "Thriller", null, "Children", "Fantasy", "Thriller"];
+    const reads = ["Romance", "Mystery", "Romance", "Thriller", null, "Children", "Fantasy", "Thriller", "Poetry", "Poetry", "Poetry", "Sci-Fi"];
     expect(genreBreakdown(reads)).toEqual({
-      finished: 8,
+      finished: 12,
       parts: [
+        { genre: "Poetry", count: 3 },
         { genre: "Romance", count: 2 },
         { genre: "Thriller", count: 2 },
         { genre: "Children", count: 1 },
-        { genre: "Fantasy", count: 1 },
-        { genre: null, count: 2 },
+        { genre: null, count: 4 },
       ],
+      other: ["Fantasy", "Mystery", "Sci-Fi", null],
     });
   });
 
   it("has no \"Other\" when every read is in a genre shown", () => {
-    expect(genreBreakdown(["Romance"])).toEqual({ finished: 1, parts: [{ genre: "Romance", count: 1 }] });
-    expect(genreBreakdown([])).toEqual({ finished: 0, parts: [] });
+    expect(genreBreakdown(["Romance"])).toEqual({ finished: 1, parts: [{ genre: "Romance", count: 1 }], other: [] });
+    expect(genreBreakdown([])).toEqual({ finished: 0, parts: [], other: [] });
   });
 });
 
@@ -197,6 +198,33 @@ describe("authorBreakdown", () => {
   });
 });
 
+describe("journalYears", () => {
+  const now = new Date("2026-12-19");
+  const read = (startedAt: string | null, endedAt: string | null) => ({
+    startedAt: startedAt ? new Date(startedAt) : null,
+    endedAt: endedAt ? new Date(endedAt) : null,
+  });
+
+  it("skips years with no books, and has each one once", () => {
+    expect(journalYears([read("2026-01-02", "2026-02-01"), read("2021-05-01", "2021-05-03"), read(null, "2021-01-01"), read("2023-03-01", null)], now)).toEqual([2021, 2023, 2026]);
+  });
+
+  it("has the next year from 20 December", () => {
+    expect(journalYears([read("2024-05-01", null)], new Date("2026-12-20"))).toEqual([2024, 2026, 2027]);
+  });
+
+  it("starts a new notebook on 1 January, and keeps last year's only if it has books", () => {
+    const newYear = new Date("2027-01-01");
+    expect(journalYears([read("2026-12-30", null)], newYear)).toEqual([2026, 2027]);
+    expect(journalYears([], newYear)).toEqual([2027]);
+  });
+
+  it("has this year with no books", () => {
+    expect(journalYears([], now)).toEqual([2026]);
+    expect(journalYears([read(null, null)], now)).toEqual([2026]);
+  });
+});
+
 describe("yearOptions", () => {
   const june = new Date("2026-06-01");
 
@@ -213,6 +241,21 @@ describe("yearOptions", () => {
   });
 });
 
+describe("firstLogYear", () => {
+  it.each([
+    [new Date("2024-03-01"), "2026-06-15T12:00:00Z", 2024],
+    [null, "2026-06-15T12:00:00Z", 2026],
+    // Next year is open for goals by then, but not for logging.
+    [null, "2026-12-27T12:00:00Z", 2026],
+    // The day before can be logged on 1 January, and only then.
+    [null, "2027-01-01T23:59:59Z", 2026],
+    [null, "2027-01-02T00:00:00Z", 2027],
+    [new Date("2024-03-01"), "2027-01-01T12:00:00Z", 2024],
+  ])("from %s at %s is %i", (first, now, year) => {
+    expect(firstLogYear(first, new Date(now))).toBe(year);
+  });
+});
+
 describe("openingMonth", () => {
   it.each([[2026, "2026-06"], [2025, "2025-12"], [2027, "2027-01"]])("for %i is %s", (year, month) => {
     expect(openingMonth(year, new Date("2026-06-15"))).toBe(month);
@@ -222,5 +265,23 @@ describe("openingMonth", () => {
 describe("wholePercent", () => {
   it("rounds down, but not a whole number that fell short in a sum", () => {
     expect([19.9, 45.3 - 30.3, 0].map(wholePercent)).toEqual([19, 15, 0]);
+  });
+});
+
+describe("pageTotal", () => {
+  const read = (title: string, pageCount: number | null) => ({ book: { id: title, title, coverUrl: null }, pageCount });
+
+  it("adds the pages of each read, a reread's again", () => {
+    expect(pageTotal([read("a", 300), read("b", 120), read("a", 300)])).toEqual({ finished: 3, pages: 720, missing: [] });
+  });
+
+  it("lists the books with no page count, each once and by title", () => {
+    const total = pageTotal([read("Emma", null), read("a", 300), read("Dune", 0), read("Emma", null)]);
+    expect(total).toMatchObject({ finished: 4, pages: 300 });
+    expect(total.missing.map(({ title }) => title)).toEqual(["Dune", "Emma"]);
+  });
+
+  it("is nothing with no reads", () => {
+    expect(pageTotal([])).toEqual({ finished: 0, pages: 0, missing: [] });
   });
 });

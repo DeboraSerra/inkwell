@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getDashboardYears, getFinishedByMonth, getFormatBreakdown, getGenreBreakdown, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getDashboardYears, getFinishedByMonth, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -117,6 +117,24 @@ describe("getDashboardYears", () => {
   });
 });
 
+describe("getJournalYears", () => {
+  it("has the years of this reader's reads", async () => {
+    model.listReadDates.mockResolvedValueOnce([{ startedAt: new Date("2023-12-30"), endedAt: new Date("2024-01-02") }]);
+    await expect(getJournalYears("user-1", new Date("2026-06-01"))).resolves.toEqual([2023, 2024, 2026]);
+    expect(model.listReadDates).toHaveBeenCalledWith("user-1");
+  });
+});
+
+describe("getFirstLogYear", () => {
+  it("is the reader's first finished book's, or this year without one", async () => {
+    model.findFirstFinished.mockResolvedValueOnce({ endedAt: new Date("2024-03-01") }).mockResolvedValueOnce(null);
+    const now = new Date("2026-06-01");
+    await expect(getFirstLogYear("user-1", now)).resolves.toBe(2024);
+    await expect(getFirstLogYear("user-1", now)).resolves.toBe(2026);
+    expect(model.findFirstFinished).toHaveBeenCalledWith("user-1");
+  });
+});
+
 describe("getYearProgress", () => {
   it("counts a year's finished reads, with its goals", async () => {
     const goals = { year: 24, month: null, day: 10 };
@@ -209,6 +227,7 @@ describe("getGenreBreakdown", () => {
     await expect(getGenreBreakdown("user-1", 2026)).resolves.toEqual({
       finished: 3,
       parts: [{ genre: "Fantasy", count: 1 }, { genre: "Romance", count: 1 }, { genre: null, count: 1 }],
+      other: [null],
     });
     expect(model.listFinishedGenres).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
   });
@@ -225,5 +244,26 @@ describe("getAuthorBreakdown", () => {
       more: 0,
     });
     expect(model.listFinishedAuthors).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getPageTotal", () => {
+  it("adds this year's finished pages, the reader's own count first", async () => {
+    const book = { title: "Dune", coverUrl: "https://a" };
+    model.listFinishedPages.mockResolvedValue([
+      { userBook: { id: "a", coverUrl: null, pageCount: 310, book: { ...book, pageCount: 280 } } },
+      { userBook: { id: "b", coverUrl: null, pageCount: null, book: { ...book, pageCount: 200 } } },
+      { userBook: { id: "c", coverUrl: "https://b", pageCount: null, book: { ...book, pageCount: null } } },
+      { userBook: { id: "d", coverUrl: null, pageCount: null, book: { ...book, title: "Emma", pageCount: null } } },
+    ]);
+    await expect(getPageTotal("user-1", 2026)).resolves.toEqual({
+      finished: 4,
+      pages: 510,
+      missing: [
+        { id: "c", title: "Dune", coverUrl: "https://b" },
+        { id: "d", title: "Emma", coverUrl: "https://a" },
+      ],
+    });
+    expect(model.listFinishedPages).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
   });
 });

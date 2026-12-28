@@ -2,7 +2,7 @@
 
 import { BookDialog } from "@/components/common/BookDialogs";
 import { BookLabel, BookSearch } from "@/components/common/BookSearch";
-import { useBooksContext } from "@/components/pages/context";
+import { useBooksContext } from "@/hooks/use-books-context";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/toast";
 import { loadLogBooks, saveLogDay } from "@/server/journal/journal.controller";

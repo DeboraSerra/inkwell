@@ -1,5 +1,5 @@
 import { BookCover } from "@/components/common/BookCover";
-import { prefersStill } from "@/components/common/prefers-still";
+import { prefersStill } from "@/lib/prefers-still";
 import { Carousel, type CarouselApi, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import type { ListedBook } from "@/types/books.type";
 import { cn } from "cn";

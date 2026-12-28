@@ -25,7 +25,9 @@ const show = async ({ year = YEAR, finished = 11, goals = {} }: { year?: number;
   vi.mocked(getYearProgress).mockResolvedValue({ year, finished, goals: { year: 24, month: 2, day: 10, ...goals } });
   return render(await YearGoal({ year, className: "col-span-5" }));
 };
-const filled = () => document.querySelector("[stroke-dasharray]")?.getAttribute("stroke-dasharray");
+// The ring's last circle is the loop being filled; the first is what's under it.
+const arc = () => [...document.querySelectorAll("[stroke-dasharray]")].at(-1);
+const filled = () => arc()?.getAttribute("stroke-dasharray");
 const panel = () => screen.getByRole("tabpanel").textContent;
 
 beforeEach(() => {
@@ -57,7 +59,7 @@ describe("YearGoal this year", () => {
     expect(rememberGoalTab).toHaveBeenCalledWith("month");
     await userEvent.click(screen.getByRole("tab", { name: "Day" }));
     expect(panel()).toBe("15%/ 10%Goal reached!");
-    expect(filled()).toBe("100 100");
+    expect(filled()).toBe("50 100");
     await expectAccessible();
   });
 
@@ -107,6 +109,27 @@ describe("YearGoal this year", () => {
     expect(field.getAttribute("aria-describedby")).toBe(alert.id);
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(toast.add).not.toHaveBeenCalled();
+    await expectAccessible();
+  });
+});
+
+describe("GoalProgress past the goal", () => {
+  it.each([
+    [10, "stroke-chart-2", "stroke-muted", "50 100"],
+    [20, "stroke-chart-2", "stroke-muted", "100 100"],
+    [30, "stroke-primary", "stroke-chart-2", "50 100"],
+    [50, "stroke-chart-3", "stroke-primary", "50 100"],
+    [75, "stroke-chart-4", "stroke-chart-3", "75 100"],
+    [100, "stroke-chart-5", "stroke-chart-4", "100 100"],
+    [110, "stroke-chart-2", "stroke-chart-5", "50 100"],
+  ])("draws %i of 20 in %s over %s", async (done, color, under, length) => {
+    render(<GoalProgress kind='day' year={YEAR} done={done} goal={20} isOpen isThisYear />);
+    expect(arc()?.getAttribute("class")).toBe(color);
+    expect(document.querySelector("circle")?.getAttribute("class")).toBe(under);
+    expect(filled()).toBe(length);
+    expect(document.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText(`${done}%`)).toBeTruthy();
+    expect(screen.queryByText("Goal reached!") !== null).toBe(done >= 20);
     await expectAccessible();
   });
 });

@@ -2,15 +2,19 @@ import "server-only";
 import { ReadingStatus } from "@/generated/prisma/enums";
 import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
+import { goalYear } from "@/server/goals/goal.rules";
 import { formatAudioLength } from "@/server/library/audio-length.rules";
 import { updateTracking } from "@/server/library/library.model";
 import { updateStatus } from "@/server/library/library.service";
 import { createReads, findNewestRead, updateReadDates } from "@/server/library/read-through.model";
-import type { LogBook, LogDayChanges, ProgressEntry, ProgressMeasure } from "@/types/journal.type";
+import { getFirstLogYear } from "@/server/stats/stats.service";
+import type { LogBook, LogDayChanges, ProgressEntry, ProgressMeasure, TrackerDay } from "@/types/journal.type";
 import type { Tx } from "@/types/server.type";
 import { finishedReadOn } from "./finished-read.rules";
+import { readCovers, readToLog } from "./log-books.rules";
 import { isTime, measuresFor, percentAt, totalFor } from "./progress.rules";
 import * as sessionModel from "./reading-session.model";
+import { trackerDays } from "./tracker.rules";
 
 const inTransaction = <T>(outerTx: Tx | undefined, fn: (tx: Tx) => Promise<T>) =>
   outerTx ? fn(outerTx) : transaction(fn);
@@ -144,8 +148,15 @@ async function unmarkRead(userId: string, userBookId: string, date: Date, tx: Tx
   }
 }
 
+// The streak log's calendar doesn't show earlier years, so they're refused too.
+async function checkLogYear(userId: string, date: Date) {
+  const first = await getFirstLogYear(userId);
+  if (date.getUTCFullYear() < first) throw new ValidationError(`Pick a day from ${first} on.`);
+}
+
 // Saves a day of the streak log: all of its changes or none.
-export function saveLogDay(userId: string, date: Date, { added, removed }: LogDayChanges) {
+export async function saveLogDay(userId: string, date: Date, { added, removed }: LogDayChanges) {
+  await checkLogYear(userId, date);
   return transaction(async (tx) => {
     let moved = false;
     for (const id of removed) await unmarkRead(userId, id, date, tx);
@@ -155,27 +166,38 @@ export function saveLogDay(userId: string, date: Date, { added, removed }: LogDa
 }
 
 // The books for a day of the streak log, with the reader's own details over the
-// catalog's: those read that day first, then Reading, then those finished
-// on that day or later, then the TBR.
+// catalog's: those read that day first, then those being read by then, then
+// Reading, then those finished on that day or later, then the TBR.
 export async function listLogBooks(userId: string, date: Date): Promise<LogBook[]> {
+  await checkLogYear(userId, date);
   const rows = await sessionModel.listLogBooks(userId, date);
-  const offered = rows.filter(
-    ({ status, sessions, readThroughs }) =>
-      status !== ReadingStatus.FINISHED || sessions.length > 0 || finishedReadOn(readThroughs, date),
-  );
-  const books = offered.map(({ id, status, authors, coverUrl, book, sessions }) => ({
-    id,
-    title: book.title,
-    authors: authors.length ? authors : book.authors,
-    coverUrl: coverUrl ?? book.coverUrl,
-    status,
-    logged: sessions.length > 0,
-  }));
-  const rest = books.filter(({ logged }) => !logged);
+  const offered = rows.flatMap(({ id, status, authors, coverUrl, book, sessions, readThroughs }) => {
+    const read = readToLog(status, readThroughs, date);
+    const logged = sessions.length > 0;
+    if (status === ReadingStatus.FINISHED && !logged && !read) return [];
+    const details = {
+      id,
+      title: book.title,
+      authors: authors.length ? authors : book.authors,
+      coverUrl: coverUrl ?? book.coverUrl,
+      status,
+      logged,
+    };
+    return [{ details, covered: read !== undefined && readCovers(read, date) }];
+  });
+  const rest = offered.filter(({ details, covered }) => !details.logged && !covered);
   return [
-    ...books.filter(({ logged }) => logged),
-    ...rest.filter(({ status }) => status === ReadingStatus.READING),
-    ...rest.filter(({ status }) => status === ReadingStatus.FINISHED),
-    ...rest.filter(({ status }) => status === ReadingStatus.TO_READ),
-  ];
+    ...offered.filter(({ details }) => details.logged),
+    ...offered.filter(({ details, covered }) => !details.logged && covered),
+    ...rest.filter(({ details }) => details.status === ReadingStatus.READING),
+    ...rest.filter(({ details }) => details.status === ReadingStatus.FINISHED),
+    ...rest.filter(({ details }) => details.status === ReadingStatus.TO_READ),
+  ].map(({ details }) => details);
+}
+
+// How much was read on each day of a year, for the notebook's reading tracker.
+export async function getTrackerDays(userId: string, year: number): Promise<TrackerDay[]> {
+  const { startDate, endDate } = goalYear(year);
+  const books = await sessionModel.listYearBooks(userId, startDate, endDate);
+  return trackerDays(books.map(({ id, book, sessions }) => ({ id, title: book.title, sessions })), year);
 }

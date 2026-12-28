@@ -6,7 +6,7 @@ import { expectAccessible } from "../../../a11y";
 
 vi.mock("next/link", () => ({ default: (props: Record<string, unknown>) => <a {...props} /> }));
 const context = vi.hoisted(() => ({ prepareShelf: vi.fn() }));
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => context }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => context }));
 
 const preview: IsbnPreview = {
   isbn13: "9780441013593",

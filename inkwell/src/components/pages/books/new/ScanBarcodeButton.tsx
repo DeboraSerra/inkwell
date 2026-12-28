@@ -2,7 +2,7 @@
 
 import { NO_BARCODE, readBookBarcode } from "@/server/books/barcode.rules";
 import type { ChangeEvent, Ref } from "react";
-import { readBarcodes } from "./barcode-scan";
+import { readBarcodes } from "@/lib/barcode-scan";
 
 // The hidden file input behind the "Upload image" menu item, which clicks it
 // through `ref`. On a phone it opens the rear camera, with no permission or

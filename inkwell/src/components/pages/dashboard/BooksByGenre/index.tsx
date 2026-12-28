@@ -1,9 +1,10 @@
 import { Frame } from "@/components/common/Frame";
+import { TapTooltip } from "@/components/common/TapTooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getGenreBreakdown } from "@/server/stats/stats.service";
 import { Donut } from "../Donut";
-import { notYet, soFar } from "../year-text";
+import { notYet, soFar } from "@/lib/year-text";
 
 const TITLE = "Most read genres";
 
@@ -22,8 +23,9 @@ export async function BooksByGenre({
   className,
 }: Readonly<{ year: number; className?: string }>) {
   const user = await requireUser();
-  const { finished, parts } = await getGenreBreakdown(user.id, year);
+  const { finished, parts, other } = await getGenreBreakdown(user.id, year);
   const top = parts.at(0)?.genre;
+  const inOther = other.map((genre) => genre ?? "No genre").join(", ");
   const shown = parts.map(({ genre, count }, place) => ({
     key: genre ? `genre-${place}` : "other",
     name: genre ?? "Other",
@@ -40,9 +42,7 @@ export async function BooksByGenre({
             {top && (
               <span className='text-2xl font-bold text-accent'>{top}</span>
             )}
-            <span className='text-sm text-muted-foreground'>
-              {soFar(year)}
-            </span>
+            <span className='text-sm text-muted-foreground'>{soFar(year)}</span>
           </p>
         )
       }
@@ -71,7 +71,17 @@ export async function BooksByGenre({
                   className='size-3 rounded-xs'
                   style={{ backgroundColor: color }}
                 />
-                <span>{name}</span>
+                {key === "other" ? (
+                  <TapTooltip
+                    label={`Other: ${inOther}`}
+                    content={<p className='max-w-xs'>{inOther}</p>}
+                    className='focus-ring cursor-help rounded-xs text-right hover:underline underline-offset-4'
+                  >
+                    {name}
+                  </TapTooltip>
+                ) : (
+                  <span>{name}</span>
+                )}
               </li>
             ))}
           </ul>

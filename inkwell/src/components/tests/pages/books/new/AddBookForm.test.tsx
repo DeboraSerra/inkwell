@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { partsOfDate } from "@/components/common/date-input";
+import { partsOfDate } from "@/lib/date-input";
 import AddBookForm from "@/components/pages/books/new/AddBookForm";
 import { toast } from "@/components/ui/toast";
 import * as controller from "@/server/library/library.controller";
@@ -11,7 +11,7 @@ import { expectAccessible } from "../../../a11y";
 
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 // The "View the shelf" link of a book already in the library.
-vi.mock("@/components/pages/context", () => ({ useBooksContext: () => ({ prepareShelf: vi.fn() }) }));
+vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => ({ prepareShelf: vi.fn() }) }));
 vi.mock("@/server/library/library.controller", () => ({
   addBookByIsbn: vi.fn(),
   addManualBook: vi.fn(),

@@ -23,5 +23,10 @@ export function goalYear(year: number): GoalYear {
   return { year, startDate: new Date(Date.UTC(year, 0, 1)), endDate: new Date(Date.UTC(year, 11, 31)) };
 }
 
-// How far a goal has been met, for drawing it: never past full.
-export const goalPercent = (done: number, target: number) => Math.min((done / target) * 100, 100);
+// How far a goal has been met, for drawing it as a circle that starts again past
+// the goal: which time around it is, from 1, and how full that one is. Exactly
+// on the goal is a full circle, not the start of the next.
+export function goalLoop(done: number, target: number) {
+  const loop = Math.max(Math.ceil(done / target), 1);
+  return { loop, percent: ((done - (loop - 1) * target) / target) * 100 };
+}
