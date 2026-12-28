@@ -1,5 +1,5 @@
 import type { ChallengeKind } from "@/generated/prisma/enums";
-import type { ChallengeRead, ChallengeSquare, StoredSquare } from "@/types/challenges.type";
+import type { ChallengeBook, ChallengeCard, ChallengeRead, ChallengeSquare, GenreTropes, StoredSquare, TropeGenre } from "@/types/challenges.type";
 
 // The rules of the reading challenges (Phase 11g). Pure functions with no I/O.
 
@@ -18,16 +18,46 @@ export function titleLetter(title: string): string | null {
   return ALPHABET.includes(letter) ? letter : null;
 }
 
-// What each of a new card's squares asks for, in order.
-const ASKS: Record<ChallengeKind, readonly string[]> = { ALPHABET };
+// A new card's squares, asking for each of these in order.
+export const newSquares = (asks: readonly string[] = ALPHABET) => asks.map((one, index) => ({ place: index + 1, asks: one }));
 
-export const newSquares = (kind: ChallengeKind) => ASKS[kind].map((asks, index) => ({ place: index + 1, asks }));
-
-const FITS: Record<ChallengeKind, (asks: string, book: { title: string }) => boolean> = {
-  ALPHABET: (asks, { title }) => titleLetter(title) === asks,
+const FITS: Record<ChallengeKind, (card: ChallengeCard, asks: string, book: ChallengeBook) => boolean> = {
+  ALPHABET: (_, asks, { title }) => titleLetter(title) === asks,
+  TROPES: (card, asks, { genre, trope }) => genre === card.genre && trope === asks,
 };
 
-export const fits = (kind: ChallengeKind, asks: string, book: { title: string }) => FITS[kind](asks, book);
+export const fits = (card: ChallengeCard, asks: string, book: ChallengeBook) => FITS[card.kind](card, asks, book);
+
+const TROPES_PER_CARD = 12;
+
+const tropesOf = (genre: string, tropes: readonly GenreTropes[]) => tropes.filter(({ genres }) => genres.includes(genre)).map(({ name }) => name);
+
+// How many of these books would fill each of the genre's tropes.
+const countBooks = (genre: string, names: readonly string[], books: readonly ChallengeBook[]) =>
+  new Map(names.map((name) => [name, books.filter((book) => fits({ kind: "TROPES", genre }, name, book)).length]));
+
+// The genres with enough tropes for a card (11g3), and how many of the card's would
+// have one of these books. Those with the most come first.
+export function tropeGenres(tropes: readonly GenreTropes[], books: readonly ChallengeBook[]): TropeGenre[] {
+  return [...new Set(tropes.flatMap(({ genres }) => genres))]
+    .map((name) => ({ name, names: tropesOf(name, tropes) }))
+    .filter(({ names }) => names.length >= TROPES_PER_CARD)
+    .map(({ name, names }) => {
+      const covered = [...countBooks(name, names, books).values()].filter((count) => count > 0).length;
+      return { name, covered: Math.min(covered, TROPES_PER_CARD), tropes: TROPES_PER_CARD };
+    })
+    .sort((a, b) => b.covered - a.covered || a.name.localeCompare(b.name));
+}
+
+// A new card's tropes: those of the genre that most of these books would fill, with
+// chance deciding between equals.
+export function cardTropes(genre: string, tropes: readonly GenreTropes[], books: readonly ChallengeBook[], random: (below: number) => number): string[] {
+  const names = tropesOf(genre, tropes);
+  const count = countBooks(genre, names, books);
+  return pickSome(names, names.length, random)
+    .sort((a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0))
+    .slice(0, TROPES_PER_CARD);
+}
 
 export const SUGGESTIONS = 5;
 
@@ -40,10 +70,14 @@ export function pickSome<T>(items: readonly T[], count: number, random: (below: 
 
 // The reads in a card's squares: each, in the order given, goes in the first open
 // square it fits, and fills no other. The reader doesn't choose them (11g2).
-export function fillSquares(kind: ChallengeKind, squares: readonly StoredSquare[], reads: readonly ChallengeRead[]): ChallengeSquare[] {
+export function fillSquares(
+  card: ChallengeCard,
+  squares: readonly StoredSquare[],
+  reads: readonly { read: ChallengeRead; book: ChallengeBook }[],
+): ChallengeSquare[] {
   const filled: ChallengeSquare[] = squares.map(({ place, asks }) => ({ place, asks, read: null }));
-  for (const read of reads) {
-    const open = filled.find((square) => !square.read && fits(kind, square.asks, read));
+  for (const { read, book } of reads) {
+    const open = filled.find((square) => !square.read && fits(card, square.asks, book));
     if (open) open.read = read;
   }
   return filled;

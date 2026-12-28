@@ -4,8 +4,8 @@ import type { SuggestionsResult } from "@/types/challenges.type";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-// Books of the TBR that would fill an empty letter, others each time it's opened.
-export const Suggestions = ({ challengeId, place, asks }: Readonly<{ challengeId: string; place: number; asks: string }>) => {
+// Books of the TBR that would fill an empty square, others each time it's opened.
+export const Suggestions = ({ challengeId, place, nothing }: Readonly<{ challengeId: string; place: number; nothing: string }>) => {
   const [result, setResult] = useState<SuggestionsResult>();
   useEffect(() => {
     let isGone = false;
@@ -20,7 +20,7 @@ export const Suggestions = ({ challengeId, place, asks }: Readonly<{ challengeId
   }, [challengeId, place]);
 
   const { suggestions = [], error } = result ?? {};
-  const message = result ? (error ?? `Nothing in your TBR starts with ${asks}.`) : "Looking in your TBR…";
+  const message = result ? (error ?? nothing) : "Looking in your TBR…";
   return (
     <div aria-live='polite' className='flex flex-col gap-1'>
       {suggestions.length > 0 ? (

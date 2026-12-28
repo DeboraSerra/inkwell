@@ -491,6 +491,7 @@ model TrackedSeriesBook {
 
 enum ChallengeKind {
   ALPHABET
+  TROPES
 }
 
 // How the squares show their books, changed with a switch on its page (11g2).
@@ -500,7 +501,7 @@ enum ChallengeLook {
 }
 
 // A card of squares filled by a year's finished reads (Phase 11g), one of each
-// kind a year. How far along it is is computed, never stored.
+// kind a year, or of each genre for the tropes. How far along it is is computed, never stored.
 model Challenge {
   id        String            @id @default(uuid())
   user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -508,23 +509,26 @@ model Challenge {
   year      Int
   kind      ChallengeKind
   look      ChallengeLook     @default(COVERS)
+  // The genre whose tropes the card has, by name (11g3). Empty for the other kinds,
+  // not null, so the key below still allows only one of each.
+  genre     String            @default("")
   squares   ChallengeSquare[]
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 
-  @@unique([userId, year, kind])
+  @@unique([userId, year, kind, genre])
 }
 
 // Squares fill by themselves (challenge.rules.ts), so which read is in one isn't
 // stored. The read and `keptEmpty` are for challenges whose books the reader
-// chooses, such as bingo; the alphabet has none (11g2).
+// chooses, such as bingo; the alphabet and the tropes have none (11g2).
 model ChallengeSquare {
   id          String       @id @default(uuid())
   challenge   Challenge    @relation(fields: [challengeId], references: [id], onDelete: Cascade)
   challengeId String
   // From 1, in the card's order.
   place       Int
-  // What it wants: a letter, in the alphabet.
+  // What it wants: a letter in the alphabet, or a trope's name.
   asks        String
   read        ReadThrough? @relation(fields: [readId], references: [id], onDelete: SetNull)
   readId      String?

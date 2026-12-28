@@ -21,10 +21,12 @@ it("changes the signed-in reader's challenges, and refreshes the journal", async
   expect(await startChallenge(2026, "ALPHABET")).toEqual({ place: 1 });
   expect(await changeChallengeLook(ID, "TITLES")).toEqual({});
   expect(await removeChallenge(ID)).toEqual({});
-  expect(service.startChallenge).toHaveBeenCalledWith("user-1", 2026, "ALPHABET");
+  expect(service.startChallenge).toHaveBeenCalledWith("user-1", 2026, "ALPHABET", "");
+  await startChallenge(2026, "TROPES", "Romance");
+  expect(service.startChallenge).toHaveBeenLastCalledWith("user-1", 2026, "TROPES", "Romance");
   expect(service.changeLook).toHaveBeenCalledWith("user-1", ID, "TITLES");
   expect(service.removeChallenge).toHaveBeenCalledWith("user-1", ID);
-  expect(revalidatePath).toHaveBeenCalledTimes(3);
+  expect(revalidatePath).toHaveBeenCalledTimes(4);
 });
 
 const dune = { id: "b1", title: "Dune", authors: ["Frank Herbert"], coverUrl: null };
@@ -40,6 +42,8 @@ it("refuses what isn't a year, a challenge or a square", async () => {
   const refused = [
     startChallenge("2026", "ALPHABET"),
     startChallenge(2026, "BINGO"),
+    startChallenge(2026, "TROPES", 4),
+    startChallenge(2026, "TROPES", "x".repeat(101)),
     changeChallengeLook(ID, "PHOTOS"),
     changeChallengeLook("c1", "TITLES"),
     loadSuggestions(ID, 0),

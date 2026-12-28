@@ -42,6 +42,7 @@ const alphabet = (
     id: "c1",
     kind: "ALPHABET",
     look,
+    genre: "",
     squares,
     filled: squares.filter((square) => square.read).length,
   };

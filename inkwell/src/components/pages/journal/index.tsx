@@ -2,13 +2,14 @@ import { linesByPage, nearbyPages } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
 import { seriesPages } from "@/server/series/series.rules";
 import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
-import type { Challenge } from "@/types/challenges.type";
+import type { Challenge, TropeGenre } from "@/types/challenges.type";
 import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import type { TrackedSeries } from "@/types/series.type";
 import type { Mosaic } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
 import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
 import { PickChallenge } from "./challenges/PickChallenge";
+import { TropesChallenge } from "./challenges/tropes/TropesChallenge";
 import { Contents } from "./Contents";
 import { MosaicKey } from "./mosaic/MosaicKey";
 import { MosaicPage } from "./mosaic/MosaicPage";
@@ -30,6 +31,7 @@ const PageContent = ({
   yearGoal,
   mosaic,
   challenges,
+  tropeGenres,
   isWide,
 }: Readonly<{
   year: number;
@@ -43,6 +45,7 @@ const PageContent = ({
   yearGoal: number | null;
   mosaic?: Mosaic;
   challenges?: Challenge[];
+  tropeGenres: TropeGenre[];
   isWide: boolean;
 }>) => {
   if (!page.section) return <Contents pages={pages} />;
@@ -81,9 +84,9 @@ const PageContent = ({
   if (page.section.slug === "challenges" && challenges) {
     const challenge = challenges.at(page.number - 2);
     if (page.number === 1 || !challenge) {
-      return <PickChallenge year={year} challenges={challenges} />;
+      return <PickChallenge year={year} challenges={challenges} tropeGenres={tropeGenres} />;
     }
-    return <AlphabetChallenge challenge={challenge} />;
+    return challenge.kind === "TROPES" ? <TropesChallenge challenge={challenge} /> : <AlphabetChallenge challenge={challenge} />;
   }
   return <p className='text-center'>This page is still to be written.</p>;
 };
@@ -103,6 +106,7 @@ export const Journal = ({
   yearGoal = null,
   mosaic,
   challenges,
+  tropeGenres = [],
   isWide = false,
 }: Readonly<{
   year: number;
@@ -120,6 +124,8 @@ export const Journal = ({
   yearGoal?: number | null;
   mosaic?: Mosaic;
   challenges?: Challenge[];
+  // Those a tropes card can be of.
+  tropeGenres?: TropeGenre[];
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
@@ -142,6 +148,7 @@ export const Journal = ({
         yearGoal={yearGoal}
         mosaic={mosaic}
         challenges={challenges}
+        tropeGenres={tropeGenres}
         isWide={isWide}
       />,
     ]),

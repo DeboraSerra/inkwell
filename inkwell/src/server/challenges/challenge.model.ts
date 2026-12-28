@@ -1,4 +1,5 @@
 import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
 import { type ChallengeKind, type ChallengeLook, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { StoredSquare } from "@/types/challenges.type";
@@ -11,31 +12,42 @@ const CARD = {
   year: true,
   kind: true,
   look: true,
+  genre: true,
   squares: { select: { place: true, asks: true }, orderBy: { place: "asc" } },
 } as const;
 
+// The order of their pages: by kind, then as they were started.
+const ORDER: Prisma.ChallengeOrderByWithRelationInput[] = [{ kind: "asc" }, { createdAt: "asc" }, { id: "asc" }];
+
+// A library book's genre and trope: the reader's own, and the catalog's.
+const TOPICS = { genreEdited: true, genre: { select: { name: true } }, tropeEdited: true, trope: { select: { name: true } } } as const;
+const CATALOG_TOPICS = {
+  genres: { select: { source: true, createdAt: true, genre: { select: { name: true } } } },
+  tropes: { select: { source: true, createdAt: true, trope: { select: { name: true } } } },
+} as const;
+
 export function listChallenges(userId: string, year: number, db: Db = prisma) {
-  return db.challenge.findMany({ where: { userId, year }, select: CARD, orderBy: { kind: "asc" } });
+  return db.challenge.findMany({ where: { userId, year }, select: CARD, orderBy: ORDER });
 }
 
 // Only which ones there are, in the same order.
-export function listStartedKinds(userId: string, year: number, db: Db = prisma) {
-  return db.challenge.findMany({ where: { userId, year }, select: { kind: true }, orderBy: { kind: "asc" } });
+export function listStarted(userId: string, year: number, db: Db = prisma) {
+  return db.challenge.findMany({ where: { userId, year }, select: { id: true, kind: true, genre: true }, orderBy: ORDER });
 }
 
 export function findChallenge(userId: string, id: string, db: Db = prisma) {
   return db.challenge.findFirst({ where: { id, userId }, select: CARD });
 }
 
-// Null when the year already has one of that kind.
+// Null when the year already has one of that kind and genre.
 export async function createChallenge(
   userId: string,
-  challenge: { year: number; kind: ChallengeKind },
+  challenge: { year: number; kind: ChallengeKind; genre: string },
   squares: StoredSquare[],
   tx: Tx,
 ) {
   const [created] = await tx.challenge.createManyAndReturn({
-    data: [{ year: challenge.year, kind: challenge.kind, userId }],
+    data: [{ year: challenge.year, kind: challenge.kind, genre: challenge.genre, userId }],
     skipDuplicates: true,
     select: { id: true },
   });
@@ -57,13 +69,22 @@ export function listFinishedReads(userId: string, from: Date, to: Date, db: Db =
   return db.readThrough.findMany({
     where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
     orderBy: [{ endedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
-    select: { id: true, userBook: { select: { id: true, coverUrl: true, book: { select: { title: true, coverUrl: true } } } } },
+    select: {
+      id: true,
+      userBook: { select: { id: true, coverUrl: true, ...TOPICS, book: { select: { title: true, coverUrl: true, ...CATALOG_TOPICS } } } },
+    },
   });
 }
 
 export function listTbrBooks(userId: string, db: Db = prisma) {
   return db.userBook.findMany({
     where: { userId, status: ReadingStatus.TO_READ },
-    select: { id: true, authors: true, coverUrl: true, book: { select: { title: true, authors: true, coverUrl: true } } },
+    select: {
+      id: true,
+      authors: true,
+      coverUrl: true,
+      ...TOPICS,
+      book: { select: { title: true, authors: true, coverUrl: true, ...CATALOG_TOPICS } },
+    },
   });
 }

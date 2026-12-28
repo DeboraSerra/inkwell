@@ -5,14 +5,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
-import { letterLabel } from "@/lib/challenge-squares";
+import { squareLabel } from "@/lib/challenge-squares";
 import { popDelay, popsSooner } from "@/lib/goal-celebration";
 import type { Challenge, ChallengeSquare } from "@/types/challenges.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import { useRef, useState } from "react";
 import { Finale } from "../../Finale";
-import { LetterInfo } from "./LetterInfo";
+import { SquareInfo } from "../SquareInfo";
 
 const Cover = ({
   asks,
@@ -99,7 +99,7 @@ export const AlphabetCard = ({
             <PopoverTrigger
               handle={popup}
               payload={square.place}
-              aria-label={letterLabel(square)}
+              aria-label={squareLabel(square)}
               className={cn(
                 "relative flex w-full cursor-pointer items-center focus-ring",
                 hasCovers
@@ -118,10 +118,11 @@ export const AlphabetCard = ({
           return (
             <PopoverContent className='max-h-(--available-height) w-64 overflow-y-auto'>
               {square && (
-                <LetterInfo
+                <SquareInfo
                   challengeId={id}
                   square={square}
                   isCover={hasCovers}
+                  nothing={`Nothing in your TBR starts with ${square.asks}.`}
                 />
               )}
             </PopoverContent>

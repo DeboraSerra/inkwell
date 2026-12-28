@@ -1,11 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
 import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
-import { getChallenges, getStartedKinds } from "@/server/challenges/challenge.service";
+import { getChallenges, getStartedCards } from "@/server/challenges/challenge.service";
 import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
 import { getYearGoals } from "@/server/goals/goal.service";
@@ -29,7 +29,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedCount: vi.fn(), getMosaic: vi.fn() }));
-vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedKinds: vi.fn() }));
+vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedCards: vi.fn(), getTropeGenres: vi.fn() }));
 vi.mock("@/server/challenges/challenge.controller", () => ({}));
 vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn(), countUnfinished: vi.fn() }));
 vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn() }));
@@ -70,7 +70,7 @@ beforeEach(() => {
   vi.mocked(getFinishedCount).mockResolvedValue(0);
   vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares: [] });
   vi.mocked(getChallenges).mockResolvedValue([]);
-  vi.mocked(getStartedKinds).mockResolvedValue([]);
+  vi.mocked(getStartedCards).mockResolvedValue([]);
   vi.mocked(getYearGoals).mockResolvedValue({ year: null, month: null, day: null });
   const tbr = (total: number) => Array(12).fill({ initial: total, added: 0, removed: 0, total, isEstimate: false });
   vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
@@ -197,7 +197,7 @@ describe("the journal", () => {
 
   it("celebrates the year's goal of books on the mosaic", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares: [{ id: "a", bands: { month: 0, days: 0, pages: 0, genre: 0 }, book: { id: "b", title: "Emma" }, days: 1, pages: 90, genre: null }] });
+    vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares: [{ id: "a", bands: { month: 0, days: 0, pages: 0, genre: 0 }, book: { id: "b", title: "Emma" }, days: 1, pages: 90, genre: "" }] });
     vi.mocked(getYearGoals).mockResolvedValue({ year: 1, month: null, day: null });
     await show("2026", "mosaic", "2");
     expect(getYearGoals).toHaveBeenLastCalledWith("user-1", 2026);
@@ -236,8 +236,8 @@ describe("the journal", () => {
   });
 
   it("gives a started challenge its own page, with its name on top", async () => {
-    vi.mocked(getStartedKinds).mockResolvedValue(["ALPHABET"]);
-    vi.mocked(getChallenges).mockResolvedValue([{ id: "c1", kind: "ALPHABET", look: "COVERS", squares: [], filled: 0 }]);
+    vi.mocked(getStartedCards).mockResolvedValue([{ kind: "ALPHABET", genre: "" }]);
+    vi.mocked(getChallenges).mockResolvedValue([{ id: "c1", kind: "ALPHABET", look: "COVERS", genre: "", squares: [], filled: 0 }]);
     const { unmount } = await show("2026", "challenges");
     expect(pageLink("Next: Alphabet challenge")).toBe("/journal/2026/challenges/2");
     unmount();
@@ -247,9 +247,25 @@ describe("the journal", () => {
     expect((await generateMetadata(props("2026", "challenges", "2"))).title).toBe("Alphabet challenge · Journal 2026 · Inkwell");
   });
 
+  it("names each trope challenge after its genre", async () => {
+    const card = (id: string, genre: string) => ({ id, kind: "TROPES" as const, look: "COVERS" as const, genre, squares: [], filled: 0 });
+    vi.mocked(getStartedCards).mockResolvedValue([{ kind: "TROPES", genre: "Romance" }, { kind: "TROPES", genre: "Fantasy" }]);
+    vi.mocked(getChallenges).mockResolvedValue([card("c1", "Romance"), card("c2", "Fantasy")]);
+    await show("2026", "challenges", "3");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Fantasy trope challenge, page 2");
+    expect(screen.getByText("· 2", { exact: false, selector: "[aria-hidden]" })).toBeTruthy();
+    expect(pageLink("Previous: Romance trope challenge, page 1")).toBe("/journal/2026/challenges/2");
+    expect(screen.getAllByText("Page 1")).not.toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Remove the Fantasy trope challenge" })).toBeTruthy();
+    cleanup();
+    await show("2026", "challenges");
+    expect(pageLink("Next: Romance trope challenge, page 1")).toBe("/journal/2026/challenges/2");
+    expect(screen.queryByText("Page 1")).toBeNull();
+  });
+
   it("goes back to picking one from the page of a removed challenge", async () => {
     await expect(JournalPage(props("2026", "challenges", "2"))).rejects.toThrow("redirect /journal/2026/challenges");
-    await expect(JournalPage(props("2026", "challenges", "9"))).rejects.toThrow("not found");
+    await expect(JournalPage(props("2026", "challenges", "99"))).rejects.toThrow("not found");
     await expect(JournalPage(props("2024", "challenges", "2"))).rejects.toThrow("not found");
   });
 

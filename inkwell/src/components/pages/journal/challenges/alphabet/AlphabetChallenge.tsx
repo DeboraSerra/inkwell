@@ -1,18 +1,13 @@
 "use client";
 
-import { BookDialog } from "@/components/common/BookDialogs";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
-import {
-  changeChallengeLook,
-  removeChallenge,
-} from "@/server/challenges/challenge.controller";
+import { changeChallengeLook } from "@/server/challenges/challenge.controller";
 import type { Challenge, ChallengeResult } from "@/types/challenges.type";
 import { cn } from "cn";
-import { Trash2 } from "lucide-react";
-import { useId, useOptimistic, useState, useTransition } from "react";
+import { useId, useOptimistic, useTransition } from "react";
+import { RemoveChallenge } from "../RemoveChallenge";
 import { AlphabetCard } from "./AlphabetCard";
 
 // The app's switch as it is outside the notebook, such as the wishlist's (asked by
@@ -29,8 +24,6 @@ const APP_SWITCH = cn(
 export const AlphabetChallenge = ({
   challenge,
 }: Readonly<{ challenge: Challenge }>) => {
-  const [isRemoving, setIsRemoving] = useState(false);
-  const [, startRemoving] = useTransition();
   const id = useId();
   const [look, showLook] = useOptimistic(challenge.look);
   const [, startChanging] = useTransition();
@@ -44,17 +37,6 @@ export const AlphabetChallenge = ({
         error: "The challenge couldn't be changed. Try again.",
       }));
       if (error) toast.add({ description: error, type: "error" });
-    });
-  const remove = () =>
-    startRemoving(async () => {
-      const { error } = await removeChallenge(challenge.id).catch(() => ({
-        error: "The challenge couldn't be removed. Try again.",
-      }));
-      toast.add(
-        error
-          ? { description: error, type: "error" }
-          : { description: "The alphabet challenge is off your journal." },
-      );
     });
 
   return (
@@ -83,29 +65,14 @@ export const AlphabetChallenge = ({
         >
           Titles
         </Label>
-        <Button
-          type='button'
-          size='icon-sm'
-          variant='ghost'
-          aria-label='Remove the alphabet challenge'
-          onClick={() => setIsRemoving(true)}
-        >
-          <Trash2 aria-hidden />
-        </Button>
       </div>
       <AlphabetCard challenge={{ ...challenge, look }} />
-      <BookDialog
-        open={isRemoving}
-        onOpenChange={setIsRemoving}
-        heading='Remove the alphabet challenge?'
-        description='Its page leaves your journal. Your books stay where they are.'
-        confirmText='Remove'
-        btnVariant='destructive'
-        onConfirm={remove}
-      />
-      <p className='mt-3 text-center'>
-        {challenge.filled} of {challenge.squares.length} letters
-      </p>
+      <div className="mt-8 flex gap-2 justify-center align-center">
+        <p className='text-center'>
+          {challenge.filled} of {challenge.squares.length} letters
+        </p>
+        <RemoveChallenge id={challenge.id} name='alphabet' />
+      </div>
     </>
   );
 };

@@ -1,5 +1,5 @@
 import { Journal } from "@/components/pages/journal";
-import { CHALLENGES, challengeName } from "@/lib/challenge-kinds";
+import { challengeName, challengeNumbers, MOST_CHALLENGES } from "@/lib/challenge-kinds";
 import {
   journalPages,
   journalPath,
@@ -8,7 +8,7 @@ import {
   shownSections,
 } from "@/lib/journal-pages";
 import { requireUser } from "@/server/auth/auth.guard";
-import { getChallenges, getStartedKinds } from "@/server/challenges/challenge.service";
+import { getChallenges, getStartedCards, getTropeGenres } from "@/server/challenges/challenge.service";
 import { getYearGoals } from "@/server/goals/goal.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
@@ -36,25 +36,25 @@ const readYear = cache(async (year: string) => {
   const known = (await getJournalYears(user.id)).find(
     (option) => String(option) === year,
   );
-  const [series, finished, kinds, isWide] = await Promise.all([
+  const [series, finished, cards, isWide] = await Promise.all([
     known ? getTrackedSeries(user.id, known) : [],
     known ? getFinishedCount(user.id, known) : 0,
-    known ? getStartedKinds(user.id, known) : [],
+    known ? getStartedCards(user.id, known) : [],
     isNotebookWide(),
   ]);
-  return { user, known, series, finished, kinds, isWide };
+  return { user, known, series, finished, cards, isWide };
 });
 
 const open = async (params: JournalRouteProps["params"]) => {
   const { year, page = [] } = await params;
-  const { user, known, series, finished, kinds, isWide } = await readYear(year);
+  const { user, known, series, finished, cards, isWide } = await readYear(year);
   const seriesCount = seriesPages(series, isWide).length;
   const seriesPage =
     page.length === 2 && page[0] === "series" ? Number(page[1]) : 0;
   // Each challenge started has a page of its own, with its name.
   const sections = shownSections().map((section) =>
     section.slug === "challenges"
-      ? { ...section, more: kinds.map(challengeName) }
+      ? { ...section, more: cards.map(challengeName), moreNumbers: challengeNumbers(cards) }
       : section,
   );
   const challengeNumber =
@@ -76,8 +76,8 @@ const open = async (params: JournalRouteProps["params"]) => {
     isPastSeries: seriesPage > seriesCount && seriesPage <= SERIES_PER_YEAR,
     // The page of a challenge that was removed.
     isPastChallenge:
-      challengeNumber > kinds.length + 1 &&
-      challengeNumber <= CHALLENGES.length + 1,
+      challengeNumber > cards.length + 1 &&
+      challengeNumber <= MOST_CHALLENGES,
     opened: openPage(pages, ["/journal", year, ...page].join("/")),
   };
 };
@@ -124,6 +124,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     goals,
     mosaic,
     challenges,
+    tropeGenres,
   ] = await Promise.all([
       nearby.some(({ isCover }) => isCover)
         ? getCoverMessage(user.id, known)
@@ -143,6 +144,9 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       nearby.some(({ section }) => section?.slug === "challenges")
         ? getChallenges(user.id, known)
         : undefined,
+      nearby.some(({ section, number }) => section?.slug === "challenges" && number === 1)
+        ? getTropeGenres(user.id)
+        : undefined,
     ]);
   return (
     <Journal
@@ -158,6 +162,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       yearGoal={goals?.year}
       mosaic={mosaic}
       challenges={challenges}
+      tropeGenres={tropeGenres}
       isWide={isWide}
     />
   );

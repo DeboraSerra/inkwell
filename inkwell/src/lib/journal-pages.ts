@@ -73,6 +73,10 @@ export function journalPages(
 export const continuedNumber = ({ section, number }: JournalPage) =>
   section && number > 1 && !section.more?.[number - 2] ? number : undefined;
 
+// The number a page shows beside the year: where it is in its section, or for one with
+// a name of its own, among those it goes with.
+export const shownNumber = (page: JournalPage) => continuedNumber(page) ?? page.section?.moreNumbers?.[page.number - 2];
+
 // Whether an address is a page's section, on any of its pages.
 export const isPageOpen = ({ section, path }: JournalPage, pathname: string) =>
   pathname === path || (section !== null && pathname.startsWith(`${path}/`));

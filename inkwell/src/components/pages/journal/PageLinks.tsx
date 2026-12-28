@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { continuedNumber } from "@/lib/journal-pages";
+import { continuedNumber, shownNumber } from "@/lib/journal-pages";
 import type { JournalPage } from "@/types/journal.type";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -8,14 +8,18 @@ import type { MouseEvent } from "react";
 // What a link says, and its whole name for screen readers. Two whole titles don't
 // fit side by side on a phone, so from another page of its section a numbered one
 // is "Page 1", which would otherwise have the opened page's own title, and from
-// another section it's only the section's name.
+// another section it's only the section's name. The trope challenges do the same among
+// themselves, though each has a name of its own.
 const namesOf = (page: JournalPage, current: JournalPage) => {
   const isSameSection = page.section?.slug === current.section?.slug;
   if (isSameSection && (continuedNumber(page) || continuedNumber(current))) {
     const text = `Page ${page.number}`;
     return { text, name: `${page.section?.title}, page ${page.number}` };
   }
-  return { text: (continuedNumber(page) && page.section?.title) || page.title, name: page.title };
+  if (continuedNumber(page)) return { text: page.section?.title ?? page.title, name: page.title };
+  const number = shownNumber(page);
+  const name = number ? `${page.title}, page ${number}` : page.title;
+  return { text: isSameSection && number && shownNumber(current) ? `Page ${number}` : page.title, name };
 };
 
 // Always on one line: on a phone, a second one would be behind the tab bar.

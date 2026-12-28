@@ -119,10 +119,11 @@ test.describe("journal", () => {
     await expectAccessible(page);
   });
 
-  test("offers the alphabet challenge", async ({ page }) => {
+  test("offers the challenges", async ({ page }) => {
     await page.goto(`/journal/${THIS_YEAR}/challenges`);
     await expect(title(page)).toHaveText("Reading challenges");
     await expect(page.getByRole("button", { name: "Alphabet challenge Start" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Trope challenge Start" })).toBeVisible();
     await expectAccessible(page);
   });
 

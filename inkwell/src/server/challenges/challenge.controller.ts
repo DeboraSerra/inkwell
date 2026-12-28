@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/server/auth/auth.guard";
 import { DomainError } from "@/server/errors";
 import type { ChallengeResult, SuggestionsResult } from "@/types/challenges.type";
-import { challengeIdInput, challengeKindInput, challengeLookInput, challengeYearInput, suggestionsInput } from "./challenge.schema";
+import { challengeGenreInput, challengeIdInput, challengeKindInput, challengeLookInput, challengeYearInput, suggestionsInput } from "./challenge.schema";
 import * as challengeService from "./challenge.service";
 
 const INVALID_REQUEST = "That challenge couldn't be read. Reload the page and try again.";
@@ -22,14 +22,15 @@ const save = async (change: () => Promise<unknown>): Promise<ChallengeResult> =>
   return {};
 };
 
-export async function startChallenge(year: unknown, kind: unknown): Promise<ChallengeResult> {
+export async function startChallenge(year: unknown, kind: unknown, genre: unknown = ""): Promise<ChallengeResult> {
   const user = await requireUser();
   const parsedYear = challengeYearInput.safeParse(year);
   const parsedKind = challengeKindInput.safeParse(kind);
-  if (!parsedYear.success || !parsedKind.success) return { error: INVALID_REQUEST };
+  const parsedGenre = challengeGenreInput.safeParse(genre);
+  if (!parsedYear.success || !parsedKind.success || !parsedGenre.success) return { error: INVALID_REQUEST };
   let place: number | undefined;
   const { error } = await save(async () => {
-    place = await challengeService.startChallenge(user.id, parsedYear.data, parsedKind.data);
+    place = await challengeService.startChallenge(user.id, parsedYear.data, parsedKind.data, parsedGenre.data);
   });
   return error ? { error } : { place };
 }

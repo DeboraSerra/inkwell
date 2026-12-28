@@ -470,10 +470,21 @@ Cards of squares, each filled by a finished read of the year. One way of storing
 
 ### 11g3 — Tropes
 
-- **Build:** a square per trope, for tropes the reader picks from the curated list (12 at first, up to 24).
-- **Fits:** a read whose shown trope is that one. A book has one shown trope, so the reader can also fill a square with any read they say fits.
-- **Tests:** an edited trope, a book with none, changing the picked tropes with squares already filled, and a trope later removed from the list.
+✅ Built on 2026-12-28.
+
+- **Build:** a card of 12 tropes of one genre, chosen by the reader when starting.
+- **Fits:** a read whose shown genre and shown trope are the card's genre and that trope. Squares only fill by themselves.
+- **Tests:** an edited trope, one the reader removed, a book of another genre, a genre with too few tropes, and which tropes a card gets.
 - **Done when:** the challenge works with no new table.
+- **Outcome:** `TropesChallenge.tsx` and `TropesCard.tsx` in `components/pages/journal/challenges/tropes/`, and `tropeGenres` and `cardTropes` in `challenge.rules.ts`. Chosen by the user on 2026-12-28:
+  - **Starting** opens a menu of the genres with at least 12 tropes (8 of them today). Each says how many of the card's tropes a TBR book would fill, a small "8/12" that the menu's heading explains, and those with the most come first.
+  - **Several a year,** one for each genre, each on its own page named after it ("Romance trope challenge"), in the order they were started, and numbered among themselves beside the year ("2026 · 1") and in the links between them ("Page 1"), like the series tracker's. "Trope challenge" stays on the first page while a genre is left.
+  - **The 12 tropes** are the genre's most common in the reader's TBR, among its books of that genre, with chance deciding between equals. They stay for the year; removing the challenge and starting again picks others.
+  - **The look** is photos taped to the page, with the book's cover, or "?" while empty. There's no switch.
+  - **A photo's popup** is the alphabet's: its book with the cover, or up to 5 TBR books that fit. All 12 filled end in the same fireworks.
+  - `Challenge.genre` is a new column, by name, and part of the unique key; it's empty, not null, for the other kinds, so a year still has one alphabet. Tropes are stored by name in `ChallengeSquare.asks`, so one later removed from the list stays on the card and nothing new fits it.
+  - Shared with the alphabet: `SquareInfo.tsx` (was `LetterInfo.tsx`), `Suggestions.tsx` and `RemoveChallenge.tsx`.
+- **For the user:** Supabase also needs the migrations `20261228220000_add_tropes_challenge` and `20261228230000_allow_trope_challenge_per_genre` before the next deploy. They're applied to the local database.
 
 ### 11g4 — Bingo: the card
 

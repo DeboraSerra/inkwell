@@ -45,6 +45,9 @@ export function Paper({
         className={cn(
           "mb-4 text-center font-hand text-[1.75rem] leading-10 @max-xs:text-2xl @max-xs:leading-10 font-bold outline-none @4xl:mb-6 @4xl:text-4xl @4xl:leading-12",
           isHighlighted && "mb-2 @4xl:mb-3",
+          // Such as "Romance trope challenge", to stay on one line,
+          // and clear of the year on a phone.
+          title.length > 20 && "pr-10 text-[1.375rem] leading-10 @max-xs:text-lg @max-xs:leading-10 @4xl:pr-0 @4xl:text-3xl @4xl:leading-12",
         )}
       >
         {isHighlighted ? <span className='highlighter'>{title}</span> : title}
