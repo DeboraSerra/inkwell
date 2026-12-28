@@ -43,6 +43,12 @@ describe("trackerDays", () => {
     ]);
   });
 
+  it("totals the percentages it shows, not the exact ones", () => {
+    const [day] = trackerDays([book("a", at("2026-03-05", 20.6)), book("b", at("2026-03-05", 5.5)), book("c", at("2026-03-05", 0))], 2026);
+    expect(day.books.map(({ percent }) => percent)).toEqual([20, 5, null]);
+    expect(day.percent).toBe(25);
+  });
+
   it("measures the year's first day from the year before, and leaves other years out", () => {
     const days = trackerDays([book("a", at("2025-12-31", 40), at("2026-01-01", 55), at("2027-01-01", 90))], 2026);
     expect(days.map(({ day, percent }) => [day, percent])).toEqual([["2026-01-01", 15]]);

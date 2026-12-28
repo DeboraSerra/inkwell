@@ -2,21 +2,22 @@
 
 [← Plan overview](README.md) · [Phase 11](phase-11-journal.md)
 
-🚧 In progress: F1 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Five steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
+🚧 In progress: F1 and F2 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Six steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
 
 **Applies to every step**
 
 - **Build on what's there;** pure logic in a `*.rules.ts`, tested directly. Tests follow the "Directory layout" rule in `AGENTS.md`.
 - Each step ends with `npx tsc --noEmit`, `npm run lint` and `npm test` passing, and a commit message. The user runs `npm run build` at the end.
-- **No migration** in F1 to F4. F5 depends on what the user wants.
+- **No migration** in F1 to F5. F6 depends on what the user wants.
 
 | Step | What | Needs an answer first |
 |---|---|---|
 | F1 ✅ | Finished shelf by year | answered |
-| F2 | Percentages rounded down | question 2 |
+| F2 ✅ | Percentages rounded down | answered |
 | F3 | Best streak on the calendar | questions 3 and 4 |
 | F4 | "I read today" opens the progress form | question 5 |
-| F5 | Series tracker | question 6, a talk about how it should work |
+| F5 | Time fields move like the date fields | questions 7 and 8 |
+| F6 | Series tracker | question 6, a talk about how it should work |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -54,6 +55,14 @@ The years in the filter popup, on the Finished tab only: each year with a finish
 
 **Done when:** a day's total is always the sum of the percentages shown for its books, on the dashboard and in the journal.
 
+✅ Built (2026-12-28). Not yet checked in a browser.
+
+**Outcome (F2)**
+
+- `readingDays` gives whole percentages, and null for a day with no progress; the reading tracker and the daily goal only add them.
+- The position in a book (`shownPercent`) is rounded down too: under the covers, in the message after saving, and in the form.
+- Nothing saved changes, and there's no migration.
+
 ## F3 — Best streak of the year on the reading calendar
 
 The longest run of days in a row in the year shown, beside the "Reading calendar" title (`Frame`'s `action`).
@@ -76,7 +85,20 @@ Pressing "I read today" on a book that has been tracked before saves the day and
 
 **Done when:** one press on a tracked book saves the day and shows the form with the last position in it.
 
-## F5 — Series tracker
+## F5 — Time fields move like the date fields
+
+Asked by the user on 2026-12-28. In the progress form, the hours and minutes ("1:05 / 9:49") should behave like Day, Month and Year (`PartialDateField.tsx`): Backspace in an empty field moves to the one before.
+
+1. **Backspace** in empty minutes moves to the end of the hours, and deletes nothing there on the same press.
+2. **Forward:** typing ":" (or a space, "." or "-") after the hours moves to the minutes and selects them. The hours don't move on by themselves, unlike a day: "1" can be the start of 10 or 100 hours.
+3. **Zero padding stays:** "5" becomes "05" on leaving the minutes, but an empty field isn't filled in.
+4. **Shared logic:** the separators in `lib/date-input.ts` are reused, with ":" for times only.
+5. **Where:** `TimeInput` in `common/FormFields/TrackProgress.tsx`, for both the position and the audiobook's length.
+6. **Tests:** Backspace in an empty and a filled field, in the first field, each separator, a separator in empty hours, and that nothing typed is lost.
+
+**Done when:** a time can be typed and deleted from end to start without leaving the keyboard's number keys and Backspace.
+
+## F6 — Series tracker
 
 **The user wants to change how it works.** This step starts with question 6; what's below is only what was reported and found. It's written in full, as substeps, after those answers.
 
@@ -88,18 +110,21 @@ Pressing "I read today" on a book that has been tracked before saves the day and
 ## Open questions
 
 1. **F1:** answered, below.
-2. **F2, the position in a book:** the carousel's percentage and the "Progress saved" message round to the nearest (37.5% shows as 38%). Round those down too? *Recommended: yes, so every percentage follows one rule.*
+2. **F2:** answered, below.
 3. **F3, a streak over New Year:** 28 December to 5 January. *Recommended: count only the days inside the year shown, so 2026 gets 4 and 2027 gets 5.*
 4. **F3, the text:** "Best streak: 12 days", and nothing at all in a year with no days read? *Recommended: yes.*
 5. **F4, "tracked info":** is it any book you've saved progress on, in this read or an earlier one? *Recommended: yes, so a reread opens the form too.*
-6. **F5, asked when the step starts:**
+6. **F6, asked when the step starts:**
    - What should change in how the series tracker works?
    - Which author did you search, and how many of their books should have appeared?
    - Do the missing books already exist in your library, or did you expect to find books you haven't added?
+7. **F5, from the length back to the position:** Backspace in the empty hours of the length ("/ 9:49"): should it go on to the minutes of the position? *Recommended: no, they're two different times, so it stops there.*
+8. **F5, the add and edit form:** the audiobook's length there (`AudioLengthField.tsx`) has the same two fields. Change it too? *Recommended: yes, so times work the same everywhere.*
 
 ### Answered (2026-12-28)
 
 1. F1: the filter is on the Finished shelf, not in the series dialog. A reread shows in each of its years.
 2. F2: keep the exact position, round each book's day down before adding.
-3. F5: the 10 books were seen in the series tracker's dialog; how the tracker works will change, to be asked when the step starts.
+3. F6: the 10 books were seen in the series tracker's dialog; how the tracker works will change, to be asked when the step starts.
 4. F1: "No date" is one of the years, only when there are finished books without a finish date.
+5. F2: the position in a book is rounded down too.

@@ -155,7 +155,9 @@ describe("getRecentProgress", () => {
       at("a", "2026-12-20", 30.3),
       at("a", "2026-12-26", 40.3),
       at("b", "2026-12-25", 7.5),
-      at("b", "2026-12-26", 12.5),
+      at("b", "2026-12-26", 13.4),
+      // Marked as read, with no progress.
+      at("c", "2026-12-26", 0),
     ]);
     const { months, days } = await getRecentProgress("user-1", new Date("2026-12-26T10:00:00Z"));
     expect(model.listSessionsOfReadsSince).toHaveBeenCalledWith("user-1", new Date("2026-12-25"));

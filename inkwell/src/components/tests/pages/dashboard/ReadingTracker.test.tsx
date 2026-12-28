@@ -93,7 +93,7 @@ describe("ReadingTracker", () => {
     render(<ReadingTracker books={[hobbit, dune]} streak={streak} firstYear={2026} />);
     expect(screen.getByText("12 day streak")).toBeTruthy();
     expect(screen.getByText("Read on 1 of the last 7 days")).toBeTruthy();
-    expect(cover(/Hobbit/).textContent).toBe("31% read, The Hobbit by J.R.R. Tolkien");
+    expect(cover(/Hobbit/).textContent).toBe("30% read, The Hobbit by J.R.R. Tolkien");
     expect(cover(/Hobbit/).getAttribute("aria-current")).toBe("true");
     expect(cover(/Dune/).getAttribute("aria-current")).toBe("false");
     const formats = within(screen.getByRole("list", { name: "Formats of The Hobbit" })).getAllByRole("listitem");

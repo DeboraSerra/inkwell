@@ -1,6 +1,6 @@
 // The reading tracker (Phase 11e): how much was read on each day of a year. Pure,
 // and shared with the page, which draws its key from the same steps.
-import { dayText, wholePercent } from "@/server/stats/stats.rules";
+import { dayText } from "@/server/stats/stats.rules";
 import type { TrackerBook, TrackerDay } from "@/types/journal.type";
 import { readingDays } from "./progress.rules";
 
@@ -18,23 +18,22 @@ export function trackerStep(percent: number | null): number {
 // read first. Each book needs its updates from before the year too: a day is
 // measured from the one before it.
 export function trackerDays(books: readonly TrackerBook[], year: number): TrackerDay[] {
-  const days = new Map<string, { id: string; title: string; exact: number }[]>();
+  const days = new Map<string, TrackerDay["books"]>();
   for (const { id, title, sessions } of books) {
     for (const { date, percent } of readingDays(sessions)) {
       if (date.getUTCFullYear() !== year) continue;
       const day = dayText(date);
-      days.set(day, [...(days.get(day) ?? []), { id, title, exact: percent }]);
+      days.set(day, [...(days.get(day) ?? []), { id, title, percent }]);
     }
   }
-  const whole = (exact: number) => (exact > 0 ? wholePercent(exact) : null);
+  // Those with no progress go last, after less than 1%.
+  const rank = (percent: number | null) => percent ?? -1;
   return [...days]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([day, on]) => ({
       day,
-      percent: whole(on.reduce((sum, { exact }) => sum + exact, 0)),
-      books: on
-        .sort((a, b) => b.exact - a.exact || a.title.localeCompare(b.title))
-        .map(({ id, title, exact }) => ({ id, title, percent: whole(exact) })),
+      percent: on.reduce<number | null>((sum, { percent }) => (percent === null ? sum : (sum ?? 0) + percent), null),
+      books: on.sort((a, b) => rank(b.percent) - rank(a.percent) || a.title.localeCompare(b.title)),
     }));
 }
 

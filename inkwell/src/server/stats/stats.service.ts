@@ -6,7 +6,7 @@ import { shownGenre } from "@/server/library/book-topics.rules";
 import { sortReads } from "@/server/library/read-order.rules";
 import * as statsModel from "./stats.model";
 import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, YearProgress } from "@/types/stats.type";
-import { authorBreakdown, calendarDays, dayText, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, latestStreak, pageTotal, sortByLatestStart, wholePercent, yearOptions } from "./stats.rules";
+import { authorBreakdown, calendarDays, dayText, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, latestStreak, pageTotal, sortByLatestStart, yearOptions } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
@@ -88,7 +88,7 @@ export async function getRecentProgress(userId: string, now = new Date()): Promi
   const days = readingDays(sessions).filter(({ date }) => date >= since);
   return {
     months: Object.fromEntries(months.map(({ month, books }) => [month, books.length])),
-    days: Object.fromEntries(days.map(({ date, percent }) => [dayText(date), wholePercent(percent)])),
+    days: Object.fromEntries(days.map(({ date, percent }) => [dayText(date), percent ?? 0])),
   };
 }
 

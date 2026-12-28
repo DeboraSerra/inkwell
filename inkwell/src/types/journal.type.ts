@@ -30,8 +30,9 @@ export type TrackingDetails = Pick<TrackedBook, "formats" | "pageCount" | "audio
 
 export type SessionPosition = { readThroughId: string | null; date: Date; percent: number; createdAt: Date };
 
-// A day this book was read, and how much of it was read that day (0 to 100).
-export type ReadingDay = { date: Date; percent: number };
+// A day something was read, and how much of it was read that day, in whole
+// percentages. 0 is less than 1%, and null is no progress at all.
+export type ReadingDay = { date: Date; percent: number | null };
 
 // A day of the reading tracker (11e): how much was read on it, of every book added
 // up and of each one, in whole percentages. 0 is less than 1%, and null is a day

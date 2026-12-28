@@ -69,7 +69,11 @@ describe("percentAt and positionIn", () => {
 
 describe("shownPercent", () => {
   it("shows 100% only when it's all read", () => {
-    expect([shownPercent(37.5), shownPercent(99.7), shownPercent(100)]).toEqual([38, 99, 100]);
+    expect([shownPercent(37.5), shownPercent(99.7), shownPercent(100)]).toEqual([37, 99, 100]);
+  });
+
+  it("keeps the whole number typed as pages, which can fall a hair short", () => {
+    expect(shownPercent(percentAt("PAGE", 29, 100))).toBe(29);
   });
 });
 
@@ -93,8 +97,23 @@ describe("readingDays", () => {
   it("counts a correction back as nothing read, and goes on from there", () => {
     expect(days([at("01", 9, 50), at("02", 9, 40), at("03", 9, 45)])).toEqual([
       ["03", 5],
-      ["02", 0],
+      ["02", null],
       ["01", 50],
+    ]);
+  });
+
+  it("rounds each book's day down before adding them up", () => {
+    expect(days([at("01", 9, 20.6, "a"), at("01", 10, 5.5, "b"), at("02", 9, 31.2, "a")])).toEqual([
+      ["02", 10],
+      ["01", 25],
+    ]);
+  });
+
+  it("tells less than 1% from no progress, alone or beside another book", () => {
+    expect(days([at("01", 9, 0.4, "a"), at("02", 9, 0.4, "a"), at("02", 10, 0, "b"), at("03", 9, 0.4, "a"), at("03", 10, 7, "b")])).toEqual([
+      ["03", 7],
+      ["02", null],
+      ["01", 0],
     ]);
   });
 
