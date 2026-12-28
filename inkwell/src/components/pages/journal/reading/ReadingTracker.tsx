@@ -27,17 +27,25 @@ const GoalDot = () => (
   />
 );
 
+const GoalNote = ({ label, value }: Readonly<{ label: string; value: string }>) => (
+  <p className='flex flex-col gap-1 whitespace-nowrap'>
+    {label} <strong className='text-xl leading-none @max-xs:text-lg @max-xs:leading-none @4xl:text-3xl @4xl:leading-none'>{value}</strong>
+  </p>
+);
+
 // How much was read each day of the year (11e1), drawn like the user's paper
 // tracker: a column for each month, a square for each day, darker the more was
 // read. Hovering or tapping one says how much of each book. Days that don't exist
-// are blacked out. With a daily goal, those that reached it have a dot. The days are one stop for the keyboard, moved through with the
-// arrows, so they don't turn the page there.
+// are blacked out. With a daily goal, it's above the key, those that reached it
+// have a dot, and they're counted under it. The days are one stop for the keyboard,
+// moved through with the arrows, so they don't turn the page there.
 export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; days: TrackerDay[]; goal: number | null }>) => {
   // One popup for all the squares: there can be hundreds.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   const [visited, setVisited] = useState<string>();
   const grid = useRef<HTMLTableElement>(null);
   const byDay = new Map(days.map((tracked) => [tracked.day, tracked]));
+  const reached = days.filter(({ percent }) => isGoalReached(percent, goal)).length;
   const current = visited && byDay.has(visited) ? visited : days.at(-1)?.day;
 
   const move = (event: KeyboardEvent) => {
@@ -106,22 +114,30 @@ export const ReadingTracker = ({ year, days, goal }: Readonly<{ year: number; da
           ))}
         </tbody>
       </table>
-      <ul aria-label='How much was read' className='mt-(--square) flex flex-col gap-(--square) text-sm leading-none @max-xs:text-xs @max-xs:leading-none @4xl:text-lg @4xl:leading-none'>
-        {TRACKER_STEPS.map((name, step) => (
-          <li key={name} className='flex items-center gap-1.5 whitespace-nowrap @4xl:gap-3'>
-            <span aria-hidden className={cn("size-(--square) border border-foreground", SHADES[step])} />
-            {name}
-          </li>
-        ))}
+      <div className='flex flex-col gap-(--square) text-sm leading-none @max-xs:text-xs @max-xs:leading-none @4xl:text-lg @4xl:leading-none'>
+        {goal !== null && <GoalNote label='Daily goal' value={`${goal}%`} />}
+        <ul aria-label='How much was read' className={cn("flex flex-col gap-(--square)", goal === null && "mt-(--square)")}>
+          {TRACKER_STEPS.map((name, step) => (
+            <li key={name} className='flex items-center gap-1.5 whitespace-nowrap @4xl:gap-3'>
+              <span aria-hidden className={cn("size-(--square) border border-foreground", SHADES[step])} />
+              {name}
+            </li>
+          ))}
+          {goal !== null && (
+            <li className='flex items-center gap-1.5 whitespace-nowrap @4xl:gap-3'>
+              <span aria-hidden className='relative size-(--square) border border-foreground bg-read-4'>
+                <GoalDot />
+              </span>
+              Goal reached
+            </li>
+          )}
+        </ul>
         {goal !== null && (
-          <li className='flex items-center gap-1.5 whitespace-nowrap @4xl:gap-3'>
-            <span aria-hidden className='relative size-(--square) border border-foreground bg-read-4'>
-              <GoalDot />
-            </span>
-            Goal reached
-          </li>
+          <div className='mt-auto'>
+            <GoalNote label='Goal reached on' value={`${reached} ${reached === 1 ? "day" : "days"}`} />
+          </div>
         )}
-      </ul>
+      </div>
       <Popover handle={popup}>
         {({ payload }) => {
           const tracked = byDay.get(String(payload));

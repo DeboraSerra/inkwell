@@ -348,6 +348,7 @@ The whole year is on 11e1's page, so there's no moving by month. What's left is 
 **Outcome (2026-12-28):** ✅ built (`tracker.rules.isGoalReached`, `tracker-days.goalText`, `GoalDot` in `reading/ReadingTracker.tsx`). A day that reached the goal has a small gold dot in its top right corner, chosen by the user from eleven drawings, and the key says "Goal reached".
 
 - **In words:** an opened day says "Reached the daily goal of 20%" or "Below the daily goal of 20%", and a reached one's name for screen readers ends in "Goal reached".
+- **Beside the grid** (asked by the user): the daily goal above the key, and how many days of the year reached it at the bottom.
 - **Nothing is said** in a year with no daily goal, or on a day read with no progress tracked.
 - **Checked** in Chromium with the page alone, at phone and desktop widths, with made-up days. ⏳ `npm run test:a11y` still to be run.
 

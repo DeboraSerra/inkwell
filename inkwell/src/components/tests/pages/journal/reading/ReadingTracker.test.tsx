@@ -63,6 +63,8 @@ describe("ReadingTracker", () => {
     it("has a dot on the days that reached it, one right on it too, and says so", async () => {
       render(<ReadingTracker year={2026} days={days} goal={50} />);
       expect(dots()).toHaveLength(2);
+      expect(screen.getByText("Daily goal").textContent).toBe("Daily goal 50%");
+      expect(screen.getByText("Goal reached on").textContent).toBe("Goal reached on 2 days");
       for (const name of [/^March 5.*Goal reached$/, /^December 31.*Goal reached$/]) expect(square(name).querySelector(".rounded-full")).toBeTruthy();
       expect(square(/^January 1\./).getAttribute("aria-label")).toBe("January 1. Dune, not tracked");
       expect(within(screen.getByRole("list", { name: "How much was read" })).getAllByRole("listitem").at(-1)?.textContent).toBe("Goal reached");
@@ -78,8 +80,14 @@ describe("ReadingTracker", () => {
       render(<ReadingTracker year={2026} days={days.slice(0, 2)} goal={51} />);
       expect(dots()).toHaveLength(0);
       expect(screen.getByText("Goal reached")).toBeTruthy();
+      expect(screen.getByText("Goal reached on").textContent).toBe("Goal reached on 0 days");
       fireEvent.click(square(/^March 5/));
       expect(await screen.findByText("Below the daily goal of 51%")).toBeTruthy();
+    });
+
+    it("counts a single day as one", () => {
+      render(<ReadingTracker year={2026} days={days} goal={51} />);
+      expect(screen.getByText("Goal reached on").textContent).toBe("Goal reached on 1 day");
     });
 
     it("says nothing about it in a year without one", async () => {
