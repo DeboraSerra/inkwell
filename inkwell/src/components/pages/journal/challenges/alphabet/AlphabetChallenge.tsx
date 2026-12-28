@@ -7,6 +7,7 @@ import { changeChallengeLook } from "@/server/challenges/challenge.controller";
 import type { Challenge, ChallengeResult } from "@/types/challenges.type";
 import { cn } from "cn";
 import { useId, useOptimistic, useTransition } from "react";
+import { AllChallenges } from "../AllChallenges";
 import { RemoveChallenge } from "../RemoveChallenge";
 import { AlphabetCard } from "./AlphabetCard";
 
@@ -22,8 +23,9 @@ const APP_SWITCH = cn(
 // of its books. Once it's removed the page is gone, and the
 // address goes back to picking a challenge.
 export const AlphabetChallenge = ({
+  year,
   challenge,
-}: Readonly<{ challenge: Challenge }>) => {
+}: Readonly<{ year: number; challenge: Challenge }>) => {
   const id = useId();
   const [look, showLook] = useOptimistic(challenge.look);
   const [, startChanging] = useTransition();
@@ -68,6 +70,7 @@ export const AlphabetChallenge = ({
       </div>
       <AlphabetCard challenge={{ ...challenge, look }} />
       <div className="mt-8 flex gap-2 justify-center align-center">
+        <AllChallenges year={year} />
         <p className='text-center'>
           {challenge.filled} of {challenge.squares.length} letters
         </p>

@@ -65,7 +65,7 @@ describe.each(["COVERS", "TITLES"] as const)("the letters as %s", (look) => {
     [2, { D: "Dune", E: "Emma" }],
     [26, every],
   ])("say %i of 26", async (count, books) => {
-    render(<AlphabetChallenge challenge={alphabet(books, look)} />);
+    render(<AlphabetChallenge year={2026} challenge={alphabet(books, look)} />);
     expect(screen.getByText(`${count} of 26 letters`)).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(26);
     expect(
@@ -82,7 +82,7 @@ it.each([
   ["COVERS", "false", "TITLES"],
   ["TITLES", "true", "COVERS"],
 ] as const)("switches from %s", async (look, isOn, next) => {
-  render(<AlphabetChallenge challenge={alphabet({}, look)} />);
+  render(<AlphabetChallenge year={2026} challenge={alphabet({}, look)} />);
   const titles = screen.getByRole("switch", { name: "Titles" });
   expect(titles.getAttribute("aria-checked")).toBe(isOn);
   fireEvent.click(titles);
@@ -95,7 +95,7 @@ it.each([
   ["COVERS", "Covers", "Titles", "TITLES"],
   ["TITLES", "Titles", "Covers", "COVERS"],
 ] as const)("from %s, only the other word switches", async (look, shown, other, next) => {
-  render(<AlphabetChallenge challenge={alphabet({}, look)} />);
+  render(<AlphabetChallenge year={2026} challenge={alphabet({}, look)} />);
   fireEvent.click(screen.getByText(shown));
   expect(changeChallengeLook).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText(other));
@@ -106,7 +106,7 @@ it.each([
 
 describe("a letter", () => {
   it("shows its book, with nothing to change it", async () => {
-    render(<AlphabetChallenge challenge={alphabet({ D: "Dune" })} />);
+    render(<AlphabetChallenge year={2026} challenge={alphabet({ D: "Dune" })} />);
     fireEvent.click(letter(/^D: Dune$/));
     const info = within(await screen.findByRole("dialog", { name: "Dune" }));
     expect(info.getByRole("link", { name: "Dune" }).getAttribute("href")).toBe(
@@ -121,7 +121,7 @@ describe("a letter", () => {
     ["TITLES", 1],
     ["COVERS", 0],
   ] as const)("as %s, shows %i cover in its popup", async (look, covers) => {
-    render(<AlphabetChallenge challenge={alphabet({ D: "Dune" }, look)} />);
+    render(<AlphabetChallenge year={2026} challenge={alphabet({ D: "Dune" }, look)} />);
     fireEvent.click(letter(/^D: Dune$/));
     const info = await screen.findByRole("dialog", { name: "Dune" });
     expect(info.querySelectorAll("img")).toHaveLength(covers);
@@ -141,7 +141,7 @@ describe("a letter", () => {
         { id: "b2", title: "Queenie", authors: [], coverUrl: null },
       ],
     });
-    render(<AlphabetChallenge challenge={alphabet({})} />);
+    render(<AlphabetChallenge year={2026} challenge={alphabet({})} />);
     fireEvent.click(letter(/^Q: empty$/));
     const info = within(
       await screen.findByRole("dialog", { name: "No book for Q yet" }),
@@ -157,7 +157,7 @@ describe("a letter", () => {
   });
 
   it("opens only on a click, not on hover", async () => {
-    render(<AlphabetChallenge challenge={alphabet({ D: "Dune" })} />);
+    render(<AlphabetChallenge year={2026} challenge={alphabet({ D: "Dune" })} />);
     for (const one of [letter(/^D: Dune$/), letter(/^Q: empty$/)]) {
       fireEvent.pointerEnter(one, { pointerType: "mouse" });
       fireEvent.mouseEnter(one);
@@ -169,14 +169,14 @@ describe("a letter", () => {
   });
 
   it("says when nothing in the TBR fits, or it couldn't be read", async () => {
-    const { unmount } = render(<AlphabetChallenge challenge={alphabet({})} />);
+    const { unmount } = render(<AlphabetChallenge year={2026} challenge={alphabet({})} />);
     fireEvent.click(letter(/^X: empty$/));
     expect(
       await screen.findByText("Nothing in your TBR starts with X."),
     ).toBeTruthy();
     unmount();
     vi.mocked(loadSuggestions).mockRejectedValue(new Error("offline"));
-    render(<AlphabetChallenge challenge={alphabet({})} />);
+    render(<AlphabetChallenge year={2026} challenge={alphabet({})} />);
     fireEvent.click(letter(/^X: empty$/));
     expect(
       await screen.findByText("Your TBR couldn't be read. Try again."),
@@ -187,7 +187,7 @@ describe("a letter", () => {
 it("ends in fireworks once every letter is filled, and only then", async () => {
   const page = (challenge: Challenge) => (
     <PageStateProvider state='shown'>
-      <AlphabetChallenge challenge={challenge} />
+      <AlphabetChallenge year={2026} challenge={challenge} />
     </PageStateProvider>
   );
   const { container, rerender } = render(page(alphabet({ ...every, Z: "" })));
@@ -200,7 +200,7 @@ it("ends in fireworks once every letter is filled, and only then", async () => {
 });
 
 it("is removed once confirmed", async () => {
-  render(<AlphabetChallenge challenge={alphabet({})} />);
+  render(<AlphabetChallenge year={2026} challenge={alphabet({})} />);
   fireEvent.click(
     screen.getByRole("button", { name: "Remove the alphabet challenge" }),
   );
@@ -212,4 +212,9 @@ it("is removed once confirmed", async () => {
   expect(removeChallenge).not.toHaveBeenCalled();
   fireEvent.click(dialog.getByRole("button", { name: "Remove" }));
   await waitFor(() => expect(removeChallenge).toHaveBeenCalledWith("c1"));
+});
+
+it("goes straight back to all the challenges", () => {
+  render(<AlphabetChallenge year={2026} challenge={alphabet({})} />);
+  expect(screen.getByRole("button", { name: "All challenges" }).getAttribute("href")).toBe("/journal/2026/challenges");
 });

@@ -1,5 +1,7 @@
 import type { ChallengeKind } from "@/generated/prisma/enums";
 import type { ChallengeBook, ChallengeCard, ChallengeRead, ChallengeSquare, GenreTropes, StoredSquare, TropeGenre } from "@/types/challenges.type";
+import { fitsPrompt } from "./bingo.rules";
+import { pickSome } from "./pick.rules";
 
 // The rules of the reading challenges (Phase 11g). Pure functions with no I/O.
 
@@ -24,6 +26,7 @@ export const newSquares = (asks: readonly string[] = ALPHABET) => asks.map((one,
 const FITS: Record<ChallengeKind, (card: ChallengeCard, asks: string, book: ChallengeBook) => boolean> = {
   ALPHABET: (_, asks, { title }) => titleLetter(title) === asks,
   TROPES: (card, asks, { genre, trope }) => genre === card.genre && trope === asks,
+  BINGO: (_, asks, book) => fitsPrompt(asks, book),
 };
 
 export const fits = (card: ChallengeCard, asks: string, book: ChallengeBook) => FITS[card.kind](card, asks, book);
@@ -59,26 +62,41 @@ export function cardTropes(genre: string, tropes: readonly GenreTropes[], books:
     .slice(0, TROPES_PER_CARD);
 }
 
-export const SUGGESTIONS = 5;
-
-// Some of them, picked by chance, each at most once. `random` gives a
-// whole number under the one it gets.
-export function pickSome<T>(items: readonly T[], count: number, random: (below: number) => number): T[] {
-  const left = [...items];
-  return Array.from({ length: Math.min(count, left.length) }, () => left.splice(random(left.length), 1)[0]);
-}
-
-// The reads in a card's squares: each, in the order given, goes in the first open
-// square it fits, and fills no other. The reader doesn't choose them (11g2).
+// The books in a card's squares, each at most once even when read twice in the year. The
+// reader doesn't choose them (11g2). The hardest squares are filled first, as asked by
+// the user: those the fewest books of the TBR fit, then in the card's order. Each gets the first
+// book finished that fits. When those are all in other squares, one moves if another
+// can take its place, so as many squares as can be are filled.
 export function fillSquares(
   card: ChallengeCard,
   squares: readonly StoredSquare[],
   reads: readonly { read: ChallengeRead; book: ChallengeBook }[],
+  tbr: readonly ChallengeBook[] = [],
 ): ChallengeSquare[] {
-  const filled: ChallengeSquare[] = squares.map(({ place, asks }) => ({ place, asks, read: null }));
-  for (const { read, book } of reads) {
-    const open = filled.find((square) => !square.read && fits(card, square.asks, book));
-    if (open) open.read = read;
-  }
-  return filled;
+  const hardestFirst = squares
+    .map(({ asks }, index) => ({
+      index,
+      waiting: tbr.filter((book) => fits(card, asks, book)).length,
+      fitting: reads.filter(({ book }) => fits(card, asks, book)).map(({ read }) => read),
+    }))
+    .sort((a, b) => a.waiting - b.waiting);
+  type Open = (typeof hardestFirst)[number];
+  const filled = new Map<number, ChallengeRead>();
+  const holders = new Map<string, Open>();
+  const fill = (square: Open, tried: Set<string>): boolean => {
+    const read =
+      square.fitting.find(({ bookId }) => !holders.has(bookId)) ??
+      square.fitting.find(({ bookId }) => {
+        const holder = holders.get(bookId);
+        if (!holder || tried.has(bookId)) return false;
+        tried.add(bookId);
+        return fill(holder, tried);
+      });
+    if (!read) return false;
+    filled.set(square.index, read);
+    holders.set(read.bookId, square);
+    return true;
+  };
+  for (const square of hardestFirst) fill(square, new Set());
+  return squares.map(({ place, asks }, index) => ({ place, asks, read: filled.get(index) ?? null }));
 }

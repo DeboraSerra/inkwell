@@ -1,20 +1,32 @@
 import type { ChallengeCard, ChallengeInfo } from "@/types/challenges.type";
 
 // The challenges a reader can start, in the order of the enum, which is the order
-// of their pages. A year can have a trope challenge for each genre.
+// of their pages. A year can have a trope challenge for each genre, and another bingo
+// each time the others are full.
 export const CHALLENGES: readonly ChallengeInfo[] = [
   { kind: "ALPHABET", name: "Alphabet challenge" },
   { kind: "TROPES", name: "Trope challenge" },
+  { kind: "BINGO", name: "Bingo challenge" },
 ];
 
 // Once started, a trope challenge is named after its genre.
 export const challengeName = ({ kind, genre }: ChallengeCard) =>
   kind === "TROPES" ? `${genre} trope challenge` : (CHALLENGES.find((one) => one.kind === kind)?.name ?? "Challenge");
 
-// The trope challenges are numbered among themselves, in the order of their pages.
+// What a card is called with the others it's numbered with, if any: the trope challenges,
+// and the bingos once a year has two.
+export const challengeGroups = (cards: readonly ChallengeCard[]) => {
+  const hasBingos = cards.filter(({ kind }) => kind === "BINGO").length > 1;
+  return cards.map(({ kind }) => {
+    if (kind === "TROPES") return "Trope challenges";
+    return kind === "BINGO" && hasBingos ? "Bingo challenges" : undefined;
+  });
+};
+
+// Numbered within their group, in the order of their pages.
 export const challengeNumbers = (cards: readonly ChallengeCard[]) => {
-  const tropes = cards.filter(({ kind }) => kind === "TROPES");
-  return cards.map((card) => (card.kind === "TROPES" ? tropes.indexOf(card) + 1 : undefined));
+  const groups = challengeGroups(cards);
+  return groups.map((group, index) => group && groups.slice(0, index + 1).filter((one) => one === group).length);
 };
 
 // More than a year can have: beyond it, an address was never a challenge's page.

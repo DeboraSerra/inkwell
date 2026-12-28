@@ -263,6 +263,30 @@ describe("the journal", () => {
     expect(screen.queryByText("Page 1")).toBeNull();
   });
 
+  it("says only \"Trope challenges\" on the way back from the bingo", async () => {
+    const card = (id: string, kind: "TROPES" | "BINGO", genre: string) => ({ id, kind, look: "COVERS" as const, genre, squares: [], filled: 0 });
+    vi.mocked(getStartedCards).mockResolvedValue([{ kind: "TROPES", genre: "Romance" }, { kind: "TROPES", genre: "Fantasy" }, { kind: "BINGO", genre: "" }]);
+    vi.mocked(getChallenges).mockResolvedValue([card("c1", "TROPES", "Romance"), card("c2", "TROPES", "Fantasy"), card("c3", "BINGO", "")]);
+    await show("2026", "challenges", "4");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bingo challenge");
+    expect(pageLink("Previous: Trope challenges, page 2")).toBe("/journal/2026/challenges/3");
+    expect(screen.getAllByText("Trope challenges")).not.toHaveLength(0);
+  });
+
+  it("numbers the bingos once a year has two", async () => {
+    const card = (id: string, kind: "TROPES" | "BINGO", genre: string) => ({ id, kind, look: "COVERS" as const, genre, squares: [], filled: 0 });
+    vi.mocked(getStartedCards).mockResolvedValue([{ kind: "TROPES", genre: "Romance" }, { kind: "BINGO", genre: "" }, { kind: "BINGO", genre: "" }]);
+    vi.mocked(getChallenges).mockResolvedValue([card("c1", "TROPES", "Romance"), card("c2", "BINGO", ""), card("c3", "BINGO", "")]);
+    await show("2026", "challenges", "3");
+    expect(pageLink("Previous: Trope challenges, page 1")).toBe("/journal/2026/challenges/2");
+    expect(pageLink("Next: Bingo challenge, page 2")).toBe("/journal/2026/challenges/4");
+    expect(screen.getAllByText("Page 2")).not.toHaveLength(0);
+    cleanup();
+    await show("2026", "challenges", "4");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bingo challenge, page 2");
+    expect(pageLink("Previous: Bingo challenge, page 1")).toBe("/journal/2026/challenges/3");
+  });
+
   it("goes back to picking one from the page of a removed challenge", async () => {
     await expect(JournalPage(props("2026", "challenges", "2"))).rejects.toThrow("redirect /journal/2026/challenges");
     await expect(JournalPage(props("2026", "challenges", "99"))).rejects.toThrow("not found");

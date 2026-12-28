@@ -77,6 +77,9 @@ export const continuedNumber = ({ section, number }: JournalPage) =>
 // a name of its own, among those it goes with.
 export const shownNumber = (page: JournalPage) => continuedNumber(page) ?? page.section?.moreNumbers?.[page.number - 2];
 
+// What those it's numbered with are together, such as "Trope challenges".
+export const groupTitle = ({ section, number }: JournalPage) => section?.moreTitles?.[number - 2];
+
 // Whether an address is a page's section, on any of its pages.
 export const isPageOpen = ({ section, path }: JournalPage, pathname: string) =>
   pathname === path || (section !== null && pathname.startsWith(`${path}/`));

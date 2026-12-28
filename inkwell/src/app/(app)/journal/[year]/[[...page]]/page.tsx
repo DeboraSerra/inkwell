@@ -1,5 +1,5 @@
 import { Journal } from "@/components/pages/journal";
-import { challengeName, challengeNumbers, MOST_CHALLENGES } from "@/lib/challenge-kinds";
+import { challengeGroups, challengeName, challengeNumbers, MOST_CHALLENGES } from "@/lib/challenge-kinds";
 import {
   journalPages,
   journalPath,
@@ -54,7 +54,7 @@ const open = async (params: JournalRouteProps["params"]) => {
   // Each challenge started has a page of its own, with its name.
   const sections = shownSections().map((section) =>
     section.slug === "challenges"
-      ? { ...section, more: cards.map(challengeName), moreNumbers: challengeNumbers(cards) }
+      ? { ...section, more: cards.map(challengeName), moreNumbers: challengeNumbers(cards), moreTitles: challengeGroups(cards) }
       : section,
   );
   const challengeNumber =

@@ -1,12 +1,33 @@
-import type { ChallengeKind, ChallengeLook } from "@/generated/prisma/enums";
+import type { BingoShape, BookFormat, ChallengeKind, ChallengeLook, DatePrecision, LengthCategory } from "@/generated/prisma/enums";
 import type { ListedBook } from "./books.type";
 import type { TopicRows } from "./library.type";
 
 // A finished read of the challenge's year. `bookId` is the library book's.
 export type ChallengeRead = { id: string; bookId: string; title: string; coverUrl: string | null };
 
-// What decides whether a book fits a square: its title, and the genre and trope it shows.
-export type ChallengeBook = { title: string; genre: string | null; trope: string | null };
+// What decides whether a book fits a square: its title, the genre, trope and tags it
+// shows, and for the bingo what else is known of it. `daysOwned` is how long it waited
+// before it was read, or until now. `read` is null for one waiting in the TBR.
+export type ChallengeBook = {
+  title: string;
+  genre: string | null;
+  trope: string | null;
+  tags: string[];
+  length: LengthCategory | null;
+  formats: BookFormat[];
+  authors: number;
+  daysOwned: number | null;
+  isReread: boolean;
+  read: { days: number | null } | null;
+};
+
+// When a read started and ended, as far as it's known.
+export type ChallengeReadDates = {
+  startedAt: Date | null;
+  startedAtPrecision: DatePrecision;
+  endedAt: Date | null;
+  endedAtPrecision: DatePrecision;
+};
 
 // A library book as read for the challenges, with its own topics and the catalog's.
 export type ChallengeBookRow = {
@@ -14,8 +35,27 @@ export type ChallengeBookRow = {
   genre: { name: string } | null;
   tropeEdited: boolean;
   trope: { name: string } | null;
-  book: { title: string } & Pick<TopicRows, "genres" | "tropes">;
+  tagsEdited: boolean;
+  tags: string[];
+  authors: string[];
+  formats: BookFormat[];
+  acquiredAt: Date | null;
+  acquiredAtPrecision: DatePrecision;
+  book: { title: string; authors: string[]; lengthCategory: LengthCategory | null } & TopicRows;
+  // Its finished reads.
+  readThroughs: { id: string; endedAt: Date | null }[];
 };
+
+// A prompt of the bingo's list, and the books that fill its square.
+export type BingoPrompt = { asks: string; fits: (book: ChallengeBook) => boolean };
+
+// A new bingo card before it's started: its prompts, and what marks its filled squares.
+export type BingoDeal = { prompts: string[]; shape: BingoShape };
+
+// How a shape is drawn, in a 24 × 24 square.
+export type BingoShapePath = { path: string; corner: number };
+
+export type DealResult = { card?: BingoDeal; error?: string };
 
 // The card a square is on: its kind, and its genre, empty for
 // all but the tropes.
@@ -47,6 +87,8 @@ export type Challenge = {
   kind: ChallengeKind;
   look: ChallengeLook;
   genre: string;
+  // Only the bingo has one.
+  shape?: BingoShape | null;
   squares: ChallengeSquare[];
   filled: number;
 };

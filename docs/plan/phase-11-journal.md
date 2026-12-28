@@ -445,7 +445,7 @@ Cards of squares, each filled by a finished read of the year. One way of storing
 - **Tests:** those titles, a read of another year refused, one that doesn't fit refused, and the rule from question 12.
 - **Done when:** a challenge can be made and filled from tests.
 - **Outcome:** `server/challenges/`: `challenge.rules.ts` (`titleLetter`, `newSquares`, `fillSquares`), `challenge.model.ts` and `challenge.service.ts` (`getChallenges`, `startChallenge`). Nothing shows it yet.
-  - **Squares fill by themselves** (question 11): the first book finished in the year that fits goes in, and later ones don't replace it. This is worked out each time and never stored. `ChallengeSquare.readId` and `keptEmpty` are unused, kept for a kind whose books the reader chooses (bingo).
+  - **Squares fill by themselves** (question 11): the first book finished in the year that fits goes in, and later ones don't replace it. This is worked out each time and never stored. `ChallengeSquare.readId` and `keptEmpty` are unused: no challenge has books the reader chooses (11g4).
   - **No title** on `Challenge`: a year has one of each kind, so the kind names it.
 - **For the user:** Supabase needs the migration `20261228140000_add_challenges` before the next deploy. It's applied to the local database.
 
@@ -488,18 +488,27 @@ Cards of squares, each filled by a finished read of the year. One way of storing
 
 ### 11g4 — Bingo: the card
 
-- **Build:** making a 5 × 5 card: its prompts, with a free middle square, shuffled, and seen before starting.
-- **Prompts** come from the answer to question 12: a ready list, the reader's own, or both. Up to 60 characters each, so they fit a square on a phone.
-- **Once started** the prompts stay in place, so lines mean something. Before that they can be changed or shuffled again.
-- **Tests:** 24 different prompts needed, too long refused, and the card the same after a reload.
+✅ Built on 2026-12-28.
+
+- **Build:** a 5 × 5 card with a free middle square, shuffled and seen before starting. Another each time the year's cards are full.
+- **Tests:** 24 different prompts needed, one not on the list refused, too long refused, what fits each prompt, and which prompts a card gets.
 - **Done when:** a card can be made and started on a phone.
+- **Outcome:** `components/pages/journal/challenges/bingo/` (`StartBingo.tsx`, `BingoCard.tsx`, `BingoChallenge.tsx`), `bingo.rules.ts`, `challenge-book.rules.ts` and `pick.rules.ts` in `server/challenges/`. Chosen by the user on 2026-12-28:
+  - **Prompts come from a ready list only** (98 of them, `PROMPTS`), and **squares fill by themselves**, so each prompt is one Inkwell can check: genre, tags, length category, format, title, number of authors and reading dates. None uses page counts or publication years, which most imported books don't have.
+  - **Starting** opens a dialog with a card. "Shuffle" deals another; single squares can't be swapped. Nothing is stored until "Start", which sends the card seen, checked against the list.
+  - **The hardest squares are filled first** (`fillSquares`, asked by the user): those the fewest books of the TBR fit, so a printed memoir goes in "A true story" before "A printed book". A book is on a card only once, even when read twice in the year, and moves to another square it fits when that lets one more be filled.
+  - **18 easy and 6 hard:** the hard ones are drawn from the prompts no TBR book fits, or in a big TBR, from the 12 that the fewest fit.
+  - **The look** is a printed white card with a navy "BINGO" header, slightly crooked, with a gold shape on filled squares, whose prompt still shows. Each card has one shape, dealt at random with its prompts: heart, star, flower, cat, sun or apple (`Challenge.shape`, `lib/bingo-shapes.ts`).
+  - **Another bingo** can start once all of the year's are full (`canStartBingo`), checked on the server too. No prompt is on two of a year's cards, so there are at most four. A book is on only one of them, the first started filling first. Two or more are numbered, as the trope challenges are (`Challenge.number`, which is part of the unique key).
+  - Prompts are stored by what they say in `ChallengeSquare.asks`, as the tropes are; the free square (place 13) isn't stored or counted.
+- **Also asked by the user:** on the first page, trope challenges started are listed under "Trope challenge", which stays there, as "All started", with none left. Each challenge's page has "All challenges" in its bottom left corner, back to that page. The link back from the bingo to the trope challenges only says "Trope challenges".
+- **For the user:** Supabase also needs the migrations `20261229000000_add_bingo_challenge` and `20261229010000_add_bingo_shapes` before the next deploy. They're applied to the local database.
 
 ### 11g5 — Bingo: playing
 
-- **Build:** filling squares with the year's reads, and counting lines: rows, columns and diagonals.
-- **What fits** is up to the reader, except prompts Inkwell can check (a genre, a length, a format), where it suggests books first.
+- **Build:** counting lines: rows, columns and diagonals. Squares already fill by themselves (11g4). Opening one says its book, or suggests some from the TBR, as in the other challenges.
 - **A line** is announced in words and marked with more than color. The free square counts.
-- **Tests:** each kind of line, two at once, a full card, and a line lost when a square is cleared.
+- **Tests:** each kind of line, two at once, a full card, and a line lost when a read is removed.
 - **Done when:** a line made by the last square is noticed at once.
 
 ## 11h — Book of the month, the matrix and the year
@@ -871,7 +880,7 @@ Asked when their step starts.
 9. **Series (11d):** ✅ answered on 2026-12-27: no series is stored on books or filled in by the AI. The reader picks the series to track each year and their books.
 10. **Battle (11h):** is the book of the year the winner of the year's matrix (recommended: it settles 12 books fairly, where a bracket can't pair them evenly), or do you want a bracket as well?
 11. **Challenges (11g):** does Inkwell suggest and the reader pick (recommended), or are squares filled by themselves? **Answered (2026-12-28): they fill by themselves. In the alphabet, the first book read is the one, and can't be changed. One challenge of each kind a year.**
-12. **Challenges (11g):** can one book fill squares in several challenges (recommended), and more than one in the same challenge (recommended: no)? **Answered (2026-12-28): several challenges yes, more than one square in the same one no; a reread is another read.** Who writes the bingo prompts: a ready list, the reader, or both?
+12. **Challenges (11g):** can one book fill squares in several challenges (recommended), and more than one in the same challenge (recommended: no)? **Answered (2026-12-28): several challenges yes, more than one square in the same one no; a reread is another read.** Who writes the bingo prompts: a ready list, the reader, or both? **Answered (2026-12-28): a ready list only.**
 13. **Book matrix (11h):** what is the second kind, A to L, for: any 12 books the reader picks (recommended), or something specific, such as a season? How many can a year have?
 14. **Mosaic genres (11f):** the app has 28 genres and the key 9, and LGBT isn't one of the app's. A color for each of the reader's most read genres with one for "Other" (recommended), a color for all 28, or the reader picks which genres have one? And is LGBT added to the app's genres? **Answered (2026-12-28): the genres are picked from the owned books, the colors don't have to match the photo, and LGBT isn't added.**
 15. **Mosaic size (11f):** past the goal, do extra squares appear (recommended)? With no yearly goal, does the page ask for one (recommended) or show only the finished books? **Answered (2026-12-28): the mosaic isn't related to goals. It's a whole page of squares, with a second page once its first square can be filled.**

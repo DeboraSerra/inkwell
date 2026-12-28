@@ -124,6 +124,7 @@ test.describe("journal", () => {
     await expect(title(page)).toHaveText("Reading challenges");
     await expect(page.getByRole("button", { name: "Alphabet challenge Start" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Trope challenge Start" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Bingo challenge Start" })).toBeVisible();
     await expectAccessible(page);
   });
 

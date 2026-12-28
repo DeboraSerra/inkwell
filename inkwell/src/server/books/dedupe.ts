@@ -18,15 +18,17 @@ const toWords = (text: string) =>
     .trim()
     .replaceAll(/\s+/g, " ");
 
-export function normalizeTitle(title: string) {
-  const base = stripAccents(title)
-    .toLowerCase()
+// A title alone, without what stores add to it.
+export const mainTitle = (title: string) =>
+  title
     // Series and edition markers: "(The Empyrean Book 1)", "[Kindle Edition]".
     .replaceAll(/\([^()]*\)|\[[^[\]]*\]/g, " ")
     // Subtitles: "Fourth Wing: A Novel".
     .split(":")[0]
-    .trim()
-    .replace(TRAILING_ARTICLE, "");
+    .trim();
+
+export function normalizeTitle(title: string) {
+  const base = mainTitle(stripAccents(title).toLowerCase()).replace(TRAILING_ARTICLE, "");
   return toWords(base).replace(LEADING_ARTICLE, "");
 }
 

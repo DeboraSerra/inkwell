@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { continuedNumber, shownNumber } from "@/lib/journal-pages";
+import { continuedNumber, groupTitle, shownNumber } from "@/lib/journal-pages";
 import type { JournalPage } from "@/types/journal.type";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -9,8 +9,9 @@ import type { MouseEvent } from "react";
 // fit side by side on a phone, so from another page of its section a numbered one
 // is "Page 1", which would otherwise have the opened page's own title, and from
 // another section it's only the section's name. The trope challenges do the same among
-// themselves, though each has a name of its own.
-const namesOf = (page: JournalPage, current: JournalPage) => {
+// themselves, though each has a name of its own, and so do the bingos; going back to them
+// from another page only says "Trope challenges" (asked by the user).
+const namesOf = (page: JournalPage, current: JournalPage, isBack = false) => {
   const isSameSection = page.section?.slug === current.section?.slug;
   if (isSameSection && (continuedNumber(page) || continuedNumber(current))) {
     const text = `Page ${page.number}`;
@@ -18,8 +19,11 @@ const namesOf = (page: JournalPage, current: JournalPage) => {
   }
   if (continuedNumber(page)) return { text: page.section?.title ?? page.title, name: page.title };
   const number = shownNumber(page);
+  const together = groupTitle(page);
+  const isSameGroup = isSameSection && together !== undefined && together === groupTitle(current);
+  if (isBack && together && !isSameGroup) return { text: together, name: `${together}, page ${number}` };
   const name = number ? `${page.title}, page ${number}` : page.title;
-  return { text: isSameSection && number && shownNumber(current) ? `Page ${number}` : page.title, name };
+  return { text: isSameGroup ? `Page ${number}` : page.title, name };
 };
 
 // Always on one line: on a phone, a second one would be behind the tab bar.
@@ -40,14 +44,14 @@ export const PageLinks = ({
         <Button
           variant='ghost'
           size='sm'
-          aria-label={`Previous: ${namesOf(previous, current).name}`}
+          aria-label={`Previous: ${namesOf(previous, current, true).name}`}
           nativeButton={false}
           render={<Link href={previous.path} scroll={false} />}
           onClick={(event) => onOpen(event, previous.path)}
           className='min-w-0 shrink @max-xs:px-1'
         >
           <ChevronLeft aria-hidden />
-          <span className='truncate'>{namesOf(previous, current).text}</span>
+          <span className='truncate'>{namesOf(previous, current, true).text}</span>
         </Button>
       )}
       {next && (

@@ -29,14 +29,14 @@ beforeEach(() => {
 });
 
 it.each([0, 1, 12])("shows its photos with %i filled", async (filled) => {
-  render(<TropesChallenge challenge={tropes(filled)} />);
+  render(<TropesChallenge year={2026} challenge={tropes(filled)} />);
   expect(screen.getByText(`${filled} of 12 tropes`)).toBeTruthy();
   expect(screen.queryAllByRole("button", { name: /: empty$/ }).length + filled).toBe(12);
   await expectAccessible();
 }, 10_000);
 
 it("shows a filled photo's book with its cover", async () => {
-  render(<TropesChallenge challenge={tropes(1)} />);
+  render(<TropesChallenge year={2026} challenge={tropes(1)} />);
   fireEvent.click(screen.getByRole("button", { name: "Found Family: Book 0" }));
   const info = await screen.findByRole("dialog", { name: "Book 0" });
   expect(within(info).getByRole("link", { name: "Book 0" }).getAttribute("href")).toBe("/books/b0");
@@ -45,7 +45,7 @@ it("shows a filled photo's book with its cover", async () => {
 });
 
 it("says when nothing in the TBR fits an empty one", async () => {
-  render(<TropesChallenge challenge={tropes(1)} />);
+  render(<TropesChallenge year={2026} challenge={tropes(1)} />);
   fireEvent.click(screen.getByRole("button", { name: "First Love: empty" }));
   const info = within(await screen.findByRole("dialog", { name: "No book for First Love yet" }));
   expect(await info.findByText("Nothing in your TBR is Romance with First Love.")).toBeTruthy();
@@ -56,7 +56,7 @@ it("says when nothing in the TBR fits an empty one", async () => {
 it("ends in fireworks once every trope is filled, and only then", async () => {
   const page = (filled: number) => (
     <PageStateProvider state='shown'>
-      <TropesChallenge challenge={tropes(filled)} />
+      <TropesChallenge year={2026} challenge={tropes(filled)} />
     </PageStateProvider>
   );
   const { container, rerender } = render(page(11));
@@ -67,9 +67,14 @@ it("ends in fireworks once every trope is filled, and only then", async () => {
 });
 
 it("is removed after asking", async () => {
-  render(<TropesChallenge challenge={tropes(0)} />);
+  render(<TropesChallenge year={2026} challenge={tropes(0)} />);
   fireEvent.click(screen.getByRole("button", { name: "Remove the Romance trope challenge" }));
   expect(removeChallenge).not.toHaveBeenCalled();
   fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
   await waitFor(() => expect(removeChallenge).toHaveBeenCalledExactlyOnceWith("c2"));
+});
+
+it("goes straight back to all the challenges", () => {
+  render(<TropesChallenge year={2026} challenge={tropes(0)} />);
+  expect(screen.getByRole("button", { name: "All challenges" }).getAttribute("href")).toBe("/journal/2026/challenges");
 });

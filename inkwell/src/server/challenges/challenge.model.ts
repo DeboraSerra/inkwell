@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import { type ChallengeKind, type ChallengeLook, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
+import { type BingoShape, type ChallengeKind, type ChallengeLook, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { StoredSquare } from "@/types/challenges.type";
 import type { Db, Tx } from "@/types/server.type";
@@ -13,15 +13,34 @@ const CARD = {
   kind: true,
   look: true,
   genre: true,
+  number: true,
+  shape: true,
   squares: { select: { place: true, asks: true }, orderBy: { place: "asc" } },
 } as const;
 
 // The order of their pages: by kind, then as they were started.
 const ORDER: Prisma.ChallengeOrderByWithRelationInput[] = [{ kind: "asc" }, { createdAt: "asc" }, { id: "asc" }];
 
-// A library book's genre and trope: the reader's own, and the catalog's.
-const TOPICS = { genreEdited: true, genre: { select: { name: true } }, tropeEdited: true, trope: { select: { name: true } } } as const;
-const CATALOG_TOPICS = {
+// What decides whether a library book fits a square: the reader's own details, and the catalog's.
+const DETAILS = {
+  genreEdited: true,
+  genre: { select: { name: true } },
+  tropeEdited: true,
+  trope: { select: { name: true } },
+  tagsEdited: true,
+  tags: true,
+  authors: true,
+  formats: true,
+  acquiredAt: true,
+  acquiredAtPrecision: true,
+  readThroughs: { where: { outcome: ReadOutcome.FINISHED }, select: { id: true, endedAt: true } },
+} as const;
+const CATALOG_DETAILS = {
+  title: true,
+  authors: true,
+  coverUrl: true,
+  lengthCategory: true,
+  tags: true,
   genres: { select: { source: true, createdAt: true, genre: { select: { name: true } } } },
   tropes: { select: { source: true, createdAt: true, trope: { select: { name: true } } } },
 } as const;
@@ -39,15 +58,15 @@ export function findChallenge(userId: string, id: string, db: Db = prisma) {
   return db.challenge.findFirst({ where: { id, userId }, select: CARD });
 }
 
-// Null when the year already has one of that kind and genre.
+// Null when the year already has one of that kind, genre and number.
 export async function createChallenge(
   userId: string,
-  challenge: { year: number; kind: ChallengeKind; genre: string },
+  challenge: { year: number; kind: ChallengeKind; genre: string; number: number; shape: BingoShape | null },
   squares: StoredSquare[],
   tx: Tx,
 ) {
   const [created] = await tx.challenge.createManyAndReturn({
-    data: [{ year: challenge.year, kind: challenge.kind, genre: challenge.genre, userId }],
+    data: [{ year: challenge.year, kind: challenge.kind, genre: challenge.genre, number: challenge.number, shape: challenge.shape, userId }],
     skipDuplicates: true,
     select: { id: true },
   });
@@ -71,7 +90,11 @@ export function listFinishedReads(userId: string, from: Date, to: Date, db: Db =
     orderBy: [{ endedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     select: {
       id: true,
-      userBook: { select: { id: true, coverUrl: true, ...TOPICS, book: { select: { title: true, coverUrl: true, ...CATALOG_TOPICS } } } },
+      startedAt: true,
+      startedAtPrecision: true,
+      endedAt: true,
+      endedAtPrecision: true,
+      userBook: { select: { id: true, coverUrl: true, ...DETAILS, book: { select: CATALOG_DETAILS } } },
     },
   });
 }
@@ -81,10 +104,9 @@ export function listTbrBooks(userId: string, db: Db = prisma) {
     where: { userId, status: ReadingStatus.TO_READ },
     select: {
       id: true,
-      authors: true,
       coverUrl: true,
-      ...TOPICS,
-      book: { select: { title: true, authors: true, coverUrl: true, ...CATALOG_TOPICS } },
+      ...DETAILS,
+      book: { select: CATALOG_DETAILS },
     },
   });
 }

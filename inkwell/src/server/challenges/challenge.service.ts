@@ -1,44 +1,49 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import type { ChallengeKind, ChallengeLook } from "@/generated/prisma/enums";
+import { BingoShape, type ChallengeKind, type ChallengeLook } from "@/generated/prisma/enums";
 import { listTopics } from "@/server/books/book.service";
 import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { goalYear } from "@/server/goals/goal.rules";
-import { firstTopic, shownGenre } from "@/server/library/book-topics.rules";
 import { getJournalYears } from "@/server/stats/stats.service";
 import type { ListedBook } from "@/types/books.type";
-import type { Challenge, ChallengeBook, ChallengeBookRow, ChallengeCard, TropeGenre } from "@/types/challenges.type";
+import type { BingoDeal, Challenge, ChallengeCard, StoredSquare, TropeGenre } from "@/types/challenges.type";
+import { bingoSquares, canStartBingo, dealPrompts, hasPromptsLeft, isBingoCard } from "./bingo.rules";
+import { readBook, waitingBook } from "./challenge-book.rules";
 import * as challengeModel from "./challenge.model";
-import { cardTropes, fillSquares, fits, newSquares, pickSome, SUGGESTIONS, tropeGenres } from "./challenge.rules";
+import { cardTropes, fillSquares, fits, newSquares, tropeGenres } from "./challenge.rules";
+import { pickSome } from "./pick.rules";
+
+const SUGGESTIONS = 5;
 
 const GONE = "That challenge isn't in your journal anymore. Reload the page.";
-
-// With the genre and trope the reader sees: their own once edited.
-function challengeBook({ book, ...own }: ChallengeBookRow): ChallengeBook {
-  return {
-    title: book.title,
-    genre: shownGenre({ genre: own.genre?.name ?? null, genreEdited: own.genreEdited }, book.genres.map(({ genre, ...row }) => ({ ...row, ...genre }))),
-    trope: own.tropeEdited ? (own.trope?.name ?? null) : firstTopic(book.tropes.map(({ trope, ...row }) => ({ ...row, ...trope }))),
-  };
-}
 
 async function listReads(userId: string, year: number) {
   const { startDate, endDate } = goalYear(year);
   const reads = await challengeModel.listFinishedReads(userId, startDate, endDate);
-  return reads.map(({ id, userBook }) => ({
+  return reads.map(({ id, userBook, ...dates }) => ({
     read: { id, bookId: userBook.id, title: userBook.book.title, coverUrl: userBook.coverUrl ?? userBook.book.coverUrl },
-    book: challengeBook(userBook),
+    book: readBook(userBook, { id, ...dates }),
   }));
 }
 
 // A year's challenges, with the reads that fill their squares. A read can be in
-// several challenges.
+// several challenges, but a book only on one of the bingos (asked by the user), the
+// first started before the next.
 export async function getChallenges(userId: string, year: number): Promise<Challenge[]> {
   const [challenges, reads] = await Promise.all([challengeModel.listChallenges(userId, year), listReads(userId, year)]);
-  return challenges.map(({ id, kind, look, genre, squares: stored }) => {
-    const squares = fillSquares({ kind, genre }, stored, reads);
-    return { id, kind, look, genre, squares, filled: squares.filter(({ read }) => read).length };
+  // Only a bingo's squares can share books, so only they need to know which are hard.
+  const now = new Date();
+  const hasBingo = challenges.some(({ kind }) => kind === "BINGO");
+  const tbr = hasBingo ? (await challengeModel.listTbrBooks(userId)).map((one) => waitingBook(one, now)) : [];
+  const onBingos = new Set<string>();
+  return challenges.map(({ id, kind, look, genre, shape, squares: stored }) => {
+    const isBingo = kind === "BINGO";
+    const squares = isBingo
+      ? fillSquares({ kind, genre }, stored, reads.filter(({ read }) => !onBingos.has(read.bookId)), tbr)
+      : fillSquares({ kind, genre }, stored, reads);
+    if (isBingo) for (const { read } of squares) if (read) onBingos.add(read.bookId);
+    return { id, kind, look, genre, shape, squares, filled: squares.filter(({ read }) => read).length };
   });
 }
 
@@ -49,7 +54,7 @@ export async function getStartedCards(userId: string, year: number): Promise<Cha
 
 async function readTropes(userId: string) {
   const [{ tropes }, tbr] = await Promise.all([listTopics(), challengeModel.listTbrBooks(userId)]);
-  return { tropes, books: tbr.map(challengeBook) };
+  return { tropes, books: tbr.map((one) => waitingBook(one, new Date())) };
 }
 
 // The genres a trope card can be of, by how much of it the reader's TBR covers (11g3).
@@ -65,14 +70,44 @@ async function pickTropes(userId: string, genre: string) {
   return cardTropes(genre, tropes, books, randomInt);
 }
 
-// It shows the covers at first. A year has one trope
-// card per genre, and only those have a genre. Says its place
-// among the year's challenges, from 1.
-export async function startChallenge(userId: string, year: number, kind: ChallengeKind, genre = ""): Promise<number> {
-  if (!(await getJournalYears(userId)).includes(year)) throw new NotFoundError("There's no journal for that year.");
+const promptsOn = (cards: readonly { squares: readonly StoredSquare[] }[]) => cards.flatMap(({ squares }) => squares.map(({ asks }) => asks));
+
+const SHAPES = Object.values(BingoShape);
+
+// A new bingo card, another each time (11g4), with no prompt of the year's others.
+// Nothing is kept until it's started.
+export async function dealBingo(userId: string, year: number): Promise<BingoDeal> {
+  const now = new Date();
+  const [challenges, tbr] = await Promise.all([challengeModel.listChallenges(userId, year), challengeModel.listTbrBooks(userId)]);
+  const used = promptsOn(challenges.filter(({ kind }) => kind === "BINGO"));
+  if (!hasPromptsLeft(used)) throw new ValidationError("There are no prompts left for another card this year.");
+  const prompts = dealPrompts(tbr.map((one) => waitingBook(one, now)), randomInt, used);
+  return { prompts, shape: SHAPES[randomInt(SHAPES.length)] };
+}
+
+// Another only starts once the year's others are full, as asked by the user.
+async function bingoCard(userId: string, year: number, { prompts, shape }: BingoDeal) {
+  const [bingos, stored] = await Promise.all([getChallenges(userId, year), challengeModel.listChallenges(userId, year)]);
+  const used = new Set(promptsOn(bingos.filter(({ kind }) => kind === "BINGO")));
+  if (!canStartBingo(bingos)) throw new ValidationError("Fill the bingo card you have before starting another.");
+  if (!isBingoCard(prompts) || prompts.some((one) => used.has(one))) throw new ValidationError("That card isn't a whole one. Shuffle it and try again.");
+  const number = Math.max(0, ...stored.filter(({ kind }) => kind === "BINGO").map((one) => one.number)) + 1;
+  return { squares: bingoSquares(prompts), number, shape };
+}
+
+async function newCard(userId: string, year: number, kind: ChallengeKind, genre: string, bingo?: BingoDeal) {
   if ((kind === "TROPES") !== (genre !== "")) throw new ValidationError("Choose a genre for the trope challenge.");
-  const squares = newSquares(genre ? await pickTropes(userId, genre) : undefined);
-  const created = await transaction((tx) => challengeModel.createChallenge(userId, { year, kind, genre }, squares, tx));
+  if (kind === "BINGO") return bingoCard(userId, year, bingo ?? { prompts: [], shape: BingoShape.HEART });
+  return { squares: newSquares(genre ? await pickTropes(userId, genre) : undefined), number: 1, shape: null };
+}
+
+// It shows the covers at first. A year has one trope card per genre, and only those
+// have a genre; only the bingo has a card, which the reader saw before starting.
+// Says its place among the year's challenges, from 1.
+export async function startChallenge(userId: string, year: number, kind: ChallengeKind, genre = "", bingo?: BingoDeal): Promise<number> {
+  if (!(await getJournalYears(userId)).includes(year)) throw new NotFoundError("There's no journal for that year.");
+  const { squares, number, shape } = await newCard(userId, year, kind, genre, bingo);
+  const created = await transaction((tx) => challengeModel.createChallenge(userId, { year, kind, genre, number, shape }, squares, tx));
   if (!created) throw new ValidationError("You already have this challenge this year.");
   return (await challengeModel.listStarted(userId, year)).findIndex(({ id }) => id === created.id) + 1;
 }
@@ -80,9 +115,10 @@ export async function startChallenge(userId: string, year: number, kind: Challen
 // A few books of the reader's TBR that would fill a square, others each time.
 export async function suggestBooks(userId: string, id: string, place: number): Promise<ListedBook[]> {
   const [challenge, tbr] = await Promise.all([challengeModel.findChallenge(userId, id), challengeModel.listTbrBooks(userId)]);
+  const now = new Date();
   const square = challenge?.squares.find((one) => one.place === place);
   if (!challenge || !square) throw new NotFoundError(GONE);
-  const fitting = tbr.filter((one) => fits(challenge, square.asks, challengeBook(one)));
+  const fitting = tbr.filter((one) => fits(challenge, square.asks, waitingBook(one, now)));
   return pickSome(fitting, SUGGESTIONS, randomInt).map(({ id: bookId, authors, coverUrl, book }) => ({
     id: bookId,
     title: book.title,

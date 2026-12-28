@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
-import { changeChallengeLook, loadSuggestions, removeChallenge, startChallenge } from "@/server/challenges/challenge.controller";
+import { changeChallengeLook, dealBingo, loadSuggestions, removeChallenge, startChallenge } from "@/server/challenges/challenge.controller";
 import * as service from "@/server/challenges/challenge.service";
 import { ValidationError } from "@/server/errors";
 
@@ -21,15 +21,25 @@ it("changes the signed-in reader's challenges, and refreshes the journal", async
   expect(await startChallenge(2026, "ALPHABET")).toEqual({ place: 1 });
   expect(await changeChallengeLook(ID, "TITLES")).toEqual({});
   expect(await removeChallenge(ID)).toEqual({});
-  expect(service.startChallenge).toHaveBeenCalledWith("user-1", 2026, "ALPHABET", "");
+  expect(service.startChallenge).toHaveBeenCalledWith("user-1", 2026, "ALPHABET", "", undefined);
   await startChallenge(2026, "TROPES", "Romance");
-  expect(service.startChallenge).toHaveBeenLastCalledWith("user-1", 2026, "TROPES", "Romance");
+  expect(service.startChallenge).toHaveBeenLastCalledWith("user-1", 2026, "TROPES", "Romance", undefined);
   expect(service.changeLook).toHaveBeenCalledWith("user-1", ID, "TITLES");
   expect(service.removeChallenge).toHaveBeenCalledWith("user-1", ID);
   expect(revalidatePath).toHaveBeenCalledTimes(4);
 });
 
 const dune = { id: "b1", title: "Dune", authors: ["Frank Herbert"], coverUrl: null };
+
+it("deals the signed-in reader a bingo card without refreshing", async () => {
+  const card = { prompts: ["A classic"], shape: "CAT" as const };
+  vi.mocked(service.dealBingo).mockResolvedValueOnce(card).mockRejectedValueOnce(new ValidationError("None left.")).mockRejectedValueOnce(new Error("bug"));
+  expect(await dealBingo(2026)).toEqual({ card });
+  expect(service.dealBingo).toHaveBeenCalledWith("user-1", 2026);
+  expect(await dealBingo(2026)).toEqual({ error: "None left." });
+  await expect(dealBingo(2026)).rejects.toThrow("bug");
+  expect(revalidatePath).not.toHaveBeenCalled();
+});
 
 it("gives suggestions without refreshing", async () => {
   vi.mocked(service.suggestBooks).mockResolvedValue([dune]);
@@ -41,7 +51,12 @@ it("gives suggestions without refreshing", async () => {
 it("refuses what isn't a year, a challenge or a square", async () => {
   const refused = [
     startChallenge("2026", "ALPHABET"),
-    startChallenge(2026, "BINGO"),
+    startChallenge(2026, "MATRIX"),
+    startChallenge(2026, "BINGO", "", ["A classic"]),
+    startChallenge(2026, "BINGO", "", { prompts: ["A classic"], shape: "GHOST" }),
+    dealBingo("2026"),
+    startChallenge(2026, "BINGO", "", { prompts: ["x".repeat(61)], shape: "CAT" }),
+    startChallenge(2026, "BINGO", "", { prompts: Array(25).fill("A classic"), shape: "CAT" }),
     startChallenge(2026, "TROPES", 4),
     startChallenge(2026, "TROPES", "x".repeat(101)),
     changeChallengeLook(ID, "PHOTOS"),

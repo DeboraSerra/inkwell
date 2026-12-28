@@ -492,6 +492,7 @@ model TrackedSeriesBook {
 enum ChallengeKind {
   ALPHABET
   TROPES
+  BINGO
 }
 
 // How the squares show their books, changed with a switch on its page (11g2).
@@ -500,8 +501,19 @@ enum ChallengeLook {
   TITLES
 }
 
+// What marks a bingo card's filled squares, picked at random for the whole card (11g4).
+enum BingoShape {
+  HEART
+  STAR
+  FLOWER
+  CAT
+  SUN
+  APPLE
+}
+
 // A card of squares filled by a year's finished reads (Phase 11g), one of each
-// kind a year, or of each genre for the tropes. How far along it is is computed, never stored.
+// kind a year, or of each genre for the tropes. Another bingo can be started once
+// those of the year are full. How far along it is is computed, never stored.
 model Challenge {
   id        String            @id @default(uuid())
   user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -512,23 +524,28 @@ model Challenge {
   // The genre whose tropes the card has, by name (11g3). Empty for the other kinds,
   // not null, so the key below still allows only one of each.
   genre     String            @default("")
+  // Which of the year's bingos it is, from 1, so each has a key. 1 for the other kinds.
+  number    Int               @default(1)
+  // Only the bingo has one.
+  shape     BingoShape?
   squares   ChallengeSquare[]
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 
-  @@unique([userId, year, kind, genre])
+  @@unique([userId, year, kind, genre, number])
 }
 
-// Squares fill by themselves (challenge.rules.ts), so which read is in one isn't
-// stored. The read and `keptEmpty` are for challenges whose books the reader
-// chooses, such as bingo; the alphabet and the tropes have none (11g2).
+// Squares fill by themselves (challenge.rules.ts), the bingo's too, so which read is
+// in one isn't stored. The read and `keptEmpty` were for books the reader chooses,
+// which no challenge has (11g2, 11g4).
 model ChallengeSquare {
   id          String       @id @default(uuid())
   challenge   Challenge    @relation(fields: [challengeId], references: [id], onDelete: Cascade)
   challengeId String
   // From 1, in the card's order.
   place       Int
-  // What it wants: a letter in the alphabet, or a trope's name.
+  // What it wants: a letter in the alphabet, a trope's name, or a bingo prompt. The
+  // bingo's free square, place 13, isn't stored.
   asks        String
   read        ReadThrough? @relation(fields: [readId], references: [id], onDelete: SetNull)
   readId      String?

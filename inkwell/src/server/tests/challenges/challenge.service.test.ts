@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BingoShape } from "@/generated/prisma/enums";
 import * as model from "@/server/challenges/challenge.model";
-import { changeLook, getChallenges, getStartedCards, getTropeGenres, removeChallenge, startChallenge, suggestBooks } from "@/server/challenges/challenge.service";
+import { changeLook, dealBingo, getChallenges, getStartedCards, getTropeGenres, removeChallenge, startChallenge, suggestBooks } from "@/server/challenges/challenge.service";
+import { bingoSquares, PROMPTS } from "@/server/challenges/bingo.rules";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { listTopics } from "@/server/books/book.service";
 import { getJournalYears } from "@/server/stats/stats.service";
@@ -11,17 +13,23 @@ vi.mock("@/server/stats/stats.service");
 vi.mock("@/server/books/book.service");
 
 const topic = (name: string) => ({ source: "AI" as const, createdAt: new Date("2026-01-01"), name });
-const own = { genreEdited: false, genre: null as { name: string } | null, tropeEdited: false, trope: null as { name: string } | null };
+const own = { genreEdited: false, genre: null as { name: string } | null, tropeEdited: false, trope: null as { name: string } | null, tagsEdited: false, tags: [] as string[], authors: [] as string[], formats: [], acquiredAt: null, acquiredAtPrecision: "DAY" as const, readThroughs: [] };
 const catalog = (genre?: string, trope?: string) => ({
   genres: genre ? [{ ...topic(genre), genre: { name: genre } }] : [],
   tropes: trope ? [{ ...topic(trope), trope: { name: trope } }] : [],
+  tags: [] as string[],
+  lengthCategory: null,
 });
 const read = (id: string, title: string, genre?: string, trope?: string) => ({
   id,
-  userBook: { id: `book-${id}`, coverUrl: null as string | null, ...own, book: { title, coverUrl: "https://covers.test/catalog", ...catalog(genre, trope) } },
+  startedAt: null,
+  startedAtPrecision: "DAY" as const,
+  endedAt: new Date("2026-05-01"),
+  endedAtPrecision: "DAY" as const,
+  userBook: { id: `book-${id}`, coverUrl: null as string | null, ...own, book: { title, authors: [] as string[], coverUrl: "https://covers.test/catalog", ...catalog(genre, trope) } },
 });
 const square = (place: number, asks: string) => ({ place, asks });
-const alphabet = { id: "c1", year: 2026, kind: "ALPHABET" as const, look: "TITLES" as const, genre: "", squares: [square(3, "C"), square(4, "D"), square(5, "E")] };
+const alphabet = { id: "c1", year: 2026, kind: "ALPHABET" as const, look: "TITLES" as const, genre: "", number: 1, shape: null, squares: [square(3, "C"), square(4, "D"), square(5, "E")] };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -48,7 +56,7 @@ it("shows the reader's own cover before the catalog's", async () => {
 });
 
 describe("suggestBooks", () => {
-  const tbr = (...titles: string[]) => titles.map((title) => ({ id: title, authors: [] as string[], coverUrl: null as string | null, ...own, book: { title, authors: ["Catalog"], coverUrl: "https://covers.test/catalog", ...catalog() } }));
+  const tbr = (...titles: string[]) => titles.map((title) => ({ id: title, coverUrl: null as string | null, ...own, book: { title, authors: ["Catalog"], coverUrl: "https://covers.test/catalog", ...catalog() } }));
 
   it("gives up to five of the TBR that fit, each once", async () => {
     const fitting = ["Dune", "The Dutch House", "Daisy Jones", "Dracula", "Deacon King Kong", "Dark Matter"];
@@ -93,7 +101,7 @@ describe("startChallenge", () => {
     const place = await startChallenge("user-1", 2026, "ALPHABET");
     expect(place).toBe(1);
     const [userId, challenge, squares] = vi.mocked(model.createChallenge).mock.calls[0];
-    expect([userId, challenge, squares.length]).toEqual(["user-1", { year: 2026, kind: "ALPHABET", genre: "" }, 26]);
+    expect([userId, challenge, squares.length]).toEqual(["user-1", { year: 2026, kind: "ALPHABET", genre: "", number: 1, shape: null }, 26]);
   });
 
   it("refuses a second of its kind, and a year with no journal", async () => {
@@ -106,8 +114,8 @@ describe("startChallenge", () => {
 
 describe("the tropes challenge", () => {
   const names = ["Found Family", "First Love", ...Array.from({ length: 11 }, (_, index) => `Trope ${index}`)];
-  const card = { id: "c2", year: 2026, kind: "TROPES" as const, look: "COVERS" as const, genre: "Romance", squares: [square(1, "Found Family"), square(2, "First Love")] };
-  const waiting = (id: string, genre: string, trope: string) => ({ id, authors: [], coverUrl: null, ...own, book: { title: id, authors: [], coverUrl: null, ...catalog(genre, trope) } });
+  const card = { id: "c2", year: 2026, kind: "TROPES" as const, look: "COVERS" as const, genre: "Romance", number: 1, shape: null, squares: [square(1, "Found Family"), square(2, "First Love")] };
+  const waiting = (id: string, genre: string, trope: string) => ({ id, coverUrl: null, ...own, book: { title: id, authors: [], coverUrl: null, ...catalog(genre, trope) } });
 
   beforeEach(() => {
     vi.mocked(listTopics).mockResolvedValue({ genres: ["Romance", "War"], tropes: names.map((name, index) => ({ name, genres: index ? ["Romance"] : ["Romance", "War"] })) });
@@ -127,7 +135,7 @@ describe("the tropes challenge", () => {
     expect(model.listTbrBooks).toHaveBeenCalledWith("user-1");
     expect(await startChallenge("user-1", 2026, "TROPES", "Romance")).toBe(3);
     const [, challenge, squares] = vi.mocked(model.createChallenge).mock.calls[0];
-    expect(challenge).toEqual({ year: 2026, kind: "TROPES", genre: "Romance" });
+    expect(challenge).toEqual({ year: 2026, kind: "TROPES", genre: "Romance", number: 1, shape: null });
     expect(squares).toHaveLength(12);
     expect(squares[0]).toEqual({ place: 1, asks: "First Love" });
   });
@@ -159,5 +167,87 @@ describe("the tropes challenge", () => {
   it("suggests only books of its genre with the trope", async () => {
     expect((await suggestBooks("user-1", "c2", 2)).map(({ id }) => id)).toEqual(["b1"]);
     expect(await suggestBooks("user-1", "c2", 1)).toEqual([]);
+  });
+});
+
+describe("the bingo", () => {
+  const [prompts, others] = [PROMPTS.slice(0, 24), PROMPTS.slice(24, 48)].map((some) => some.map(({ asks }) => asks));
+  const card = (id: string, number: number, squares: { place: number; asks: string }[]) => ({ id, year: 2026, kind: "BINGO" as const, look: "COVERS" as const, genre: "", number, shape: "CAT" as const, squares });
+
+  it("deals a card, others each time, without keeping it", async () => {
+    vi.mocked(model.listTbrBooks).mockResolvedValue([]);
+    const [first, second] = [await dealBingo("user-1", 2026), await dealBingo("user-1", 2026)];
+    expect(new Set(first.prompts).size).toBe(24);
+    expect(second.prompts).not.toEqual(first.prompts);
+    expect(Object.values(BingoShape)).toContain(first.shape);
+    expect(model.listTbrBooks).toHaveBeenCalledWith("user-1");
+    expect(model.createChallenge).not.toHaveBeenCalled();
+  });
+
+  it("starts with the card the reader saw", async () => {
+    vi.mocked(model.createChallenge).mockResolvedValue({ id: "c4" });
+    vi.mocked(model.listStarted).mockResolvedValue([{ id: "c1", kind: "ALPHABET", genre: "" }, { id: "c4", kind: "BINGO", genre: "" }]);
+    expect(await startChallenge("user-1", 2026, "BINGO", "", { prompts, shape: "SUN" })).toBe(2);
+    expect(model.createChallenge).toHaveBeenCalledWith("user-1", { year: 2026, kind: "BINGO", genre: "", number: 1, shape: "SUN" }, bingoSquares(prompts), "tx");
+  });
+
+  it("deals no prompt of the year's other cards, and none once too few are left", async () => {
+    vi.mocked(model.listTbrBooks).mockResolvedValue([]);
+    vi.mocked(model.listChallenges).mockResolvedValue([alphabet, card("c4", 1, bingoSquares(prompts))]);
+    const dealt = await dealBingo("user-1", 2026);
+    expect(dealt.prompts.filter((one) => prompts.includes(one))).toEqual([]);
+    expect(model.listChallenges).toHaveBeenCalledWith("user-1", 2026);
+    vi.mocked(model.listChallenges).mockResolvedValue([card("c4", 1, bingoSquares(PROMPTS.slice(24).map(({ asks }) => asks)))]);
+    expect((await dealBingo("user-1", 2026)).prompts.toSorted()).toEqual(prompts.toSorted());
+    vi.mocked(model.listChallenges).mockResolvedValue([card("c4", 1, bingoSquares(PROMPTS.slice(23).map(({ asks }) => asks)))]);
+    await expect(dealBingo("user-1", 2026)).rejects.toThrow(ValidationError);
+  });
+
+  it("starts another only once the others are full, with other prompts", async () => {
+    vi.mocked(model.createChallenge).mockResolvedValue({ id: "c5" });
+    vi.mocked(model.listStarted).mockResolvedValue([{ id: "c4", kind: "BINGO", genre: "" }, { id: "c5", kind: "BINGO", genre: "" }]);
+    vi.mocked(model.listTbrBooks).mockResolvedValue([]);
+    const start = (some: string[]) => startChallenge("user-1", 2026, "BINGO", "", { prompts: some, shape: "STAR" });
+    vi.mocked(model.listFinishedReads).mockResolvedValue([read("r1", "Dracula", "Classics")]);
+    // The first of the year was removed, and this one is the second.
+    vi.mocked(model.listChallenges).mockResolvedValue([card("c4", 2, [square(1, "A classic"), square(2, "Magic")])]);
+    await expect(start(others)).rejects.toThrow("Fill the bingo card you have");
+    vi.mocked(model.listChallenges).mockResolvedValue([alphabet, card("c4", 2, [square(1, "A classic")])]);
+    await expect(start(prompts)).rejects.toThrow("Shuffle it");
+    expect(model.createChallenge).not.toHaveBeenCalled();
+    expect(await start(others)).toBe(2);
+    expect(model.createChallenge).toHaveBeenCalledWith("user-1", { year: 2026, kind: "BINGO", genre: "", number: 3, shape: "STAR" }, bingoSquares(others), "tx");
+  });
+
+  it("has a book on only one of the bingos, though still on the other challenges", async () => {
+    vi.mocked(model.listTbrBooks).mockResolvedValue([]);
+    vi.mocked(model.listFinishedReads).mockResolvedValue([read("r1", "Dracula", "Classics"), read("r2", "Emma", "Classics")]);
+    const one = [square(1, "One-word title")];
+    vi.mocked(model.listChallenges).mockResolvedValue([alphabet, card("c4", 1, one), card("c5", 2, one), card("c6", 3, one)]);
+    const found = (await getChallenges("user-1", 2026)).map(({ squares }) => squares.map((each) => each.read?.title));
+    expect(found).toEqual([[undefined, "Dracula", "Emma"], ["Dracula"], ["Emma"], [undefined]]);
+  });
+
+  it("fills the squares the TBR makes hardest first, and reads the TBR only for a bingo", async () => {
+    const waiting = { id: "b1", coverUrl: null, ...own, book: { title: "Emma", authors: [], coverUrl: null, ...catalog() } };
+    vi.mocked(model.listFinishedReads).mockResolvedValue([read("r1", "Dracula", "Classics")]);
+    vi.mocked(model.listTbrBooks).mockResolvedValue([waiting]);
+    await getChallenges("user-1", 2026);
+    expect(model.listTbrBooks).not.toHaveBeenCalled();
+    vi.mocked(model.listChallenges).mockResolvedValue([card("c4", 1, [square(1, "One-word title"), square(2, "A classic")])]);
+    const [{ shape, squares, filled }] = await getChallenges("user-1", 2026);
+    expect(shape).toBe("CAT");
+    expect(squares.map((one) => one.read?.title)).toEqual([undefined, "Dracula"]);
+    expect(filled).toBe(1);
+    expect(model.listTbrBooks).toHaveBeenCalledExactlyOnceWith("user-1");
+  });
+
+  it("refuses a card that isn't a whole one from the list", async () => {
+    for (const wrong of [[], prompts.slice(1), [...prompts.slice(1), prompts[1]], [...prompts.slice(1), "Written by hand"]]) {
+      await expect(startChallenge("user-1", 2026, "BINGO", "", { prompts: wrong, shape: "CAT" })).rejects.toThrow(ValidationError);
+    }
+    await expect(startChallenge("user-1", 2026, "BINGO")).rejects.toThrow(ValidationError);
+    await expect(startChallenge("user-1", 2026, "BINGO", "Romance", { prompts, shape: "CAT" })).rejects.toThrow(ValidationError);
+    expect(model.createChallenge).not.toHaveBeenCalled();
   });
 });

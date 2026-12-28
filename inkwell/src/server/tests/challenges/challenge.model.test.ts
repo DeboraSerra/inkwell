@@ -29,10 +29,10 @@ it("reads only this reader's challenges and finished reads", async () => {
 
 it("creates one with its squares as this reader's, and none when the year has it", async () => {
   db.challenge.createManyAndReturn.mockResolvedValueOnce([{ id: "c1" }]).mockResolvedValueOnce([]);
-  const create = () => model.createChallenge("user-1", { year: 2026, kind: "ALPHABET", genre: "", userId: "user-2" } as never, [{ place: 1, asks: "A" }], tx);
+  const create = () => model.createChallenge("user-1", { year: 2026, kind: "BINGO", genre: "", number: 2, shape: "CAT", userId: "user-2" } as never, [{ place: 1, asks: "A" }], tx);
   expect(await create()).toEqual({ id: "c1" });
   expect(db.challenge.createManyAndReturn).toHaveBeenCalledWith(
-    expect.objectContaining({ data: [{ year: 2026, kind: "ALPHABET", genre: "", userId: "user-1" }], skipDuplicates: true }),
+    expect.objectContaining({ data: [{ year: 2026, kind: "BINGO", genre: "", number: 2, shape: "CAT", userId: "user-1" }], skipDuplicates: true }),
   );
   expect(await create()).toBeNull();
   expect(db.challengeSquare.createMany.mock.calls).toEqual([[{ data: [{ challengeId: "c1", place: 1, asks: "A" }] }]]);

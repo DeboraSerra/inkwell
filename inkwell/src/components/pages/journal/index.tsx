@@ -8,6 +8,7 @@ import type { TrackedSeries } from "@/types/series.type";
 import type { Mosaic } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
 import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
+import { BingoChallenge } from "./challenges/bingo/BingoChallenge";
 import { PickChallenge } from "./challenges/PickChallenge";
 import { TropesChallenge } from "./challenges/tropes/TropesChallenge";
 import { Contents } from "./Contents";
@@ -17,6 +18,8 @@ import { OpenedNotebook } from "./OpenedNotebook";
 import { ReadingTracker } from "./reading/ReadingTracker";
 import { SeriesTracker } from "./series/SeriesTracker";
 import { TbrTracker } from "./tbr/TbrTracker";
+
+const CHALLENGE_PAGES = { ALPHABET: AlphabetChallenge, TROPES: TropesChallenge, BINGO: BingoChallenge };
 
 // What's written on a page.
 const PageContent = ({
@@ -86,7 +89,8 @@ const PageContent = ({
     if (page.number === 1 || !challenge) {
       return <PickChallenge year={year} challenges={challenges} tropeGenres={tropeGenres} />;
     }
-    return challenge.kind === "TROPES" ? <TropesChallenge challenge={challenge} /> : <AlphabetChallenge challenge={challenge} />;
+    const Page = CHALLENGE_PAGES[challenge.kind];
+    return <Page year={year} challenge={challenge} />;
   }
   return <p className='text-center'>This page is still to be written.</p>;
 };

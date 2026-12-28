@@ -76,8 +76,9 @@ export type LogRead = FinishedRead & {
 // A section of the notebook. `isBuilt` once its page exists (11a2).
 // `more` names the pages after its first, when they're always there, and `moreNumbers`
 // numbers those of them that go together, such as the trope challenges.
+// `moreTitles` says what those are together.
 // `isHighlighted` draws a highlighter under its title.
-export type JournalSection = { slug: string; title: string; isBuilt: boolean; more?: readonly string[]; moreNumbers?: readonly (number | undefined)[]; isHighlighted?: boolean };
+export type JournalSection = { slug: string; title: string; isBuilt: boolean; more?: readonly string[]; moreNumbers?: readonly (number | undefined)[]; moreTitles?: readonly (string | undefined)[]; isHighlighted?: boolean };
 
 // A page of a year's notebook, in order. The cover and the contents have no
 // section, and a long section goes on to pages 2, 3 and so on.

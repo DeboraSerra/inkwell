@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { cardTropes, fillSquares, fits, newSquares, pickSome, titleLetter, tropeGenres } from "@/server/challenges/challenge.rules";
+import { cardTropes, fillSquares, fits, newSquares, titleLetter, tropeGenres } from "@/server/challenges/challenge.rules";
+import { pickSome } from "@/server/challenges/pick.rules";
+import type { ChallengeBook } from "@/types/challenges.type";
+import { bookWith } from "./book-with";
 
 describe("titleLetter", () => {
   it.each([
@@ -30,7 +33,7 @@ it("has a square for each letter of the alphabet", () => {
 describe("fillSquares", () => {
   const read = (id: string, title: string) => ({
     read: { id, title, bookId: `book-${id}`, coverUrl: null },
-    book: { title, genre: null, trope: null },
+    book: bookWith({ title }),
   });
   const alphabet = { kind: "ALPHABET", genre: "" } as const;
   const reads = [read("r1", "Dune"), read("r2", "Dracula"), read("r3", "Emma")];
@@ -46,6 +49,50 @@ describe("fillSquares", () => {
   });
 });
 
+describe("filling a card whose squares a book can fit several of", () => {
+  const bingo = { kind: "BINGO", genre: "" } as const;
+  const read = (id: string, tags: string[], known: Partial<ChallengeBook> = {}, bookId = id) => ({
+    read: { id, title: id, bookId, coverUrl: null },
+    book: bookWith({ title: "Some Book Here", tags, read: { days: null }, ...known }),
+  });
+  const card = (...asks: string[]) => asks.map((one, index) => ({ place: index + 1, asks: one }));
+  const filled = (squares: ReturnType<typeof card>, reads: ReturnType<typeof read>[], tbr: ChallengeBook[] = []) =>
+    fillSquares(bingo, squares, reads, tbr).map((one) => one.read?.id);
+
+  it("fills first the square the fewest books of the TBR fit", () => {
+    const squares = card("A printed book", "A true story");
+    const printed = bookWith({ formats: ["PHYSICAL"] });
+    const memoir = bookWith({ tags: ["memoir"] });
+    const yardSale = read("yard sale", ["memoir"], { formats: ["PHYSICAL"] });
+    expect(filled(squares, [yardSale], [printed, printed, memoir])).toEqual([undefined, "yard sale"]);
+    expect(filled(squares, [yardSale], [printed, memoir, memoir])).toEqual(["yard sale", undefined]);
+    expect(filled(squares, [yardSale])).toEqual(["yard sale", undefined]);
+  });
+
+  it("moves a book to another it fits when that lets one more be filled", () => {
+    const squares = card("Makes you laugh", "A true story");
+    const [both, comedy] = [read("both", ["memoir", "humor"]), read("comedy", ["humor"])];
+    expect(filled(squares, [both, comedy])).toEqual(["comedy", "both"]);
+    expect(filled(squares, [comedy, both])).toEqual(["comedy", "both"]);
+  });
+
+  it("moves several, one after another", () => {
+    const squares = card("Makes you laugh", "Magic", "Sports");
+    const reads = [read("a", ["humor", "magic"]), read("b", ["magic", "sports"]), read("c", ["humor"])];
+    expect(new Set(filled(squares, reads))).toEqual(new Set(["a", "b", "c"]));
+  });
+
+  it("has a book only once, though it was read twice", () => {
+    const reads = [read("first", ["humor", "magic"], {}, "book"), read("again", ["humor", "magic"], { isReread: true }, "book")];
+    expect(filled(card("Makes you laugh", "Magic"), reads)).toEqual(["first", undefined]);
+    expect(filled(card("Makes you laugh", "A reread"), reads, [bookWith({ tags: ["humor"] })])).toEqual([undefined, "again"]);
+  });
+
+  it("leaves a square open when no book is left for it", () => {
+    expect(filled(card("Makes you laugh", "Magic"), [read("a", ["humor"]), read("b", ["humor"])])).toEqual(["a", undefined]);
+  });
+});
+
 describe("pickSome", () => {
   it("picks by chance, each once, and no more than there are", () => {
     expect(pickSome(["a", "b", "c", "d"], 3, (below) => below - 1)).toEqual(["d", "c", "b"]);
@@ -55,7 +102,7 @@ describe("pickSome", () => {
 });
 
 describe("the tropes", () => {
-  const book = (genre: string | null, trope: string | null) => ({ title: "A book", genre, trope });
+  const book = (genre: string | null, trope: string | null) => bookWith({ genre, trope });
   const names = Array.from({ length: 14 }, (_, index) => `Trope ${index + 1}`);
   const tropes = [...names.map((name) => ({ name, genres: ["Romance", "Fantasy"] })), { name: "Heist", genres: ["Crime", "Fantasy"] }];
 

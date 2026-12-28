@@ -12,4 +12,7 @@ it("numbers only the trope challenges, among themselves", () => {
   expect(challengeNumbers([alphabet, trope("Romance"), trope("Fantasy")])).toEqual([undefined, 1, 2]);
   expect(challengeNumbers([trope("Horror")])).toEqual([1]);
   expect(challengeNumbers([alphabet])).toEqual([undefined]);
+  const bingo = { kind: "BINGO" as const, genre: "" };
+  expect(challengeNumbers([trope("Horror"), bingo])).toEqual([1, undefined]);
+  expect(challengeNumbers([trope("Horror"), bingo, bingo])).toEqual([1, 1, 2]);
 });
