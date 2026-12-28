@@ -329,6 +329,7 @@ model UserBook {
   readThroughs ReadThrough[]
   sessions     ReadingSession[]
   tbrEvents    TbrEvent[]
+  seriesBooks  TrackedSeriesBook[]
 
   @@unique([userId, bookId])
   @@index([userId, status])
@@ -462,8 +463,26 @@ model TrackedSeries {
   bookCount Int
   // Its place in the year's list.
   position  Int
+  books     TrackedSeriesBook[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([userId, year, position])
+}
+
+// A library book in one of a tracked series' squares (Phase 11d2). Whether it's
+// drawn in ink or painted comes from the book itself. The server checks that both
+// are the same reader's.
+model TrackedSeriesBook {
+  id         String        @id @default(uuid())
+  series     TrackedSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  seriesId   String
+  userBook   UserBook      @relation(fields: [userBookId], references: [id], onDelete: Cascade)
+  userBookId String
+  // From 1 to the series' number of books.
+  square     Int
+
+  @@unique([seriesId, square])
+  @@unique([seriesId, userBookId])
+  @@index([userBookId])
 }

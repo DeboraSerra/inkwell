@@ -7,6 +7,7 @@ import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
 import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
+import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { getTrackedSeries } from "@/server/series/series.service";
 import { getJournalYears } from "@/server/stats/stats.service";
@@ -27,6 +28,7 @@ vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn() }));
 vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn() }));
 vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn() }));
+vi.mock("@/server/notebook/notebook.request", () => ({ isNotebookWide: vi.fn() }));
 vi.mock("@/server/tbr/tbr.service", () => ({ getTbrYears: vi.fn() }));
 vi.mock("@/server/notebook/notebook.service", () => ({ getCoverMessage: vi.fn() }));
 vi.mock("@/server/notebook/notebook.controller", () => ({ saveCover: vi.fn() }));
@@ -56,6 +58,7 @@ beforeEach(() => {
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
   vi.mocked(getJournalYears).mockResolvedValue([2025, 2026]);
   vi.mocked(getTrackedSeries).mockResolvedValue([]);
+  vi.mocked(isNotebookWide).mockResolvedValue(false);
   const tbr = (total: number) => Array(12).fill({ initial: total, added: 0, removed: 0, total, isEstimate: false });
   vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
 });
@@ -121,21 +124,34 @@ describe("the journal", () => {
   });
 
   it("has as many pages of series as they take, and the contents count them", async () => {
-    vi.mocked(getTrackedSeries).mockResolvedValue(Array.from({ length: 7 }, (_, index) => ({ id: `${index}`, name: `Series ${index}`, bookCount: 3 })));
+    vi.mocked(getTrackedSeries).mockResolvedValue(Array.from({ length: 8 }, (_, index) => ({ id: `${index}`, name: `Series ${index}`, bookCount: 3, books: [] })));
     const { unmount } = await show("2026", "series", "2");
     expect(getTrackedSeries).toHaveBeenCalledWith("user-1", 2026);
     const paper = within(screen.getByRole("region", { name: "Series tracker, page 2" }));
-    expect(paper.getAllByRole("listitem")).toHaveLength(1);
-    expect(paper.getByRole("button", { name: "Edit Series 6" })).toBeTruthy();
+    // The same title as the first page, with the number by the year.
+    expect(paper.getByText("Series tracker")).toBeTruthy();
+    expect(paper.getByText("2026").textContent).toBe("2026 · 2");
+    expect(paper.getAllByRole("button", { name: /^Edit/ })).toHaveLength(1);
+    expect(paper.getByRole("button", { name: "Edit Series 7" })).toBeTruthy();
     await expect(generateMetadata(props("2026", "series", "2"))).resolves.toEqual({ title: "Series tracker, page 2 · Journal 2026 · Inkwell" });
     unmount();
     await show("2026", "contents");
     expect(screen.getByRole("link", { name: "Reading tracker" }).textContent).toContain("8");
   });
 
+  it("fits more series on a page of a notebook with two side by side", async () => {
+    vi.mocked(isNotebookWide).mockResolvedValue(true);
+    vi.mocked(getTrackedSeries).mockResolvedValue(Array.from({ length: 11 }, (_, index) => ({ id: `${index}`, name: `S${index}`, bookCount: 3, books: [] })));
+    await show("2026", "series");
+    expect(within(screen.getByRole("region", { name: "Series tracker" })).getAllByRole("button", { name: /^Edit/ })).toHaveLength(11);
+  });
+
   it("goes to the last page of series from one that's gone, and has none further", async () => {
     await expect(JournalPage(props("2026", "series", "2"))).rejects.toThrow("redirect /journal/2026/series");
-    await expect(JournalPage(props("2026", "series", "3"))).rejects.toThrow("not found");
+    // One only a smaller screen had goes to the last too.
+    await expect(JournalPage(props("2026", "series", "5"))).rejects.toThrow("redirect /journal/2026/series");
+    await expect(JournalPage(props("2026", "series", "101"))).rejects.toThrow("not found");
+    await expect(JournalPage(props("2026", "series", "x"))).rejects.toThrow("not found");
     await expect(JournalPage(props("2024", "series", "2"))).rejects.toThrow("not found");
   });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePageTurn } from "@/hooks/use-page-turn";
-import { openPage } from "@/lib/journal-pages";
+import { continuedNumber, openPage } from "@/lib/journal-pages";
 import type {
   JournalPage,
   NotebookSheet,
@@ -78,11 +78,13 @@ export const Notebook = ({
       "min-h-0 min-w-0 rounded-l-none",
       isLeft && "@4xl:rounded-l-sm @4xl:rounded-r-none",
     );
+    const pageNumber = page && continuedNumber(page);
     return (
       <div className='relative grid min-w-0'>
         {page ? (
           <Paper
-            title={page.title}
+            title={pageNumber ? (page.section?.title ?? page.title) : page.title}
+            pageNumber={pageNumber}
             heading={page.path === current.path ? "h1" : "h2"}
             className={corners}
             year={year}

@@ -366,3 +366,8 @@ it("listReadBooks reads only this user's owned books that were read", async () =
     { method: "findMany", args: expect.objectContaining({ where: { userId: USER, formats: { isEmpty: false }, readThroughs: { some: {} } } }) },
   ]);
 });
+
+it("listLibraryCovers reads only this user's books", async () => {
+  await model.listLibraryCovers(USER);
+  expect(calls).toEqual([{ method: "findMany", args: expect.objectContaining({ where: { userId: USER } }) }]);
+});

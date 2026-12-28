@@ -2,11 +2,14 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
 import { NotFoundError, ValidationError } from "@/server/errors";
-import { addSeries, editSeries, removeSeries } from "@/server/series/series.controller";
+import { isNotebookWide } from "@/server/notebook/notebook.request";
+import { addSeries, chooseSeriesBooks, editSeries, loadSeriesLibrary, removeSeries } from "@/server/series/series.controller";
+import { FewerSquaresError } from "@/server/series/series.rules";
 import * as service from "@/server/series/series.service";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
+vi.mock("@/server/notebook/notebook.request", () => ({ isNotebookWide: vi.fn() }));
 vi.mock("@/server/series/series.service");
 
 const ID = "0b9b7b0e-6c1e-4d57-9f0e-0a6f3d1f7a11";
@@ -16,6 +19,7 @@ const series = { name: "Harry Potter", bookCount: 7 };
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
+  vi.mocked(isNotebookWide).mockResolvedValue(true);
 });
 
 describe("the series tracker's actions", () => {
@@ -25,10 +29,16 @@ describe("the series tracker's actions", () => {
     expect(await addSeries(2026, typed)).toEqual({ page: 2 });
     expect(await editSeries(ID, typed)).toEqual({ page: 1 });
     expect(await removeSeries(ID)).toEqual({});
-    expect(service.addSeries).toHaveBeenCalledWith("user-1", 2026, series);
-    expect(service.editSeries).toHaveBeenCalledWith("user-1", ID, series);
+    expect(service.addSeries).toHaveBeenCalledWith("user-1", 2026, series, true);
+    expect(service.editSeries).toHaveBeenCalledWith("user-1", ID, series, true);
     expect(service.removeSeries).toHaveBeenCalledWith("user-1", ID);
-    expect(revalidatePath).toHaveBeenCalledTimes(3);
+    vi.mocked(service.chooseBooks).mockResolvedValue(1);
+    expect(await chooseSeriesBooks(ID, [{ square: 2, bookId: ID }])).toEqual({ page: 1 });
+    expect(service.chooseBooks).toHaveBeenCalledWith("user-1", ID, [{ square: 2, bookId: ID }], true);
+    expect(revalidatePath).toHaveBeenCalledTimes(4);
+    vi.mocked(service.listLibrary).mockResolvedValue([]);
+    expect(await loadSeriesLibrary()).toEqual({ books: [] });
+    expect(service.listLibrary).toHaveBeenCalledWith("user-1");
   });
 
   it("refuse what isn't a year, an id or a series", async () => {
@@ -36,9 +46,11 @@ describe("the series tracker's actions", () => {
     for (const id of ["s1", null, { not: "" }]) {
       expect((await editSeries(id, typed)).error).toBeTruthy();
       expect((await removeSeries(id)).error).toBeTruthy();
+      expect((await chooseSeriesBooks(id, [])).error).toBeTruthy();
     }
     expect(await addSeries(2026, { ...typed, name: "" })).toMatchObject({ field: "name" });
     expect(await editSeries(ID, { ...typed, bookCount: "0" })).toMatchObject({ field: "bookCount" });
+    expect((await chooseSeriesBooks(ID, [{ square: 0, bookId: ID }])).error).toBeTruthy();
     for (const call of Object.values(service)) expect(call).not.toHaveBeenCalled();
   });
 
@@ -47,6 +59,8 @@ describe("the series tracker's actions", () => {
     await expect(addSeries(2026, typed)).rejects.toThrow("redirect");
     await expect(editSeries(ID, typed)).rejects.toThrow("redirect");
     await expect(removeSeries(ID)).rejects.toThrow("redirect");
+    await expect(chooseSeriesBooks(ID, [])).rejects.toThrow("redirect");
+    await expect(loadSeriesLibrary()).rejects.toThrow("redirect");
   });
 
   it("say what the service refused, by the name when it's that, and hide nothing unexpected", async () => {
@@ -57,6 +71,10 @@ describe("the series tracker's actions", () => {
     await expect(addSeries(2026, typed)).rejects.toThrow("database");
     expect(await editSeries(ID, typed)).toEqual({ error: "Gone." });
     expect(await removeSeries(ID)).toEqual({ error: "Gone." });
+    vi.mocked(service.editSeries).mockRejectedValue(new FewerSquaresError("Fewer."));
+    expect(await editSeries(ID, typed)).toEqual({ error: "Fewer.", field: "bookCount" });
+    vi.mocked(service.chooseBooks).mockRejectedValue(new ValidationError("Not yours."));
+    expect(await chooseSeriesBooks(ID, [])).toEqual({ error: "Not yours." });
     await expect(removeSeries(ID)).rejects.toThrow("database");
     expect(revalidatePath).not.toHaveBeenCalled();
   });

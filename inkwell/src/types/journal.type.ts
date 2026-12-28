@@ -91,11 +91,13 @@ export type OpenedPage = PagesBeside & { page: JournalPage; spread: JournalSprea
 
 // What an address brings: the page to open, and what's written on it and on
 // those nearby, by path. `coverMessage` is undefined when the cover isn't nearby.
+// `isWide` is whether the pages were counted for two side by side.
 export type OpenNotebook = {
   year: number;
   pages: JournalPage[];
   path: string;
   contents: Record<string, ReactNode>;
+  isWide: boolean;
   coverMessage?: string | null;
 };
 

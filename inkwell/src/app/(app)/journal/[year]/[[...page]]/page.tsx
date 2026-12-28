@@ -1,8 +1,9 @@
 import { Journal } from "@/components/pages/journal";
 import { journalPages, journalPath, nearbyPages, openPage, shownSections } from "@/lib/journal-pages";
 import { requireUser } from "@/server/auth/auth.guard";
+import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
-import { seriesPages } from "@/server/series/series.rules";
+import { SERIES_PER_YEAR, seriesPages } from "@/server/series/series.rules";
 import { getTrackedSeries } from "@/server/series/series.service";
 import { getJournalYears } from "@/server/stats/stats.service";
 import { getTbrYears } from "@/server/tbr/tbr.service";
@@ -17,22 +18,27 @@ const readYear = cache(async (year: string) => {
   const known = (await getJournalYears(user.id)).find(
     (option) => String(option) === year,
   );
-  return { user, known, series: known ? await getTrackedSeries(user.id, known) : [] };
+  const [series, isWide] = await Promise.all([known ? getTrackedSeries(user.id, known) : [], isNotebookWide()]);
+  return { user, known, series, isWide };
 });
 
 const open = async (params: JournalRouteProps["params"]) => {
   const { year, page = [] } = await params;
-  const { user, known, series } = await readYear(year);
-  const seriesCount = seriesPages(series).length;
+  const { user, known, series, isWide } = await readYear(year);
+  const seriesCount = seriesPages(series, isWide).length;
+  const seriesPage = page.length === 2 && page[0] === "series" ? Number(page[1]) : 0;
   const pages = journalPages(Number(year), shownSections(), { series: seriesCount });
   return {
     user,
     known,
     series,
+    seriesCount,
+    isWide,
     year,
     pages,
-    // The page left behind when its only series was removed.
-    isPastSeries: page.length === 2 && page[0] === "series" && Number(page[1]) === seriesCount + 1,
+    // One left behind when its only series was removed, or that only a smaller
+    // screen has.
+    isPastSeries: seriesPage > seriesCount && seriesPage <= SERIES_PER_YEAR,
     opened: openPage(pages, ["/journal", year, ...page].join("/")),
   };
 };
@@ -49,8 +55,8 @@ export async function generateMetadata({
 }
 
 export default async function JournalPageRoute({ params }: JournalRouteProps) {
-  const { user, known, series, pages, opened, isPastSeries } = await open(params);
-  if (known && isPastSeries) redirect(journalPath(known, "series", seriesPages(series).length));
+  const { user, known, series, seriesCount, isWide, pages, opened, isPastSeries } = await open(params);
+  if (known && isPastSeries) redirect(journalPath(known, "series", seriesCount));
   if (!known || !opened) notFound();
   const { path } = opened.page;
   // Only what the pages that come with this one need.
@@ -67,6 +73,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       coverMessage={coverMessage}
       tbr={tbr}
       series={series}
+      isWide={isWide}
     />
   );
 }

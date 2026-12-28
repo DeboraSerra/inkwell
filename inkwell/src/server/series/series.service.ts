@@ -1,16 +1,40 @@
 import "server-only";
+import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
+import { findUserBooks, listLibraryCovers } from "@/server/library/library.model";
 import { getJournalYears } from "@/server/stats/stats.service";
-import type { SeriesDetails, TrackedSeries } from "@/types/series.type";
-import { isSameSeries, SERIES_PER_YEAR, seriesPages } from "./series.rules";
+import type { ListedBook } from "@/types/books.type";
+import type { SeriesDetails, SquareChoice, TrackedSeries } from "@/types/series.type";
+import { FewerSquaresError, isSameSeries, lastSquare, SERIES_PER_YEAR, seriesBookLook, seriesPages } from "./series.rules";
 import * as seriesModel from "./tracked-series.model";
 
 const GONE = "That series isn't in your journal anymore. Reload the page.";
 
-// The series a reader tracks in a year, in order.
+// The series a reader tracks in a year, in order, with their books as that year sees them.
 export async function getTrackedSeries(userId: string, year: number): Promise<TrackedSeries[]> {
   const list = await seriesModel.listTrackedSeries(userId, year);
-  return list.map(({ id, name, bookCount }) => ({ id, name, bookCount }));
+  return list.map(({ id, name, bookCount, books }) => ({
+    id,
+    name,
+    bookCount,
+    books: books.map(({ square, userBook }) => ({
+      id: userBook.id,
+      title: userBook.book.title,
+      square,
+      ...seriesBookLook({ status: userBook.status, finished: userBook.readThroughs }, year),
+    })),
+  }));
+}
+
+// The whole library, wished for and read books too, to choose a series' books from.
+export async function listLibrary(userId: string): Promise<ListedBook[]> {
+  const rows = await listLibraryCovers(userId);
+  return rows.map(({ id, authors, coverUrl, book }) => ({
+    id,
+    title: book.title,
+    authors: authors.length ? authors : book.authors,
+    coverUrl: coverUrl ?? book.coverUrl,
+  }));
 }
 
 const refuseRepeated = (others: readonly { name: string }[], name: string) => {
@@ -18,31 +42,62 @@ const refuseRepeated = (others: readonly { name: string }[], name: string) => {
   if (same) throw new ValidationError(`${same.name} is already on this year's list.`);
 };
 
-// Which page of the tracker a series is on, as the list is now.
-async function pageOf(userId: string, year: number, id: string) {
-  const pages = seriesPages(await seriesModel.listTrackedSeries(userId, year));
+// Which page of the tracker a series is on, as the list is now. `isWide` is
+// whether the reader's notebook has two pages side by side.
+async function pageOf(userId: string, year: number, id: string, isWide: boolean) {
+  const pages = seriesPages(await seriesModel.listTrackedSeries(userId, year), isWide);
   return Math.max(0, pages.findIndex((page) => page.some((series) => series.id === id))) + 1;
 }
 
 // Adds a series at the end of a year's list, and says which page it's on.
-export async function addSeries(userId: string, year: number, series: SeriesDetails): Promise<number> {
+export async function addSeries(userId: string, year: number, series: SeriesDetails, isWide: boolean): Promise<number> {
   if (!(await getJournalYears(userId)).includes(year)) throw new NotFoundError("There's no journal for that year.");
   const list = await seriesModel.listTrackedSeries(userId, year);
   refuseRepeated(list, series.name);
   if (list.length >= SERIES_PER_YEAR) throw new ValidationError(`A year can have at most ${SERIES_PER_YEAR} series.`);
   const position = (list.at(-1)?.position ?? 0) + 1;
   const { id } = await seriesModel.createTrackedSeries(userId, { ...series, year, position });
-  return pageOf(userId, year, id);
+  return pageOf(userId, year, id, isWide);
+}
+
+// The books in the squares a smaller number would take away.
+function refuseLost(books: readonly { square: number; userBook: { book: { title: string } } }[], bookCount: number) {
+  const lost = books.filter(({ square }) => square > bookCount).map(({ userBook }) => userBook.book.title);
+  if (lost.length === 0) return;
+  const others = lost.length > 1 ? ` and ${lost.length - 1} more` : "";
+  throw new FewerSquaresError(`${lost[0]}${others} would lose ${lost.length > 1 ? "their squares" : "its square"}. Change the books first.`);
 }
 
 // Changes one, and says which page it's on: with more squares it can move.
-export async function editSeries(userId: string, id: string, series: SeriesDetails): Promise<number> {
-  const found = await seriesModel.findTrackedSeries(userId, id);
-  if (!found) throw new NotFoundError(GONE);
-  const list = await seriesModel.listTrackedSeries(userId, found.year);
-  refuseRepeated(list.filter((other) => other.id !== id), series.name);
-  if (!(await seriesModel.updateTrackedSeries(userId, id, series))) throw new NotFoundError(GONE);
-  return pageOf(userId, found.year, id);
+export async function editSeries(userId: string, id: string, series: SeriesDetails, isWide: boolean): Promise<number> {
+  const year = await transaction(async (tx) => {
+    await seriesModel.lockTrackedSeries(userId, id, tx);
+    const found = await seriesModel.findTrackedSeries(userId, id, tx);
+    if (!found) throw new NotFoundError(GONE);
+    const list = await seriesModel.listTrackedSeries(userId, found.year, tx);
+    refuseRepeated(list.filter((other) => other.id !== id), series.name);
+    refuseLost(list.find((other) => other.id === id)?.books ?? [], series.bookCount);
+    await seriesModel.updateTrackedSeries(userId, id, series, tx);
+    return found.year;
+  });
+  return pageOf(userId, year, id, isWide);
+}
+
+// Puts books in a series' squares, instead of those that were there. One past
+// the last square adds squares.
+export async function chooseBooks(userId: string, id: string, choices: SquareChoice[], isWide: boolean): Promise<number> {
+  const year = await transaction(async (tx) => {
+    await seriesModel.lockTrackedSeries(userId, id, tx);
+    const found = await seriesModel.findTrackedSeries(userId, id, tx);
+    if (!found) throw new NotFoundError(GONE);
+    const own = await findUserBooks(userId, choices.map(({ bookId }) => bookId), tx);
+    if (own.length < choices.length) throw new ValidationError("Some of those books aren't in your library anymore. Choose them again.");
+    await seriesModel.replaceSeriesBooks(userId, id, choices, tx);
+    const last = lastSquare(choices);
+    if (last > found.bookCount) await seriesModel.updateBookCount(userId, id, last, tx);
+    return found.year;
+  });
+  return pageOf(userId, year, id, isWide);
 }
 
 export async function removeSeries(userId: string, id: string) {

@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c and 11d1 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d1 and 11d2 ✅ built (2026-12-27). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 14 steps in 67 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -289,6 +289,19 @@ The series a reader chose to track that year, drawn like the user's paper page (
 - **Each square** says its book and whether it's read, on hover, on tap and to screen readers, never by colour alone. It opens the book's page.
 - **Tests:** a book read twice in two years, one finished with no date, a wishlist book that's then bought, two series with the same book, and another reader's book.
 - **Done when:** finishing a book on the shelf paints its square.
+
+**Outcome (2026-12-27):** ✅ built (`SeriesBooksDialog.tsx`, `BookSquare.tsx`, `series.rules.seriesBookLook`). An empty square opens the dialog. A chosen one says its book on hover or a tap, with links to open the book or change the books.
+
+- **Finished with no date** is painted in the lighter colour, since it can't be told to be this year's.
+- **In ink** is every book but a wishlist one, so a borrowed book being read is too.
+- **Moving a book** to a square in use swaps the two. A smaller number of books is refused while a book is in a square that would go, saying which.
+- **A document replaced by its public book** (8.3b) hands its squares over to it.
+- **Highlighted** like the TBR tracker: the title and the series' names (asked by the user).
+- **A second page** has the first's title, with its number beside the year ("2026 · 2"), chosen by the user from four. It's the same for any section that goes on to more pages; the TBR's keep their own names.
+- **Each screen fills its pages** (chosen by the user): 11 short series on a page of a notebook with two side by side, and 7 on one page, fewer with long names or more squares (`series.rules.seriesPages`). So a series can be on another page on the phone. The space between them grows with the notebook (`series-gap` in `globals.css`). The server knows the width from the `notebookWidth` cookie, which the browser sets when it differs (`use-notebook-width.ts`); before that, phones are taken to have one page (`notebook.request.isNotebookWide`). A page only the smaller screen has leads to the last one.
+- **For the keyboard,** only the first empty square of a series is a stop, since they all open the same dialog.
+- **Checked** with the real queries on a temporary copy of the local database, since dropped, and drawn in Chrome at 320, 390 and 1280. ⏳ `npm run test:a11y` covers choosing a book too, still to be run.
+- **For the user:** Supabase also needs the migration `20261228130000_add_tracked_series_books` before the next deploy. It's applied to the local database.
 
 ### 11d3 — From one year to the next
 

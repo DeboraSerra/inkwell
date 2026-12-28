@@ -1,6 +1,7 @@
 "use client";
 
 import { Notebook } from "@/components/pages/journal/Notebook";
+import { useNotebookWidth } from "@/hooks/use-notebook-width";
 import type { NotebookState, OpenNotebook } from "@/types/journal.type";
 import { createContext, type ReactNode, useMemo, useState } from "react";
 
@@ -11,11 +12,14 @@ export const notebookContext = createContext<NotebookState>({ notebook: null, op
 
 export const NotebookProvider = ({ children }: Readonly<{ children: ReactNode }>) => {
   const [notebook, setNotebook] = useState<OpenNotebook | null>(null);
+  const place = useNotebookWidth(notebook?.isWide);
   const state = useMemo(() => ({ notebook, open: setNotebook }), [notebook]);
   return (
     <notebookContext.Provider value={state}>
-      {notebook && <Notebook notebook={notebook} />}
-      {children}
+      <div ref={place}>
+        {notebook && <Notebook notebook={notebook} />}
+        {children}
+      </div>
     </notebookContext.Provider>
   );
 };

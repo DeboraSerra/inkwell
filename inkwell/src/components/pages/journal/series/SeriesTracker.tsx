@@ -5,6 +5,7 @@ import type { SeriesDialogState, TrackedSeries } from "@/types/series.type";
 import { Edit, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { RemoveSeriesDialog } from "./RemoveSeriesDialog";
+import { SeriesBooksDialog } from "./SeriesBooksDialog";
 import { SeriesDialog } from "./SeriesDialog";
 import { Squares } from "./Squares";
 
@@ -16,13 +17,19 @@ export const SeriesTracker = ({
   page,
   series,
   isLast,
-}: Readonly<{ year: number; page: number; series: TrackedSeries[]; isLast: boolean }>) => {
+}: Readonly<{
+  year: number;
+  page: number;
+  series: TrackedSeries[];
+  isLast: boolean;
+}>) => {
   const [dialog, setDialog] = useState<SeriesDialogState>();
   const opener = useRef<HTMLElement | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const close = () => setDialog(undefined);
   // A removed series takes its button with it.
-  const finalFocus = () => (opener.current?.isConnected ? opener.current : addButton.current) ?? true;
+  const finalFocus = () =>
+    (opener.current?.isConnected ? opener.current : addButton.current) ?? true;
   const open = (button: HTMLElement, state: SeriesDialogState) => {
     opener.current = button;
     setDialog(state);
@@ -31,24 +38,41 @@ export const SeriesTracker = ({
   return (
     <>
       {series.length === 0 && (
-        <p className='mb-4 text-center'>Which series are you following this year?</p>
+        <p className='mb-4 text-center'>
+          Which series are you following this year?
+        </p>
       )}
       <ul>
         {series.map((one) => (
           <li
             key={one.id}
-            className='mb-3 flex flex-col gap-x-2 @4xl:mb-5 @4xl:flex-row @4xl:items-start @4xl:justify-between'
+            className='series-gap flex flex-col gap-x-2 @4xl:flex-row @4xl:items-start @4xl:justify-between'
           >
             <button
               type='button'
               aria-label={`Edit ${one.name}`}
-              onClick={(event) => open(event.currentTarget, { kind: "edit", series: one })}
+              onClick={(event) =>
+                open(event.currentTarget, { kind: "edit", series: one })
+              }
               className='group flex min-w-0 cursor-pointer items-center gap-1.5 self-start rounded-sm text-left focus-ring'
             >
-              <span className='line-clamp-1 underline-offset-4 group-hover:underline @4xl:line-clamp-2'>{one.name}</span>
-              <Edit size={14} aria-hidden className='shrink-0 text-muted-foreground' />
+              <span className='line-clamp-1 underline-offset-4 group-hover:underline @4xl:line-clamp-2 mb-0.5 md:mb-0'>
+                <span className='highlighter box-decoration-clone'>
+                  {one.name}
+                </span>
+              </span>
+              <Edit
+                size={14}
+                aria-hidden
+                className='shrink-0 text-muted-foreground'
+              />
             </button>
-            <Squares count={one.bookCount} />
+            <Squares
+              series={one}
+              onChoose={(button) =>
+                open(button, { kind: "books", series: one })
+              }
+            />
           </li>
         ))}
       </ul>
@@ -64,7 +88,7 @@ export const SeriesTracker = ({
           Add a series
         </Button>
       )}
-      {dialog && dialog.kind !== "remove" && (
+      {(dialog?.kind === "add" || dialog?.kind === "edit") && (
         <SeriesDialog
           year={year}
           page={page}
@@ -74,8 +98,21 @@ export const SeriesTracker = ({
           finalFocus={finalFocus}
         />
       )}
+      {dialog?.kind === "books" && (
+        <SeriesBooksDialog
+          year={year}
+          page={page}
+          series={dialog.series}
+          onClose={close}
+          finalFocus={finalFocus}
+        />
+      )}
       {dialog?.kind === "remove" && (
-        <RemoveSeriesDialog series={dialog.series} onClose={close} finalFocus={finalFocus} />
+        <RemoveSeriesDialog
+          series={dialog.series}
+          onClose={close}
+          finalFocus={finalFocus}
+        />
       )}
     </>
   );

@@ -7,7 +7,8 @@ import { PageYear } from "./PageYear";
 // Whatever is inside takes the paper's colors; dialogs and menus it opens are
 // outside it, so they keep the app's. Of two pages side by side, the one the
 // address opens has the h1. A highlighted title is drawn under like the
-// months of the TBR tracker (11c1).
+// months of the TBR tracker (11c1). A page that goes on with its section has the
+// same title, and its number beside the year.
 export function Paper({
   title,
   heading: Heading = "h1",
@@ -15,6 +16,7 @@ export function Paper({
   year,
   isLeft,
   isHighlighted = false,
+  pageNumber,
   children,
 }: Readonly<{
   title: string;
@@ -23,6 +25,7 @@ export function Paper({
   year: number;
   isLeft: boolean;
   isHighlighted?: boolean;
+  pageNumber?: number;
   children: ReactNode;
 }>) {
   const headingId = useId();
@@ -45,8 +48,9 @@ export function Paper({
         )}
       >
         {isHighlighted ? <span className='highlighter'>{title}</span> : title}
+        {pageNumber && <span className='sr-only'>, page {pageNumber}</span>}
       </Heading>
-      <PageYear year={year} isLeft={isLeft} />
+      <PageYear year={year} isLeft={isLeft} pageNumber={pageNumber} />
       {children}
     </section>
   );

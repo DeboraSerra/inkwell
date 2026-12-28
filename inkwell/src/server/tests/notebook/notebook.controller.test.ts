@@ -2,9 +2,11 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
 import { NotFoundError } from "@/server/errors";
-import { saveCover } from "@/server/notebook/notebook.controller";
+import { rememberNotebookWidth, saveCover } from "@/server/notebook/notebook.controller";
 import * as notebookService from "@/server/notebook/notebook.service";
 
+const setCookie = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ cookies: async () => ({ set: setCookie }), headers: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/notebook/notebook.service");
@@ -33,5 +35,21 @@ describe("saveCover", () => {
     await expect(saveCover(1990, "Dragons")).resolves.toEqual({ error: "There's no journal for that year." });
     await expect(saveCover(2026, "Dragons")).rejects.toThrow("database");
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("rememberNotebookWidth", () => {
+  it("keeps it in a cookie only the server reads", async () => {
+    await rememberNotebookWidth(true);
+    await rememberNotebookWidth(false);
+    expect(setCookie.mock.calls.map(([name, value]) => [name, value])).toEqual([["notebookWidth", "wide"], ["notebookWidth", "narrow"]]);
+    expect(setCookie.mock.calls[0][2]).toMatchObject({ httpOnly: true, sameSite: "lax" });
+  });
+
+  it("ignores anything else, and anyone signed out", async () => {
+    await rememberNotebookWidth("wide");
+    vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
+    await expect(rememberNotebookWidth(true)).rejects.toThrow("redirect");
+    expect(setCookie).not.toHaveBeenCalled();
   });
 });

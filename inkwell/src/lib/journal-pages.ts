@@ -18,7 +18,7 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
     isBuilt: true,
     isHighlighted: true,
   },
-  { slug: "series", title: "Series tracker", isBuilt: true },
+  { slug: "series", title: "Series tracker", isBuilt: true, isHighlighted: true },
   { slug: "reading-tracker", title: "Reading tracker", isBuilt: false },
   { slug: "mosaic", title: "Goal mosaic", isBuilt: false },
   { slug: "challenges", title: "Reading challenges", isBuilt: false },
@@ -62,6 +62,11 @@ export function journalPages(
   );
   return [cover, contents, ...rest];
 }
+
+// The number of a page that goes on with its section, or undefined for a first
+// page and for one with a name of its own.
+export const continuedNumber = ({ section, number }: JournalPage) =>
+  section && number > 1 && !section.more?.[number - 2] ? number : undefined;
 
 // Whether an address is a page's section, on any of its pages.
 export const isPageOpen = ({ section, path }: JournalPage, pathname: string) =>

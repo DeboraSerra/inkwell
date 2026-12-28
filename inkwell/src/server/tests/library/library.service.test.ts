@@ -18,6 +18,7 @@ import * as readThroughModel from "@/server/library/read-through.model";
 import { InvalidTransitionError } from "@/server/library/status.rules";
 import { lookupById, lookupIsbn, searchBooks } from "@/server/metadata/metadata.service";
 import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
+import { moveSeriesBook } from "@/server/series/tracked-series.model";
 import { createTbrEvents } from "@/server/tbr/tbr-event.model";
 import type { BookMetadata } from "@/types/metadata.type";
 
@@ -30,6 +31,7 @@ vi.mock("@/server/metadata/metadata.service");
 vi.mock("@/server/enrichment/enrichment.service");
 vi.mock("@/server/enrichment/enrichment.model");
 vi.mock("@/server/rate-limit/rate-limit.service");
+vi.mock("@/server/series/tracked-series.model");
 vi.mock("@/server/tbr/tbr-event.model");
 vi.mock("@/server/auth/user.model");
 // Run "transactions" inline; the fake tx is passed through to the mocked models.
@@ -1449,6 +1451,7 @@ describe("add by ISBN", () => {
       const result = await service.addBookByIsbn(USER, ISBN, { formats: [], documentId: DOC });
 
       expect(result.replaced).toBe(true);
+      expect(moveSeriesBook).toHaveBeenCalledWith(USER, DOC, "ub-1", "tx");
       expect(model.deleteUserBook).toHaveBeenCalledWith(USER, DOC, "tx");
       expect(model.updateAcquired).toHaveBeenCalledWith(USER, "ub-1", early, "tx");
       expect(model.updateUserBookState).toHaveBeenCalledWith(

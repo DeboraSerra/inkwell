@@ -246,6 +246,15 @@ export function listUserBookAcquiredDates(userId: string, query: UserBookFilter,
 }
 
 // These books with their catalog details, in no particular order.
+// The whole library as covers, whatever each book's list, to choose from.
+export function listLibraryCovers(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId },
+    select: { id: true, authors: true, coverUrl: true, book: { select: { title: true, authors: true, coverUrl: true } } },
+    orderBy: [{ book: { title: "asc" } }, { id: "asc" }],
+  });
+}
+
 // The owned books with a read, and their dates, for the TBR tracker's past (11c3).
 export function listReadBooks(userId: string, db: Db = prisma) {
   return db.userBook.findMany({

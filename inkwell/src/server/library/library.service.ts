@@ -9,6 +9,7 @@ import { findPendingBookIds } from "@/server/enrichment/enrichment.model";
 import { enrichBook } from "@/server/enrichment/enrichment.service";
 import { lookupById, lookupIsbn, searchBooks } from "@/server/metadata/metadata.service";
 import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
+import { moveSeriesBook } from "@/server/series/tracked-series.model";
 import { recordTbrChanges } from "@/server/tbr/tbr.service";
 import type { BookChange } from "@/types/tbr.type";
 import * as libraryModel from "./library.model";
@@ -220,6 +221,8 @@ async function replaceDocument(userId: string, documentId: string, bookId: strin
   const existing = await libraryModel.findUserBookByBookId(userId, bookId, tx);
   if (existing) {
     if (hasHistory(document)) return false;
+    // Its squares in the series tracker go to the book that stays.
+    await moveSeriesBook(userId, document.id, existing.id, tx);
     await libraryModel.deleteUserBook(userId, document.id, tx);
     await recordTbrChanges(userId, [{ userBookId: document.id, before: document, after: null }], tx);
     await addFormats(userId, bookId, document.formats, tx, acquiredOf(document));
