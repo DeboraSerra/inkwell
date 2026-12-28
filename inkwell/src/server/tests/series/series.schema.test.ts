@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SERIES_BOOKS_MAX, SERIES_NAME_MAX } from "@/server/series/series.rules";
-import { parseChoices, parseSeries } from "@/server/series/series.schema";
+import { parseChoices, parseNewSeries, parseSeries } from "@/server/series/series.schema";
 
 describe("parseSeries", () => {
   it("reads what was typed, the name on one line", () => {
@@ -43,5 +43,31 @@ describe("parseChoices", () => {
     ["nothing", undefined],
   ])("refuses %s", (_name, value) => {
     expect(parseChoices(value)).toBeUndefined();
+  });
+});
+
+describe("parseNewSeries", () => {
+  const books = [1, 2, 3].map((square) => ({ square, bookId: `0b9b7b0e-6c1e-4d57-9f0e-0a6f3d1f7a1${square}` }));
+  const parse = (bookCount: string, chosen: unknown = books) => parseNewSeries({ name: "Discworld", bookCount, books: chosen });
+
+  it.each([
+    ["as many as the books chosen, with no number", " ", 3],
+    ["the number, when it's more", "7", 7],
+    ["the books, when they're more than the number", "2", 3],
+  ])("has %s", (_name, typed, bookCount) => {
+    expect(parse(typed)).toEqual({ series: { name: "Discworld", bookCount, books } });
+  });
+
+  it("needs a number or some books", () => {
+    expect(parse("", [])).toEqual({ field: "bookCount", error: "Choose the books or enter how many there are." });
+    expect(parse("4", []).series?.bookCount).toBe(4);
+  });
+
+  it("refuses a wrong number or books, whatever else is there", () => {
+    expect(parse("900")).toMatchObject({ field: "bookCount" });
+    expect(parse("7", [...books, books[0]]).error).toBeTruthy();
+    expect(parse("7", undefined).series?.books).toEqual(books);
+    expect(parseNewSeries({ name: "Discworld", bookCount: "7" }).error).toMatch(/Reload/);
+    expect(parseNewSeries({ name: "", bookCount: "", books })).toMatchObject({ field: "name" });
   });
 });

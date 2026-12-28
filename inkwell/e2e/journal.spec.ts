@@ -57,6 +57,10 @@ test.describe("journal", () => {
     await page.getByRole("button", { name: "Add a series" }).click();
     await expectAccessible(page);
     await page.getByLabel(/^Name/).fill("Harry Potter");
+    await page.getByRole("button", { name: "Choose books" }).click();
+    await expect(page.getByRole("checkbox").first()).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Done" }).click();
     await page.getByLabel(/^Number of books/).fill("7");
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByRole("list", { name: "Harry Potter: 7 books, 0 chosen, 0 read" })).toBeVisible();

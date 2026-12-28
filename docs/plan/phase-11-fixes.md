@@ -2,13 +2,13 @@
 
 [← Plan overview](README.md) · [Phase 11](phase-11-journal.md)
 
-🚧 In progress: F1 to F6 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Seven steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
+✅ Built, not yet checked in a browser: F1 to F7 (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Seven steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
 
 **Applies to every step**
 
 - **Build on what's there;** pure logic in a `*.rules.ts`, tested directly. Tests follow the "Directory layout" rule in `AGENTS.md`.
 - Each step ends with `npx tsc --noEmit`, `npm run lint` and `npm test` passing, and a commit message. The user runs `npm run build` at the end.
-- **No migration** in F1 to F6. F7 depends on what the user wants.
+- **No migration** in any step.
 
 | Step | What | Needs an answer first |
 |---|---|---|
@@ -18,7 +18,7 @@
 | F4 ✅ | "I read today" opens the progress form | answered |
 | F5 ✅ | Time fields move like the date fields | answered |
 | F6 ✅ | The calendar's days | none |
-| F7 | Series tracker | question 6, a talk about how it should work |
+| F7 ✅ | Series tracker | answered |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -147,12 +147,19 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F7 — Series tracker
 
-**The user wants to change how it works.** This step starts with question 6; what's below is only what was reported and found. It's written in full, as substeps, after those answers.
-
 - **Reported:** not all books appear, and only 10 showed when searching by author, too few for a series of 12 or 18.
-- **Found in the "Books of…" dialog:** it loads the whole library, but draws only the first 50 matches (`BookSearch.tsx`, `SHOWN`), with a note under the list. It matches the text exactly, so accents, or initials spaced differently ("J.R.R." and "J. R. R."), hide books that the shelf's search finds.
-- **The 10 isn't explained yet.** Nothing in the dialog stops at 10. Two things do elsewhere: the title search on `/books/new` (`metadata.service.SEARCH_LIMIT`), and the tracker's 10 squares per line, which is only how they wrap. To be reproduced with the user's author before fixing.
-- **Limits today:** 60 books in a series.
+- **Wanted:** choose the books while adding the series. The number of books is optional there. A number above the books chosen leaves faded squares; choosing more than the number raises it.
+
+✅ Built (2026-12-28). Not yet checked in a browser, and `e2e/journal.spec.ts` was changed but not run.
+
+**Outcome (F7)**
+
+- "Add a series" has a "Choose books" button, which opens the second dialog (`ChooseBooksDialog.tsx`, shared with `SeriesBooksDialog.tsx`). "Done" goes back to the first, and "Add" saves the series and its books together (`parseNewSeries`, `series.service.addSeries`).
+- With no number, there are as many squares as books, with no gaps. The most is still 60 books.
+- The search shows up to 60 books (it was 50), and ignores accents, punctuation and how initials are spaced (`lib/book-search.ts`). Both also apply to the dashboard's "What did you read?", which uses the same search.
+- **Order (asked by the user):** the chosen books are dragged by a handle (`hooks/use-drag-order.ts`, no library), or moved with the up and down arrows on it. It replaced the select of squares. Empty squares are in the list, and the books between make room instead of two changing places. The list scrolls by itself.
+- **No jump on ticking a book:** the rows contain their checkbox's hidden input, which scrolled the dialog to its top (`BookSearch.tsx`, so also in the dashboard's and the dice's dialogs), and the dialog scrolls by what the list above grew (`hooks/use-steady-scroll.ts`). Both checked in Chromium with the dialog alone.
+- **The 10 wasn't reproduced.** Nothing in the dialog stopped at 10; authors written in different ways are the likely cause, to be confirmed with the user's author.
 
 ## Open questions
 
@@ -161,10 +168,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 3. **F3:** answered, below.
 4. **F3:** answered, below.
 5. **F4:** answered, below.
-6. **F7, asked when the step starts:**
-   - What should change in how the series tracker works?
-   - Which author did you search, and how many of their books should have appeared?
-   - Do the missing books already exist in your library, or did you expect to find books you haven't added?
+6. **F7:** answered, below.
 7. **F5:** answered, below.
 8. **F5:** answered, below.
 
@@ -180,3 +184,5 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 8. F4: only a book tracked in this read opens the form, so a reread stays closed until it's tracked once.
 9. F5: Backspace stops at the hours of the length; it doesn't cross to the position.
 10. F5: the add and edit form's audiobook length works the same way.
+11. F7: "Done" in the second dialog goes back to "Add a series", which saves.
+12. F7: at most 60 books in a series, and up to 60 shown by the search.

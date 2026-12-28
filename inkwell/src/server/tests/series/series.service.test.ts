@@ -19,6 +19,7 @@ const row = (id: string, name: string, position: number, bookCount = 7, books: R
 const potter = row("s1", "Harry Potter", 1, 7, [inSquare(1, "The Philosopher's Stone"), inSquare(3, "The Prisoner of Azkaban"), inSquare(5, "The Order of the Phoenix")]);
 const maas = row("s2", "Sarah J. Maas", 4, 10);
 const details = { name: "Bridgerton", bookCount: 9 };
+const bridgerton = { ...details, books: [] };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -48,19 +49,30 @@ describe("addSeries", () => {
     vi.mocked(model.createTrackedSeries).mockResolvedValue({ id: "new" });
     const full = Array.from({ length: 7 }, (_, index) => row(`f${index}`, `Series ${index}`, index));
     vi.mocked(model.listTrackedSeries).mockResolvedValueOnce([potter, maas]).mockResolvedValue([...full, row("new", "Bridgerton", 9)]);
-    expect(await addSeries("user-1", 2026, details, false)).toBe(2);
-    expect(model.createTrackedSeries).toHaveBeenCalledWith("user-1", { ...details, year: 2026, position: 5 });
+    expect(await addSeries("user-1", 2026, bridgerton, false)).toBe(2);
+    expect(model.createTrackedSeries).toHaveBeenCalledWith("user-1", { ...details, year: 2026, position: 5 }, "tx");
     // More fit on a page of a wider notebook.
     vi.mocked(model.listTrackedSeries).mockResolvedValueOnce([potter, maas]);
-    expect(await addSeries("user-1", 2026, details, true)).toBe(1);
+    expect(await addSeries("user-1", 2026, bridgerton, true)).toBe(1);
   });
 
   it("refuses a year with no journal, a name already there and one too many", async () => {
-    await expect(addSeries("user-1", 1990, details, true)).rejects.toThrow(NotFoundError);
-    await expect(addSeries("user-1", 2026, { ...details, name: "sarah j maas" }, true)).rejects.toThrow("Sarah J. Maas is already on this year's list.");
+    await expect(addSeries("user-1", 1990, bridgerton, true)).rejects.toThrow(NotFoundError);
+    await expect(addSeries("user-1", 2026, { ...bridgerton, name: "sarah j maas" }, true)).rejects.toThrow("Sarah J. Maas is already on this year's list.");
     vi.mocked(model.listTrackedSeries).mockResolvedValue(Array.from({ length: SERIES_PER_YEAR }, (_, index) => row(`${index}`, `Series ${index}`, index)));
-    await expect(addSeries("user-1", 2026, details, true)).rejects.toThrow(ValidationError);
+    await expect(addSeries("user-1", 2026, bridgerton, true)).rejects.toThrow(ValidationError);
     expect(model.createTrackedSeries).not.toHaveBeenCalled();
+  });
+
+  it("adds the books chosen for it with it, only this reader's", async () => {
+    const books = [{ square: 1, bookId: "a" }, { square: 2, bookId: "b" }];
+    vi.mocked(model.createTrackedSeries).mockResolvedValue({ id: "s2" });
+    vi.mocked(findUserBooks).mockResolvedValueOnce([{ id: "a" }, { id: "b" }] as never).mockResolvedValue([{ id: "a" }] as never);
+    await addSeries("user-1", 2026, { ...bridgerton, books }, true);
+    expect(findUserBooks).toHaveBeenCalledWith("user-1", ["a", "b"], "tx");
+    expect(model.replaceSeriesBooks).toHaveBeenCalledExactlyOnceWith("user-1", "s2", books, "tx");
+    await expect(addSeries("user-1", 2026, { ...bridgerton, books }, true)).rejects.toThrow(ValidationError);
+    expect(model.createTrackedSeries).toHaveBeenCalledTimes(1);
   });
 });
 
