@@ -6,7 +6,7 @@ import {
   trackProgress,
 } from "@/server/journal/journal.controller";
 import type { TrackedBook } from "@/types/journal.type";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { expectAccessible } from "../a11y";
@@ -272,8 +272,8 @@ describe("TrackProgress", () => {
 });
 
 describe("“I read today”", () => {
-  const show = (lastReadOn: string | null) => (
-    <TrackProgress book={{ ...book, lastReadOn }}>
+  const show = (lastReadOn: string | null, changes: Partial<TrackedBook> = {}) => (
+    <TrackProgress book={{ ...book, progress: null, lastReadOn, ...changes }}>
       {({ button, form }) => (
         <main>
           {button}
@@ -296,6 +296,66 @@ describe("“I read today”", () => {
     expect(document.activeElement).toBe(toggle());
     await userEvent.click(toggle());
     expect(screen.getByRole("form")).toBeTruthy();
+  });
+
+  it("opens the form at once for a book tracked in this read, on where the reader was", async () => {
+    vi.mocked(markReadToday).mockResolvedValue({});
+    const { rerender } = render(show("2026-01-01", { progress: 25 }));
+    await userEvent.click(readToday());
+    // Not before the day is saved and the book refreshed.
+    expect(screen.queryByRole("form")).toBeNull();
+    rerender(show(localToday(), { progress: 25 }));
+    expect(screen.getByRole("form", { name: "Track progress for Dune" })).toBeTruthy();
+    expect(value("Page you're on")).toBe("80");
+    expect(document.activeElement).toBe(toggle());
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    await expectAccessible();
+    await userEvent.click(toggle());
+    expect(screen.queryByRole("form")).toBeNull();
+  });
+
+  it("stays closed for a book only marked as read before, at 0%", async () => {
+    vi.mocked(markReadToday).mockResolvedValue({});
+    // Tracked in an earlier read, which left the way it was tracked.
+    const { rerender } = render(show("2026-01-01", { progress: 0, trackBy: "PAGE" }));
+    await userEvent.click(readToday());
+    rerender(show(localToday(), { progress: 0, trackBy: "PAGE" }));
+    expect(screen.queryByRole("form")).toBeNull();
+  });
+
+  it("doesn't open for another book picked while it's saving", async () => {
+    let save: (result: object) => void = () => {};
+    vi.mocked(markReadToday).mockReturnValue(new Promise((resolve) => (save = resolve)));
+    const { rerender } = render(show("2026-01-01", { progress: 25 }));
+    await userEvent.click(readToday());
+    rerender(show(localToday(), { id: "ub-2", title: "Emma", progress: 50 }));
+    await act(async () => save({}));
+    expect(screen.queryByRole("form")).toBeNull();
+    // Nor on coming back to the first one.
+    rerender(show(localToday(), { progress: 25 }));
+    expect(screen.queryByRole("form")).toBeNull();
+  });
+
+  it("closes when another book is picked, and stays closed for both", async () => {
+    const { rerender } = render(show(localToday(), { progress: 25 }));
+    await userEvent.click(toggle());
+    expect(screen.getByRole("form")).toBeTruthy();
+    // The same book refreshed isn't another one.
+    rerender(show(localToday(), { progress: 30 }));
+    expect(screen.getByRole("form")).toBeTruthy();
+    rerender(show(localToday(), { id: "ub-2", title: "Emma", progress: 50 }));
+    expect(screen.queryByRole("form")).toBeNull();
+    rerender(show(localToday(), { progress: 30 }));
+    expect(screen.queryByRole("form")).toBeNull();
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("stays closed when a tracked book's day isn't saved", async () => {
+    vi.mocked(markReadToday).mockResolvedValue({ error: "No." });
+    const { rerender } = render(show("2026-01-01", { progress: 25 }));
+    await userEvent.click(readToday());
+    rerender(show(localToday(), { progress: 25 }));
+    expect(screen.queryByRole("form")).toBeNull();
   });
 
   it("says why when it isn't saved", async () => {

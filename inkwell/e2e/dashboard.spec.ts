@@ -60,7 +60,10 @@ test.describe("dashboard with a library", () => {
     // The other project may have logged today first, on the same library.
     const readToday = reading.getByRole("button", { name: "I read today" });
     if (await readToday.isVisible()) await readToday.click();
-    await reading.getByRole("button", { name: "Track progress" }).click();
+    // Open already when the book was tracked before.
+    const track = reading.getByRole("button", { name: "Track progress" });
+    await expect(track).toBeVisible();
+    if ((await track.getAttribute("aria-expanded")) !== "true") await track.click();
     const trackBy = reading.getByRole("combobox", { name: "Track by" });
     await trackBy.click();
     await page.getByRole("option", { name: "Time remaining" }).click();

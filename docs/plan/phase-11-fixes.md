@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md) · [Phase 11](phase-11-journal.md)
 
-🚧 In progress: F1 to F3 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Seven steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
+🚧 In progress: F1 to F4 ✅ built (2026-12-28). Asked by the user on 2026-12-28, to be done before Phase 11 goes on. Seven steps, one at a time, each waiting for the user's OK. A step's open questions (at the end) are answered before it starts.
 
 **Applies to every step**
 
@@ -15,7 +15,7 @@
 | F1 ✅ | Finished shelf by year | answered |
 | F2 ✅ | Percentages rounded down | answered |
 | F3 ✅ | Best streak on the calendar | answered |
-| F4 | "I read today" opens the progress form | question 5 |
+| F4 ✅ | "I read today" opens the progress form | answered |
 | F5 | Time fields move like the date fields | questions 7 and 8 |
 | F6 | The calendar's days | none |
 | F7 | Series tracker | question 6, a talk about how it should work |
@@ -84,7 +84,7 @@ The longest run of days in a row in the year shown, beside the "Reading calendar
 
 ## F4 — "I read today" opens the progress form
 
-Pressing "I read today" on a book that has been tracked before saves the day and opens the "Track progress" form at once. For a book never tracked, it stays as it is: the button becomes "Track progress" and the form stays closed.
+Pressing "I read today" on a book already tracked in this read saves the day and opens the "Track progress" form at once. For any other, it stays as it is: the button becomes "Track progress" and the form stays closed.
 
 1. **`TrackProgress.tsx`:** after `markReadToday` succeeds, open the form for that book if it was tracked. The form appears once the refreshed book says it was read today.
 2. **Focus:** stays on the button, which becomes "Track progress" with `aria-expanded`, and the form scrolls into view as it does now.
@@ -92,6 +92,15 @@ Pressing "I read today" on a book that has been tracked before saves the day and
 4. **Tests:** a tracked book, one never tracked, an error, and changing book while saving.
 
 **Done when:** one press on a tracked book saves the day and shows the form with the last position in it.
+
+✅ Built (2026-12-28). Not yet checked in a browser.
+
+**Outcome (F4)**
+
+- `TrackProgress.tsx` opens the form when the current read has progress above 0%. A book only marked as read, or tracked only in an earlier read, stays closed.
+- **Changing books** closes the form, and it stays closed on coming back (asked by the user on 2026-12-28).
+- **Motion** (asked by the user on 2026-12-28): the form unfolds and folds away, fading, in 0.4 seconds, and the arrow turns with it. The space above it unfolds too, so nothing jumps. None with reduced motion.
+- `e2e/dashboard.spec.ts` no longer presses "Track progress" when the form is already open. Not run: it needs the dev server.
 
 ## F5 — Time fields move like the date fields
 
@@ -138,7 +147,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 2. **F2:** answered, below.
 3. **F3:** answered, below.
 4. **F3:** answered, below.
-5. **F4, "tracked info":** is it any book you've saved progress on, in this read or an earlier one? *Recommended: yes, so a reread opens the form too.*
+5. **F4:** answered, below.
 6. **F7, asked when the step starts:**
    - What should change in how the series tracker works?
    - Which author did you search, and how many of their books should have appeared?
@@ -155,3 +164,4 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 5. F2: the position in a book is rounded down too.
 6. F3: a streak over New Year counts only the days in the year shown.
 7. F3: an icon and "12 days", chosen from examples, and nothing in a year with no days read.
+8. F4: only a book tracked in this read opens the form, so a reread stays closed until it's tracked once.
