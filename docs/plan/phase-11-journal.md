@@ -571,7 +571,7 @@ Two sections built as one step, since each needs the other: the matrix ranks the
 
 - **Build:** the staircase for the year, a row per month from J to D with that month's book, its totals under it, and choosing a square to say which of its two books was liked more.
 - **Data:** `Matrix` (reader, year, kind), `MatrixBook` (its place and read) and `MatrixPair` (the two books and the winner). Totals and places are worked out.
-- **As the year goes:** a month with no pick has an empty row. When a month's book changes, only its pairs are cleared, and the reader is told before.
+- **As the year goes:** a month with no pick has an empty row (in a past year, only if it has a finished book to pick from). When a month's book changes, only its pairs are cleared, and the reader is told before.
 - **Chosen by the user on 2026-12-28:** short month names (Jan, Feb, Mar…) mark the books instead of letters, each with its own color (later shades of one, see the Outcome), and the wins are bars under the staircase, most wins first. The bars were later replaced (see the Outcome).
 - **Letters repeat** in the user's paper one (J for January, June and July), which is why. Squares are always named in full for screen readers ("June or March: March").
 - **On phones** the staircase fits by shrinking to 12 small columns, and the titles go in a list under it.
@@ -580,6 +580,7 @@ Two sections built as one step, since each needs the other: the matrix ranks the
 - **Outcome:** one page. A second one with the wins as bars was built and removed by the user the same day, once the matrix had its counts and ranking. `components/pages/journal/matrix/` (`MatrixPage.tsx`), `lib/matrix-squares.ts`, and `server/matrix/` with its model, service, schema and controller. The months are shades of the palette's blue, from light in January to dark in December (chosen by the user from five options on 2026-12-28).
 - **Changed by the user on 2026-12-28:** true squares, with no heavy border around a month's own, whose name is bold instead. Titles stay on one line beside their month on phones too, so the squares are smaller there (about 23px at 390px wide, 18px at 320px). Clicking a month or its title shows its cover and whole title (`MonthBook.tsx`). The last row counts each month's wins. Under the matrix are the winner's cover and a small bar chart of every book's wins (`MatrixRanking.tsx`), with how many pairs are chosen under the cover, with up to three covers when the first place is shared.
 - **Data, simpler than planned** since there's only one matrix: one table, `MatrixChoice`, a row per pair of reads. The matrix's books are the books of the month.
+- **In a past year, only the months with a finished book to pick from** have a row and a column, whether or not one is picked (asked by the user on 2026-12-28). This year and the next have all twelve. The squares are the same size in both.
 - **A changed month:** its choices are kept but don't count, so they're back if its old book is. The popup on Book of the month says so before.
 - **For the user:** Supabase needs the migration `20261231000000_add_matrix_choices` before the next deploy. It's applied to the local database.
 
@@ -640,11 +641,11 @@ Asked by the user on 2026-12-28. ✅ built.
 
 ## 11i — Reading statistics
 
-A chart by month, the year in numbers, a chart of what was added, then "Then vs now" (asked by the user, 2026-12-26; put in this order by the user on 2026-12-28). Question 6 before 11i4. Charts use shadcn's `ui/chart.tsx` with 11a1's colors.
+A chart by month, the year in numbers, a chart of what was added, the year's records (11i8), then "Then vs now" (asked by the user, 2026-12-26; put in this order by the user on 2026-12-28). Question 6 before 11i4. Charts use shadcn's `ui/chart.tsx` with 11a1's colors.
 
 **The section's first page lists its pages** (asked by the user on 2026-12-28), as the challenges' does: `Contents.tsx` with `of`, each line dotted across to its page number. The bookcase moved to the second page, "Books by month". The others have "All statistics" in the bottom left corner, back to the list, the same button as the challenges' (`BackToList.tsx`).
 
-**Then vs now compares** the number of books, total pages, formats and genres, chosen by the user, and nothing else (authors were removed by the user on 2026-12-28). It's the notebook's year against the one before it, nothing is stored, and there's no migration.
+**Then vs now compares** the number of books, total pages, formats and genres, chosen by the user, and nothing else but the books of the year (11i7) (authors were removed by the user on 2026-12-28). It's the notebook's year against the one before it, nothing is stored, and there's no migration.
 
 ### 11i1 — Books per month, by year
 
@@ -710,6 +711,51 @@ Asked by the user on 2026-12-28: a spread that counts the year, month by month.
 - **Tests:** a genre in only one year, "Other" on both sides, and ties.
 - **Done when:** the four comparisons the user chose are all there.
 - **Outcome (2026-12-28):** ✅ built, `statistics/MirroredBars.tsx`. To fit a phone, it shows the 4 most read genres of both years together and "Other". One deviation: no note that a book in two formats counts in each, since the user removed it from the year in numbers. `stats.model.listComparedReads` reads both years.
+
+### 11i7 — The books of the year
+
+- **Asked by the user on 2026-12-28:** the favorite of this year and the year before, with its cover, title, author, genre and trope, on "Then vs now" itself, only when there is one. Chosen from three drawings: at the end of the page, the covers meeting in the middle.
+- **A year's favorite is its matrix's winner,** by the same rule as the fireworks (`matrix.rules.hasWinner`): every pair chosen, and every month with a book or the year over (kept so by the user). So this year's shows only once it's final.
+- **Outcome (2026-12-28):** ✅ built. `matrix.service.getYearFavorites` and `statistics/YearFavorites.tsx`. With a book to show, the rest of the page gets a little smaller so it all still fits; without one, the page is as before. A year without one says "Not decided yet" or "None chosen".
+
+### 11i8 — The year's records
+
+Asked by the user on 2026-12-28: a page of the year's extremes, such as the fastest read, the longest read and the longest book. In the notebook it's after "Books added" and before "Then vs now", which stays last.
+
+**The records.** The first three are the user's, the others are proposed:
+
+| Record | What it is | Needs |
+|---|---|---|
+| Fastest read | the fewest days from start to finish | both days known |
+| Longest read | the most days from start to finish | both days known |
+| Longest book | the most pages | a page count |
+| Shortest book | the fewest pages | a page count |
+| Longest audiobook | the most hours | the audiobook's length |
+| Longest wait | the most days between getting a book and starting it | the day it was acquired, and the day started |
+| Biggest reading day | the most pages read in one day, with the day and its books | logged progress, and page counts |
+| Busiest month | the most books finished, with the month | the month finished |
+| Longest gap | the most days between finishing one book and the next | the days finished |
+| First and last book | the first and last finished in the year | the days finished |
+| Most read author | the most finished books, 2 or more, as on the dashboard | nothing |
+| On average | days for a book, and pages in a book | the same as the first four |
+
+- **Left out:** the oldest book, since the year stored is the edition's, not when the book was first published ([Phase 11.2](phase-11-2-reviews.md) adds that one). The best streak is already on the reading calendar. The highest rated waits for the ratings of 11.2.
+- **Which reads:** those finished in the year, rereads included. DNF books are in the graveyard (11j).
+- **Days** count the first and the last, as in the reading mosaic, so a book started and finished on the same day took 1 day.
+- **Nothing is guessed:** a read missing what a record needs isn't in it, and a record nobody has is left out rather than shown empty. A record and its opposite need two different books.
+- **Ties** go to the one finished first.
+- **This year** counts up to today, so its records can still change, and "Last book" waits for the year to end.
+- **Choosing a book** opens its page.
+- **Data:** nothing stored, no migration. Pure rules in `stats/year-records.rules.ts`, and `stats.service.getYearRecords` with one query for the reads and one for the progress.
+- **Fits** on one page at 320px with no scrolling, with "All statistics" in the corner. The section's list gets its line.
+- **Tests:** partial dates, the same day, a reread, ties, one book only, no page counts, no progress logged, an acquired date after the start, and a year with nothing.
+- **Done when:** every record shown can be checked against the books' own pages and the dashboard.
+
+Asked when it starts:
+
+1. Which of the proposed records stay? All twelve are too many for one phone page. Recommended: the user's three, shortest book, longest wait, biggest reading day, busiest month and most read author.
+2. Is the fastest read the one with the fewest days (recommended, easy to check), or the most pages a day, so a short book doesn't always win?
+3. Its look, from mocks.
 
 ## 11j — DNF graveyard
 

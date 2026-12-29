@@ -8,7 +8,8 @@ import { expectAccessible } from "../../../a11y";
 vi.mock("@/server/matrix/matrix.controller", () => ({ chooseBook: vi.fn() }));
 
 const TITLES: Record<number, string> = { 1: "Dune", 3: "Emma", 4: "Circe" };
-const matrixOf = (months: number[], choices: MatrixChoice[] = []): Matrix => ({
+const matrixOf = (months: number[], choices: MatrixChoice[] = [], available = months): Matrix => ({
+  available,
   books: months.map((month) => ({ month, book: { readId: `r${month}`, id: `b${month}`, title: TITLES[month], coverUrl: null } })),
   choices,
   places: matrixPlaces(months, choices),
@@ -38,6 +39,15 @@ it("has a row for every month, and squares only between those with a book", asyn
   ]);
   expect(screen.getByRole("button", { name: CHOSEN }).textContent).toBe("Mar");
   expect(screen.getByText("1 of 3 chosen")).toBeTruthy();
+  await expectAccessible();
+});
+
+it("has a row only for the months with a finished book in a past year, picked or not", async () => {
+  render(<MatrixPage year={2025} matrix={matrixOf([1, 3, 4], MATRIX.choices, [1, 3, 4, 9])} isPast />);
+  const rows = within(screen.getByRole("grid", { name: "Matrix of 2025" })).getAllByRole("row");
+  expect(rows).toHaveLength(5);
+  expect(rows.slice(0, 4).map((row) => within(row).getByRole("rowheader").querySelector(".sr-only")?.textContent)).toEqual(["January: Dune", "March: Emma", "April: Circe", "September: no book yet"]);
+  expect(within(rows[4]).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["January: 0", "March: 1", "April: 0", ""]);
   await expectAccessible();
 });
 

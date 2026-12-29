@@ -1,4 +1,3 @@
-import { matrixPairs } from "@/server/matrix/matrix.rules";
 import type { Matrix, MatrixChoice, MatrixPair } from "@/types/matrix.type";
 
 export const samePair = (one: MatrixPair, other: MatrixPair) => one[0] === other[0] && one[1] === other[1];
@@ -25,11 +24,3 @@ export function nextPair(left: readonly MatrixPair[], asked: readonly MatrixPair
 }
 
 export const booksOf = ({ books }: Matrix, pair: MatrixPair) => books.filter(({ month }) => pair.includes(month));
-
-// Whether the year has its winner: one book alone in first place, with every pair chosen
-// and no more books to come, as every month has one or the year is over.
-export function hasWinner({ books, choices, places }: Matrix, year: number, today: string) {
-  const isWhole = books.length === 12 || Number(today.slice(0, 4)) > year;
-  const areAllChosen = choices.length > 0 && choices.length === matrixPairs(books.map(({ month }) => month)).length;
-  return isWhole && areAllChosen && places.filter(({ place }) => place === 1).length === 1;
-}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { matrixChoices, matrixPairs, matrixPlaces, toStoredChoice } from "@/server/matrix/matrix.rules";
-import type { MatrixChoice } from "@/types/matrix.type";
+import { hasWinner, matrixChoices, matrixPairs, matrixPlaces, toStoredChoice } from "@/server/matrix/matrix.rules";
+import type { Matrix, MatrixChoice, MatrixPair } from "@/types/matrix.type";
 
 const upTo = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
 // "2>1": the second month's book was liked more than the first's.
@@ -68,4 +68,25 @@ describe("stored choices", () => {
   it("leaves out those of a book that isn't its month's anymore", () => {
     expect(matrixChoices(books, [toStoredChoice("z", "gone"), toStoredChoice("gone", "a")])).toEqual([]);
   });
+});
+
+const matrixOf = (count: number, winnerOf: (pair: MatrixPair) => number, unchosen = 0): Matrix => {
+  const months = Array.from({ length: count }, (_, index) => index + 1);
+  const chosen: MatrixChoice[] = matrixPairs(months).slice(unchosen).map((pair) => ({ pair, winner: winnerOf(pair) }));
+  const books = months.map((month) => ({ month, book: { readId: `r${month}`, id: `b${month}`, title: "Dune", coverUrl: null } }));
+  return { available: months, books, choices: chosen, places: matrixPlaces(months, chosen) };
+};
+const later = (pair: MatrixPair) => pair[1];
+// Each of three wins once.
+const circle = (pair: MatrixPair) => (String(pair) === "1,3" ? 1 : pair[1]);
+
+it.each([
+  ["with a book for every month, the year not over", matrixOf(12, later), "2026-12-28", true],
+  ["with fewer once the year is over", matrixOf(3, later), "2027-01-01", true],
+  ["with fewer while more can come", matrixOf(3, later), "2026-12-31", false],
+  ["with a pair left", matrixOf(12, later, 1), "2027-01-01", false],
+  ["with a shared first place", matrixOf(3, circle), "2027-01-01", false],
+  ["with one book, and nothing to choose", matrixOf(1, later), "2027-01-01", false],
+])("says if 2026 has its winner %s", (_, matrix, today, expected) => {
+  expect(hasWinner(matrix, 2026, today)).toBe(expected);
 });

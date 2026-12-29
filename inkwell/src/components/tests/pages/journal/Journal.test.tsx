@@ -5,7 +5,7 @@ import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
 import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
-import { getMatrix } from "@/server/matrix/matrix.service";
+import { getMatrix, getYearFavorites } from "@/server/matrix/matrix.service";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { getChallenges, getStartedCards } from "@/server/challenges/challenge.service";
 import { requireUser } from "@/server/auth/auth.guard";
@@ -34,7 +34,7 @@ vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFi
 vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedCards: vi.fn(), getTropeGenres: vi.fn() }));
 vi.mock("@/server/challenges/challenge.controller", () => ({}));
 vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
-vi.mock("@/server/matrix/matrix.service", () => ({ getMatrix: vi.fn() }));
+vi.mock("@/server/matrix/matrix.service", () => ({ getMatrix: vi.fn(), getYearFavorites: vi.fn() }));
 vi.mock("@/server/matrix/matrix.controller", () => ({ chooseBook: vi.fn() }));
 vi.mock("@/server/favorites/favorites.controller", () => ({ pickMonthBook: vi.fn() }));
 vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn(), countUnfinished: vi.fn() }));
@@ -82,6 +82,7 @@ beforeEach(() => {
   vi.mocked(getFinishedCount).mockResolvedValue(0);
   vi.mocked(getFinishedYears).mockResolvedValue([]);
   vi.mocked(getBooksAdded).mockResolvedValue([{ year: 2026, total: 1, formats: { EBOOK: 1, PHYSICAL: 0, AUDIO: 0 } }]);
+  vi.mocked(getYearFavorites).mockResolvedValue([]);
   vi.mocked(getThenVsNow).mockResolvedValue({
     books: { now: 2, before: 1, whole: 3 },
     pages: { now: 500, before: 300, whole: 900 },
@@ -95,7 +96,7 @@ beforeEach(() => {
   vi.mocked(getChallenges).mockResolvedValue([]);
   vi.mocked(getStartedCards).mockResolvedValue([]);
   vi.mocked(getMonthFavorites).mockResolvedValue([]);
-  vi.mocked(getMatrix).mockResolvedValue({ books: [], choices: [], places: [] });
+  vi.mocked(getMatrix).mockResolvedValue({ available: [], books: [], choices: [], places: [] });
   vi.mocked(getYearGoals).mockResolvedValue({ year: null, month: null, day: null });
   const tbr = (total: number) => Array(12).fill({ initial: total, added: 0, removed: 0, total, isEstimate: false });
   vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
@@ -357,6 +358,7 @@ describe("the journal", () => {
     expect(papers()).toEqual(["Books added", "Then vs now"]);
     expect(screen.getByRole("list", { name: "Years" })).toBeTruthy();
     expect(getThenVsNow).toHaveBeenCalledWith("user-1", 2026);
+    expect(getYearFavorites).toHaveBeenCalledWith("user-1", [2025, 2026]);
     expect(screen.getByRole("list", { name: "Books and pages" })).toBeTruthy();
     await expectAccessible();
     compared.unmount();

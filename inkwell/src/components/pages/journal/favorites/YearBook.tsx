@@ -1,6 +1,5 @@
-import { hasWinner } from "@/lib/matrix-pairs";
 import { journalPath } from "@/lib/journal-pages";
-import { matrixPairs } from "@/server/matrix/matrix.rules";
+import { hasWinner, matrixPairs } from "@/server/matrix/matrix.rules";
 import type { Matrix } from "@/types/matrix.type";
 import Link from "next/link";
 

@@ -1,16 +1,22 @@
 import type { ComparedBar } from "@/types/stats.type";
 import { cn } from "cn";
 
+// The heading of a comparison, and how it is with less room.
+export const BARS_TITLE = "mt-2 mb-1 border-b text-center text-lg leading-5.5 font-bold";
+export const BARS_TITLE_TIGHT = "mt-1 mb-0.5 text-base leading-4.5";
+
 const Side = ({
   count,
   most,
   color,
   isLeft = false,
+  isTight,
 }: Readonly<{
   count: number;
   most: number;
   color: string;
   isLeft?: boolean;
+  isTight: boolean;
 }>) => (
   <span
     className={cn(
@@ -26,7 +32,7 @@ const Side = ({
           backgroundColor: color,
         }}
         className={cn(
-          "h-4 shrink-0",
+          isTight ? "h-3 shrink-0" : "h-4 shrink-0",
           isLeft ? "rounded-l-xs" : "rounded-r-xs",
         )}
       />
@@ -45,11 +51,13 @@ export const MirroredBars = ({
   years,
   colors,
   rows,
+  isTight = false,
 }: Readonly<{
   title: string;
   years: { before: number; now: number };
   colors: { before: string; now: string };
   rows: ComparedBar[];
+  isTight?: boolean;
 }>) => {
   if (rows.length === 0) return null;
   const most = Math.max(...rows.flatMap(({ before, now }) => [before, now]));
@@ -57,13 +65,13 @@ export const MirroredBars = ({
     <>
       <p
         aria-hidden
-        className='mt-2 mb-1 border-b text-center text-lg leading-5.5 font-bold'
+        className={cn(BARS_TITLE, isTight && BARS_TITLE_TIGHT)}
       >
         {title}
       </p>
       <ul
         aria-label={title}
-        className='text-lg leading-5.5'
+        className={isTight ? "text-base leading-4" : "text-lg leading-5.5"}
       >
         {rows.map(({ name, before, now }) => (
           <li key={name}>
@@ -74,16 +82,16 @@ export const MirroredBars = ({
               aria-hidden
               className='grid grid-cols-[1fr_6.75rem_1fr] items-center gap-1 @4xl:grid-cols-[1fr_8.5rem_1fr]'
             >
-              <Side count={before} most={most} color={colors.before} isLeft />
+              <Side count={before} most={most} color={colors.before} isLeft isTight={isTight} />
               <span
                 className={cn(
                   "truncate text-center",
-                  name.length > 15 && "text-base leading-5.5",
+                  name.length > 15 && (isTight ? "text-sm leading-4" : "text-base leading-5.5"),
                 )}
               >
                 {name}
               </span>
-              <Side count={now} most={most} color={colors.now} />
+              <Side count={now} most={most} color={colors.now} isTight={isTight} />
             </span>
           </li>
         ))}

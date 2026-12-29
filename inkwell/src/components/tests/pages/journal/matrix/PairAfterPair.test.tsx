@@ -12,6 +12,7 @@ vi.mock("@/server/matrix/matrix.controller", () => ({ chooseBook: vi.fn() }));
 const TITLES: Record<number, string> = { 1: "Dune", 3: "Emma", 4: "Circe" };
 const MONTHS = [1, 3, 4];
 const matrixOf = (choices: MatrixChoice[] = []): Matrix => ({
+  available: MONTHS,
   books: MONTHS.map((month) => ({ month, book: { readId: `r${month}`, id: `b${month}`, title: TITLES[month], coverUrl: null } })),
   choices,
   places: matrixPlaces(MONTHS, choices),

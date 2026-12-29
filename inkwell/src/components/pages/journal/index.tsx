@@ -6,7 +6,7 @@ import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
 import type { Challenge, TropeGenre } from "@/types/challenges.type";
 import type { MonthFavorite } from "@/types/favorites.type";
 import type { JournalPage, TrackerDay } from "@/types/journal.type";
-import type { Matrix } from "@/types/matrix.type";
+import type { Matrix, YearFavorite } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
 import type { AddedYear, FinishedYear, Mosaic, ThenVsNow as Comparison, YearNumbers } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
@@ -51,6 +51,7 @@ const PageContent = ({
   yearNumbers,
   addedYears,
   thenVsNow,
+  yearFavorites = [],
   isWide,
 }: Readonly<{
   year: number;
@@ -71,6 +72,7 @@ const PageContent = ({
   yearNumbers?: YearNumbers;
   addedYears?: AddedYear[];
   thenVsNow?: Comparison;
+  yearFavorites?: YearFavorite[];
   isWide: boolean;
 }>) => {
   const isPast = isPastYear(year);
@@ -126,7 +128,7 @@ const PageContent = ({
         {page.number === 2 && <BooksPerMonth year={year} finished={finishedYears} />}
         {page.number === 3 && <NumbersTable year={year} numbers={yearNumbers} />}
         {page.number === 4 && <BooksAdded year={year} years={addedYears} />}
-        {page.number === 5 && <ThenVsNow year={year} compared={thenVsNow} />}
+        {page.number === 5 && <ThenVsNow year={year} compared={thenVsNow} favorites={yearFavorites} />}
         <BackToList year={year} slug={page.section.slug}>
           All statistics
         </BackToList>
@@ -134,7 +136,7 @@ const PageContent = ({
     );
   }
   if (page.section.slug === "matrix" && matrix) {
-    return <MatrixPage year={year} matrix={matrix} />;
+    return <MatrixPage year={year} matrix={matrix} isPast={isPast} />;
   }
   return <p className='text-center'>This page is still to be written.</p>;
 };
@@ -161,6 +163,7 @@ export const Journal = ({
   yearNumbers,
   addedYears,
   thenVsNow,
+  yearFavorites = [],
   isWide = false,
 }: Readonly<{
   year: number;
@@ -186,6 +189,7 @@ export const Journal = ({
   yearNumbers?: YearNumbers;
   addedYears?: AddedYear[];
   thenVsNow?: Comparison;
+  yearFavorites?: YearFavorite[];
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
@@ -215,6 +219,7 @@ export const Journal = ({
         yearNumbers={yearNumbers}
         addedYears={addedYears}
         thenVsNow={thenVsNow}
+        yearFavorites={yearFavorites}
         isWide={isWide}
       />,
     ]),

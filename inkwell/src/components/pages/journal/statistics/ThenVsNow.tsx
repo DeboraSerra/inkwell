@@ -8,7 +8,10 @@ import type {
   ThenVsNow as Comparison,
   ListedBook,
 } from "@/types/stats.type";
+import type { YearFavorite } from "@/types/matrix.type";
+import { cn } from "cn";
 import { MirroredBars } from "./MirroredBars";
+import { YearFavorites } from "./YearFavorites";
 
 // More in one pile would be too thin to tell apart.
 const MOST_IN_PILE = 25;
@@ -16,6 +19,7 @@ const MOST_IN_PILE = 25;
 // A book's height when there's room, and the room its year's text needs.
 const BOOK_REM = 0.75;
 const TEXT_REM = 7.5;
+const TIGHT_TEXT_REM = 5.75;
 
 const BEFORE = "var(--color-anzac-400)";
 const NOW = "var(--foreground)";
@@ -55,6 +59,7 @@ const YearPile = ({
   missing,
   most,
   color,
+  isTight,
 }: Readonly<{
   year: number;
   books: number;
@@ -62,16 +67,22 @@ const YearPile = ({
   missing: ListedBook[];
   most: number;
   color: string;
+  isTight: boolean;
 }>) => (
   <li className='flex min-h-0 items-end gap-2 px-1 @xs:justify-center'>
     <Pile count={books} most={most} color={color} />
-    <span className='flex min-w-11 flex-col pb-1.5 text-base leading-4'>
-      <span className='text-xl leading-6 font-bold'>{year}</span>{" "}
-      <span className='text-4xl leading-8 font-bold'>
+    <span
+      className={cn(
+        "flex min-w-11 flex-col pb-1.5 text-base leading-4",
+        isTight && "pb-0.5 text-sm leading-3",
+      )}
+    >
+      <span className={cn("text-xl leading-6 font-bold", isTight && "text-lg leading-4.5")}>{year}</span>{" "}
+      <span className={cn("text-4xl leading-8 font-bold", isTight && "text-3xl leading-6.5")}>
         {books.toLocaleString("en-US")}
       </span>{" "}
       <span>{books === 1 ? "book" : "books"}</span>{" "}
-      <span className='relative w-max text-lg leading-6 font-bold @xs:text-xl'>
+      <span className={cn("relative w-max text-lg leading-6 font-bold", isTight ? "leading-4.5" : "@xs:text-xl")}>
         {pages === null ? (
           <>
             <span aria-hidden>–</span>
@@ -97,16 +108,23 @@ const Difference = ({
   unit,
   year,
   byDay = "",
+  isTight,
 }: Readonly<{
   compared: Compared;
   unit: "book" | "page";
   year: number;
   byDay?: string;
+  isTight: boolean;
 }>) => {
   const difference = differenceText(compared, unit);
   const isPart = year >= currentYear() && compared.whole !== null;
   return (
-    <p className='text-center text-sm leading-5 whitespace-nowrap @xs:text-lg @xs:leading-5.5'>
+    <p
+      className={cn(
+        "text-center text-sm whitespace-nowrap",
+        isTight ? "leading-4 @xs:text-base @xs:leading-4.5" : "leading-5 @xs:text-lg @xs:leading-5.5",
+      )}
+    >
       {difference ? `${difference}${byDay}` : `no ${unit}s to compare`}
       {isPart && (
         <span className='text-muted-foreground'>
@@ -132,7 +150,13 @@ function nothingText(year: number) {
 export const ThenVsNow = ({
   year,
   compared: { books, pages, missing, formats, genres },
-}: Readonly<{ year: number; compared: Comparison }>) => {
+  favorites = [],
+}: Readonly<{
+  year: number;
+  compared: Comparison;
+  // Those of the two years that have one.
+  favorites?: YearFavorite[];
+}>) => {
   if (books.before === null) {
     return (
       <p className='text-center text-lg text-balance text-muted-foreground'>
@@ -140,6 +164,8 @@ export const ThenVsNow = ({
       </p>
     );
   }
+  // Everything is a little smaller to leave room for the covers.
+  const isTight = favorites.length > 0;
   const now = books.now ?? 0;
   const most = Math.max(1, now, books.before);
   const tallest = Math.ceil(most / booksPerSpine(most, MOST_IN_PILE));
@@ -151,7 +177,7 @@ export const ThenVsNow = ({
         aria-label='Books and pages'
         // No taller than the piles, so they start right under the title.
         style={{
-          maxHeight: `${Math.min(14, Math.max(TEXT_REM, tallest * BOOK_REM + 0.25))}rem`,
+          maxHeight: `${Math.min(14, Math.max(isTight ? TIGHT_TEXT_REM : TEXT_REM, tallest * BOOK_REM + 0.25))}rem`,
         }}
         className='grid min-h-0 grow grid-cols-2 grid-rows-1 border-b-4 border-(--shelf)'
       >
@@ -162,6 +188,7 @@ export const ThenVsNow = ({
           missing={missing.before}
           most={most}
           color={BEFORE}
+          isTight={isTight}
         />
         <YearPile
           year={year}
@@ -170,20 +197,23 @@ export const ThenVsNow = ({
           missing={missing.now}
           most={most}
           color={NOW}
+          isTight={isTight}
         />
       </ul>
-      <div className='shrink-0 pt-1.5'>
-        <div className="mb-5">
+      <div className={cn("shrink-0 pt-1.5", isTight && "pt-0.5")}>
+        <div className={cn("mb-5", isTight && "mb-1")}>
           <Difference
             compared={books}
             unit='book'
             year={year}
             byDay={year < currentYear() ? "" : " by this day"}
+            isTight={isTight}
           />
-          <Difference compared={pages} unit='page' year={year} />
+          <Difference compared={pages} unit='page' year={year} isTight={isTight} />
         </div>
         <MirroredBars
           title='Formats'
+          isTight={isTight}
           years={years}
           colors={colors}
           rows={formats.map(({ of, ...counts }) => ({
@@ -193,6 +223,7 @@ export const ThenVsNow = ({
         />
         <MirroredBars
           title='Genres'
+          isTight={isTight}
           years={years}
           colors={colors}
           rows={genres.map(({ of, ...counts }) => ({
@@ -200,6 +231,13 @@ export const ThenVsNow = ({
             ...counts,
           }))}
         />
+        {isTight && (
+          <YearFavorites
+            year={year}
+            favorites={favorites}
+            isPast={year < currentYear()}
+          />
+        )}
       </div>
     </div>
   );

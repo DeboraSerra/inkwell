@@ -3,7 +3,7 @@
 import { BookCover } from "@/components/common/BookCover";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToday } from "@/hooks/useToday";
-import { hasWinner } from "@/lib/matrix-pairs";
+import { hasWinner } from "@/server/matrix/matrix.rules";
 import { MONTHS, shortMonth } from "@/lib/month-names";
 import type { MonthFavorite } from "@/types/favorites.type";
 import type { Matrix } from "@/types/matrix.type";

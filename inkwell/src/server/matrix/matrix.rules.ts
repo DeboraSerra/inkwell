@@ -1,4 +1,4 @@
-import type { MatrixBook, MatrixChoice, MatrixPair, MatrixPlace, StoredMatrixChoice } from "@/types/matrix.type";
+import type { Matrix, MatrixBook, MatrixChoice, MatrixPair, MatrixPlace, StoredMatrixChoice } from "@/types/matrix.type";
 
 // The book matrix (Phase 11h3): the books of a year's months, each against every other.
 // A month stands for its book. Pure functions with no I/O.
@@ -47,4 +47,12 @@ export function matrixChoices(books: readonly MatrixBook[], stored: readonly Sto
     if (first === undefined || second === undefined) return [];
     return [{ pair: first < second ? [first, second] : [second, first], winner: isFirstLiked ? first : second }];
   });
+}
+
+// Whether the year has its winner: one book alone in first place, with every pair chosen
+// and no more books to come, as every month has one or the year is over.
+export function hasWinner({ books, choices, places }: Matrix, year: number, today: string) {
+  const isWhole = books.length === 12 || Number(today.slice(0, 4)) > year;
+  const areAllChosen = choices.length > 0 && choices.length === matrixPairs(books.map(({ month }) => month)).length;
+  return isWhole && areAllChosen && places.filter(({ place }) => place === 1).length === 1;
 }

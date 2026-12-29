@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ThenVsNow } from "@/components/pages/journal/statistics/ThenVsNow";
+import type { YearFavorite } from "@/types/matrix.type";
 import type { ThenVsNow as Comparison } from "@/types/stats.type";
 import { expectAccessible } from "../../../a11y";
 
@@ -11,11 +12,12 @@ const COMPARED: Comparison = {
   formats: [{ of: "EBOOK", now: 3, before: 1 }, { of: null, now: 0, before: 1 }],
   genres: [{ of: "Fantasy", now: 2, before: 1 }, { of: null, now: 1, before: 0 }],
 };
-const show = (year: number, fields: Partial<Comparison> = {}) =>
+const favorite = (year: number, title: string): YearFavorite => ({ year, id: `b${year}`, title, authors: ["Jane Austen", "Ann Leckie"], coverUrl: null, genre: "Classics", trope: null });
+const show = (year: number, fields: Partial<Comparison> = {}, favorites?: YearFavorite[]) =>
   render(
     <main>
       <h1>Then vs now</h1>
-      <ThenVsNow year={year} compared={{ ...COMPARED, ...fields }} />
+      <ThenVsNow year={year} compared={{ ...COMPARED, ...fields }} favorites={favorites} />
     </main>,
   );
 const lines = (name: string) =>
@@ -63,4 +65,28 @@ it.each([
   show(year, { books: { now: 1, before: null, whole: null } });
   expect(screen.getByText(text)).toBeTruthy();
   expect(screen.queryByRole("list")).toBeNull();
+});
+
+const favorites = () => within(screen.getByRole("list", { name: "Books of the year" })).getAllByRole("listitem");
+
+it("has the book of each year, with a link to it", async () => {
+  show(2026, {}, [favorite(2026, "Emma"), favorite(2025, "Circe")]);
+  const [before, now] = favorites();
+  expect(before.textContent).toMatch(/^2025: .*Circe Jane Austen, Ann Leckie Classics/);
+  expect(within(now).getByRole("link", { name: "Emma" }).getAttribute("href")).toBe("/books/b2026");
+  await expectAccessible();
+});
+
+it.each([
+  [2026, favorite(2025, "Circe"), 1, "2026: Not decided yet"],
+  [2026, favorite(2026, "Emma"), 0, "2025: None chosen"],
+  [2025, favorite(2024, "Circe"), 1, "2025: None chosen"],
+])("says when one of the years of %i has no book", (year, one, place, text) => {
+  show(year, {}, [one]);
+  expect(favorites()[place].textContent).toBe(text);
+});
+
+it("leaves out the books of the year when neither has one", () => {
+  show(2026);
+  expect(screen.queryByText("Books of the year")).toBeNull();
 });

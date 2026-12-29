@@ -12,7 +12,7 @@ import { getChallenges, getStartedCards, getTropeGenres } from "@/server/challen
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { getYearGoals } from "@/server/goals/goal.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
-import { getMatrix } from "@/server/matrix/matrix.service";
+import { getMatrix, getYearFavorites } from "@/server/matrix/matrix.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { describeJournals, getCoverMessage } from "@/server/notebook/notebook.service";
 import { SERIES_PER_YEAR, seriesPages } from "@/server/series/series.rules";
@@ -148,6 +148,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     yearNumbers,
     addedYears,
     thenVsNow,
+    yearFavorites,
   ] = await Promise.all([
       nearby.some(({ isCover }) => isCover)
         ? getCoverMessage(user.id, known)
@@ -185,6 +186,9 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       nearby.some(({ section }) => section?.slug === "statistics")
         ? getThenVsNow(user.id, known)
         : undefined,
+      nearby.some(({ section }) => section?.slug === "statistics")
+        ? getYearFavorites(user.id, [known - 1, known])
+        : undefined,
     ]);
   return (
     <Journal
@@ -207,6 +211,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       yearNumbers={yearNumbers}
       addedYears={addedYears}
       thenVsNow={thenVsNow}
+      yearFavorites={yearFavorites}
       isWide={isWide}
     />
   );

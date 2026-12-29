@@ -18,6 +18,7 @@ const open = async (label: string, title: string) => {
 };
 
 const matrixOf = (choices: MatrixChoice[], months: ReturnType<typeof book>[] = [dune, emma, circe]): Matrix => ({
+  available: [],
   books: months.map((one, index) => ({ month: index + 1, book: one })),
   choices,
   places: matrixPlaces(months.map((_, index) => index + 1), choices),

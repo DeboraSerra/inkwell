@@ -15,7 +15,11 @@ export type StoredMatrixChoice = { firstReadId: string; secondReadId: string; is
 // A month with its book.
 export type MatrixBook = { month: number; book: FinishedBook };
 
-// The year's matrix. `places` are from first to last.
-export type Matrix = { books: MatrixBook[]; choices: MatrixChoice[]; places: MatrixPlace[] };
+// The year's matrix. `available` are the months with a finished book to pick from, whether
+// or not one is picked, and `places` are from first to last.
+export type Matrix = { available: number[]; books: MatrixBook[]; choices: MatrixChoice[]; places: MatrixPlace[] };
 
 export type ChooseBookResult = { error?: string };
+
+// A year's favorite, the winner of its matrix, with the reader's own details over the catalog's.
+export type YearFavorite = { year: number; id: string; title: string; authors: string[]; coverUrl: string | null; genre: string | null; trope: string | null };
