@@ -101,7 +101,7 @@ const PageContent = ({
     return <Page year={year} challenge={challenge} />;
   }
   if (page.section.slug === "favorites" && favorites) {
-    return <MonthFavorites year={year} favorites={favorites} compared={matrix?.choices.flatMap(({ pair }) => pair)} />;
+    return <MonthFavorites year={year} favorites={favorites} matrix={matrix} />;
   }
   if (page.section.slug === "matrix" && matrix) {
     return <MatrixPage year={year} matrix={matrix} />;

@@ -611,6 +611,8 @@ Decided by the user on 2026-12-28: the matrix's winner, with no bracket.
 - **Build:** a large place for the winner on 11h2's page, with a link to the matrix. Until every pair is chosen it says how many are left.
 - **Tests:** an unfinished matrix, a finished one, a shared first place, and a pick changed afterwards.
 - **Done when:** finishing the matrix shows the winner here.
+- **Chosen by the user on 2026-12-28:** the winner is marked where it hangs, instead of a large place that would shrink the twelve covers.
+- **Outcome (2026-12-28):** ✅ built. The winner's cover has a gold ribbon (`favorites/Rosette.tsx`) and glow, and a line under the months (`favorites/YearBook.tsx`) says "Book of the year: …" with a link to the matrix. Until there's a winner, by the same rule as the matrix's fireworks (`hasWinner`), it says how many pairs are left, or only links to the matrix when none are.
 
 ### 11h8 — The A to L matrix
 

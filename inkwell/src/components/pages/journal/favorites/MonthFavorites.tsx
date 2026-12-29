@@ -2,12 +2,17 @@
 
 import { BookCover } from "@/components/common/BookCover";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useToday } from "@/hooks/useToday";
+import { hasWinner } from "@/lib/matrix-pairs";
 import { MONTHS, shortMonth } from "@/lib/month-names";
 import type { MonthFavorite } from "@/types/favorites.type";
+import type { Matrix } from "@/types/matrix.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import { useState } from "react";
 import { MonthChoice } from "./MonthChoice";
+import { Rosette } from "./Rosette";
+import { YearBook } from "./YearBook";
 
 const PER_STRING = 4;
 const STRINGS = [0, 1, 2];
@@ -24,18 +29,35 @@ const TITLE = "[&>span]:px-[9%] [&>span>span]:text-[max(0.5rem,13.5cqw)]";
 
 // A month's place on the string: its book, an empty one to choose it, or a blank
 // sheet while there is nothing to choose from.
-const Hanging = ({ favorite: { pick, books } }: Readonly<{ favorite: MonthFavorite }>) => {
-  if (pick) return <BookCover src={pick.coverUrl} title={pick.title} isTitleLarge className={cn(SHEET, TITLE, "shadow-md")} width={100} height={150} />;
+const Hanging = ({ favorite: { pick, books }, isWinner }: Readonly<{ favorite: MonthFavorite; isWinner: boolean }>) => {
+  if (pick) {
+    return (
+      <span className={cn(SHEET, "relative")}>
+        <BookCover
+          src={pick.coverUrl}
+          title={pick.title}
+          isTitleLarge
+          className={cn("size-full", TITLE, isWinner ? "shadow-[0_0_0.75rem_0.25rem_var(--color-anzac-400)]" : "shadow-md")}
+          width={100}
+          height={150}
+        />
+        {isWinner && <Rosette className='absolute -right-2 -bottom-3 w-[46%]' />}
+      </span>
+    );
+  }
   if (books.length === 0) return <span className={cn(SHEET, "rounded-sm bg-border/50")} />;
   return <span className={cn(SHEET, "flex items-center justify-center rounded-sm border-[1.5px] border-dashed border-accent bg-card text-base text-accent @max-xs:text-sm")}>Choose</span>;
 };
 
 // The books of the month (11h2): the year's covers pegged to three strings, chosen by the
-// user. Clicking a month picks its book, or changes it, any time. `compared` are the
-// months with choices on the matrix.
-export const MonthFavorites = ({ year, favorites, compared = [] }: Readonly<{ year: number; favorites: MonthFavorite[]; compared?: number[] }>) => {
+// user. Clicking a month picks its book, or changes it, any time. The matrix's winner, the
+// book of the year, is marked on its string (11h7), also chosen by the user.
+export const MonthFavorites = ({ year, favorites, matrix }: Readonly<{ year: number; favorites: MonthFavorite[]; matrix?: Matrix }>) => {
   // One popup for all the months.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
+  const today = useToday();
+  const winner = matrix && hasWinner(matrix, year, today) ? matrix.places[0].month : undefined;
+  const isCompared = (month: number) => matrix?.choices.some(({ pair }) => pair.includes(month)) ?? false;
   return (
     <>
       <div className='relative h-[calc(var(--row)*3)] [--row:calc((27.5rem+var(--page-extra))/3)] @4xl:[--row:calc((28rem+var(--page-extra))/3)]'>
@@ -59,7 +81,7 @@ export const MonthFavorites = ({ year, favorites, compared = [] }: Readonly<{ ye
             const hanging = (
               <>
                 <span aria-hidden className='absolute -top-0.5 z-10 h-4 w-1.5 rounded-xs border-r-2 border-anzac-600 bg-anzac-500' />
-                <Hanging favorite={favorite} />
+                <Hanging favorite={favorite} isWinner={month === winner} />
                 <span aria-hidden className='mt-0.5 text-lg leading-5 @4xl:text-xl @4xl:leading-6'>
                   {shortMonth(name)}
                 </span>
@@ -71,7 +93,7 @@ export const MonthFavorites = ({ year, favorites, compared = [] }: Readonly<{ ye
                   <PopoverTrigger
                     handle={popup}
                     payload={month}
-                    aria-label={`${name}: ${pick?.title ?? "choose a book"}`}
+                    aria-label={`${name}: ${pick?.title ?? "choose a book"}${month === winner ? ", the book of the year" : ""}`}
                     className={cn(place, "relative cursor-pointer focus-ring data-popup-open:bg-anzac-300/20 hover:bg-anzac-300/20")}
                   >
                     {hanging}
@@ -87,12 +109,13 @@ export const MonthFavorites = ({ year, favorites, compared = [] }: Readonly<{ ye
           })}
         </ol>
       </div>
+      {matrix && <YearBook year={year} matrix={matrix} today={today} />}
       <Popover handle={popup}>
         {({ payload }) => {
           const favorite = favorites.find(({ month }) => month === payload);
           return (
             <PopoverContent className='max-h-(--available-height) w-64 overflow-y-auto'>
-              {favorite && <MonthChoice year={year} favorite={favorite} isCompared={compared.includes(favorite.month)} onDone={() => popup.close()} />}
+              {favorite && <MonthChoice year={year} favorite={favorite} isCompared={isCompared(favorite.month)} onDone={() => popup.close()} />}
             </PopoverContent>
           );
         }}
