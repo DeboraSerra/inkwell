@@ -131,6 +131,13 @@ describe("stats.model", () => {
     expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
   });
 
+  it("lists only this reader's finished reads in a period to compare years", async () => {
+    const [from, to] = [new Date("2025-01-01"), new Date("2026-12-31")];
+    await model.listComparedReads("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+  });
+
   it("lists only this reader's finished reads in a period for the year in numbers", async () => {
     const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
     await model.listNumberedReads("user-1", from, to);

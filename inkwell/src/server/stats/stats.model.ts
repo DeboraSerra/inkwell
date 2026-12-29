@@ -143,9 +143,27 @@ export function listFinishedAuthors(userId: string, from: Date, to: Date, db: Db
   });
 }
 
-// When each finished read ended, and its book with its page count, the reader's own details and the
+// Each finished read's book with its page count, the reader's own details and the
 // catalog's. The same reads as countFinishedReads.
 export function listFinishedPages(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+    select: {
+      userBook: {
+        select: {
+          id: true,
+          coverUrl: true,
+          pageCount: true,
+          book: { select: { title: true, coverUrl: true, pageCount: true } },
+        },
+      },
+    },
+  });
+}
+
+// What "Then vs now" compares of each finished read (11i4). The same reads as
+// countFinishedReads.
+export function listComparedReads(userId: string, from: Date, to: Date, db: Db = prisma) {
   return db.readThrough.findMany({
     where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
     select: {
@@ -156,7 +174,17 @@ export function listFinishedPages(userId: string, from: Date, to: Date, db: Db =
           id: true,
           coverUrl: true,
           pageCount: true,
-          book: { select: { title: true, coverUrl: true, pageCount: true } },
+          formats: true,
+          genreEdited: true,
+          genre: { select: { name: true } },
+          book: {
+            select: {
+              title: true,
+              coverUrl: true,
+              pageCount: true,
+              genres: { select: { source: true, createdAt: true, genre: { select: { name: true } } } },
+            },
+          },
         },
       },
     },

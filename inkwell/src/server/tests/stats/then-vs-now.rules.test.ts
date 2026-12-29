@@ -7,6 +7,8 @@ const read = (endedAt: string, fields: Partial<ComparedRead> = {}): ComparedRead
   endedAtPrecision: "DAY",
   book: { id: endedAt, title: endedAt, coverUrl: null },
   pageCount: 100,
+  formats: [],
+  genre: null,
   ...fields,
 });
 const split = (reads: ComparedRead[], year: number, now: string) => {
@@ -54,10 +56,10 @@ describe("comparedReads", () => {
 describe("thenVsNow", () => {
   it("adds up the books and pages of both years, with the books whose pages aren't known", () => {
     const [known, unknown] = [read("2025-01-05"), read("2025-08-05", { pageCount: null })];
-    expect(thenVsNow({ now: [read("2026-01-02", { pageCount: 250 })], before: [known], whole: [known, unknown] })).toEqual({
+    expect(thenVsNow({ now: [read("2026-01-02", { pageCount: 250 })], before: [known], whole: [known, unknown] })).toMatchObject({
       books: { now: 1, before: 1, whole: 2 },
       pages: { now: 250, before: 100, whole: 100 },
-      missing: { now: [], whole: [unknown.book] },
+      missing: { now: [], before: [] },
     });
   });
 
@@ -71,5 +73,35 @@ describe("thenVsNow", () => {
     const unknown = read("2025-01-05", { pageCount: null });
     expect(thenVsNow({ now: [read("2026-01-02")], before: [unknown], whole: [unknown] })).toMatchObject({ books: { before: 1 }, pages: { now: 100, before: null, whole: null } });
     expect(thenVsNow({ now: [unknown], before: [read("2025-01-05")], whole: [read("2025-01-05")] }).pages.now).toBeNull();
+  });
+
+  it("lists the books with no page count of the same days it compares", () => {
+    const unknown = read("2025-01-05", { pageCount: null });
+    expect(thenVsNow({ now: [], before: [read("2025-01-06"), unknown], whole: [unknown] }).missing).toEqual({ now: [], before: [unknown.book] });
+  });
+
+  const compare = (now: Partial<ComparedRead>[], before: Partial<ComparedRead>[]) => {
+    const [own, last] = [now.map((fields) => read("2026-01-02", fields)), before.map((fields) => read("2025-01-02", fields))];
+    return thenVsNow({ now: own, before: last, whole: last });
+  };
+
+  it("counts a book with several formats in each, and those with none last", () => {
+    expect(compare([{ formats: ["PHYSICAL", "EBOOK"] }, {}], [{ formats: ["PHYSICAL"] }]).formats).toEqual([
+      { of: "EBOOK", now: 1, before: 0 },
+      { of: "PHYSICAL", now: 1, before: 1 },
+      { of: null, now: 1, before: 0 },
+    ]);
+  });
+
+  it("shows the most read genres of both years together, ties by name, and the rest as other in each", () => {
+    const of = (...genres: (string | null)[]) => genres.map((genre) => ({ genre }));
+    const { genres } = compare(of("Fantasy", "Fantasy", "Romance", "Horror", null), of("Romance", "Romance", "Mystery", "Mystery", "Classics", "Poetry"));
+    expect(genres).toEqual([
+      { of: "Romance", now: 1, before: 2 },
+      { of: "Fantasy", now: 2, before: 0 },
+      { of: "Mystery", now: 0, before: 2 },
+      { of: "Classics", now: 0, before: 1 },
+      { of: null, now: 2, before: 1 },
+    ]);
   });
 });

@@ -9,9 +9,9 @@ const MOST_SPINES = 50;
 const STEPS = [1, 2, 5];
 
 // How many books a spine stands for: the fewest of 1, 2, 5, 10, 20, 50… that fit.
-function booksPerSpine(most: number) {
+export function booksPerSpine(most: number, places = MOST_SPINES) {
   for (let power = 1; ; power *= 10) {
-    const step = STEPS.find((one) => most <= one * power * MOST_SPINES);
+    const step = STEPS.find((one) => most <= one * power * places);
     if (step) return step * power;
   }
 }

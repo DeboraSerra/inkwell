@@ -28,6 +28,7 @@ import {
   getMosaic,
   getYearNumbers,
   getBooksAdded,
+  getThenVsNow,
 } from "@/server/stats/stats.service";
 import { getTbrYears } from "@/server/tbr/tbr.service";
 import type { JournalRouteProps } from "@/types/journal.type";
@@ -146,6 +147,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     finishedYears,
     yearNumbers,
     addedYears,
+    thenVsNow,
   ] = await Promise.all([
       nearby.some(({ isCover }) => isCover)
         ? getCoverMessage(user.id, known)
@@ -180,6 +182,9 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       nearby.some(({ section }) => section?.slug === "statistics")
         ? getBooksAdded(user.id, known)
         : undefined,
+      nearby.some(({ section }) => section?.slug === "statistics")
+        ? getThenVsNow(user.id, known)
+        : undefined,
     ]);
   return (
     <Journal
@@ -201,6 +206,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       finishedYears={finishedYears}
       yearNumbers={yearNumbers}
       addedYears={addedYears}
+      thenVsNow={thenVsNow}
       isWide={isWide}
     />
   );

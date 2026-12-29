@@ -642,7 +642,7 @@ Asked by the user on 2026-12-28. ✅ built.
 
 A chart by month, the year in numbers, a chart of what was added, then "Then vs now" (asked by the user, 2026-12-26; put in this order by the user on 2026-12-28). Question 6 before 11i4. Charts use shadcn's `ui/chart.tsx` with 11a1's colors.
 
-**Then vs now compares** the number of books, total pages, formats, genres and authors, chosen by the user, and nothing else. It's the notebook's year against the one before it, nothing is stored, and there's no migration.
+**Then vs now compares** the number of books, total pages, formats and genres, chosen by the user, and nothing else (authors were removed by the user on 2026-12-28). It's the notebook's year against the one before it, nothing is stored, and there's no migration.
 
 ### 11i1 — Books per month, by year
 
@@ -687,7 +687,7 @@ Asked by the user on 2026-12-28: a spread that counts the year, month by month.
 - **Differences in words:** "4 more than by this day last year", "the same", or "No data" when there's nothing to compare, never 0.
 - **Tests:** each of these, and equal years.
 - **Done when:** the rules give every sentence the page needs, with no page yet.
-- **Outcome (2026-12-28):** ✅ built, with no page yet. `then-vs-now.rules.ts` splits the reads and compares books and pages, `stats.service.getThenVsNow` gives them for a year, and `lib/year-text.differenceText` writes the sentences. One query takes both years, instead of an end date on each yearly function. The next year's notebook, open in December, has nothing to compare yet. 11i6 uses the same split (`comparedReads`) for formats, genres and authors.
+- **Outcome (2026-12-28):** ✅ built, with no page yet. `then-vs-now.rules.ts` splits the reads and compares books and pages, `stats.service.getThenVsNow` gives them for a year, and `lib/year-text.differenceText` writes the sentences. (Shortened in 11i5.) One query takes both years, instead of an end date on each yearly function. The next year's notebook, open in December, has nothing to compare yet. 11i6 uses the same split (`comparedReads`) for formats and genres.
 
 ### 11i5 — Then vs now: books and pages
 
@@ -697,15 +697,17 @@ Asked by the user on 2026-12-28: a spread that counts the year, month by month.
 - **With nothing the year before,** the page says what it will compare next year.
 - **Tests:** both years, one empty, and missing page counts.
 - **Done when:** this year's numbers are the dashboard's.
+- **Decided (user, 2026-12-28):** 11i5 and 11i6 are one page, "Then vs now": a pile of books for each year on top, with its books and pages beside it, and mirrored bars below for formats and genres, the year before to the left. Authors were built and then removed by the user, since they can change.
+- **Outcome (2026-12-28):** ✅ built, `statistics/ThenVsNow.tsx`, the section's fourth page. The sentences are shorter than 11i4's to fit: "4 books more by this day · 42 in all of 2025". Past 25 books, each in a pile stands for several. Books with no page count are a pencil "+N" that opens their list, as in the year in numbers.
 
-### 11i6 — Then vs now: formats, genres and authors
+### 11i6 — Then vs now: formats and genres
 
-- **Build:** the three other comparisons, on a second page if they don't fit.
+- **Build:** the two other comparisons, on a second page if they don't fit.
 - **Formats:** each with its count in both years; a book in two formats counts in each, and the page says so.
 - **Genres:** the most read of either year, with "Other", using `genreBreakdown` and the genre each card shows.
-- **Authors:** those with two or more reads in either year, saying who is new and who was read in both.
 - **Tests:** a genre in only one year, "Other" on both sides, and ties.
-- **Done when:** the five comparisons the user chose are all there.
+- **Done when:** the four comparisons the user chose are all there.
+- **Outcome (2026-12-28):** ✅ built, `statistics/MirroredBars.tsx`. To fit a phone, it shows the 4 most read genres of both years together and "Other". One deviation: no note that a book in two formats counts in each, since the user removed it from the year in numbers. `stats.model.listComparedReads` reads both years.
 
 ## 11j — DNF graveyard
 
@@ -840,7 +842,7 @@ Asked when their step starts.
 
 ### Answered (2026-12-26)
 
-- **Then vs now, what to compare:** the number of books, total pages, book formats, genres and authors.
+- **Then vs now, what to compare:** the number of books, total pages, book formats, genres and authors. **Authors removed (2026-12-28).**
 
 ### Answered (2026-12-27)
 

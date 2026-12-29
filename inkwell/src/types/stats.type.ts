@@ -130,7 +130,14 @@ type AddedGroup = { format: BookFormat; count: number; spines: number };
 export type AddedShelf = { year: number; total: number; groups: AddedGroup[] };
 
 // A finished read in "Then vs now" (11i4).
-export type ComparedRead = { endedAt: Date | null; endedAtPrecision: DatePrecision; book: ListedBook; pageCount: number | null };
+export type ComparedRead = {
+  endedAt: Date | null;
+  endedAtPrecision: DatePrecision;
+  book: ListedBook;
+  pageCount: number | null;
+  formats: BookFormat[];
+  genre: string | null;
+};
 
 // A year's reads, the year before's up to the same day, or null when this one hasn't started,
 // and all of the year before's.
@@ -139,5 +146,18 @@ export type ComparedReads<T> = { now: T[]; before: T[] | null; whole: T[] };
 // A count in both years, null when there's nothing to compare.
 export type Compared = { now: number | null; before: number | null; whole: number | null };
 
-// The books and pages of both years, and each year's books whose pages aren't known.
-export type ThenVsNow = { books: Compared; pages: Compared; missing: { now: ListedBook[]; whole: ListedBook[] } };
+// The finished reads of a format or genre in both years. Null is for books with no
+// format, and for the genres not shown on their own.
+type ComparedRow<T> = { of: T; now: number; before: number };
+
+// Both years, with the books whose pages aren't known in each.
+export type ThenVsNow = {
+  books: Compared;
+  pages: Compared;
+  missing: { now: ListedBook[]; before: ListedBook[] };
+  formats: ComparedRow<BookFormat | null>[];
+  genres: ComparedRow<string | null>[];
+};
+
+// A line of the mirrored bars.
+export type ComparedBar = { name: string; now: number; before: number };

@@ -13,22 +13,17 @@ describe("year-text", () => {
 });
 
 describe("differenceText", () => {
-  const text = (now: number | null, before: number | null, year = 2026) => differenceText({ now, before, whole: before }, year, 2026);
+  const text = (now: number | null, before: number | null, unit: "book" | "page" = "book") => differenceText({ now, before, whole: before }, unit);
 
-  it("says how many more or fewer, or that they're the same", () => {
-    expect(text(9, 5)).toBe("4 more than by this day last year");
-    expect(text(5, 1505)).toBe("1,500 fewer than by this day last year");
-    expect(text(5, 5)).toBe("the same as by this day last year");
-    expect(text(0, 0)).toBe("the same as by this day last year");
+  it("says how many more or fewer, or that they're as many", () => {
+    expect(text(9, 5)).toBe("4 books more");
+    expect(text(5, 6)).toBe("1 book fewer");
+    expect(text(5, 1505, "page")).toBe("1,500 pages fewer");
+    expect(text(0, 0)).toBe("as many books");
   });
 
-  it("names the year before in a past notebook", () => {
-    expect(text(9, 5, 2025)).toBe("4 more than in 2024");
-    expect(text(5, 5, 2025)).toBe("the same as in 2024");
-  });
-
-  it("says when there's nothing to compare", () => {
-    expect(text(9, null)).toBe("No data");
-    expect(text(null, 9)).toBe("No data");
+  it("says nothing when there's nothing to compare", () => {
+    expect(text(9, null)).toBeNull();
+    expect(text(null, 9)).toBeNull();
   });
 });

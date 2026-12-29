@@ -232,8 +232,15 @@ export async function getBooksAdded(userId: string, year: number): Promise<Added
   return booksAdded(await statsModel.listOwnedBooks(userId), year);
 }
 
-// The books and pages of a notebook's year against the year before it (11i4).
+// A notebook's year against the year before it (11i4), the reader's own details over the
+// catalog's.
 export async function getThenVsNow(userId: string, year: number, now = new Date()): Promise<ThenVsNow> {
-  const rows = await statsModel.listFinishedPages(userId, goalYear(year - 1).startDate, goalYear(year).endDate);
-  return thenVsNow(comparedReads(rows.map(({ userBook, ...read }) => ({ ...read, ...pagesOf(userBook) })), year, now));
+  const rows = await statsModel.listComparedReads(userId, goalYear(year - 1).startDate, goalYear(year).endDate);
+  const reads = rows.map(({ userBook, ...read }) => ({
+    ...read,
+    ...pagesOf(userBook),
+    formats: userBook.formats,
+    genre: cardGenre(userBook),
+  }));
+  return thenVsNow(comparedReads(reads, year, now));
 }

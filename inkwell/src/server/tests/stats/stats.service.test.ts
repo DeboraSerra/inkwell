@@ -316,19 +316,38 @@ describe("getPageTotal", () => {
 });
 
 describe("getThenVsNow", () => {
-  it("compares this reader's year with the one before it, up to the same day", async () => {
-    const row = (day: string, pageCount: number | null) => ({
+  it("compares this reader's year with the one before it, their own details over the catalog's", async () => {
+    const row = (day: string, fields: object) => ({
       endedAt: new Date(day),
       endedAtPrecision: "DAY" as const,
-      userBook: { id: day, coverUrl: null, pageCount, book: { title: "Dune", coverUrl: null, pageCount: 200 } },
+      userBook: {
+        id: day,
+        coverUrl: null,
+        pageCount: null,
+        formats: ["EBOOK" as const],
+        genreEdited: false,
+        genre: null,
+        book: { title: "Dune", coverUrl: null, pageCount: 200, genres: [] },
+        ...fields,
+      },
     });
-    model.listFinishedPages.mockResolvedValue([row("2025-02-01", null), row("2025-11-01", 300), row("2026-01-15", 250)]);
+    model.listComparedReads.mockResolvedValue([
+      row("2026-01-15", { pageCount: 250, genreEdited: true, genre: { name: "Fantasy" } }),
+      row("2026-01-10", {}),
+      row("2025-11-01", {}),
+      row("2025-02-01", {}),
+    ]);
     await expect(getThenVsNow("user-1", 2026, new Date("2026-03-10"))).resolves.toEqual({
-      books: { now: 1, before: 1, whole: 2 },
-      pages: { now: 250, before: 200, whole: 500 },
-      missing: { now: [], whole: [] },
+      books: { now: 2, before: 1, whole: 2 },
+      pages: { now: 450, before: 200, whole: 400 },
+      missing: { now: [], before: [] },
+      formats: [{ of: "EBOOK", now: 2, before: 1 }],
+      genres: [
+        { of: "Fantasy", now: 1, before: 0 },
+        { of: null, now: 1, before: 1 },
+      ],
     });
-    expect(model.listFinishedPages).toHaveBeenCalledWith("user-1", new Date("2025-01-01"), new Date("2026-12-31"));
+    expect(model.listComparedReads).toHaveBeenCalledWith("user-1", new Date("2025-01-01"), new Date("2026-12-31"));
   });
 });
 

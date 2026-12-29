@@ -11,11 +11,11 @@ export function notYet(year: number, current = currentYear()) {
   return year < current ? `in ${year}` : `in ${year} yet`;
 }
 
-// How a count compares with the year before's (11i4): "4 more than by this day last year",
-// or "4 more than in 2024" in a past year's notebook.
-export function differenceText({ now, before }: Compared, year: number, current = currentYear()) {
-  if (now === null || before === null) return "No data";
-  const when = year < current ? `in ${year - 1}` : "by this day last year";
-  if (now === before) return `the same as ${when}`;
-  return `${Math.abs(now - before).toLocaleString("en-US")} ${now > before ? "more" : "fewer"} than ${when}`;
+// How a count compares with the year before's (11i5): "4 books more", or null when there's
+// nothing to compare.
+export function differenceText({ now, before }: Compared, unit: "book" | "page") {
+  if (now === null || before === null) return null;
+  if (now === before) return `as many ${unit}s`;
+  const difference = Math.abs(now - before);
+  return `${difference.toLocaleString("en-US")} ${unit}${difference === 1 ? "" : "s"} ${now > before ? "more" : "fewer"}`;
 }

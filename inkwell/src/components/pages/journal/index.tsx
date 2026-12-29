@@ -8,7 +8,7 @@ import type { MonthFavorite } from "@/types/favorites.type";
 import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import type { Matrix } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
-import type { AddedYear, FinishedYear, Mosaic, YearNumbers } from "@/types/stats.type";
+import type { AddedYear, FinishedYear, Mosaic, ThenVsNow as Comparison, YearNumbers } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
 import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
 import { BingoChallenge } from "./challenges/bingo/BingoChallenge";
@@ -25,6 +25,7 @@ import { SeriesTracker } from "./series/SeriesTracker";
 import { BooksAdded } from "./statistics/BooksAdded";
 import { BooksPerMonth } from "./statistics/BooksPerMonth";
 import { NumbersTable } from "./statistics/NumbersTable";
+import { ThenVsNow } from "./statistics/ThenVsNow";
 import { TbrTracker } from "./tbr/TbrTracker";
 
 const CHALLENGE_PAGES = { ALPHABET: AlphabetChallenge, TROPES: TropesChallenge, BINGO: BingoChallenge };
@@ -48,6 +49,7 @@ const PageContent = ({
   finishedYears,
   yearNumbers,
   addedYears,
+  thenVsNow,
   isWide,
 }: Readonly<{
   year: number;
@@ -67,6 +69,7 @@ const PageContent = ({
   finishedYears?: FinishedYear[];
   yearNumbers?: YearNumbers;
   addedYears?: AddedYear[];
+  thenVsNow?: Comparison;
   isWide: boolean;
 }>) => {
   const isPast = isPastYear(year);
@@ -115,9 +118,10 @@ const PageContent = ({
   if (page.section.slug === "favorites" && favorites) {
     return <MonthFavorites year={year} favorites={favorites} matrix={matrix} />;
   }
-  if (page.section.slug === "statistics" && finishedYears && yearNumbers && addedYears) {
+  if (page.section.slug === "statistics" && finishedYears && yearNumbers && addedYears && thenVsNow) {
     if (page.number === 1) return <BooksPerMonth year={year} finished={finishedYears} />;
-    return page.number === 2 ? <NumbersTable year={year} numbers={yearNumbers} /> : <BooksAdded year={year} years={addedYears} />;
+    if (page.number === 2) return <NumbersTable year={year} numbers={yearNumbers} />;
+    return page.number === 3 ? <BooksAdded year={year} years={addedYears} /> : <ThenVsNow year={year} compared={thenVsNow} />;
   }
   if (page.section.slug === "matrix" && matrix) {
     return <MatrixPage year={year} matrix={matrix} />;
@@ -146,6 +150,7 @@ export const Journal = ({
   finishedYears,
   yearNumbers,
   addedYears,
+  thenVsNow,
   isWide = false,
 }: Readonly<{
   year: number;
@@ -170,6 +175,7 @@ export const Journal = ({
   finishedYears?: FinishedYear[];
   yearNumbers?: YearNumbers;
   addedYears?: AddedYear[];
+  thenVsNow?: Comparison;
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
@@ -198,6 +204,7 @@ export const Journal = ({
         finishedYears={finishedYears}
         yearNumbers={yearNumbers}
         addedYears={addedYears}
+        thenVsNow={thenVsNow}
         isWide={isWide}
       />,
     ]),

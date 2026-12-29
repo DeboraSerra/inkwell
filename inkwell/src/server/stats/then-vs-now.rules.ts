@@ -1,7 +1,7 @@
-import { DatePrecision } from "@/generated/prisma/enums";
+import { BookFormat, DatePrecision } from "@/generated/prisma/enums";
 import { currentYear } from "@/server/goals/goal.rules";
-import type { ComparedRead, ComparedReads, ThenVsNow } from "@/types/stats.type";
-import { pageTotal } from "./stats.rules";
+import type { ComparedRead, ComparedReads, PageTotal, ThenVsNow } from "@/types/stats.type";
+import { genreBreakdown, pageTotal } from "./stats.rules";
 
 // A notebook's year against the one before it (Phase 11i4). Pure functions with no I/O.
 
@@ -26,18 +26,37 @@ export function comparedReads<T extends ComparedRead>(reads: readonly T[], year:
   return { now: endedIn(year), before, whole };
 }
 
-// The books and pages of both years. With none in the whole year before there's nothing to
-// compare, which is null and not 0, and the same goes for pages when none are known.
+// The formats either year has, always in this order, and last the books with none. A book with
+// several counts in each.
+function comparedFormats(now: readonly ComparedRead[], before: readonly ComparedRead[]) {
+  const has = (format: BookFormat | null) => (read: ComparedRead) => (format ? read.formats.includes(format) : read.formats.length === 0);
+  return [BookFormat.EBOOK, BookFormat.PHYSICAL, BookFormat.AUDIO, null]
+    .map((format) => ({ of: format, now: now.filter(has(format)).length, before: before.filter(has(format)).length }))
+    .filter((row) => row.now + row.before > 0);
+}
+
+// The most read genres of the two years together, and the rest under null, as on the dashboard.
+function comparedGenres(now: readonly ComparedRead[], before: readonly ComparedRead[]) {
+  const { parts } = genreBreakdown([...now, ...before].map(({ genre }) => genre));
+  const shown = parts.flatMap(({ genre }) => genre ?? []);
+  const count = (reads: readonly ComparedRead[], of: string | null) =>
+    reads.filter(({ genre }) => (of ? genre === of : !genre || !shown.includes(genre))).length;
+  return parts.map(({ genre }) => ({ of: genre, now: count(now, genre), before: count(before, genre) }));
+}
+
+// With no books in the whole year before there's nothing to compare, which is null and not 0,
+// and the same goes for pages when none are known.
 export function thenVsNow(reads: ComparedReads<ComparedRead>): ThenVsNow {
   const now = pageTotal(reads.now);
   const before = reads.before && pageTotal(reads.before);
   const whole = pageTotal(reads.whole);
-  const hasPages = whole.pages > 0;
-  // This year's books may all be missing their pages, which says nothing about how much was read.
-  const isUnknown = now.finished > 0 && now.pages === 0;
+  // Books that are all missing their pages say nothing about how much was read.
+  const known = (total: PageTotal | null) => (total && (total.pages > 0 || total.finished === 0) ? total.pages : null);
   return {
     books: { now: now.finished, before: whole.finished > 0 ? (before?.finished ?? null) : null, whole: whole.finished || null },
-    pages: { now: isUnknown ? null : now.pages, before: hasPages ? (before?.pages ?? null) : null, whole: whole.pages || null },
-    missing: { now: now.missing, whole: whole.missing },
+    pages: { now: known(now), before: whole.pages > 0 ? known(before) : null, whole: whole.pages || null },
+    missing: { now: now.missing, before: before?.missing ?? [] },
+    formats: comparedFormats(reads.now, reads.before ?? []),
+    genres: comparedGenres(reads.now, reads.before ?? []),
   };
 }
