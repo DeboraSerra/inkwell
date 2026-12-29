@@ -94,13 +94,13 @@ export const AlphabetCard = ({
             className={cn(
               "min-w-0 group-data-[celebration=playing]/card:animate-square-pop motion-safe:group-data-[celebration=waiting]/card:opacity-0",
               // Five in a row, or six, less their gaps. The last row is centered.
-              hasCovers && "w-[calc((100%-1.5rem)/5)] @4xl:w-[calc((100%-2.5rem)/6)]",
+              hasCovers &&
+                "w-[calc((100%-1.5rem)/5)] @4xl:w-[calc((100%-2.5rem)/6)]",
             )}
           >
             <PopoverTrigger
               handle={popup}
               payload={square.place}
-              aria-label={squareLabel(square)}
               className={cn(
                 "relative flex w-full cursor-pointer items-center focus-ring",
                 hasCovers
@@ -108,7 +108,11 @@ export const AlphabetCard = ({
                   : "h-full gap-1.5 rounded-sm hover:bg-anzac-300/25 data-popup-open:bg-anzac-300/25",
               )}
             >
-              <Look asks={square.asks} read={square.read} />
+              {/* Text, not a label, which would have to match what is drawn. */}
+              <span className='sr-only'>{squareLabel(square)}</span>
+              <span aria-hidden className='contents'>
+                <Look asks={square.asks} read={square.read} />
+              </span>
             </PopoverTrigger>
           </li>
         ))}

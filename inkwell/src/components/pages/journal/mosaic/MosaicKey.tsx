@@ -81,13 +81,13 @@ export const MosaicKey = ({ genres }: Readonly<{ genres: string[] }>) => {
             aria-labelledby={`${id}-${detail}`}
             className='min-w-0'
           >
-            <h3
+            <h2
               id={`${id}-${detail}`}
               className='h-[calc(var(--line)*1.25)] text-lg leading-none font-bold whitespace-nowrap @max-xs:text-base @max-xs:leading-none @4xl:text-xl @4xl:leading-none'
             >
               {index + 1}. {title}
               <span className='sr-only'>, the {side} triangle</span>
-            </h3>
+            </h2>
             <ul>
               {bands.map(({ name, band }) => (
                 <li

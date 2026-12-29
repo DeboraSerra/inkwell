@@ -1,12 +1,22 @@
 "use client";
 
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
 import { useToday } from "@/hooks/useToday";
 import { popDelay, popsSooner } from "@/lib/goal-celebration";
 import { journalPath } from "@/lib/journal-pages";
 import { samePair } from "@/lib/matrix-pairs";
-import { matrixSquares, monthColors, pairAfterKey, pairLabel, winnerOf } from "@/lib/matrix-squares";
+import {
+  matrixSquares,
+  monthColors,
+  pairAfterKey,
+  pairLabel,
+  winnerOf,
+} from "@/lib/matrix-squares";
 import { MONTHS, shortMonth } from "@/lib/month-names";
 import { hasWinner, matrixPairs } from "@/server/matrix/matrix.rules";
 import type { Matrix, MatrixPair } from "@/types/matrix.type";
@@ -23,15 +33,20 @@ const ALL = MONTHS.map((_, index) => index + 1);
 // Three letters for every month, to fit its square.
 const nameOf = (month: number) => shortMonth(MONTHS[month - 1]).slice(0, 3);
 
-const SQUARE = "text-sm leading-none whitespace-nowrap @max-xs:text-[0.6875rem] @max-xs:leading-none @4xl:text-base @4xl:leading-none";
-const BUTTON = "flex cursor-pointer items-center focus-ring focus-visible:ring-inset";
+const SQUARE =
+  "text-sm leading-none whitespace-nowrap @max-xs:text-[0.6875rem] @max-xs:leading-none @4xl:text-base @4xl:leading-none";
+const BUTTON =
+  "flex cursor-pointer items-center focus-ring focus-visible:ring-inset";
 const ON_PAPER = "data-popup-open:bg-anzac-300/40 hover:bg-anzac-300/40";
 // In the text's color, which shows on every month's.
-const ON_COLOR = "inset-ring-current hover:inset-ring-1 focus-visible:ring-current";
+const ON_COLOR =
+  "inset-ring-current hover:inset-ring-1 focus-visible:ring-current";
 
-const POP = "group-data-[celebration=playing]/matrix:animate-square-pop motion-safe:group-data-[celebration=waiting]/matrix:opacity-0";
+const POP =
+  "group-data-[celebration=playing]/matrix:animate-square-pop motion-safe:group-data-[celebration=waiting]/matrix:opacity-0";
 // Where a square is, by its row and column from 0, from the first row's only one.
-const squareIndex = (column: number, row: number) => (row * (row + 1)) / 2 + column;
+const squareIndex = (column: number, row: number) =>
+  (row * (row + 1)) / 2 + column;
 
 // The year's matrix (11h4), as the user's paper one: a row for each month, or in a past year
 // for each with a finished book to pick from (asked by the user), ending in its
@@ -40,7 +55,11 @@ const squareIndex = (column: number, row: number) => (row * (row + 1)) / 2 + col
 // shows its book. The squares are one stop for the keyboard, moved through with the arrows,
 // so they don't turn the page there. Once the year has a winner, the squares pop up and end in
 // fireworks each time the page opens, as on a full challenge (asked by the user).
-export const MatrixPage = ({ year, matrix, isPast = false }: Readonly<{ year: number; matrix: Matrix; isPast?: boolean }>) => {
+export const MatrixPage = ({
+  year,
+  matrix,
+  isPast = false,
+}: Readonly<{ year: number; matrix: Matrix; isPast?: boolean }>) => {
   // One popup for all the months.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   const [visited, setVisited] = useState<MatrixPair>();
@@ -54,20 +73,33 @@ export const MatrixPage = ({ year, matrix, isPast = false }: Readonly<{ year: nu
   const pairCount = matrixPairs(months).length;
   // Every square with the row of wins, which pop up one after another.
   const squareCount = (shown.length * (shown.length + 3)) / 2;
-  const popStyle = (index: number) => ({ animationDelay: `${popDelay(index, squareCount)}ms` });
+  const popStyle = (index: number) => ({
+    animationDelay: `${popDelay(index, squareCount)}ms`,
+  });
   const isWon = hasWinner(matrix, year, useToday());
   // The dialog covers the page, which waits for it to close.
   const phase = useCelebration(isWon && !isChoosing, grid);
   const squares = matrixSquares(months);
-  const current = squares.find((square) => visited && samePair(square, visited)) ?? squares.at(0);
+  const current =
+    squares.find((square) => visited && samePair(square, visited)) ??
+    squares.at(0);
 
   const move = (event: KeyboardEvent) => {
-    if (!current || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (
+      !current ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
     const next = pairAfterKey(current, months, event.key);
     if (!next) return;
     event.preventDefault();
     setVisited(next);
-    grid.current?.querySelector<HTMLElement>(`[data-pair="${next.join("-")}"]`)?.focus();
+    grid.current
+      ?.querySelector<HTMLElement>(`[data-pair="${next.join("-")}"]`)
+      ?.focus();
   };
 
   const choose = (pair: MatrixPair) => {
@@ -85,7 +117,9 @@ export const MatrixPage = ({ year, matrix, isPast = false }: Readonly<{ year: nu
 
   return (
     <>
-      {isWon && phase === "playing" && <Finale kind='fireworks' sooner={popsSooner(squareCount)} />}
+      {isWon && phase === "playing" && (
+        <Finale kind='fireworks' sooner={popsSooner(squareCount)} />
+      )}
       <div data-celebration={phase} className='group/matrix'>
         {shown.length > 0 && (
           <table
@@ -103,12 +137,21 @@ export const MatrixPage = ({ year, matrix, isPast = false }: Readonly<{ year: nu
             </colgroup>
             <tbody>
               {shown.map((later, row) => {
-                const book = matrix.books.find(({ month }) => month === later)?.book;
+                const book = matrix.books.find(
+                  ({ month }) => month === later,
+                )?.book;
                 const own = (
                   <>
                     <span
                       aria-hidden
-                      style={book ? { ...monthColors(later), ...popStyle(squareIndex(row, row)) } : undefined}
+                      style={
+                        book
+                          ? {
+                              ...monthColors(later),
+                              ...popStyle(squareIndex(row, row)),
+                            }
+                          : undefined
+                      }
                       className={cn(
                         SQUARE,
                         "flex size-(--side) shrink-0 items-center justify-center border-t border-r border-merino-400",
@@ -119,7 +162,10 @@ export const MatrixPage = ({ year, matrix, isPast = false }: Readonly<{ year: nu
                     >
                       {nameOf(later)}
                     </span>
-                    <span aria-hidden className='min-w-0 truncate pl-1.5 text-base leading-none @4xl:pl-2 @4xl:text-lg @4xl:leading-none'>
+                    <span
+                      aria-hidden
+                      className='min-w-0 truncate pl-1.5 text-base leading-none @4xl:pl-2 @4xl:text-lg @4xl:leading-none'
+                    >
                       {book?.title}
                     </span>
                   </>
@@ -128,24 +174,52 @@ export const MatrixPage = ({ year, matrix, isPast = false }: Readonly<{ year: nu
                   <tr key={later}>
                     {shown.slice(0, row).map((earlier, column) => {
                       const pair: MatrixPair = [earlier, later];
-                      const isPair = book !== undefined && months.includes(earlier);
-                      const winner = isPair ? winnerOf(matrix, pair) : undefined;
+                      const isPair =
+                        book !== undefined && months.includes(earlier);
+                      const winner = isPair
+                        ? winnerOf(matrix, pair)
+                        : undefined;
                       return (
                         <td
                           key={earlier}
-                          style={winner ? { ...monthColors(winner), ...popStyle(squareIndex(column, row)) } : undefined}
-                          className={cn(SQUARE, "h-(--side) border border-merino-400 p-0", isPair && !winner && "bg-card", winner && POP)}
+                          style={
+                            winner
+                              ? {
+                                  ...monthColors(winner),
+                                  ...popStyle(squareIndex(column, row)),
+                                }
+                              : undefined
+                          }
+                          className={cn(
+                            SQUARE,
+                            "h-(--side) border border-merino-400 p-0",
+                            isPair && !winner && "bg-card",
+                            winner && POP,
+                          )}
                         >
                           {isPair ? (
                             <button
                               type='button'
                               {...stop(pair)}
                               aria-haspopup='dialog'
-                              aria-label={pairLabel(matrix, pair)}
                               onClick={() => choose(pair)}
-                              className={cn(BUTTON, winner ? ON_COLOR : ON_PAPER, "size-full justify-center")}
+                              className={cn(
+                                BUTTON,
+                                winner ? ON_COLOR : ON_PAPER,
+                                "relative size-full justify-center",
+                              )}
                             >
-                              {winner ? nameOf(winner) : <span className='text-muted-foreground'>?</span>}
+                              <span className='sr-only'>
+                                {pairLabel(matrix, pair)}
+                              </span>
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  !winner && "text-muted-foreground",
+                                )}
+                              >
+                                {winner ? nameOf(winner) : "?"}
+                              </span>
                             </button>
                           ) : (
                             <span className='sr-only'>No book yet</span>
@@ -154,16 +228,33 @@ export const MatrixPage = ({ year, matrix, isPast = false }: Readonly<{ year: nu
                       );
                     })}
                     {/* Its square and the rest of the row, for the title. */}
-                    <th scope='row' colSpan={shown.length + 1 - row} className='h-(--side) p-0 text-left font-normal'>
+                    <th
+                      scope='row'
+                      colSpan={shown.length + 1 - row}
+                      className='h-(--side) p-0 text-left font-normal'
+                    >
                       {book ? (
-                        <PopoverTrigger handle={popup} payload={later} {...stop([later, later])} className={cn(BUTTON, ON_PAPER, "max-w-full rounded-r-sm pr-1")}>
+                        <PopoverTrigger
+                          handle={popup}
+                          payload={later}
+                          {...stop([later, later])}
+                          className={cn(
+                            BUTTON,
+                            ON_PAPER,
+                            "max-w-full rounded-r-sm pr-1",
+                          )}
+                        >
                           {/* Text, not a label, so it names the row too. */}
-                          <span className='sr-only'>{pairLabel(matrix, [later, later])}</span>
+                          <span className='sr-only'>
+                            {pairLabel(matrix, [later, later])}
+                          </span>
                           {own}
                         </PopoverTrigger>
                       ) : (
                         <>
-                          <span className='sr-only'>{MONTHS[later - 1]}: no book yet</span>
+                          <span className='sr-only'>
+                            {MONTHS[later - 1]}: no book yet
+                          </span>
                           <span className='flex'>{own}</span>
                         </>
                       )}
@@ -176,19 +267,37 @@ export const MatrixPage = ({ year, matrix, isPast = false }: Readonly<{ year: nu
               <tfoot>
                 <tr>
                   {shown.map((month, column) => {
-                    const wins = matrix.places.find((one) => one.month === month)?.wins;
+                    const wins = matrix.places.find(
+                      (one) => one.month === month,
+                    )?.wins;
                     return (
                       <td
                         key={month}
-                        style={wins === undefined ? undefined : { ...monthColors(month), ...popStyle(squareIndex(column, shown.length)) }}
-                        className={cn(SQUARE, "h-(--side) border border-t-2 border-merino-400 p-0 text-center font-bold", wins !== undefined && POP)}
+                        style={
+                          wins === undefined
+                            ? undefined
+                            : {
+                                ...monthColors(month),
+                                ...popStyle(squareIndex(column, shown.length)),
+                              }
+                        }
+                        className={cn(
+                          SQUARE,
+                          "h-(--side) border border-t-2 border-merino-400 p-0 text-center font-bold",
+                          wins !== undefined && POP,
+                        )}
                       >
-                        {wins !== undefined && <span className='sr-only'>{MONTHS[month - 1]}: </span>}
+                        {wins !== undefined && (
+                          <span className='sr-only'>{MONTHS[month - 1]}: </span>
+                        )}
                         {wins}
                       </td>
                     );
                   })}
-                  <th scope='row' className='p-0 pl-1.5 text-left text-base leading-none font-normal @4xl:pl-2 @4xl:text-lg @4xl:leading-none'>
+                  <th
+                    scope='row'
+                    className='p-0 pl-1.5 text-left text-base leading-none font-normal @4xl:pl-2 @4xl:text-lg @4xl:leading-none'
+                  >
                     wins
                   </th>
                 </tr>
@@ -203,7 +312,10 @@ export const MatrixPage = ({ year, matrix, isPast = false }: Readonly<{ year: nu
             {pairCount > 0 ? (
               `0 of ${pairCount} chosen`
             ) : (
-              <Link href={journalPath(year, "favorites")} className='rounded-sm underline underline-offset-4 focus-ring'>
+              <Link
+                href={journalPath(year, "favorites")}
+                className='rounded-sm underline underline-offset-4 focus-ring'
+              >
                 Pick the books of two months first
               </Link>
             )}
@@ -217,13 +329,21 @@ export const MatrixPage = ({ year, matrix, isPast = false }: Readonly<{ year: nu
           first={chosen}
           isOpen={isChoosing}
           onClose={() => setIsChoosing(false)}
-          focusAfter={() => grid.current?.querySelector<HTMLElement>("[data-pair][tabindex='0']")}
+          focusAfter={() =>
+            grid.current?.querySelector<HTMLElement>(
+              "[data-pair][tabindex='0']",
+            )
+          }
         />
       )}
       <Popover handle={popup}>
         {({ payload }) => {
           const shown = matrix.books.find(({ month }) => month === payload);
-          return <PopoverContent className='w-64'>{shown && <MonthBook month={shown.month} book={shown.book} />}</PopoverContent>;
+          return (
+            <PopoverContent className='w-64'>
+              {shown && <MonthBook month={shown.month} book={shown.book} />}
+            </PopoverContent>
+          );
         }}
       </Popover>
     </>

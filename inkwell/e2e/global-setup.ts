@@ -1,11 +1,13 @@
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import pg from "pg";
-import { APP_ENV, assertTestEnv, BASE_URL, DATABASE_URL, EMULATOR_HOST, NEW_USER, PROJECT_ID, TEST_USER } from "./env";
+import { APP_ENV, assertTestEnv, BASE_URL, DATABASE_URL, EMULATOR_HOST, JOURNAL_USERS, NEW_USER, PROJECT_ID, TEST_USER } from "./env";
 
 export const AUTH_STATE = "e2e/.auth/user.json";
 export const NEW_AUTH_STATE = "e2e/.auth/new-user.json";
+export const journalAuthState = (project: string) => `e2e/.auth/journal-${project}.json`;
 
 type TestUser = typeof TEST_USER;
 
@@ -48,10 +50,15 @@ const BOOKS: { title: string; authors: string[]; status: string; formats: string
   { title: "The Tenth Bell", authors: ["Arun Mehta"], status: "FINISHED", formats: ["EBOOK", "AUDIO"], tags: [] },
 ];
 
+// The month each was finished in last year, as its book. All but one of the matrix's pairs are left to choose.
+const READ_LAST_YEAR: Readonly<Record<string, string>> = { "Glass Harbour": "03", "The Ninth Bell": "07", "Winter Ledger": "10" };
+
 // The test user's library, replaced on every run. Shared catalog rows are keyed by id, so reruns reuse them.
 async function seedLibrary(userId: string) {
   const client = new pg.Client({ connectionString: DATABASE_URL });
   await client.connect();
+  const lastYear = new Date().getUTCFullYear() - 1;
+  const picks = new Map<string, string>();
   try {
     const genre = await client.query<{ genreId: string; tropeId: string }>(
       'SELECT "genreId", "tropeId" FROM "GenreTrope" ORDER BY "genreId", "tropeId" LIMIT 1',
@@ -92,19 +99,20 @@ async function seedLibrary(userId: string) {
         );
       }
       // Read last year too, which gives that year a notebook.
-      if (book.title === "The Ninth Bell") {
-        const lastYear = new Date().getUTCFullYear() - 1;
+      const month = READ_LAST_YEAR[book.title];
+      if (month) {
+        const readId = randomUUID();
         await client.query(
           `INSERT INTO "ReadThrough" ("id", "userBookId", "startedAt", "endedAt", "outcome", "updatedAt")
-           VALUES (gen_random_uuid()::text, $1, $2, $3, 'FINISHED', now())`,
-          [userBook.rows[0].id, `${lastYear}-07-01`, `${lastYear}-07-20`],
+           VALUES ($1, $2, $3, $4, 'FINISHED', now())`,
+          [readId, userBook.rows[0].id, `${lastYear}-${month}-01`, `${lastYear}-${month}-20`],
         );
-        // One left unfinished, which can't be added to a year that's over.
         await client.query(
-          `INSERT INTO "TrackedSeries" ("id", "userId", "year", "name", "bookCount", "position", "updatedAt")
-           VALUES (gen_random_uuid()::text, $1, $2, 'Discworld', 5, 1, now())`,
-          [userId, lastYear],
+          `INSERT INTO "MonthPick" ("id", "userId", "year", "month", "readId", "updatedAt")
+           VALUES (gen_random_uuid()::text, $1, $2, $3, $4, now())`,
+          [userId, lastYear, Number(month), readId],
         );
+        picks.set(month, readId);
       }
       if (book.status === "READING") {
         await client.query(
@@ -115,6 +123,20 @@ async function seedLibrary(userId: string) {
         );
       }
     }
+    // One left unfinished, which can't be added to a year that's over.
+    await client.query(
+      `INSERT INTO "TrackedSeries" ("id", "userId", "year", "name", "bookCount", "position", "updatedAt")
+       VALUES (gen_random_uuid()::text, $1, $2, 'Discworld', 5, 1, now())`,
+      [userId, lastYear],
+    );
+    // July's was liked more than March's. The read with the lower id is stored first.
+    const [march = "", july = ""] = [picks.get("03"), picks.get("07")];
+    const [first, second] = march < july ? [march, july] : [july, march];
+    await client.query(
+      `INSERT INTO "MatrixChoice" ("id", "userId", "firstReadId", "secondReadId", "isFirstLiked", "updatedAt")
+       VALUES (gen_random_uuid()::text, $1, $2, $3, $4, now())`,
+      [userId, first, second, first === july],
+    );
   } finally {
     await client.end();
   }
@@ -126,7 +148,7 @@ async function removeLastTestUsers() {
   const client = new pg.Client({ connectionString: DATABASE_URL });
   await client.connect();
   try {
-    await client.query('DELETE FROM "User" WHERE "email" = ANY($1)', [[TEST_USER.email, NEW_USER.email]]);
+    await client.query('DELETE FROM "User" WHERE "email" = ANY($1)', [[TEST_USER, NEW_USER, ...JOURNAL_USERS].map(({ email }) => email)]);
   } finally {
     await client.end();
   }
@@ -144,4 +166,9 @@ export default async function globalSetup() {
   await signIn(TEST_USER, AUTH_STATE);
   await signIn(NEW_USER, NEW_AUTH_STATE);
   await seedLibrary(userId);
+  for (const user of JOURNAL_USERS) {
+    const readerId = await createUser(user);
+    await signIn(user, journalAuthState(user.project));
+    await seedLibrary(readerId);
+  }
 }

@@ -1,5 +1,9 @@
 import { BookCover } from "@/components/common/BookCover";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
 import { squareLabel } from "@/lib/challenge-squares";
 import { popDelay, popsSooner } from "@/lib/goal-celebration";
@@ -13,12 +17,25 @@ import { SquareInfo } from "../SquareInfo";
 // How much each photo leans, in degrees, as if stuck on by hand.
 const LEANS = [-3, 2, -1, 3, -2, 1, 2, -3, 1, -1, 3, -2];
 
-const Photo = ({ asks, read }: Readonly<Pick<ChallengeSquare, "asks" | "read">>) => (
+const Photo = ({
+  asks,
+  read,
+}: Readonly<Pick<ChallengeSquare, "asks" | "read">>) => (
   <>
-    <span aria-hidden className='absolute -top-1.5 left-1/2 h-3 w-1/3 -translate-x-1/2 bg-anzac-300/70' />
+    <span
+      aria-hidden
+      className='absolute -top-1.5 left-1/2 h-3 w-1/3 -translate-x-1/2 bg-anzac-300/70'
+    />
     {read ? (
       <span className='min-h-0 w-full flex-1 overflow-hidden'>
-        <BookCover src={read.coverUrl} title={read.title} isTitleLarge className='size-full rounded-none' width={128} height={192} />
+        <BookCover
+          src={read.coverUrl}
+          title={read.title}
+          isTitleLarge
+          className='size-full rounded-none'
+          width={128}
+          height={192}
+        />
       </span>
     ) : (
       <span className='flex min-h-0 w-full flex-1 items-center justify-center border border-dashed border-muted-foreground bg-muted text-3xl leading-none text-muted-foreground'>
@@ -35,7 +52,10 @@ const Photo = ({ asks, read }: Readonly<Pick<ChallengeSquare, "asks" | "read">>)
 // A card's tropes as photos taped to the page (11g3), chosen by the user. Clicking
 // one says its book, or suggests some. With all of them filled, they pop up one by
 // one and end in fireworks, each time the page opens.
-export const TropesCard = ({ challenge: { id, genre, squares, filled }, isPast }: Readonly<{ challenge: Challenge; isPast?: boolean }>) => {
+export const TropesCard = ({
+  challenge: { id, genre, squares, filled },
+  isPast,
+}: Readonly<{ challenge: Challenge; isPast?: boolean }>) => {
   // One popup for all the photos.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   const list = useRef<HTMLOListElement>(null);
@@ -44,7 +64,9 @@ export const TropesCard = ({ challenge: { id, genre, squares, filled }, isPast }
 
   return (
     <>
-      {isFull && phase === "playing" && <Finale kind='fireworks' sooner={popsSooner(squares.length)} />}
+      {isFull && phase === "playing" && (
+        <Finale kind='fireworks' sooner={popsSooner(squares.length)} />
+      )}
       <ol
         ref={list}
         data-celebration={phase}
@@ -62,11 +84,14 @@ export const TropesCard = ({ challenge: { id, genre, squares, filled }, isPast }
             <PopoverTrigger
               handle={popup}
               payload={square.place}
-              aria-label={squareLabel(square)}
               style={{ rotate: `${LEANS[index % LEANS.length]}deg` }}
               className='@container relative flex aspect-7/8 h-full max-w-full cursor-pointer flex-col bg-white p-1 pb-0 text-center shadow-[0_1px_4px] shadow-foreground/30 transition-shadow hover:shadow-[0_2px_10px_1px] hover:shadow-foreground/50 focus-ring data-popup-open:shadow-[0_2px_10px_1px] data-popup-open:shadow-foreground/50 motion-reduce:transition-none'
             >
-              <Photo asks={square.asks} read={square.read} />
+              {/* Text, not a label, which would have to match what is drawn. */}
+              <span className='sr-only'>{squareLabel(square)}</span>
+              <span aria-hidden className='contents'>
+                <Photo asks={square.asks} read={square.read} />
+              </span>
             </PopoverTrigger>
           </li>
         ))}

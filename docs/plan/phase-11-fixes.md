@@ -8,7 +8,7 @@
 
 - **Build on what's there;** pure logic in a `*.rules.ts`, tested directly. Tests follow the "Directory layout" rule in `AGENTS.md`.
 - Each step ends with `npx tsc --noEmit`, `npm run lint` and `npm test` passing, and a commit message. The user runs `npm run build` at the end.
-- **No migration** in any step.
+- **No migration** in F1 to F7.
 
 | Step | What | Needs an answer first |
 |---|---|---|
@@ -19,6 +19,12 @@
 | F5 ✅ | Time fields move like the date fields | answered |
 | F6 ✅ | The calendar's days | none |
 | F7 ✅ | Series tracker | answered |
+
+**Next round** (⏳ not started):
+
+| Step | What | Needs an answer first |
+|---|---|---|
+| F8 | Replace a book with another edition | questions 9 to 12 |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -161,6 +167,20 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 - **No jump on ticking a book:** the rows contain their checkbox's hidden input, which scrolled the dialog to its top (`BookSearch.tsx`, so also in the dashboard's and the dice's dialogs), and the dialog scrolls by what the list above grew (`hooks/use-steady-scroll.ts`). Both checked in Chromium with the dialog alone.
 - **The 10 wasn't reproduced.** Nothing in the dialog stopped at 10; authors written in different ways are the likely cause, to be confirmed with the user's author.
 
+## F8 — Replace a book with another edition
+
+⏳ Not started. Asked by the user on 2026-12-28, for the next round of fixes: a document or book imported from Amazon can be replaced without losing what the reader has recorded about it, as with "The Turnout" and "Kingdom of Ash".
+
+**Now:** only a personal document can be replaced, and only while adding the published book (8.3b). A book from Amazon's Books tab can't be, and nothing on a book's page starts it.
+
+1. **Where:** "Replace with another edition" on the book's page, for documents and imported books.
+2. **Finding the other one:** by title search, ISBN or scan, with the lookups the add form already has. Both are shown side by side before anything is saved.
+3. **What stays:** the library entry itself, as in 8.3b (`changeUserBookBook`), so its status, formats, reads, progress, dates, own edits, series squares, challenges, books of the month, matrix choices and epitaph stay with it.
+4. **What changes:** the book behind it: title, authors, cover, pages, ISBN, description. The old one is deleted only when it was the reader's own document; a shared book stays for its other readers.
+5. **Importing from Amazon again** must not bring the old one back. A replaced book's ASIN isn't the new one's, so the import has to remember it, which probably needs a migration.
+6. **Tests:** a document, a shared book, one with reads and progress, the new one already in the library, another reader's book refused, importing again, the keyboard and axe.
+7. **Done when:** both of the user's books can be replaced, with their reads and dates as they were.
+
 ## Open questions
 
 1. **F1:** answered, below.
@@ -171,6 +191,10 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 6. **F7:** answered, below.
 7. **F5:** answered, below.
 8. **F5:** answered, below.
+9. **F8:** what is wrong with "The Turnout" and "Kingdom of Ash" now: the wrong edition, wrong details, or a document that never matched?
+10. **F8:** is it offered for every book, or only for those imported from Amazon (recommended: every book, since a wrong edition can be added by hand too)?
+11. **F8:** when the new one is already in the library with reads of its own, are the reads of both kept on it (recommended), or is the replacement refused?
+12. **F8:** do the reader's own cover, authors and page count stay over the new edition's (recommended: ask when there are any), or go?
 
 ### Answered (2026-12-28)
 

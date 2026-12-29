@@ -21,18 +21,26 @@ const STAMPS = [
   { rotate: "-5deg", translate: "1px 0" },
 ];
 
-const Stamp = ({ shape, place, isFull }: Readonly<{ shape: BingoShape; place: number; isFull: boolean }>) => {
+const Stamp = ({
+  shape,
+  place,
+  isFull,
+}: Readonly<{ shape: BingoShape; place: number; isFull: boolean }>) => {
   const { path, corner } = BINGO_SHAPES[shape];
   return (
     <svg
       aria-hidden
       viewBox='0 0 24 24'
-      style={{ ...STAMPS[place % STAMPS.length], animationDelay: `${popDelay(place - 1, PLACES.length)}ms` }}
+      style={{
+        ...STAMPS[place % STAMPS.length],
+        animationDelay: `${popDelay(place - 1, PLACES.length)}ms`,
+      }}
       strokeWidth={corner}
       strokeLinejoin='round'
       className={cn(
         "absolute size-[min(94cqw,94cqh,4.75rem)] overflow-visible fill-current stroke-current text-[color-mix(in_oklab,var(--color-anzac-300)_75%,white)]",
-        isFull && "group-data-[celebration=playing]/card:animate-square-pop motion-safe:group-data-[celebration=waiting]/card:opacity-0",
+        isFull &&
+          "group-data-[celebration=playing]/card:animate-square-pop motion-safe:group-data-[celebration=waiting]/card:opacity-0",
       )}
     >
       <path d={path} />
@@ -69,7 +77,10 @@ export const BingoCard = ({
       className,
     )}
   >
-    <div aria-hidden className='grid shrink-0 grid-cols-5 bg-big-stone-800 text-center text-3xl leading-9 font-bold text-merino-100'>
+    <div
+      aria-hidden
+      className='grid shrink-0 grid-cols-5 bg-big-stone-800 text-center text-3xl leading-9 font-bold text-merino-100'
+    >
       {[..."BINGO"].map((letter) => (
         <span key={letter}>{letter}</span>
       ))}
@@ -77,7 +88,10 @@ export const BingoCard = ({
     <div
       ref={ref}
       data-celebration={phase}
-      className={cn("group/card relative isolate min-h-0 flex-1", isFull && "data-[celebration=playing]:animate-mosaic-fade")}
+      className={cn(
+        "group/card relative isolate min-h-0 flex-1",
+        isFull && "data-[celebration=playing]:animate-mosaic-fade",
+      )}
     >
       <ol className='grid size-full grid-cols-5 grid-rows-5 gap-px bg-border'>
         {PLACES.map((place) => {
@@ -86,18 +100,27 @@ export const BingoCard = ({
           // The one word too long for a small phone's square.
           const asks = square?.asks.replaceAll("audiobook", "audio\u00adbook");
           return (
-            <li key={place} className='relative flex min-w-0 [container-type:size] items-center justify-center overflow-hidden bg-card px-0.5 text-center leading-[0.95] @4xl:text-lg @4xl:leading-none'>
-              {(isFree || square?.read) && <Stamp shape={shape} place={place} isFull={isFull} />}
+            <li
+              key={place}
+              className='relative flex min-w-0 [container-type:size] items-center justify-center overflow-hidden bg-card px-0.5 text-center leading-[0.95] @4xl:text-lg @4xl:leading-none'
+            >
+              {(isFree || square?.read) && (
+                <Stamp shape={shape} place={place} isFull={isFull} />
+              )}
               {isFree && <span className='relative font-bold'>Free</span>}
-              {square && !popup && <span className='relative wrap-break-word'>{asks}</span>}
+              {square && !popup && (
+                <span className='relative wrap-break-word'>{asks}</span>
+              )}
               {square && popup && (
                 <PopoverTrigger
                   handle={popup}
                   payload={place}
-                  aria-label={squareLabel(square)}
                   className='absolute inset-0 flex cursor-pointer items-center justify-center px-0.5 leading-[inherit] hover:bg-anzac-300/20 focus-ring focus-visible:ring-inset data-popup-open:bg-anzac-300/20'
                 >
-                  <span className='wrap-break-word'>{asks}</span>
+                  <span className='sr-only'>{squareLabel(square)}</span>
+                  <span aria-hidden className='wrap-break-word'>
+                    {asks}
+                  </span>
                 </PopoverTrigger>
               )}
             </li>

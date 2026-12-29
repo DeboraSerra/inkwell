@@ -36,7 +36,7 @@ it.each([0, 1, 24])("shows its card with %i filled, and the middle free", async 
   const squares = screen.getAllByRole("listitem").map(({ textContent }) => textContent);
   expect(squares).toHaveLength(25);
   expect(squares[12]).toBe("Free");
-  expect(squares[0]).toBe("A romance");
+  expect(squares[0]).toBe(filled ? "A romance: Book 0A romance" : "A romance: emptyA romance");
   expect(screen.getByRole("button", { name: filled ? "A romance: Book 0" : "A romance: empty" })).toBeTruthy();
   expect(screen.queryAllByRole("button", { name: /: Book \d+$/ })).toHaveLength(filled);
   await expectAccessible();

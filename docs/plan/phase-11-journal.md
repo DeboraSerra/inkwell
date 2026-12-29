@@ -816,6 +816,8 @@ Moved to the mobile app's phase, as [14f](phase-14-mobile-app.md#14f--the-notebo
 - **Build:** `e2e/journal.spec.ts`: every page with a library and for a new reader, on desktop and phone, with axe, the keyboard, and reduced motion.
 - **Also:** 320px, 200% zoom, a past year, and the library given picks and a matrix in the test setup.
 - **Done when:** `npm run test:a11y` passes with the journal in it.
+- **Outcome (2026-12-28):** ✅ built. Each Playwright project has a reader of its own for the journal (`JOURNAL_USERS`), since its tests change the library; the setup gives last year three books of the month and one matrix choice. 200% zoom is tested as a 640 by 400 screen. Found and fixed: the mosaic key skipped a heading level, and the squares of the challenges and the matrix and the months of Book of the month had a label that didn't match what's drawn, so their names are now hidden text (`sr-only`) instead of `aria-label`.
+  - **The red buttons** ("Remove", "Delete") had text at 3.36:1, across the app. The user chose to keep their pale red background with almost white text (`dark:text-foreground` in `ui/button.tsx`). On the notebook's paper they keep their dark red text.
 
 ### 11n2 — Speed and phones
 
@@ -827,6 +829,7 @@ Moved to the mobile app's phase, as [14f](phase-14-mobile-app.md#14f--the-notebo
 ### 11n3 — The user's checks and closing
 
 - **The user** goes through "Done when" signed in, on a laptop and a phone.
+  - Done by the user on 2026-12-28.
 - **Then** the plan, its README and `AGENTS.md` are updated, with the Supabase migrations to apply before the deploy, and the phase is closed.
 
 ## From the first plan
@@ -834,8 +837,8 @@ Moved to the mobile app's phase, as [14f](phase-14-mobile-app.md#14f--the-notebo
 - **Kept:** the review's rating as 1–10 (11.2b), percentage read per day, books added per year, then vs now, and challenges, in the steps above.
 - **Already built since:** progress by format (9a1), goals per year, month and day (9b1, 9b8), the finish flow, and the book's page (9.0).
 - **Kept by the user (2026-12-27):** a note, mood and minutes for each reading day was 11e3, dropped by the user on 2026-12-28. Still to be placed and written as steps, both outside the notebook:
-  - Goals in pages or minutes, or between chosen dates. Proposed: after 11i, on the dashboard and in Settings with the other goals.
-  - Dragging the TBR into the order to read it. Proposed: after 11c. It's on the shelves, not in the notebook.
+  - Goals in pages or minutes, or between chosen dates. Proposed: after 11i, on the dashboard and in Settings with the other goals. defer
+  - Dragging the TBR into the order to read it. Proposed: after 11c. It's on the shelves, not in the notebook. defer
 
 ## Done when
 

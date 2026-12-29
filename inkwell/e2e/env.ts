@@ -56,6 +56,14 @@ export const TEST_USER = {
 };
 // Never given any books or goals, for what a new reader sees.
 export const NEW_USER = { ...TEST_USER, email: `new-${TEST_USER.email}`, name: "New Reader" };
+// The journal's tests change its library, and the phone's run beside the desktop's,
+// so each project (playwright.config.ts) has a reader of its own.
+export const JOURNAL_USERS = ["desktop", "phone"].map((project) => ({
+  ...TEST_USER,
+  email: `journal-${project}-${TEST_USER.email}`,
+  name: "Journal Reader",
+  project,
+}));
 
 // Called by the global setup rather than on import, so tools that only load the
 // config (Knip) never fail on it. Playwright starts the servers first.

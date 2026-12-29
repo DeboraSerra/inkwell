@@ -86,7 +86,7 @@ const WON: MatrixChoice[] = [{ pair: [1, 2], winner: 2 }, { pair: [1, 3], winner
 it("marks the book of the year, and links to the matrix", async () => {
   show(WON);
   expect(toMatrix("Book of the year: Emma")).toBe("/journal/2020/matrix");
-  expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["January: Dune", "February: Emma, the book of the year", "March: Circe"]);
+  expect(screen.getAllByRole("button").map((button) => button.querySelector(".sr-only")?.textContent)).toEqual(["January: Dune", "February: Emma, the book of the year", "March: Circe"]);
   await expectAccessible();
 });
 

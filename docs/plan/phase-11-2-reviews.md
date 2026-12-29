@@ -23,7 +23,12 @@ Reviews are private: only their reader sees them, and they're never sent to the 
 - **Tests:** another reader's read is "not found", missing details, a reread with its own dates, and moving between reviews.
 - **Done when:** every read finished in the year has its page.
 
-## 11.2b — The rating
+## 11.2b — The rating system
+
+- **How it works: TBD** (asked by the user, 2026-12-28). Decided with the user before this step.
+- **Where it goes: TBD** (same). Decided with the user before this step.
+
+Until then, what follows is only a first idea, and so is what other steps say about stars (11.2g, 11.2h).
 
 - **Build:** stars on the review page, saved at once.
 - **Data:** `Review`: one per read (`readThroughId` unique), `rating` from 1 to 10 or empty, dates. Deleted with its read.
@@ -173,3 +178,4 @@ Asked before 11.2a.
 
 1. One review per read, so a reread has its own (recommended, since notebooks are by year), or one per book? Do DNF books get a review?
 2. Whole or half stars (recommended: half)? Is the year shown the one it was first published (recommended) or the edition's?
+3. **The rating system (11.2b), TBD:** how does it work, and where is it given and shown? Asked again before 11.2b if it isn't settled by then. Replaces the stars part of question 2.

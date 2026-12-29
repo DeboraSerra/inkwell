@@ -37,7 +37,7 @@ it("has a row for every month, and squares only between those with a book", asyn
     "March, Emma, or April, Circe: not chosen yet",
     "April: Circe",
   ]);
-  expect(screen.getByRole("button", { name: CHOSEN }).textContent).toBe("Mar");
+  expect(screen.getByRole("button", { name: CHOSEN }).querySelector("[aria-hidden]")?.textContent).toBe("Mar");
   expect(screen.getByText("1 of 3 chosen")).toBeTruthy();
   await expectAccessible();
 });
