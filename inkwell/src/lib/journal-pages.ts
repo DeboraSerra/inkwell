@@ -29,7 +29,7 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
   {
     slug: "statistics",
     title: "Reading statistics",
-    more: ["The year in numbers"],
+    more: ["The year in numbers", "Books added"],
     isBuilt: true,
     isHighlighted: true,
   },

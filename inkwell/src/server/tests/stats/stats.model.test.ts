@@ -104,6 +104,12 @@ describe("stats.model", () => {
     expect(calls[0].args.orderBy).toEqual([{ endedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }]);
   });
 
+  it("lists when only this reader got the books they own", async () => {
+    await model.listOwnedBooks("user-1");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userId: "user-1", formats: { isEmpty: false } });
+  });
+
   it("lists the genres of only this reader's owned books", async () => {
     await model.listOwnedGenres("user-1");
     expect(calls).toHaveLength(1);

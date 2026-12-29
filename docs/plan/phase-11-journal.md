@@ -672,11 +672,12 @@ Asked by the user on 2026-12-28: a spread that counts the year, month by month.
 
 ### 11i3 — Books added per year, by type
 
-- **Build:** a stacked bar per year, a segment per format (ebook, physical, audiobook, "not owned" for the wishlist), with the total above (moved from Phase 9e by the user, 2026-12-26).
-- **First:** [Phase 9](phase-9-dashboard.md)'s questions 2–4 (which date, format or source, which shelves).
+- **Decided by the user (2026-12-28)** ([Phase 9](phase-9-dashboard.md)'s questions 2–4): the year is when the reader got the book, or when it entered Inkwell if that isn't known; by format, a book in several counting in each and once in the total; only owned books.
+- **Build:** a shelf per year (chosen from three mocks, over piles of books and stacked bars), five years at most: the notebook's own, with or without books, and the latest before it that have some. A spine per book in the color of its format, with the year and its total under the shelf (asked by the user). Pointing at a format in the key mutes the others, and pointing at its books on a shelf (or tapping them) says how many they are.
 - **The year** is from `acquiredAt`, or `addedAt` when it isn't known. The two are never mixed in the data.
 - **Tests:** a book in two formats, no acquired date, and a year with none.
-- **Done when:** the totals add up to the library, by the rule chosen.
+- **Done when:** the totals add up to the books owned, when they're from five years or fewer.
+- **Outcome (2026-12-28):** ✅ built. `stats.service.getBooksAdded` and `books-added.rules.ts` count the years, `lib/added-spines.ts` places the spines and `journal/statistics/BooksAdded.tsx` draws them, on a page after the year in numbers. With more than 50 spines on a shelf, each stands for 2, 5, 10 or more books, and the page says so. No migration.
 
 ### 11i4 — Then vs now: the rules
 

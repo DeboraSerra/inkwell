@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getBestStreak, getDashboardYears, getFinishedByMonth, getFinishedCount, getFinishedYears, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearNumbers, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getBestStreak, getBooksAdded, getDashboardYears, getFinishedByMonth, getFinishedCount, getFinishedYears, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearNumbers, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -328,6 +328,14 @@ describe("getYearNumbers", () => {
     expect(months[2]).toEqual({ books: 2, pages: 310, rereads: 1, ebooks: 0, audiobooks: 1, physical: 0, missing });
     expect(total.missing).toEqual(missing);
     expect(model.listNumberedReads).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getBooksAdded", () => {
+  it("counts this reader's owned books by year", async () => {
+    model.listOwnedBooks.mockResolvedValue([{ acquiredAt: new Date("2025-03-01"), addedAt: new Date("2026-01-01"), formats: ["EBOOK"] }]);
+    await expect(getBooksAdded("user-1", 2026)).resolves.toMatchObject([{ year: 2026, total: 0 }, { year: 2025, total: 1 }]);
+    expect(model.listOwnedBooks).toHaveBeenCalledWith("user-1");
   });
 });
 

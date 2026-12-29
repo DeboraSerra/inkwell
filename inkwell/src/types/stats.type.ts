@@ -118,3 +118,13 @@ export type NumberedRead = DatedRead & {
 
 // A year counted by month, with the reads that have only a year apart, or null without any.
 export type YearNumbers = { months: YearCounts[]; undated: YearCounts | null; total: YearCounts };
+
+// A book the reader owns, and when they got it, if known, and added it (11i3).
+export type OwnedBook = { acquiredAt: Date | null; addedAt: Date; formats: BookFormat[] };
+
+// The books got in a year, and how many are in each format.
+export type AddedYear = { year: number; total: number; formats: Record<BookFormat, number> };
+
+// A year's shelf: for each format on it, its books and how many spines they are.
+type AddedGroup = { format: BookFormat; count: number; spines: number };
+export type AddedShelf = { year: number; total: number; groups: AddedGroup[] };

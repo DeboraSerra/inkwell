@@ -8,7 +8,7 @@ import type { MonthFavorite } from "@/types/favorites.type";
 import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import type { Matrix } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
-import type { FinishedYear, Mosaic, YearNumbers } from "@/types/stats.type";
+import type { AddedYear, FinishedYear, Mosaic, YearNumbers } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
 import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
 import { BingoChallenge } from "./challenges/bingo/BingoChallenge";
@@ -22,6 +22,7 @@ import { MosaicPage } from "./mosaic/MosaicPage";
 import { OpenedNotebook } from "./OpenedNotebook";
 import { ReadingTracker } from "./reading/ReadingTracker";
 import { SeriesTracker } from "./series/SeriesTracker";
+import { BooksAdded } from "./statistics/BooksAdded";
 import { BooksPerMonth } from "./statistics/BooksPerMonth";
 import { NumbersTable } from "./statistics/NumbersTable";
 import { TbrTracker } from "./tbr/TbrTracker";
@@ -46,6 +47,7 @@ const PageContent = ({
   matrix,
   finishedYears,
   yearNumbers,
+  addedYears,
   isWide,
 }: Readonly<{
   year: number;
@@ -64,6 +66,7 @@ const PageContent = ({
   matrix?: Matrix;
   finishedYears?: FinishedYear[];
   yearNumbers?: YearNumbers;
+  addedYears?: AddedYear[];
   isWide: boolean;
 }>) => {
   const isPast = isPastYear(year);
@@ -112,8 +115,9 @@ const PageContent = ({
   if (page.section.slug === "favorites" && favorites) {
     return <MonthFavorites year={year} favorites={favorites} matrix={matrix} />;
   }
-  if (page.section.slug === "statistics" && finishedYears && yearNumbers) {
-    return page.number === 1 ? <BooksPerMonth year={year} finished={finishedYears} /> : <NumbersTable year={year} numbers={yearNumbers} />;
+  if (page.section.slug === "statistics" && finishedYears && yearNumbers && addedYears) {
+    if (page.number === 1) return <BooksPerMonth year={year} finished={finishedYears} />;
+    return page.number === 2 ? <NumbersTable year={year} numbers={yearNumbers} /> : <BooksAdded year={year} years={addedYears} />;
   }
   if (page.section.slug === "matrix" && matrix) {
     return <MatrixPage year={year} matrix={matrix} />;
@@ -141,6 +145,7 @@ export const Journal = ({
   matrix,
   finishedYears,
   yearNumbers,
+  addedYears,
   isWide = false,
 }: Readonly<{
   year: number;
@@ -164,6 +169,7 @@ export const Journal = ({
   matrix?: Matrix;
   finishedYears?: FinishedYear[];
   yearNumbers?: YearNumbers;
+  addedYears?: AddedYear[];
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
@@ -191,6 +197,7 @@ export const Journal = ({
         matrix={matrix}
         finishedYears={finishedYears}
         yearNumbers={yearNumbers}
+        addedYears={addedYears}
         isWide={isWide}
       />,
     ]),

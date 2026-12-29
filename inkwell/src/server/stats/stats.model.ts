@@ -125,6 +125,14 @@ export function listOwnedGenres(userId: string, db: Db = prisma) {
   });
 }
 
+// When the reader got each book they own, in any format, and added it (11i3).
+export function listOwnedBooks(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId, formats: { isEmpty: false } },
+    select: { acquiredAt: true, addedAt: true, formats: true },
+  });
+}
+
 // The authors of each finished read's book, the reader's own and the catalog's,
 // the latest read first. The same reads as countFinishedReads.
 export function listFinishedAuthors(userId: string, from: Date, to: Date, db: Db = prisma) {

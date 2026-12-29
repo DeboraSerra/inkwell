@@ -27,6 +27,7 @@ import {
   getJournalYears,
   getMosaic,
   getYearNumbers,
+  getBooksAdded,
 } from "@/server/stats/stats.service";
 import { getTbrYears } from "@/server/tbr/tbr.service";
 import type { JournalRouteProps } from "@/types/journal.type";
@@ -144,6 +145,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     months,
     finishedYears,
     yearNumbers,
+    addedYears,
   ] = await Promise.all([
       nearby.some(({ isCover }) => isCover)
         ? getCoverMessage(user.id, known)
@@ -175,6 +177,9 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       nearby.some(({ section }) => section?.slug === "statistics")
         ? getYearNumbers(user.id, known)
         : undefined,
+      nearby.some(({ section }) => section?.slug === "statistics")
+        ? getBooksAdded(user.id, known)
+        : undefined,
     ]);
   return (
     <Journal
@@ -195,6 +200,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       matrix={months?.matrix}
       finishedYears={finishedYears}
       yearNumbers={yearNumbers}
+      addedYears={addedYears}
       isWide={isWide}
     />
   );

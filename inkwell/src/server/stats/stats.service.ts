@@ -5,9 +5,10 @@ import { readingDays } from "@/server/journal/progress.rules";
 import { shownGenre } from "@/server/library/book-topics.rules";
 import { daysToRead } from "@/server/library/read-label.rules";
 import { sortReads } from "@/server/library/read-order.rules";
+import { booksAdded } from "./books-added.rules";
 import { mosaicBands, mosaicGenres } from "./mosaic.rules";
 import * as statsModel from "./stats.model";
-import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FinishedYear, FormatBreakdown, GenreBreakdown, MonthDates, Mosaic, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, YearNumbers, YearProgress } from "@/types/stats.type";
+import type { AddedYear, AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FinishedYear, FormatBreakdown, GenreBreakdown, MonthDates, Mosaic, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, YearNumbers, YearProgress } from "@/types/stats.type";
 import { authorBreakdown, bestStreak, calendarDays, dayText, finishedByMonth, finishedByYear, firstLogYear, formatBreakdown, genreBreakdown, journalYears, latestStreak, pageTotal, sortByLatestStart, yearOptions } from "./stats.rules";
 import { yearNumbers } from "./year-numbers.rules";
 
@@ -223,4 +224,9 @@ export async function getYearNumbers(userId: string, year: number): Promise<Year
       finished: readThroughs,
     })),
   );
+}
+
+// The books the reader got in a notebook's year and in the ones before it.
+export async function getBooksAdded(userId: string, year: number): Promise<AddedYear[]> {
+  return booksAdded(await statsModel.listOwnedBooks(userId), year);
 }
