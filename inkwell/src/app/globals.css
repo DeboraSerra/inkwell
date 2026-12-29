@@ -467,6 +467,28 @@
 @theme {
   --animate-mosaic-fade: mosaic-fade 2.9s ease-in-out 1.9s;
 
+  /* The matrix's winner (11h5) comes forward meanwhile, from its corner. */
+  --animate-winner-cover: winner-cover 2.9s ease-in-out 1.9s;
+
+  @keyframes winner-cover {
+    18% {
+      transform: scale(2.3) rotate(4deg);
+      box-shadow: 0 0 1.25rem 0.375rem var(--color-anzac-400);
+    }
+    34% {
+      transform: scale(2.1) rotate(-2deg);
+    }
+    50% {
+      transform: scale(2.15) rotate(1deg);
+      box-shadow: 0 0 0.75rem 0.25rem var(--color-anzac-400);
+    }
+    66%,
+    82% {
+      transform: scale(2.15) rotate(0deg);
+      box-shadow: 0 0 1.25rem 0.375rem var(--color-anzac-400);
+    }
+  }
+
   @keyframes mosaic-fade {
     12%,
     82% {
