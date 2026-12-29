@@ -52,7 +52,7 @@ export const PickChallenge = ({
       (one, index) =>
         one.kind === kind && (
           <li key={one.id}>
-            <Link href={journalPath(year, "challenges", challengePage(index + 1))} scroll={false} className={CONTENTS_LINE}>
+            <Link href={journalPath(year, "challenges", challengePage(index + 1))} prefetch={false} scroll={false} className={CONTENTS_LINE}>
               <ContentsLine name={nameOf(one, index)}>
                 <span className='shrink-0'>
                   {one.filled} of {one.squares.length}

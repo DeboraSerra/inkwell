@@ -97,6 +97,7 @@ export const JournalYear = ({ journal: { year, hidden } }: Readonly<{ journal: J
                       render={
                         <SidebarLink
                           href={page.path}
+                          prefetch={false}
                           aria-current={isActive ? "page" : undefined}
                         />
                       }

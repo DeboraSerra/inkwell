@@ -13,7 +13,7 @@ export const Contents = ({ pages, of }: Readonly<{ pages: JournalPage[]; of?: st
     <ol className='mx-auto max-w-md'>
       {lines.map(({ title, path, place }) => (
         <li key={path}>
-          <Link href={path} className={CONTENTS_LINE}>
+          <Link href={path} prefetch={false} className={CONTENTS_LINE}>
             <ContentsLine name={title}>
               <span aria-hidden>{place}</span>
             </ContentsLine>

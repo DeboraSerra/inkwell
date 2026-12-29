@@ -825,6 +825,12 @@ Moved to the mobile app's phase, as [14f](phase-14-mobile-app.md#14f--the-notebo
 - **Fix** what is slow, or write down why it stays.
 - **On the user's phone:** turning pages, the mosaic and the matrix.
 - **Done when:** no page takes over a second on the local build, or the Outcome says which does and why.
+- **Outcome (2026-12-28):** ✅ measured on the production build, with 1,500 books, 300 finished this year, 100 in each of three years before, 3,000 sessions and 24 books given up on.
+  - **Showing a page:** 63 to 166 ms; with 20 ms added to each trip to the database, 336 to 785 ms; with that and a processor four times slower, 378 to 817 ms. The slowest are a past year's.
+  - **Turning one:** 0.23 to 0.5 s, its motion included.
+  - **Queries:** 41 to 107 for a page itself. Links fetched in advance brought a view to 207 to 427, without making a click any faster, so the sidebar's sections, the contents, the challenges started and the reading list's lines have `prefetch={false}`: now 67 to 161.
+  - **Download:** 312 KB of scripts on a journal page, less than Settings (452 KB), and 12 to 50 KB for the page.
+  - **On the user's phone:** not measured here; part of the user's own checks (11n3).
 
 ### 11n3 — The user's checks and closing
 

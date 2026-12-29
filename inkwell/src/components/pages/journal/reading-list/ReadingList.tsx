@@ -22,7 +22,7 @@ const DATE_CELL = "w-20 shrink-0 border-r border-(--card-rule)/60 @4xl:w-22";
 
 const Line = ({ read, place, ink }: Readonly<{ read: ListedRead; place: number; ink: string }>) => (
   <li className={ROW}>
-    <Link href={`/books/${read.bookId}`} className='group/line flex min-w-0 grow focus-ring focus-visible:ring-inset'>
+    <Link href={`/books/${read.bookId}`} prefetch={false} className='group/line flex min-w-0 grow focus-ring focus-visible:ring-inset'>
       <span className={cn(DATE_CELL, "flex flex-col items-center justify-center text-sm leading-3.5 whitespace-nowrap text-muted-foreground")}>
         <span
           style={{ filter: `url(#${ink})` }}
