@@ -25,7 +25,7 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
   // Picking one, then a page for each started (challenge-kinds.ts).
   { slug: "challenges", title: "Reading challenges", isBuilt: true, isHighlighted: true },
   { slug: "favorites", title: "Book of the month", isBuilt: true, isHighlighted: true },
-  { slug: "matrix", title: "Book matrix", isBuilt: false },
+  { slug: "matrix", title: "Book matrix", isBuilt: true, isHighlighted: true },
   { slug: "statistics", title: "Reading statistics", isBuilt: false },
   { slug: "reading-list", title: "Reading list", isBuilt: false },
   { slug: "reviews", title: "Book reviews", isBuilt: false },

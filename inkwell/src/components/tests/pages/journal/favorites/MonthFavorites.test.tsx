@@ -18,7 +18,7 @@ const open = async (label: string, title: string) => {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(pickMonthBook).mockResolvedValue({});
-  render(<MonthFavorites year={2026} favorites={FAVORITES} />);
+  render(<MonthFavorites year={2026} favorites={FAVORITES} compared={[1]} />);
 });
 
 it("shows the whole year, and only opens months with a finished book", async () => {
@@ -34,6 +34,7 @@ it("shows the whole year, and only opens months with a finished book", async () 
 it("asks for a month's book, and closes once picked", async () => {
   const info = await open("February: choose a book", "Which was your book of February?");
   expect(info.queryByRole("link")).toBeNull();
+  expect(info.queryByText(/matrix/)).toBeNull();
   await expectAccessible();
   fireEvent.click(info.getByRole("button", { name: "Circe" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -44,6 +45,7 @@ it("links to the one picked, and offers the others in its place", async () => {
   const info = await open("January: Dune", "Book of January");
   expect(info.getByRole("link", { name: "Dune" }).getAttribute("href")).toBe("/books/b-Dune");
   expect(info.getAllByRole("button").map(({ textContent }) => textContent)).toEqual(["Emma"]);
+  expect(info.getByText(/starts the matrix again for January/)).toBeTruthy();
   await expectAccessible();
   fireEvent.click(info.getByRole("button", { name: "Emma" }));
   await waitFor(() => expect(pickMonthBook).toHaveBeenCalledExactlyOnceWith(2026, 1, "r-Emma"));

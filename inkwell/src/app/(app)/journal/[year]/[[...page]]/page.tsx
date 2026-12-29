@@ -12,6 +12,7 @@ import { getChallenges, getStartedCards, getTropeGenres } from "@/server/challen
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { getYearGoals } from "@/server/goals/goal.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
+import { getMatrix } from "@/server/matrix/matrix.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { SERIES_PER_YEAR, seriesPages } from "@/server/series/series.rules";
@@ -83,6 +84,13 @@ const open = async (params: JournalRouteProps["params"]) => {
   };
 };
 
+// The matrix is made of the books of the month, and changing one of those says what it
+// does to the matrix, so they come together.
+const readMonths = async (userId: string, year: number) => {
+  const favorites = await getMonthFavorites(userId, year);
+  return { favorites, matrix: await getMatrix(userId, favorites) };
+};
+
 export async function generateMetadata({
   params,
 }: JournalRouteProps): Promise<Metadata> {
@@ -126,7 +134,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     mosaic,
     challenges,
     tropeGenres,
-    favorites,
+    months,
   ] = await Promise.all([
       nearby.some(({ isCover }) => isCover)
         ? getCoverMessage(user.id, known)
@@ -149,8 +157,8 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       nearby.some(({ section, number }) => section?.slug === "challenges" && number === 1)
         ? getTropeGenres(user.id)
         : undefined,
-      nearby.some(({ section }) => section?.slug === "favorites")
-        ? getMonthFavorites(user.id, known)
+      nearby.some(({ section }) => section?.slug === "favorites" || section?.slug === "matrix")
+        ? readMonths(user.id, known)
         : undefined,
     ]);
   return (
@@ -168,7 +176,8 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       mosaic={mosaic}
       challenges={challenges}
       tropeGenres={tropeGenres}
-      favorites={favorites}
+      favorites={months?.favorites}
+      matrix={months?.matrix}
       isWide={isWide}
     />
   );

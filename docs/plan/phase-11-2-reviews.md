@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md) · [Phase 11](phase-11-journal.md)
 
-⏳ Not started. These were steps 11j, 11k2 and 11l of Phase 11 until 2026-12-28, when the user put the reading list (11k) before the reviews. Done after Phase 11, one step at a time. "How every substep works" there applies here too.
+⏳ Not started. These were steps 11j, 11k2 and 11l of Phase 11 until 2026-12-28 (11j is now the DNF graveyard), when the user put the reading list (11k) before the reviews. Done after Phase 11, one step at a time. "How every substep works" there applies here too.
 
 A page for each finished read, first showing what Inkwell knows, then what the reader writes. Questions 1 and 2 first. Written here as one review per read, as recommended.
 

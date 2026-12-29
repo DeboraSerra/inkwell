@@ -42,6 +42,7 @@ model User {
   trackedSeries TrackedSeries[]
   challenges Challenge[]
   monthPicks MonthPick[]
+  matrixChoices MatrixChoice[]
 }
 
 // What a reading goal counts, and over how long. Phase 11 adds the others.
@@ -361,6 +362,8 @@ model ReadThrough {
   sessions           ReadingSession[]
   challengeSquares   ChallengeSquare[]
   monthPicks         MonthPick[]
+  matrixFirsts       MatrixChoice[]   @relation("MatrixFirst")
+  matrixSeconds      MatrixChoice[]   @relation("MatrixSecond")
 
   @@index([userBookId])
 }
@@ -578,4 +581,24 @@ model MonthPick {
 
   @@unique([userId, year, month])
   @@index([readId])
+}
+
+// Which of two books of the month the reader liked more (Phase 11h4). It only counts
+// while both are the books of their months (matrix.rules.ts). A pair has one row: its
+// reads are in the order of their ids.
+model MatrixChoice {
+  id           String      @id @default(uuid())
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String
+  firstRead    ReadThrough @relation("MatrixFirst", fields: [firstReadId], references: [id], onDelete: Cascade)
+  firstReadId  String
+  secondRead   ReadThrough @relation("MatrixSecond", fields: [secondReadId], references: [id], onDelete: Cascade)
+  secondReadId String
+  isFirstLiked Boolean
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@unique([userId, firstReadId, secondReadId])
+  @@index([firstReadId])
+  @@index([secondReadId])
 }

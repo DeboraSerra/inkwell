@@ -66,6 +66,10 @@ describe("the notebook's colors", () => {
     expect(contrast(text, behind)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(Array.from({ length: 12 }, (_, index) => index + 1))("month %i can be read on the matrix", (month) => {
+    expect(contrast(`--matrix-text-${month}`, `--matrix-month-${month}`)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(["--input", "--ring", "--chip-border", "--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"])(
     "%s stands out from the paper",
     (token) => {

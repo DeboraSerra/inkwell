@@ -1,4 +1,4 @@
-import type { MatrixChoice, MatrixPair, MatrixPlace } from "@/types/matrix.type";
+import type { MatrixBook, MatrixChoice, MatrixPair, MatrixPlace, StoredMatrixChoice } from "@/types/matrix.type";
 
 // The book matrix (Phase 11h3): the books of a year's months, each against every other.
 // A month stands for its book. Pure functions with no I/O.
@@ -30,5 +30,21 @@ export function matrixPlaces(months: readonly number[], choices: readonly Matrix
     const place = before + 1;
     before += group.length;
     return group.map((month) => ({ month, wins: winsAmong(month, ordered, choices), place }));
+  });
+}
+
+export const toStoredChoice = (likedReadId: string, otherReadId: string): StoredMatrixChoice =>
+  likedReadId < otherReadId
+    ? { firstReadId: likedReadId, secondReadId: otherReadId, isFirstLiked: true }
+    : { firstReadId: otherReadId, secondReadId: likedReadId, isFirstLiked: false };
+
+// The choices between books that are still those of their months. The others stay stored,
+// so they count again if the book comes back.
+export function matrixChoices(books: readonly MatrixBook[], stored: readonly StoredMatrixChoice[]): MatrixChoice[] {
+  const months = new Map(books.map(({ month, book }) => [book.readId, month]));
+  return stored.flatMap(({ firstReadId, secondReadId, isFirstLiked }) => {
+    const [first, second] = [months.get(firstReadId), months.get(secondReadId)];
+    if (first === undefined || second === undefined) return [];
+    return [{ pair: first < second ? [first, second] : [second, first], winner: isFirstLiked ? first : second }];
   });
 }

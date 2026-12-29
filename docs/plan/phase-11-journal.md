@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 to 11f5 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 12 steps in 51 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 to 11f5 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 13 steps in 52 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -30,6 +30,7 @@ Goal: a reading journal that looks and feels like a paper one: a dotted, cream n
 | Book matrix | finished books, and the books of the month (11h1) | the winner of each pair |
 | Reading statistics | everything (`stats.service`) | an end date on the yearly functions |
 | Book reviews | cover, authors, genre, year of the edition, pages, formats, read dates | rating, review, quotes, original language, year first published |
+| DNF graveyard | title, read dates, reading progress | the epitaph |
 | Reading list | title, authors, read dates | stars |
 
 ## How every substep works
@@ -566,14 +567,21 @@ Two sections built as one step, since each needs the other: the matrix ranks the
 
 ### 11h4 — The year's matrix
 
+✅ Built on 2026-12-28.
+
 - **Build:** the staircase for the year, a row per month from J to D with that month's book, its totals under it, and choosing a square to say which of its two books was liked more.
 - **Data:** `Matrix` (reader, year, kind), `MatrixBook` (its place and read) and `MatrixPair` (the two books and the winner). Totals and places are worked out.
 - **As the year goes:** a month with no pick has an empty row. When a month's book changes, only its pairs are cleared, and the reader is told before.
-- **Chosen by the user on 2026-12-28:** short month names (Jan, Feb, Mar…) mark the books instead of letters, each with its own color, and the wins are bars under the staircase, most wins first. On phones that leaves no room for the podium (11h6), which then needs a page of its own.
+- **Chosen by the user on 2026-12-28:** short month names (Jan, Feb, Mar…) mark the books instead of letters, each with its own color (later shades of one, see the Outcome), and the wins are bars under the staircase, most wins first. The bars were later replaced (see the Outcome).
 - **Letters repeat** in the user's paper one (J for January, June and July), which is why. Squares are always named in full for screen readers ("June or March: March").
 - **On phones** the staircase fits by shrinking to 12 small columns, and the titles go in a list under it.
 - **Tests:** choosing, changing, a changed month, a book from another year refused, and a table's structure.
 - **Done when:** all pairs so far can be chosen, and the totals are 11h3's.
+- **Outcome:** one page. A second one with the wins as bars was built and removed by the user the same day, once the matrix had its counts and ranking. `components/pages/journal/matrix/` (`MatrixPage.tsx`, `PairChoice.tsx`), `lib/matrix-squares.ts`, and `server/matrix/` with its model, service, schema and controller. The months are shades of the palette's blue, from light in January to dark in December (chosen by the user from five options on 2026-12-28).
+- **Changed by the user on 2026-12-28:** true squares, with no heavy border around a month's own, whose name is bold instead. Titles stay on one line beside their month on phones too, so the squares are smaller there (about 23px at 390px wide, 18px at 320px). Clicking a month or its title shows its cover and whole title (`MonthBook.tsx`). The last row counts each month's wins. Under the matrix are the winner's cover and the others by their wins (`MatrixRanking.tsx`), "so far" until every pair is chosen, with up to three covers when the first place is shared.
+- **Data, simpler than planned** since there's only one matrix: one table, `MatrixChoice`, a row per pair of reads. The matrix's books are the books of the month.
+- **A changed month:** its choices are kept but don't count, so they're back if its old book is. The popup on Book of the month says so before.
+- **For the user:** Supabase needs the migration `20261231000000_add_matrix_choices` before the next deploy. It's applied to the local database.
 
 ### 11h5 — Pair after pair
 
@@ -585,7 +593,9 @@ Two sections built as one step, since each needs the other: the matrix ranks the
 
 ### 11h6 — The podium
 
-- **Build:** under the year's matrix, the covers of the first three, first in the middle and highest, as in the user's photo.
+❌ Dropped by the user on 2026-12-28: the ranking under the matrix (11h4) already shows the winner and the order.
+
+- **Build:** the covers of the first three, first in the middle and highest, as in the user's photo.
 - **"So far"** until every pair is chosen. A shared place shows both covers.
 - **Read in order** (first, second, third) by screen readers, whatever their places on the page.
 - **Tests:** unfinished, shared places, and fewer than three books.
@@ -595,7 +605,7 @@ Two sections built as one step, since each needs the other: the matrix ranks the
 
 Decided by the user on 2026-12-28: the matrix's winner, with no bracket.
 
-- **After 11h6,** since the year's matrix decides it (recommended in question 10). If the user wants a bracket too, it's planned here before it's built.
+- **After 11h5,** since the year's matrix decides it (recommended in question 10). If the user wants a bracket too, it's planned here before it's built.
 - **Build:** a large place for the winner on 11h2's page, with a link to the matrix. Until every pair is chosen it says how many are left.
 - **Tests:** an unfinished matrix, a finished one, a shared first place, and a pick changed afterwards.
 - **Done when:** finishing the matrix shows the winner here.
@@ -659,9 +669,36 @@ Decided by the user on 2026-12-28: the matrix's winner, with no bracket.
 - **Tests:** a book in two formats, no acquired date, and a year with none.
 - **Done when:** the totals add up to the library, by the rule chosen.
 
+## 11j — DNF graveyard
+
+Asked by the user on 2026-12-28: the books given up on in the year, each with its grave. In the notebook it's after Reading statistics and before Reading list (chosen by the user), and it's built in that order too.
+
+**Decided by the user on 2026-12-28:** each grave has the title, the dates it was read, how far the reader got when that's known, and a short epitaph they can write. DNF books are only here, not in the reading list.
+
+Asked when it starts: its look, from mocks. And a DNF with no date, which has no year: is it left out, as in the rest of the notebook (recommended), or shown somewhere?
+
+### 11j1 — The graves
+
+- **Build:** the section and its pages, with a grave per DNF read of the year, over as many pages as it needs.
+- **Data:** `ReadThrough` with the outcome DNF and its end in the year. How far they got is the read's last `ReadingSession` percentage, never stored.
+- **Order:** by the day given up. A read with only a month goes at the end of that month, and one with only a year at the end.
+- **A book picked up again** keeps its grave, since the DNF read is still there. A later read that was finished is only in the reading list.
+- **Choosing a grave** opens the book's page.
+- **Empty:** a year with none says so, kindly.
+- **Tests:** another reader's reads, partial dates, no sessions, a book given up on twice, page breaks, and none.
+- **Done when:** every DNF read that ended in the year has its grave.
+
+### 11j2 — The epitaph
+
+- **Build:** writing, changing and removing the epitaph from its grave.
+- **Data:** `Epitaph`: one per read (`readThroughId` unique), plain text on one line, up to 120 characters. Deleted with its read. The new table has row-level security.
+- **Private:** never sent to the AI. `/privacy` lists it.
+- **Tests:** the limit, text that looks like HTML, another reader's read and one that isn't DNF refused, removing it, and a failed save keeping what was typed.
+- **Done when:** an epitaph written on a phone shows after a reload.
+
 ## 11k — Reading list
 
-The year's finished reads as a list, as in a paper journal. Question 4 decides whether DNF books are in it. Built before the reviews (asked by the user on 2026-12-28), which are [Phase 11.2](phase-11-2-reviews.md).
+The year's finished reads as a list, as in a paper journal. DNF books aren't in it: they have the graveyard (11j). Built before the reviews (asked by the user on 2026-12-28), which are [Phase 11.2](phase-11-2-reviews.md).
 
 ### 11k1 — The list
 
@@ -681,6 +718,7 @@ Different looks for the notebook, asked by the user on 2026-12-27. Question 16 f
 
 - **Build:** `src/lib/journal-themes.ts`: the list of themes, each with a name, its cover (color, spine, band, text), its paper (color, pattern and its color), its font and its colors for text, accents and charts. Today's look is the first one, and the default.
 - **How:** each theme is a set of the tokens `.notebook` already has in `globals.css`, chosen with `data-theme` on the notebook. `Cover.tsx` takes its colors from tokens too, instead of naming them. No section's code knows about themes.
+- **The matrix (11h4)** already takes its colors from `--matrix-month-1` to `-12`, with `--matrix-text-*` for the names on them, so another palette only sets those. The user chose shades of one color with this in mind.
 - **What must follow it:** anything built with a fixed color since 11a, such as the mosaic's bands, the tracker's segments, and later the collage's papers (11.2k). Those that carry a meaning keep it in every theme.
 - **Tests:** `paper-contrast.test.ts` run over every theme and its cover: 4.5:1 for text, 3:1 for large text, borders and charts.
 - **Done when:** the notebook looks exactly as before, with all of its colors coming from the theme.
@@ -747,7 +785,7 @@ Asked when their step starts.
 1. **From the first plan:** answered on 2026-12-27, below.
 2. **The notebook (11a):** answered on 2026-12-27, below.
 3. **The notebook (11a):** answered on 2026-12-27, below.
-4. **Reading list (11k):** do DNF books get a line, marked as DNF?
+4. **Reading list (11k):** do DNF books get a line, marked as DNF? **Answered (2026-12-28): no, they're only in the DNF graveyard (11j).**
 5. **Reviews:** in [Phase 11.2](phase-11-2-reviews.md#open-questions).
 6. **Then vs now (11i):** last year up to the same day with its full total beside it (recommended), or always the whole year?
 7. **TBR tracker (11b, 11c):** does a book leave the TBR when it's started (recommended, as on the shelf) or when it's finished? **Answered (2026-12-27): when it's started.**
@@ -769,7 +807,7 @@ Asked when their step starts.
 ### Answered (2026-12-27)
 
 - **Notebooks:** one per year.
-- **Order of the sections (asked by the user on 2026-12-27):** as a reading year goes: TBR tracker, Series tracker, Reading tracker, Reading mosaic, Reading challenges, Book of the month, Book matrix, Reading statistics, Reading list, Book reviews. The steps are built in the same order (11c to 11k). Book reviews are last, as [Phase 11.2](phase-11-2-reviews.md) (changed by the user on 2026-12-28).
+- **Order of the sections (asked by the user on 2026-12-27):** as a reading year goes: TBR tracker, Series tracker, Reading tracker, Reading mosaic, Reading challenges, Book of the month, Book matrix, Reading statistics, DNF graveyard (added on 2026-12-28), Reading list, Book reviews. The steps are built in the same order (11c to 11k). Book reviews are last, as [Phase 11.2](phase-11-2-reviews.md) (changed by the user on 2026-12-28).
 - **Font (question 2):** handwritten, titles and text alike (changed by the user on 2026-12-27; it was titles only). Text is 20px, since the font is small for its size.
 - **Motion (question 2):** may be added for the trial in 11a5, and stays only if chosen.
 - **Opening (question 3):** `/journal` opens on a cover with the year, then the contents. Links to a section skip the cover. The cover has a message the reader can change, and later an image of their own (11.2p).

@@ -31,8 +31,9 @@ const Hanging = ({ favorite: { pick, books } }: Readonly<{ favorite: MonthFavori
 };
 
 // The books of the month (11h2): the year's covers pegged to three strings, chosen by the
-// user. Clicking a month picks its book, or changes it, any time.
-export const MonthFavorites = ({ year, favorites }: Readonly<{ year: number; favorites: MonthFavorite[] }>) => {
+// user. Clicking a month picks its book, or changes it, any time. `compared` are the
+// months with choices on the matrix.
+export const MonthFavorites = ({ year, favorites, compared = [] }: Readonly<{ year: number; favorites: MonthFavorite[]; compared?: number[] }>) => {
   // One popup for all the months.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   return (
@@ -91,7 +92,7 @@ export const MonthFavorites = ({ year, favorites }: Readonly<{ year: number; fav
           const favorite = favorites.find(({ month }) => month === payload);
           return (
             <PopoverContent className='max-h-(--available-height) w-64 overflow-y-auto'>
-              {favorite && <MonthChoice year={year} favorite={favorite} onDone={() => popup.close()} />}
+              {favorite && <MonthChoice year={year} favorite={favorite} isCompared={compared.includes(favorite.month)} onDone={() => popup.close()} />}
             </PopoverContent>
           );
         }}

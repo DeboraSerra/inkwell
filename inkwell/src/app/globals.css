@@ -196,6 +196,32 @@
   --border: var(--color-merino-300);
   --chart-5: var(--color-abbey-500);
   color-scheme: light;
+  /* The matrix's months (11h4), from light to dark in one color, each with its text's.
+     There's a jump in the middle, where neither text could be read. */
+  --matrix-month-1: var(--color-big-stone-100);
+  --matrix-month-2: #b4cfe4;
+  --matrix-month-3: var(--color-big-stone-200);
+  --matrix-month-4: #83b1d2;
+  --matrix-month-5: var(--color-big-stone-300);
+  --matrix-month-6: #5b96bf;
+  --matrix-month-7: #3d749f;
+  --matrix-month-8: #33658d;
+  --matrix-month-9: var(--color-big-stone-600);
+  --matrix-month-10: #264863;
+  --matrix-month-11: #203a4f;
+  --matrix-month-12: var(--color-big-stone-900);
+  --matrix-text-1: var(--foreground);
+  --matrix-text-2: var(--foreground);
+  --matrix-text-3: var(--foreground);
+  --matrix-text-4: var(--foreground);
+  --matrix-text-5: var(--foreground);
+  --matrix-text-6: var(--foreground);
+  --matrix-text-7: var(--background);
+  --matrix-text-8: var(--background);
+  --matrix-text-9: var(--background);
+  --matrix-text-10: var(--background);
+  --matrix-text-11: var(--background);
+  --matrix-text-12: var(--background);
 }
 
 /* The mosaic's pastels (11f2), chosen by the user: a list for each triangle, whose
@@ -286,6 +312,20 @@
 
   @container (min-width: 56rem) {
     --square: calc(0.9375rem + var(--page-extra) / 32);
+  }
+}
+
+/* The side of a square of the matrix (11h4): 12 of them leave room for December's
+   title. The paper's padding is taken off first. */
+@utility matrix-side {
+  --side: calc((var(--notebook) - 3rem) * 0.071);
+
+  @media (min-width: 40rem) {
+    --side: calc((var(--notebook) - 7rem) * 0.071);
+  }
+
+  @container (min-width: 56rem) {
+    --side: calc(1.5rem + var(--page-extra) / 24);
   }
 }
 

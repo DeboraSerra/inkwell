@@ -5,6 +5,7 @@ import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
 import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
+import { getMatrix } from "@/server/matrix/matrix.service";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { getChallenges, getStartedCards } from "@/server/challenges/challenge.service";
 import { requireUser } from "@/server/auth/auth.guard";
@@ -33,6 +34,8 @@ vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFi
 vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedCards: vi.fn(), getTropeGenres: vi.fn() }));
 vi.mock("@/server/challenges/challenge.controller", () => ({}));
 vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
+vi.mock("@/server/matrix/matrix.service", () => ({ getMatrix: vi.fn() }));
+vi.mock("@/server/matrix/matrix.controller", () => ({ chooseBook: vi.fn() }));
 vi.mock("@/server/favorites/favorites.controller", () => ({ pickMonthBook: vi.fn() }));
 vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn(), countUnfinished: vi.fn() }));
 vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn() }));
@@ -75,6 +78,7 @@ beforeEach(() => {
   vi.mocked(getChallenges).mockResolvedValue([]);
   vi.mocked(getStartedCards).mockResolvedValue([]);
   vi.mocked(getMonthFavorites).mockResolvedValue([]);
+  vi.mocked(getMatrix).mockResolvedValue({ books: [], choices: [], places: [] });
   vi.mocked(getYearGoals).mockResolvedValue({ year: null, month: null, day: null });
   const tbr = (total: number) => Array(12).fill({ initial: total, added: 0, removed: 0, total, isEstimate: false });
   vi.mocked(getTbrYears).mockResolvedValue({ ALL: tbr(60), EBOOK: tbr(30), PHYSICAL: tbr(20), AUDIO: tbr(15) });
@@ -310,6 +314,7 @@ describe("the journal", () => {
     setNotebookWidth(WIDE);
     const { unmount } = await show("2026", "matrix");
     expect(papers()).toEqual(["Book matrix", "Reading statistics"]);
+    expect(getMatrix).toHaveBeenCalledWith("user-1", []);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Book matrix");
     expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
     expect(pageLink("Next: Reading list")).toBe("/journal/2026/reading-list");
@@ -342,7 +347,7 @@ describe("the journal", () => {
     const built = JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt).map(({ title }) => title);
     const lines = within(screen.getByRole("region", { name: "Contents" })).getAllByRole("link");
     expect(lines.map((line) => line.querySelector("span")?.textContent)).toEqual(built);
-    await expect(JournalPage(props("2026", "matrix"))).rejects.toThrow("not found");
+    await expect(JournalPage(props("2026", "statistics"))).rejects.toThrow("not found");
   });
 
   it.each([["2024"], ["2027"], ["02026"], ["2026.0"], ["abc"], ["2026", "nope"], ["2026", "reviews", "2"]])("has no page at %s %s %s", async (year, ...page) => {

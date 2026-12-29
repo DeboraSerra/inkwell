@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matrixPairs, matrixPlaces } from "@/server/matrix/matrix.rules";
+import { matrixChoices, matrixPairs, matrixPlaces, toStoredChoice } from "@/server/matrix/matrix.rules";
 import type { MatrixChoice } from "@/types/matrix.type";
 
 const upTo = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
@@ -50,5 +50,22 @@ describe("matrixPlaces", () => {
     expect(places(1)).toEqual([[1, 0, 1]]);
     expect(places(0)).toEqual([]);
     expect(places(2, "2>1", "1>5", "1>6")).toEqual([[2, 1, 1], [1, 0, 2]]);
+  });
+});
+
+describe("stored choices", () => {
+  const books = [[2, "z"], [5, "a"], [9, "m"]].map(([month, readId]) => ({ month: Number(month), book: { readId: String(readId), id: `book-${readId}`, title: "", coverUrl: null } }));
+
+  it("has one row for a pair, whichever was liked more", () => {
+    expect(toStoredChoice("a", "z")).toEqual({ firstReadId: "a", secondReadId: "z", isFirstLiked: true });
+    expect(toStoredChoice("z", "a")).toEqual({ firstReadId: "a", secondReadId: "z", isFirstLiked: false });
+  });
+
+  it("is read back by month, the earlier first", () => {
+    expect(matrixChoices(books, [toStoredChoice("z", "a"), toStoredChoice("m", "a")])).toEqual([{ pair: [2, 5], winner: 2 }, { pair: [5, 9], winner: 9 }]);
+  });
+
+  it("leaves out those of a book that isn't its month's anymore", () => {
+    expect(matrixChoices(books, [toStoredChoice("z", "gone"), toStoredChoice("gone", "a")])).toEqual([]);
   });
 });
