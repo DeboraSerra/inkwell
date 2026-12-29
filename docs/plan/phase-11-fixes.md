@@ -25,6 +25,7 @@
 | Step | What | Needs an answer first |
 |---|---|---|
 | F8 | Replace a book with another edition | questions 9 to 12 |
+| F9 | Filter by book length | questions 13 and 14 |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -181,6 +182,17 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 6. **Tests:** a document, a shared book, one with reads and progress, the new one already in the library, another reader's book refused, importing again, the keyboard and axe.
 7. **Done when:** both of the user's books can be replaced, with their reads and dates as they were.
 
+## F9 — Filter by book length
+
+⏳ Not started. Asked by the user on 2026-12-28, for the next round of fixes: Novella, Short, Medium, Large and No pages, in the shelf's filter popup, on every shelf.
+
+1. **The lengths** are those the app has (`enrichment.rules.lengthFromPages`): Novella under 150 pages, Short under 250, Medium up to 500, Large over 500. "No pages" is a book with no page count.
+2. **By which pages:** the reader's own page count over the catalog's, as everywhere else. `Book.lengthCategory` can't be used alone: it comes from the catalog's pages, or is the AI's guess when there are none.
+3. **Filter:** `lengths` in `ShelfFilters`, `parseShelfFilters`, `shelfHref` and `hasFilters` (`library/shelf-filters.ts`), in the books context and never in the address, as with the year (F1). More than one can be ticked.
+4. **Query:** `library.model.userBookWhere`, together with the search, the other filters and the sort.
+5. **Tests:** 149, 150, 249, 250, 500 and 501 pages, the reader's own count over the catalog's, no pages, two lengths at once, with another filter, another reader's books, the keyboard and axe.
+6. **Done when:** the five together show every book on the shelf, each in one of them.
+
 ## Open questions
 
 1. **F1:** answered, below.
@@ -195,6 +207,8 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 10. **F8:** is it offered for every book, or only for those imported from Amazon (recommended: every book, since a wrong edition can be added by hand too)?
 11. **F8:** when the new one is already in the library with reads of its own, are the reads of both kept on it (recommended), or is the replacement refused?
 12. **F8:** do the reader's own cover, authors and page count stay over the new edition's (recommended: ask when there are any), or go?
+13. **F9:** the app says "Long" on a book's page and in the Librarian. Is it "Large" only in the filter, or everywhere?
+14. **F9:** a book with no pages can have a length guessed by the AI. Is it under "No pages" (recommended, since it shows which books still need their pages), or under its guessed length?
 
 ### Answered (2026-12-28)
 

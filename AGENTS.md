@@ -101,7 +101,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Phase 9g built (2026-12-26): the Librarian page at `/librarian` (`components/pages/librarian/`, `src/server/librarian/`), in the sidebar (on phones, under "More"), with questions (format, mood, series, genre, trope, length), a random pick, or dice rolled for up to 20 chosen TBR books. Rules only, no AI. Phase 16's chat goes on this page.
 - ✅ Phase 9 closed on 2026-12-26 (`docs/plan/phase-9-dashboard.md`, 9f): `e2e/dashboard.spec.ts` checks every dashboard section and the dice, with books and for a new reader.
 - ✅ Phase 10 closed on 2026-12-27 (`docs/plan/phase-10-profile.md`): the editable profile, name and birthday at sign-up, password reset (`config/firebase-session.changePassword`, `auth.controller.renewSession`), and the dashboard's sections chosen in Settings → Dashboard (`User.hiddenSections`). Supabase needs its two migrations before the next deploy.
-- ⏭️ Next: Phase 5, AI enrichment (`docs/plan/phase-5-ai-enrichment.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ Phase 11 closed on 2026-12-28 (`docs/plan/phase-11-journal.md`): the journal, a notebook for each year at `/journal/<year>`, with the browser tests in `e2e/journal.spec.ts`. The migrations and the first TBR count to run on Supabase when deploying are in its 11n3. The reading list's ratings are made up until 11.2h.
+- ⏭️ Next: the fixes F8 and F9 (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

@@ -2,7 +2,7 @@
 
 [← Plan overview](README.md)
 
-🚧 In progress: 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 to 11f5 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 13 steps in 52 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
+✅ Closed (2026-12-28). What to do on Supabase is in [11n3](#11n3--the-users-checks-and-closing). 11a, the notebook, 11b, recording the TBR, 11c, 11d and 11e1 ✅ built (2026-12-27), 11e2 ✅ built (2026-12-28), so 11e, the reading tracker, is finished (11e3 was dropped), and 11f1 to 11f5 ✅ built (2026-12-28). Planned again on 2026-12-27 from the user's ideas, replacing the first draft (what was kept from it is under "From the first plan"). Reordered on 2026-12-27 so each spread is completely done before the next one starts. 13 steps in 52 substeps, each written as a step of its own and done one at a time. A step's open questions are asked when it starts, before its first substep.
 
 Goal: a reading journal that looks and feels like a paper one: a dotted, cream notebook whose pages turn, with a page for each of the user's sections, filled from what Inkwell already knows and written in where it doesn't.
 
@@ -837,6 +837,18 @@ Moved to the mobile app's phase, as [14f](phase-14-mobile-app.md#14f--the-notebo
 - **The user** goes through "Done when" signed in, on a laptop and a phone.
   - Done by the user on 2026-12-28.
 - **Then** the plan, its README and `AGENTS.md` are updated, with the Supabase migrations to apply before the deploy, and the phase is closed.
+- **Outcome (2026-12-28):** ✅ closed. "Done when" checked: the user's own checks, the browser tests (11n1), and on the user's local library the TBR tracker's totals match the shelf for each format. `/privacy` now also lists the challenges, books of the month and matrix choices.
+
+**Before and after the next deploy, the user, in this order:**
+
+1. **Back up** the Supabase database.
+2. **Migrations:** `npx prisma migrate deploy` on Supabase. It runs only those missing, in order. New since the last merge to `main` (2026-12-19):
+   - Phases 8 to 10: `20261226120000_add_user_book_hearted`, `20261226200000_add_reading_sessions`, `20261226210000_add_user_book_track_by`, `20261226220000_add_reading_goals`, `20261226230000_add_month_and_day_goals`, `20261227120000_add_user_profile`, `20261227130000_add_user_hidden_sections`
+   - Phase 11: `20261227150000_add_notebook`, `20261227160000_add_tbr_events`, `20261228120000_add_tracked_series`, `20261228130000_add_tracked_series_books`, `20261228140000_add_challenges`, `20261228150000_add_challenge_look`, `20261228220000_add_tropes_challenge`, `20261228230000_allow_trope_challenge_per_genre`, `20261229000000_add_bingo_challenge`, `20261229010000_add_bingo_shapes`, `20261229020000_add_square_passed_over`, `20261230000000_add_month_picks`, `20261231000000_add_matrix_choices`, `20261231010000_add_epitaphs`
+3. **Deploy.**
+4. **Straight away, the first TBR count (11b3):** `npx tsx prisma/count-tbr.ts` on Supabase, check the preview, then again with `--apply`.
+
+**Known when deploying:** the reading list's stars are made up until 11.2h, for every reader.
 
 ## From the first plan
 
