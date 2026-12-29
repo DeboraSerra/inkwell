@@ -205,6 +205,9 @@ export function tbrYear({ today, estimatedUntil, changes }: TbrHistory, year: nu
   });
 }
 
+// Whether any book was on the TBR in a year.
+export const hasTbr = (months: TbrYear) => months.some((month) => month && month.initial + month.added + month.removed + month.total > 0);
+
 // The calendar day somewhere, held as UTC like every other day. In UTC when the
 // reader's timezone isn't known, or this server doesn't know it.
 export function dayIn(timeZone: string | null, now = new Date()): Date {

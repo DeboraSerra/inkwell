@@ -14,8 +14,7 @@ import { getYearGoals } from "@/server/goals/goal.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
 import { getMatrix } from "@/server/matrix/matrix.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
-import { hiddenSections } from "@/server/notebook/notebook.rules";
-import { getCoverMessage } from "@/server/notebook/notebook.service";
+import { describeJournals, getCoverMessage } from "@/server/notebook/notebook.service";
 import { SERIES_PER_YEAR, seriesPages } from "@/server/series/series.rules";
 import {
   countUnfinished,
@@ -40,23 +39,23 @@ const readYear = cache(async (year: string) => {
   const known = (await getJournalYears(user.id)).find(
     (option) => String(option) === year,
   );
-  const [series, finished, cards, isWide] = await Promise.all([
+  const [series, finished, cards, isWide, journals] = await Promise.all([
     known ? getTrackedSeries(user.id, known) : [],
     known ? getFinishedCount(user.id, known) : 0,
     known ? getStartedCards(user.id, known) : [],
     isNotebookWide(),
+    known ? describeJournals(user.id, [known]) : [],
   ]);
-  return { user, known, series, finished, cards, isWide };
+  return { user, known, series, finished, cards, isWide, hidden: journals.at(0)?.hidden ?? [] };
 });
 
 const open = async (params: JournalRouteProps["params"]) => {
   const { year, page = [] } = await params;
-  const { user, known, series, finished, cards, isWide } = await readYear(year);
+  const { user, known, series, finished, cards, isWide, hidden } = await readYear(year);
   const seriesCount = seriesPages(series, isWide).length;
   const seriesPage =
     page.length === 2 && page[0] === "series" ? Number(page[1]) : 0;
   // Each challenge started has a page of its own, with its name.
-  const hidden = hiddenSections(Number(year), { series: series.length > 0, challenges: cards.length > 0 });
   const sections = shownSections().filter(({ slug }) => !hidden.includes(slug)).map((section) =>
     section.slug === "challenges"
       ? { ...section, more: cards.map(challengeName), moreNumbers: challengeNumbers(cards), moreTitles: challengeGroups(cards) }

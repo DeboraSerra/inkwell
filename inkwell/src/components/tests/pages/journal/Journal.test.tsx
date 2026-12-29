@@ -13,7 +13,7 @@ import { currentYear } from "@/server/goals/goal.rules";
 import { getYearGoals } from "@/server/goals/goal.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
-import { getCoverMessage } from "@/server/notebook/notebook.service";
+import { describeJournals, getCoverMessage } from "@/server/notebook/notebook.service";
 import { countUnfinished, getTrackedSeries } from "@/server/series/series.service";
 import { getFinishedCount, getFinishedYears, getJournalYears, getMosaic } from "@/server/stats/stats.service";
 import { getTbrYears } from "@/server/tbr/tbr.service";
@@ -43,7 +43,7 @@ vi.mock("@/server/notebook/notebook.request", () => ({ isNotebookWide: vi.fn() }
 vi.mock("@/server/goals/goal.service", () => ({ getYearGoals: vi.fn() }));
 vi.mock("@/server/journal/journal.service", () => ({ getTrackerDays: vi.fn() }));
 vi.mock("@/server/tbr/tbr.service", () => ({ getTbrYears: vi.fn() }));
-vi.mock("@/server/notebook/notebook.service", () => ({ getCoverMessage: vi.fn() }));
+vi.mock("@/server/notebook/notebook.service", () => ({ describeJournals: vi.fn(), getCoverMessage: vi.fn() }));
 vi.mock("@/server/notebook/notebook.controller", () => ({ saveCover: vi.fn() }));
 
 const props = (year: string, ...page: string[]) => ({ params: Promise.resolve({ year, page: page.length ? page : undefined }) });
@@ -75,6 +75,7 @@ beforeEach(() => {
   vi.stubEnv("NODE_ENV", "development");
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
   vi.mocked(getJournalYears).mockResolvedValue([2025, 2026]);
+  vi.mocked(describeJournals).mockImplementation(async (_user, years) => years.map((year) => ({ year, hidden: [] })));
   vi.mocked(getTrackedSeries).mockResolvedValue([]);
   vi.mocked(isNotebookWide).mockResolvedValue(false);
   vi.mocked(getTrackerDays).mockResolvedValue([]);
@@ -108,8 +109,7 @@ describe("the journal", () => {
     await show("2025", "contents");
     const paper = screen.getByRole("region", { name: "Contents" });
     expect(paper.className).toContain("notebook");
-    // With no series or challenges, which a past year can't start.
-    expect(within(paper).getAllByRole("link")).toHaveLength(8);
+    expect(within(paper).getAllByRole("link")).toHaveLength(10);
     expect(link("Reading mosaic")).toBe("/journal/2025/mosaic");
     expect(getJournalYears).toHaveBeenCalledWith("user-1");
     await expectAccessible();
@@ -349,9 +349,20 @@ describe("the journal", () => {
     expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
   });
 
-  it("has the series and challenges of a past year only if it used them, to look at", async () => {
+  it("leaves out the sections a past year never used, and its links to them", async () => {
+    vi.mocked(describeJournals).mockResolvedValue([{ year: 2025, hidden: ["series", "challenges", "matrix"] }]);
+    const { unmount } = await show("2025", "contents");
+    const lines = within(screen.getByRole("region", { name: "Contents" })).getAllByRole("link").map((line) => line.textContent);
+    expect(lines.filter((line) => /Series|challenges|matrix/.test(line ?? ""))).toEqual([]);
+    expect(lines.filter((line) => /Book of the month/.test(line ?? ""))).toHaveLength(1);
+    expect(describeJournals).toHaveBeenCalledWith("user-1", [2025]);
+    unmount();
+    await expect(JournalPage(props("2025", "matrix"))).rejects.toThrow("redirect /journal/2025/contents");
     await expect(JournalPage(props("2025", "series"))).rejects.toThrow("redirect /journal/2025/contents");
     await expect(JournalPage(props("2025", "challenges", "2"))).rejects.toThrow("redirect /journal/2025/contents");
+  });
+
+  it("has the series and challenges of a past year only to look at", async () => {
     vi.mocked(getTrackedSeries).mockResolvedValue([{ id: "s1", name: "Dune", bookCount: 2, books: [] }]);
     const { unmount } = await show("2025", "series");
     expect(screen.getByRole("list", { name: "Dune: 2 books, 0 chosen, 0 read" })).toBeTruthy();

@@ -99,8 +99,6 @@ export type Mosaic = { genres: string[]; squares: MosaicSquare[] };
 // year known, which are in none of them.
 export type FinishedYear = { year: number; months: number[]; undated: number };
 
-// A year's line on the chart by month, and how it's drawn. A month that hasn't come has no count.
-export type YearLine = { year: number; counts: (number | null)[]; color: string; dash?: string };
-
-// Where a line ends on the chart, in pixels, and where its year is written.
-export type LineEnd = { year: number; color: string; x: number; y: number; labelY: number };
+// A year on the shelves by month: a book in each, in its color, with its writing's, and height (a percentage of
+// the shelf's). A month that hasn't come has no count. `undated` are those with no month known.
+export type YearSpine = { year: number; undated: number; counts: (number | null)[]; color: string; writing: string; height: number };

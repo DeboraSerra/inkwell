@@ -196,11 +196,18 @@
   --border: var(--color-merino-300);
   --chart-5: var(--color-abbey-500);
   color-scheme: light;
-  /* The other years on the chart by month (11i1), told apart by colorblind readers too. */
-  --year-line-1: #3f8fd0;
-  --year-line-2: #b8861f;
-  --year-line-3: #a5304a;
-  --year-line-4: #5b3a9e;
+  /* The years on the shelves by month (11i1), told apart by colorblind readers too, each
+     with its writing's. */
+  --year-spine-1: var(--color-anzac-400);
+  --year-writing-1: var(--foreground);
+  --year-spine-2: var(--color-big-stone-500);
+  --year-writing-2: #ffffff;
+  --year-spine-3: var(--color-anzac-700);
+  --year-writing-3: #ffffff;
+  --year-spine-4: var(--color-big-stone-300);
+  --year-writing-4: var(--foreground);
+  --shelf: var(--color-merino-700);
+  --band: var(--color-anzac-200);
   /* The matrix's months (11h4), from light to dark in one color, each with its text's.
      There's a jump in the middle, where neither text could be read. */
   --matrix-month-1: var(--color-big-stone-100);

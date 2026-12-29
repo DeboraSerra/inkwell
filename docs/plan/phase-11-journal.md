@@ -628,7 +628,13 @@ Decided by the user on 2026-12-28: the matrix's winner, with no bracket.
 
 Asked by the user on 2026-12-28. ✅ built.
 
-- **Series and challenges can only be started in this year or the next.** A past year has those sections only if it used them (`notebook.rules.hiddenSections`); without them their addresses go to the contents.
+- **Series and challenges can only be started in this year or the next.**
+- **A past year only has the sections it used** (extended to the others by the user the same day), and the others' addresses go to its contents (`notebook.service.describeJournals`, `notebook.rules.hiddenSections`):
+  - TBR tracker: a book on the TBR at some time in the year.
+  - Series tracker and challenges: one tracked or started.
+  - Reading tracker: a day logged as read.
+  - Book matrix: at least 2 books of the month.
+  - The mosaic and the reading statistics always stay, since a past year only has a notebook with a finished book, and so does the book of the month, which can be picked at any time (asked by the user).
 - **Those a past year has are only to look at:** nothing can be added, edited or removed (`requireOpenYear` in both services, and no buttons on the pages). Only the switch between covers and titles still works, and a read logged late for that year still fills its square.
 - **The sidebar** gets each year with the sections it doesn't have (`notebook.service.listJournals`).
 
@@ -640,12 +646,15 @@ A chart by month, the year in numbers, a chart of what was added, then "Then vs 
 
 ### 11i1 — Books per month, by year
 
-- **Build:** a chart with the months across and a line for each year, the notebook's year standing out. This year stops at the current month.
-- **Which years:** the notebook's and up to three before it; others can be turned on, up to five at once so the lines can be told apart.
-- **Not only by color:** each line has its own dash and its year at the end, with a table for screen readers.
-- **Tests:** years with no books, partial dates (a year alone isn't in any month, and the page says how many), and the limit of five.
+- **Build:** the twelve months on shelves, three on each. Each year is a book in its own color, thicker the more books were finished that month, with "5 books" on its spine. This year stops at the current month.
+- **Which years:** five at most (asked by the user on 2026-12-28): the notebook's and the four before it with finished books, never later ones. All are shown at first.
+- **Books with no month known** lie on a shelf of their own, over "Sometime in the year" (chosen by the user from three mocks), only when a year shown has some.
+- **Colors** are from the app's palette (asked by the user), with dark writing on the light ones.
+- **The legend** turns years on and off, and pointing at one (or reaching it with the keyboard) mutes the others' books.
+- **Not only by color:** a month's books go from the latest year to the earliest, as in the legend, with a table for screen readers.
+- **Tests:** years with no books, partial dates (a year alone is on the flat shelf), later years, and only five offered.
 - **Done when:** a month's number is the one on the dashboard for that year.
-- **Outcome (2026-12-28):** ✅ built, so "Reading statistics" is now in the notebook. `stats.service.getFinishedYears` counts every year by month, `lib/year-lines.ts` decides which years are drawn and how, and `journal/statistics/` has the chart, its table and the years' buttons. Clicking a month shows its counts. The notebook's year can't be turned off, and a year whose books have only a year isn't offered. No migration.
+- **Outcome (2026-12-28):** ✅ built, so "Reading statistics" is now in the notebook. It was a line chart at first, which the user didn't like. `stats.service.getFinishedYears` counts every year by month, `lib/year-spines.ts` decides which years are shown, their colors and the thickness (the same scale for every month, as much as the fullest fits, up to a limit in `Bookcase.tsx`), and `journal/statistics/` has the bookcase, its table and the legend. The notebook's year can't be turned off. No migration.
 
 ### 11i2 — The year in numbers
 
@@ -656,7 +665,7 @@ Asked by the user on 2026-12-28: a spread that counts the year, month by month.
 - **A reread** is a finished read of a book already finished before, in any year. The first one isn't.
 - **Partial dates:** a read with only a year known is in the total and in no month, and the page says how many.
 - **This year** leaves the months to come empty, not 0.
-- **Open:** which formats a book owned in several counts in, since the one read isn't recorded.
+- **Formats** (user, 2026-12-28): the format read will be recorded on the review ([Phase 11.2](phase-11-2-reviews.md)), and a book read in more than one counts in each. Until a read has it, the formats the book is owned in count, as on the dashboard. They can add up to more than the books read, and the page says so.
 - **Tests:** a reread in the same year and from an earlier one, a book in several formats and in none, no page count, a year alone, and the months to come.
 - **Done when:** the totals are the dashboard's for that year.
 

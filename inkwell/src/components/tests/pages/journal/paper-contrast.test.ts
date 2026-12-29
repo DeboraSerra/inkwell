@@ -70,6 +70,10 @@ describe("the notebook's colors", () => {
     expect(contrast(`--matrix-text-${month}`, `--matrix-month-${month}`)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each([1, 2, 3, 4])("the writing of year %i can be read on its book", (year) => {
+    expect(contrast(`--year-writing-${year}`, `--year-spine-${year}`)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(["--input", "--ring", "--chip-border", "--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"])(
     "%s stands out from the paper",
     (token) => {

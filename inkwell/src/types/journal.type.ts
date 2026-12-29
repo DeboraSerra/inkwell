@@ -199,5 +199,7 @@ export type SquarePopupState = ReturnType<typeof useSquarePopup>;
 // A year's notebook in the sidebar, and the sections it doesn't have.
 export type JournalInfo = { year: number; hidden: readonly string[] };
 
-// Whether a year has a series tracked and a challenge started.
-export type YearUse = { series: boolean; challenges: boolean };
+// Whether a year used each section that can go unused, by its slug. The mosaic and the
+// statistics can't: a past year only has a notebook if a book was finished in it. The books of the month always stay,
+// since they can be picked at any time (asked by the user).
+export type YearUse = Record<"tbr" | "series" | "reading-tracker" | "challenges" | "matrix", boolean>;

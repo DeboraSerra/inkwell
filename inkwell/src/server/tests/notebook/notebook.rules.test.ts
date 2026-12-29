@@ -2,15 +2,14 @@ import { expect, it } from "vitest";
 import { ClosedYearError, hiddenSections, requireOpenYear } from "@/server/notebook/notebook.rules";
 
 const now = new Date("2026-12-28");
-const unused = { series: false, challenges: false };
+const unused = { tbr: false, series: false, "reading-tracker": false, challenges: false, matrix: false };
 
-it("leaves series and challenges out of past years that never used them", () => {
-  expect(hiddenSections(2025, unused, now)).toEqual(["series", "challenges"]);
-  expect(hiddenSections(2025, { series: true, challenges: false }, now)).toEqual(["challenges"]);
-  expect(hiddenSections(2025, { series: true, challenges: true }, now)).toEqual([]);
+it("leaves out of past years what they never used", () => {
+  expect(hiddenSections(2025, unused, now)).toEqual(Object.keys(unused));
+  expect(hiddenSections(2025, { ...unused, tbr: true }, now)).toEqual(["series", "reading-tracker", "challenges", "matrix"]);
 });
 
-it("always has them this year and the next", () => {
+it("has everything this year and the next", () => {
   expect(hiddenSections(2026, unused, now)).toEqual([]);
   expect(hiddenSections(2027, unused, now)).toEqual([]);
 });

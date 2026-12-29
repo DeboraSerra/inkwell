@@ -32,6 +32,16 @@ Reviews are private: only their reader sees them, and they're never sent to the 
 - **Tests:** 1 and 10, 0 and 11 refused, clearing, a read still going refused, and a failed save putting the old stars back.
 - **Done when:** a rating given on a phone shows after a reload.
 
+### The format read
+
+Asked by the user on 2026-12-28, for the year in numbers (11i2).
+
+- **Build:** which formats the book was read in, on the review: any of ebook, physical and audiobook, more than one when it was read in several. Starts with the format the book is owned in when there's only one.
+- **Data:** `Review.formatsRead`, empty until it's known.
+- **Then** the year in numbers counts a read in each format it was read in, and only falls back to the formats owned when it's empty.
+- **Tests:** one format, two, none, and one the reader doesn't own (a borrowed copy).
+- **Done when:** a book owned in two formats and read in one counts once.
+
 ## 11.2c — The review text
 
 - **Build:** a pencil turns the review into a text field on the paper, with Save and Cancel, as in the profile.

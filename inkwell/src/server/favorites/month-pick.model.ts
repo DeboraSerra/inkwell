@@ -24,3 +24,7 @@ export function saveMonthPick(userId: string, year: number, { month, readId }: M
     update: { readId },
   });
 }
+
+export async function listMonthPickYears(userId: string, db: Db = prisma): Promise<number[]> {
+  return (await db.monthPick.groupBy({ by: ["year"], where: { userId } })).map(({ year }) => year);
+}

@@ -48,8 +48,10 @@ test.describe("journal", () => {
     await page.goto(`/journal/${THIS_YEAR}/tbr/2`);
     await expect(title(page)).toHaveText("Ebook TBR");
     await expectAccessible(page);
+    // Nothing was on it last year, so that notebook doesn't have it.
     await page.goto(`/journal/${THIS_YEAR - 1}/tbr`);
-    await expect(title(page)).toHaveText("TBR tracker");
+    await expect(title(page)).toHaveText("Contents");
+    await expect(page.getByRole("link", { name: "TBR tracker" })).toHaveCount(0);
   });
 
   test("adds a series to the tracker, changes it and removes it", async ({ page }) => {

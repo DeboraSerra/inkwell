@@ -9,12 +9,13 @@ export const DEFAULT_COVER_MESSAGE = "My year in books";
 
 export const isPastYear = (year: number, now = new Date()) => year < currentYear(now);
 
-// The sections a year's notebook doesn't have. Challenges and series are only started in
-// this year or the next, so a past year has them only if it did (asked by the user).
-export function hiddenSections(year: number, use: YearUse, now = new Date()): string[] {
-  if (!isPastYear(year, now)) return [];
-  return [...(use.series ? [] : ["series"]), ...(use.challenges ? [] : ["challenges"])];
-}
+// The sections a year's notebook doesn't have: a past year only has those it used (asked
+// by the user), and nothing is missing from this year or the next.
+export const hiddenSections = (year: number, use: YearUse, now = new Date()): string[] =>
+  isPastYear(year, now) ? Object.entries(use).flatMap(([slug, isUsed]) => (isUsed ? [] : [slug])) : [];
+
+// What a year needs for a matrix: two books to compare.
+export const FEWEST_COMPARED = 2;
 
 export class ClosedYearError extends DomainError {
   constructor(year: number) {
