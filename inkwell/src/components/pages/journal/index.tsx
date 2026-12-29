@@ -10,6 +10,7 @@ import type { Matrix } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
 import type { AddedYear, FinishedYear, Mosaic, ThenVsNow as Comparison, YearNumbers } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
+import { BackToList } from "./BackToList";
 import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
 import { BingoChallenge } from "./challenges/bingo/BingoChallenge";
 import { PickChallenge } from "./challenges/PickChallenge";
@@ -119,9 +120,18 @@ const PageContent = ({
     return <MonthFavorites year={year} favorites={favorites} matrix={matrix} />;
   }
   if (page.section.slug === "statistics" && finishedYears && yearNumbers && addedYears && thenVsNow) {
-    if (page.number === 1) return <BooksPerMonth year={year} finished={finishedYears} />;
-    if (page.number === 2) return <NumbersTable year={year} numbers={yearNumbers} />;
-    return page.number === 3 ? <BooksAdded year={year} years={addedYears} /> : <ThenVsNow year={year} compared={thenVsNow} />;
+    if (page.number === 1) return <Contents pages={pages} of={page.section.slug} />;
+    return (
+      <>
+        {page.number === 2 && <BooksPerMonth year={year} finished={finishedYears} />}
+        {page.number === 3 && <NumbersTable year={year} numbers={yearNumbers} />}
+        {page.number === 4 && <BooksAdded year={year} years={addedYears} />}
+        {page.number === 5 && <ThenVsNow year={year} compared={thenVsNow} />}
+        <BackToList year={year} slug={page.section.slug}>
+          All statistics
+        </BackToList>
+      </>
+    );
   }
   if (page.section.slug === "matrix" && matrix) {
     return <MatrixPage year={year} matrix={matrix} />;

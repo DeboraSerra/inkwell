@@ -335,25 +335,33 @@ describe("the journal", () => {
     expect(getFinishedYears).toHaveBeenCalledWith("user-1");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Book matrix");
     expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
-    expect(pageLink("Next: The year in numbers")).toBe("/journal/2026/statistics/2");
+    expect(pageLink("Next: Books by month")).toBe("/journal/2026/statistics/2");
+    expect(within(screen.getByRole("region", { name: "Reading statistics" })).getAllByRole("link").map((line) => [line.textContent, line.getAttribute("href")])).toEqual([
+      ["Books by month 14", "/journal/2026/statistics/2"],
+      ["The year in numbers 15", "/journal/2026/statistics/3"],
+      ["Books added 16", "/journal/2026/statistics/4"],
+      ["Then vs now 17", "/journal/2026/statistics/5"],
+    ]);
+    expect(screen.queryByRole("button", { name: "All statistics" })).toBeNull();
     await expectAccessible();
     unmount();
     const numbers = await show("2026", "statistics", "2");
-    expect(papers()).toEqual(["The year in numbers", "Books added"]);
+    expect(papers()).toEqual(["Books by month", "The year in numbers"]);
     expect(getYearNumbers).toHaveBeenCalledWith("user-1", 2026);
     expect(getBooksAdded).toHaveBeenCalledWith("user-1", 2026);
-    expect(screen.getByRole("list", { name: "Years" })).toBeTruthy();
     expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "All statistics" }).map((back) => back.getAttribute("href"))).toEqual(["/journal/2026/statistics", "/journal/2026/statistics"]);
     await expectAccessible();
     numbers.unmount();
     const compared = await show("2026", "statistics", "4");
-    expect(papers()).toEqual(["Then vs now", "Reading list"]);
+    expect(papers()).toEqual(["Books added", "Then vs now"]);
+    expect(screen.getByRole("list", { name: "Years" })).toBeTruthy();
     expect(getThenVsNow).toHaveBeenCalledWith("user-1", 2026);
     expect(screen.getByRole("list", { name: "Books and pages" })).toBeTruthy();
     await expectAccessible();
     compared.unmount();
     await show("2026", "reviews");
-    expect(papers()).toEqual(["Book reviews"]);
+    expect(papers()).toEqual(["Reading list", "Book reviews"]);
     expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
   });
 

@@ -642,6 +642,8 @@ Asked by the user on 2026-12-28. ✅ built.
 
 A chart by month, the year in numbers, a chart of what was added, then "Then vs now" (asked by the user, 2026-12-26; put in this order by the user on 2026-12-28). Question 6 before 11i4. Charts use shadcn's `ui/chart.tsx` with 11a1's colors.
 
+**The section's first page lists its pages** (asked by the user on 2026-12-28), as the challenges' does: `Contents.tsx` with `of`, each line dotted across to its page number. The bookcase moved to the second page, "Books by month". The others have "All statistics" in the bottom left corner, back to the list, the same button as the challenges' (`BackToList.tsx`).
+
 **Then vs now compares** the number of books, total pages, formats and genres, chosen by the user, and nothing else (authors were removed by the user on 2026-12-28). It's the notebook's year against the one before it, nothing is stored, and there's no migration.
 
 ### 11i1 — Books per month, by year
@@ -698,7 +700,7 @@ Asked by the user on 2026-12-28: a spread that counts the year, month by month.
 - **Tests:** both years, one empty, and missing page counts.
 - **Done when:** this year's numbers are the dashboard's.
 - **Decided (user, 2026-12-28):** 11i5 and 11i6 are one page, "Then vs now": a pile of books for each year on top, with its books and pages beside it, and mirrored bars below for formats and genres, the year before to the left. Authors were built and then removed by the user, since they can change.
-- **Outcome (2026-12-28):** ✅ built, `statistics/ThenVsNow.tsx`, the section's fourth page. The sentences are shorter than 11i4's to fit: "4 books more by this day · 42 in all of 2025". Past 25 books, each in a pile stands for several. Books with no page count are a pencil "+N" that opens their list, as in the year in numbers.
+- **Outcome (2026-12-28):** ✅ built, `statistics/ThenVsNow.tsx`, the section's last page. The sentences are shorter than 11i4's to fit: "4 books more by this day · 42 in all of 2025". Past 25 books, each in a pile stands for several. Books with no page count are a pencil "+N" that opens their list, as in the year in numbers.
 
 ### 11i6 — Then vs now: formats and genres
 

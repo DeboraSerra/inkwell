@@ -9,8 +9,6 @@ import { Bookcase } from "./Bookcase";
 import { MonthTable } from "./MonthTable";
 import { YearKey } from "./YearKey";
 
-const TITLE = "Books finished each month";
-
 // The months of the notebook's year against up to four years before it (11i1).
 export const BooksPerMonth = ({
   year,
@@ -24,7 +22,6 @@ export const BooksPerMonth = ({
 
   return (
     <div className='relative flex h-[calc(27.5rem+var(--page-extra))] flex-col gap-1 @4xl:h-[calc(28rem+var(--page-extra))]'>
-      <p className='text-center text-xl @4xl:text-2xl'>{TITLE}</p>
       {!years.includes(year) && (
         <p className='text-center text-lg leading-5 text-muted-foreground'>
           No books finished {notYet(year)}.
@@ -36,7 +33,7 @@ export const BooksPerMonth = ({
             spines={spines}
             lit={spines.some((one) => one.year === lit) ? lit : null}
           />
-          <MonthTable title={TITLE} spines={spines} />
+          <MonthTable title='Books finished each month' spines={spines} />
           <YearKey
             own={year}
             years={years}

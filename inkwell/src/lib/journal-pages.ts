@@ -26,10 +26,11 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
   { slug: "challenges", title: "Reading challenges", isBuilt: true, isHighlighted: true },
   { slug: "favorites", title: "Book of the month", isBuilt: true, isHighlighted: true },
   { slug: "matrix", title: "Book matrix", isBuilt: true, isHighlighted: true },
+  // A list of its pages, then each of them.
   {
     slug: "statistics",
     title: "Reading statistics",
-    more: ["The year in numbers", "Books added", "Then vs now"],
+    more: ["Books by month", "The year in numbers", "Books added", "Then vs now"],
     isBuilt: true,
     isHighlighted: true,
   },

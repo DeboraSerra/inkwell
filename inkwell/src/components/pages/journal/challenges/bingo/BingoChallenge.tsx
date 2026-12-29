@@ -1,7 +1,7 @@
 "use client";
 
 import type { Challenge } from "@/types/challenges.type";
-import { AllChallenges } from "../AllChallenges";
+import { BackToList } from "../../BackToList";
 import { RemoveChallenge } from "../RemoveChallenge";
 import { PlayedBingo } from "./PlayedBingo";
 
@@ -11,7 +11,9 @@ export const BingoChallenge = ({ year, challenge, isPast }: Readonly<{ year: num
   <>
     <PlayedBingo challenge={challenge} isPast={isPast} className='h-[calc(26.25rem+var(--page-extra))] @4xl:h-[calc(28rem+var(--page-extra))]' />
     <div className='mt-2 flex items-center justify-center gap-2'>
-      <AllChallenges year={year} />
+      <BackToList year={year} slug='challenges'>
+        All challenges
+      </BackToList>
       <p>
         {challenge.filled} of {challenge.squares.length} squares
       </p>

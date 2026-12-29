@@ -1,7 +1,7 @@
 "use client";
 
 import type { Challenge } from "@/types/challenges.type";
-import { AllChallenges } from "../AllChallenges";
+import { BackToList } from "../../BackToList";
 import { RemoveChallenge } from "../RemoveChallenge";
 import { TropesCard } from "./TropesCard";
 
@@ -11,7 +11,9 @@ export const TropesChallenge = ({ year, challenge, isPast }: Readonly<{ year: nu
   <>
     <TropesCard challenge={challenge} isPast={isPast} />
     <div className='mt-2 flex items-center justify-center gap-2'>
-      <AllChallenges year={year} />
+      <BackToList year={year} slug='challenges'>
+        All challenges
+      </BackToList>
       <p>
         {challenge.filled} of {challenge.squares.length} tropes
       </p>

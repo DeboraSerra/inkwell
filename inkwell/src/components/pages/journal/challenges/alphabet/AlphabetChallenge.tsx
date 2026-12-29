@@ -7,7 +7,7 @@ import { changeChallengeLook } from "@/server/challenges/challenge.controller";
 import type { Challenge, ChallengeResult } from "@/types/challenges.type";
 import { cn } from "cn";
 import { useId, useOptimistic, useTransition } from "react";
-import { AllChallenges } from "../AllChallenges";
+import { BackToList } from "../../BackToList";
 import { RemoveChallenge } from "../RemoveChallenge";
 import { AlphabetCard } from "./AlphabetCard";
 
@@ -71,7 +71,9 @@ export const AlphabetChallenge = ({
       </div>
       <AlphabetCard challenge={{ ...challenge, look }} isPast={isPast} />
       <div className="mt-8 flex gap-2 justify-center align-center">
-        <AllChallenges year={year} />
+        <BackToList year={year} slug='challenges'>
+          All challenges
+        </BackToList>
         <p className='text-center'>
           {challenge.filled} of {challenge.squares.length} letters
         </p>
