@@ -751,6 +751,22 @@ describe("listShelfPage", () => {
     expect(model.listUserBooks).not.toHaveBeenCalled();
   });
 
+  it("orders a year by when the books were finished in it, not by a later reread", async () => {
+    const finished = (id: string, ...days: string[]) => ({
+      id,
+      addedAt: AT,
+      readThroughs: days.map((day) => ({ outcome: "FINISHED", startedAt: null, endedAt: new Date(day), createdAt: AT })),
+    });
+    model.listUserBookReadDates.mockResolvedValue([
+      finished("reread", "2025-02-01", "2026-06-01"),
+      finished("once", "2025-08-01"),
+    ] as never);
+    model.findUserBooksWithCatalog.mockResolvedValue([]);
+    await service.listShelfPage(USER, { status: FINISHED, sort: "read-desc", year: 2025 }, 1, 10);
+    expect(model.listUserBookReadDates).toHaveBeenCalledWith(USER, expect.objectContaining({ finishedIn: 2025 }));
+    expect(model.findUserBooksWithCatalog).toHaveBeenCalledWith(USER, ["once", "reread"]);
+  });
+
   it("orders by pages, the reader's over the catalog's, with unknown lengths last", async () => {
     const withPages = (id: string, own: number | null, catalog: number | null) => ({
       id,
@@ -1698,6 +1714,12 @@ describe("add by ISBN", () => {
       warn.mockRestore();
     });
   });
+});
+
+it("listFinishedYears has the years of this reader's finished books", async () => {
+  model.listFinishedDates.mockResolvedValue([{ readThroughs: [{ endedAt: AT }] }, { readThroughs: [] }]);
+  await expect(service.listFinishedYears(USER)).resolves.toEqual([2026, "none"]);
+  expect(model.listFinishedDates).toHaveBeenCalledWith(USER);
 });
 
 describe("listLibraryTopics", () => {

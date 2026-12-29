@@ -32,6 +32,12 @@ describe("stats.model", () => {
     expect(calls[0].args.where).toEqual({ userId: "user-1", status: ReadingStatus.READING });
   });
 
+  it("lists when only this reader's finished reads ended", async () => {
+    await model.listFinishedDates("user-1");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { not: null } });
+  });
+
   it("lists each day only this reader read something, once", async () => {
     await model.listReadingDays("user-1");
     expect(calls).toEqual([
@@ -90,6 +96,26 @@ describe("stats.model", () => {
     expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
   });
 
+  it("lists only this reader's finished reads for the mosaic, in the order they were finished", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listMosaicReads("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+    expect(calls[0].args.orderBy).toEqual([{ endedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }]);
+  });
+
+  it("lists when only this reader got the books they own", async () => {
+    await model.listOwnedBooks("user-1");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userId: "user-1", formats: { isEmpty: false } });
+  });
+
+  it("lists the genres of only this reader's owned books", async () => {
+    await model.listOwnedGenres("user-1");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userId: "user-1", formats: { isEmpty: false } });
+  });
+
   it("lists the authors of only this reader's finished reads in a period, the latest first", async () => {
     const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
     await model.listFinishedAuthors("user-1", from, to);
@@ -103,6 +129,30 @@ describe("stats.model", () => {
     await model.listFinishedPages("user-1", from, to);
     expect(calls).toHaveLength(1);
     expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+  });
+
+  it("lists only this reader's finished reads in a period to compare years", async () => {
+    const [from, to] = [new Date("2025-01-01"), new Date("2026-12-31")];
+    await model.listComparedReads("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+  });
+
+  it("lists only this reader's finished reads in a period for the year in numbers", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listNumberedReads("user-1", from, to);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
+  });
+
+  it("lists only this reader's finished reads, and books with progress, for the year's records", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listRecordReads("user-1", from, to);
+    await model.listRecordBooks("user-1", from, to);
+    expect(calls.map(({ args }) => args.where)).toEqual([
+      { userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } },
+      { userId: "user-1", sessions: { some: { date: { gte: from, lte: to } } } },
+    ]);
   });
 
   it("finds only this reader's first finished read", async () => {
@@ -119,11 +169,5 @@ describe("stats.model", () => {
       userBook: { userId: "user-1" },
       readThrough: { sessions: { some: { date: { gte: since } } } },
     });
-  });
-
-  it("lists the dates of only this reader's reads with any", async () => {
-    await model.listReadDates("user-1");
-    expect(calls).toHaveLength(1);
-    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, OR: [{ startedAt: { not: null } }, { endedAt: { not: null } }] });
   });
 });

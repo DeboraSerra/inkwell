@@ -2,9 +2,10 @@ import "server-only";
 import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { findUserBooks, listLibraryCovers } from "@/server/library/library.model";
+import { requireOpenYear } from "@/server/notebook/notebook.rules";
 import { getJournalYears } from "@/server/stats/stats.service";
 import type { ListedBook } from "@/types/books.type";
-import type { SeriesDetails, SquareChoice, TrackedSeries } from "@/types/series.type";
+import type { NewSeries, SeriesDetails, SquareChoice, TrackedSeries } from "@/types/series.type";
 import type { Tx } from "@/types/server.type";
 import { FewerSquaresError, isSameSeries, isUnfinished, lastSquare, SERIES_PER_YEAR, seriesBookLook, seriesPages } from "./series.rules";
 import * as seriesModel from "./tracked-series.model";
@@ -57,6 +58,7 @@ async function pageOf(userId: string, year: number, id: string, isWide: boolean)
 
 const requireJournal = async (userId: string, year: number) => {
   if (!(await getJournalYears(userId)).includes(year)) throw new NotFoundError("There's no journal for that year.");
+  requireOpenYear(year);
 };
 
 // Copies the year before's unfinished series to the end of a year's list, with the
@@ -81,14 +83,25 @@ export async function bringUnfinished(userId: string, year: number): Promise<num
   });
 }
 
-// Adds a series at the end of a year's list, and says which page it's on.
-export async function addSeries(userId: string, year: number, series: SeriesDetails, isWide: boolean): Promise<number> {
+async function requireOwnBooks(userId: string, choices: readonly SquareChoice[], tx: Tx) {
+  const own = await findUserBooks(userId, choices.map(({ bookId }) => bookId), tx);
+  if (own.length < choices.length) throw new ValidationError("Some of those books aren't in your library anymore. Choose them again.");
+}
+
+// Adds a series at the end of a year's list, with the books chosen for it, and
+// says which page it's on.
+export async function addSeries(userId: string, year: number, { books, ...series }: NewSeries, isWide: boolean): Promise<number> {
   await requireJournal(userId, year);
   const list = await seriesModel.listTrackedSeries(userId, year);
   refuseRepeated(list, series.name);
   if (list.length >= SERIES_PER_YEAR) throw new ValidationError(`A year can have at most ${SERIES_PER_YEAR} series.`);
   const position = (list.at(-1)?.position ?? 0) + 1;
-  const { id } = await seriesModel.createTrackedSeries(userId, { ...series, year, position });
+  const id = await transaction(async (tx) => {
+    if (books.length > 0) await requireOwnBooks(userId, books, tx);
+    const created = await seriesModel.createTrackedSeries(userId, { ...series, year, position }, tx);
+    await seriesModel.replaceSeriesBooks(userId, created.id, books, tx);
+    return created.id;
+  });
   return pageOf(userId, year, id, isWide);
 }
 
@@ -106,6 +119,7 @@ export async function editSeries(userId: string, id: string, series: SeriesDetai
     await seriesModel.lockTrackedSeries(userId, id, tx);
     const found = await seriesModel.findTrackedSeries(userId, id, tx);
     if (!found) throw new NotFoundError(GONE);
+    requireOpenYear(found.year);
     const list = await seriesModel.listTrackedSeries(userId, found.year, tx);
     refuseRepeated(list.filter((other) => other.id !== id), series.name);
     refuseLost(list.find((other) => other.id === id)?.books ?? [], series.bookCount);
@@ -122,8 +136,8 @@ export async function chooseBooks(userId: string, id: string, choices: SquareCho
     await seriesModel.lockTrackedSeries(userId, id, tx);
     const found = await seriesModel.findTrackedSeries(userId, id, tx);
     if (!found) throw new NotFoundError(GONE);
-    const own = await findUserBooks(userId, choices.map(({ bookId }) => bookId), tx);
-    if (own.length < choices.length) throw new ValidationError("Some of those books aren't in your library anymore. Choose them again.");
+    requireOpenYear(found.year);
+    await requireOwnBooks(userId, choices, tx);
     await seriesModel.replaceSeriesBooks(userId, id, choices, tx);
     const last = lastSquare(choices);
     if (last > found.bookCount) await seriesModel.updateBookCount(userId, id, last, tx);
@@ -133,5 +147,7 @@ export async function chooseBooks(userId: string, id: string, choices: SquareCho
 }
 
 export async function removeSeries(userId: string, id: string) {
+  const found = await seriesModel.findTrackedSeries(userId, id);
+  if (found) requireOpenYear(found.year);
   if (!(await seriesModel.deleteTrackedSeries(userId, id))) throw new NotFoundError(GONE);
 }

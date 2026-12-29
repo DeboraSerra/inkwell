@@ -76,28 +76,36 @@ describe("openPage", () => {
 });
 
 describe("spreads", () => {
-  // Cover | contents, list | list 2, list 3 | tbr
+  // Cover, contents, list | list 2, list 3 | tbr
   const paths = (path: string) => {
     const opened = openPage(pages, path);
     return {
-      spread: [opened?.spread.left.path, opened?.spread.right?.path],
+      spread: [opened?.spread.left?.path, opened?.spread.right?.path],
       beside: [opened?.besideSpread.previous?.path, opened?.besideSpread.next?.path],
     };
   };
 
   it("opens the same spread from either of its pages", () => {
-    const middle = {
-      spread: ["/journal/2026/list/2", "/journal/2026/list/3"],
-      beside: ["/journal/2026/contents", "/journal/2026/tbr"],
+    const first = {
+      spread: ["/journal/2026/list", "/journal/2026/list/2"],
+      beside: ["/journal/2026/contents", "/journal/2026/list/3"],
     };
-    expect(paths("/journal/2026/list/2")).toEqual(middle);
-    expect(paths("/journal/2026/list/3")).toEqual(middle);
+    expect(paths("/journal/2026/list")).toEqual(first);
+    expect(paths("/journal/2026/list/2")).toEqual(first);
+    expect(paths("/journal/2026/tbr")).toEqual({ spread: ["/journal/2026/list/3", "/journal/2026/tbr"], beside: ["/journal/2026/list", undefined] });
   });
 
-  it("has the cover alone, and the last page when they're odd", () => {
-    expect(paths("/journal/2026")).toEqual({ spread: ["/journal/2026", undefined], beside: [undefined, "/journal/2026/contents"] });
-    expect(paths("/journal/2026/list")).toEqual({ spread: ["/journal/2026/contents", "/journal/2026/list"], beside: ["/journal/2026", "/journal/2026/list/2"] });
-    expect(paths("/journal/2026/tbr")).toEqual({ spread: ["/journal/2026/tbr", undefined], beside: ["/journal/2026/list/2", undefined] });
+  it("has the cover and the contents alone on the right, and the last page when they're odd", () => {
+    expect(paths("/journal/2026")).toEqual({ spread: [undefined, "/journal/2026"], beside: [undefined, "/journal/2026/contents"] });
+    expect(paths("/journal/2026/contents")).toEqual({ spread: [undefined, "/journal/2026/contents"], beside: ["/journal/2026", "/journal/2026/list"] });
+    const odd = pages.slice(0, 5);
+    expect(openPage(odd, "/journal/2026/list/3")?.spread).toEqual({ left: odd[4], right: undefined });
+  });
+
+  it.each([[1, true], [2, false], [3, true]])("has the mosaic's key and squares face each other with %i pages of series: %s", (series, isFacing) => {
+    const year = journalPages(2026, shownSections(false), { series, mosaic: 2 });
+    const { spread } = openPage(year, "/journal/2026/mosaic") ?? {};
+    expect(spread?.right?.path === "/journal/2026/mosaic/2").toBe(isFacing);
   });
 });
 
@@ -114,14 +122,16 @@ describe("nearbyPages", () => {
   const near = (index: number) => nearbyPages(many, many[index].path).map((page) => many.indexOf(page));
 
   it("has the spreads before and after, from either page of one", () => {
-    expect(near(5)).toEqual([3, 4, 5, 6, 7, 8]);
-    expect(near(6)).toEqual([3, 4, 5, 6, 7, 8]);
+    expect(near(6)).toEqual([4, 5, 6, 7, 8, 9]);
+    expect(near(7)).toEqual([4, 5, 6, 7, 8, 9]);
   });
 
   it("stops at the cover and at the last page", () => {
-    expect(near(0)).toEqual([0, 1, 2]);
-    expect(near(2)).toEqual([0, 1, 2, 3, 4]);
-    expect(near(10)).toEqual([7, 8, 9, 10]);
+    expect(near(0)).toEqual([0, 1]);
+    expect(near(1)).toEqual([0, 1, 2, 3]);
+    expect(near(2)).toEqual([1, 2, 3, 4, 5]);
+    expect(near(9)).toEqual([6, 7, 8, 9, 10]);
+    expect(near(10)).toEqual([8, 9, 10]);
     expect(nearbyPages(many, "/journal/2026/nope")).toEqual([]);
   });
 });
@@ -133,12 +143,13 @@ describe("viewOf", () => {
   };
 
   it("is a spread, the same from both of its pages, or the page by itself", () => {
-    expect(seen("/journal/2026/contents", true)).toEqual([1, "Contents", "LIST"]);
-    expect(seen("/journal/2026/list", true)).toEqual([1, "Contents", "LIST"]);
+    expect(seen("/journal/2026/list", true)).toEqual([2, "LIST", "LIST, page 2"]);
+    expect(seen("/journal/2026/list/2", true)).toEqual([2, "LIST", "LIST, page 2"]);
     expect(seen("/journal/2026/list", false)).toEqual([2, undefined, "LIST"]);
   });
 
-  it("has nothing beside the cover", () => {
+  it("has nothing beside the cover or the contents", () => {
+    expect(seen("/journal/2026/contents", true)).toEqual([1, undefined, "Contents"]);
     expect(seen("/journal/2026", true)).toEqual([0, undefined, "Cover"]);
     expect(viewOf(pages, "/journal/2026", false)?.isCover).toBe(true);
     expect(viewOf(pages, "/journal/2026/nope", true)).toBeUndefined();

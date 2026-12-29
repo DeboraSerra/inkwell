@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { findUserById } from "@/server/auth/user.model";
 import { listReadBooks } from "@/server/library/library.model";
 import { createTbrEvents, listTbrEvents } from "@/server/tbr/tbr-event.model";
-import { getTbrYears, recordTbrChanges } from "@/server/tbr/tbr.service";
+import { getTbrYears, listTbrYears, recordTbrChanges } from "@/server/tbr/tbr.service";
 import type { ReadingState } from "@/types/library.type";
 
 vi.mock("@/server/auth/user.model");
@@ -81,4 +81,17 @@ describe("getTbrYears", () => {
     expect(listTbrEvents).toHaveBeenCalledWith("user-1");
     expect(listReadBooks).toHaveBeenCalledWith("user-1");
   });
+});
+
+it("knows which years had a book on the TBR", async () => {
+  vi.mocked(findUserById).mockResolvedValue(null);
+  const event = { userBookId: "a", userBook: null };
+  vi.mocked(listTbrEvents).mockResolvedValue([
+    { ...event, formatsBefore: [], formatsAfter: ["EBOOK"], reason: "ADDED", date: new Date("2023-03-05") },
+    { ...event, formatsBefore: ["EBOOK"], formatsAfter: [], reason: "STARTED", date: new Date("2024-02-01") },
+  ] as never);
+  vi.mocked(listReadBooks).mockResolvedValue([]);
+  // None before the first book, and none left in 2025.
+  await expect(listTbrYears("user-1", [2022, 2023, 2024, 2025])).resolves.toEqual([2023, 2024]);
+  expect(listTbrEvents).toHaveBeenCalledWith("user-1");
 });

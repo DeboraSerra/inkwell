@@ -20,14 +20,27 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
   },
   { slug: "series", title: "Series tracker", isBuilt: true, isHighlighted: true },
   { slug: "reading-tracker", title: "Reading tracker", isBuilt: true, isHighlighted: true },
-  { slug: "mosaic", title: "Goal mosaic", isBuilt: false },
-  { slug: "challenges", title: "Reading challenges", isBuilt: false },
-  { slug: "favorites", title: "Book of the month", isBuilt: false },
-  { slug: "matrix", title: "Book matrix", isBuilt: false },
-  { slug: "statistics", title: "Reading statistics", isBuilt: false },
-  { slug: "reading-list", title: "Reading list", isBuilt: false },
+  // The key, then the books.
+  { slug: "mosaic", title: "Reading mosaic", isBuilt: true, isHighlighted: true },
+  // Picking one, then a page for each started (challenge-kinds.ts).
+  { slug: "challenges", title: "Reading challenges", isBuilt: true, isHighlighted: true },
+  { slug: "favorites", title: "Book of the month", isBuilt: true, isHighlighted: true },
+  { slug: "matrix", title: "Book matrix", isBuilt: true, isHighlighted: true },
+  // A list of its pages, then each of them.
+  {
+    slug: "statistics",
+    title: "Reading statistics",
+    more: ["Books by month", "The year in numbers", "Books added", "The year's records", "Then vs now"],
+    isBuilt: true,
+    isHighlighted: true,
+  },
+  { slug: "graveyard", title: "DNF graveyard", isBuilt: true, isHighlighted: true },
+  { slug: "reading-list", title: "Reading list", isBuilt: true, isHighlighted: true },
   { slug: "reviews", title: "Book reviews", isBuilt: false },
 ];
+
+// The cover and the contents.
+const FRONT_PAGES = 2;
 
 // While developing, those still to be built are there too, as blank pages, so
 // there is something to turn.
@@ -68,27 +81,36 @@ export function journalPages(
 export const continuedNumber = ({ section, number }: JournalPage) =>
   section && number > 1 && !section.more?.[number - 2] ? number : undefined;
 
+// The number a page shows beside the year: where it is in its section, or for one with
+// a name of its own, among those it goes with.
+export const shownNumber = (page: JournalPage) => continuedNumber(page) ?? page.section?.moreNumbers?.[page.number - 2];
+
+// What those it's numbered with are together, such as "Trope challenges".
+export const groupTitle = ({ section, number }: JournalPage) => section?.moreTitles?.[number - 2];
+
 // Whether an address is a page's section, on any of its pages.
 export const isPageOpen = ({ section, path }: JournalPage, pathname: string) =>
   pathname === path || (section !== null && pathname.startsWith(`${path}/`));
 
-// The page an address opens, alone and in its spread, or undefined. The cover
-// stands alone, and spreads are the pages after it, two by two.
+// The page an address opens, alone and in its spread, or undefined. The cover and
+// the contents each stand alone, the contents beside the inside of the cover, and
+// spreads are the pages after them, two by two.
 export function openPage(
   pages: readonly JournalPage[],
   path: string,
 ): OpenedPage | undefined {
   const index = pages.findIndex((page) => page.path === path);
   if (index < 0) return undefined;
-  const left = index === 0 ? 0 : index - ((index - 1) % 2);
+  const isAlone = index < FRONT_PAGES;
+  const first = isAlone ? index : index - (index % 2);
   return {
     page: pages[index],
     previous: index > 0 ? pages[index - 1] : undefined,
     next: pages.at(index + 1),
-    spread: { left: pages[left], right: left > 0 ? pages.at(left + 1) : undefined },
+    spread: isAlone ? { right: pages[index] } : { left: pages[first], right: pages.at(first + 1) },
     besideSpread: {
-      previous: left > 0 ? pages[Math.max(left - 2, 0)] : undefined,
-      next: pages.at(left > 0 ? left + 2 : 1),
+      previous: first > 0 ? pages[first - (first > FRONT_PAGES ? 2 : 1)] : undefined,
+      next: pages.at(first + (isAlone ? 1 : 2)),
     },
   };
 }
@@ -96,13 +118,18 @@ export function openPage(
 // The pages in the spreads before, at and after an address, which are loaded
 // with it so that a turn has nothing to wait for.
 export function nearbyPages(pages: readonly JournalPage[], path: string) {
-  const left = pages.findIndex((page) => page.path === openPage(pages, path)?.spread.left.path);
-  if (left < 0) return [];
-  return pages.slice(Math.max(0, left - 2), left === 0 ? 3 : left + 4);
+  const opened = openPage(pages, path);
+  if (!opened) return [];
+  const { spread, besideSpread } = opened;
+  const placeOf = (page?: JournalPage) => (page ? pages.indexOf(page) : -1);
+  const from = Math.max(0, placeOf(besideSpread.previous));
+  const last = besideSpread.next ? openPage(pages, besideSpread.next.path)?.spread.right ?? besideSpread.next : (spread.right ?? spread.left);
+  return pages.slice(from, placeOf(last) + 1);
 }
 
 // What is seen of an open notebook: a spread, or one page, which is always on
-// the right of the spine. So is the cover, with nothing on its left.
+// the right of the spine. So are the cover and the contents, with no page on
+// their left.
 export function viewOf(
   pages: readonly JournalPage[],
   path: string,
@@ -112,7 +139,7 @@ export function viewOf(
   if (!opened) return undefined;
   const { page, spread } = opened;
   if (page.isCover || !isWide) return { place: pages.indexOf(page), isCover: page.isCover, right: page };
-  return { place: pages.indexOf(spread.left), isCover: false, left: spread.left, right: spread.right };
+  return { place: pages.indexOf(spread.left ?? page), isCover: false, left: spread.left, right: spread.right };
 }
 
 // A long list cut into the lines of each page. One with nothing still has a

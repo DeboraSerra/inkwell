@@ -22,6 +22,7 @@ import {
   journalPath,
   shownSections,
 } from "@/lib/journal-pages";
+import type { JournalInfo } from "@/types/journal.type";
 import { ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -30,7 +31,7 @@ import { SidebarLink } from "./SidebarLink";
 // A year's notebook, folded until the reader is in it or opens it: its
 // cover and contents, then the first page of each section. The narrow sidebar has a small
 // notebook instead, which opens the cover.
-export const JournalYear = ({ year }: Readonly<{ year: number }>) => {
+export const JournalYear = ({ journal: { year, hidden } }: Readonly<{ journal: JournalInfo }>) => {
   const pathname = usePathname();
   const { state, isMobile } = useSidebar();
   const isHere = `${pathname}/`.startsWith(`${journalPath(year)}/`);
@@ -86,7 +87,7 @@ export const JournalYear = ({ year }: Readonly<{ year: number }>) => {
           <SidebarGroupContent>
             <SidebarMenuSub className='mr-0 pr-0'>
               {/* A section's first page stands for all of it. */}
-              {journalPages(year, shownSections()).filter(({ number }) => number === 1).map((page) => {
+              {journalPages(year, shownSections().filter(({ slug }) => !hidden.includes(slug))).filter(({ number }) => number === 1).map((page) => {
                 const isActive = isPageOpen(page, pathname);
                 return (
                   <SidebarMenuSubItem key={page.path}>
@@ -96,6 +97,7 @@ export const JournalYear = ({ year }: Readonly<{ year: number }>) => {
                       render={
                         <SidebarLink
                           href={page.path}
+                          prefetch={false}
                           aria-current={isActive ? "page" : undefined}
                         />
                       }

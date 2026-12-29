@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { AUTH_STATE } from "./global-setup";
+import { expectNoSidewaysScroll, tabThrough } from "./page-checks";
 
 // The parts of the manual pass a browser can check (Phase 8d): Tab never gets
 // stuck and always shows where it is, Escape closes what opened and gives focus
@@ -8,7 +9,6 @@ import { AUTH_STATE } from "./global-setup";
 
 const PAGES = ["/", "/books/shelves?shelf=tbr", "/books/new", "/librarian", "/journal", "/settings"];
 const PUBLIC_PAGES = ["/login", "/privacy"];
-const MAX_TABS = 150;
 
 const openShelf = async (page: Page) => {
   await page.goto("/books/shelves?shelf=tbr");
@@ -29,35 +29,6 @@ const waitForPage = async (page: Page, path: string) => {
   else await expect(page.getByRole("heading").first()).toBeVisible();
 };
 
-// Tabs through the page from the top until focus leaves it. Each stop must be
-// on screen and drawn differently from the unfocused element (an outline or a
-// ring); a page that never lets go of focus is a trap.
-async function tabThrough(page: Page) {
-  const problems: string[] = [];
-  const seen = new Set<string>();
-  for (let press = 0; press < MAX_TABS; press++) {
-    await page.keyboard.press("Tab");
-    const stop = await page.evaluate(() => {
-      const element = document.activeElement;
-      if (!element || element === document.body) return null;
-      const name = (element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 40);
-      const label = `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""} "${name}"`;
-      const box = element.getBoundingClientRect();
-      const style = getComputedStyle(element);
-      const outline = style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0;
-      const ring = style.boxShadow !== "none";
-      return { label, onScreen: box.width > 0 && box.height > 0, indicated: outline || ring };
-    });
-    if (!stop) return problems;
-    if (seen.has(stop.label)) continue;
-    seen.add(stop.label);
-    if (!stop.onScreen) problems.push(`${stop.label}: focused but not on screen`);
-    if (!stop.indicated) problems.push(`${stop.label}: no visible focus indicator`);
-  }
-  problems.push(`focus never left the page after ${MAX_TABS} Tabs (a keyboard trap?)`);
-  return problems;
-}
-
 async function expectEscapeCloses(page: Page, trigger: Locator, popup: Locator) {
   await trigger.focus();
   await page.keyboard.press("Enter");
@@ -65,15 +36,6 @@ async function expectEscapeCloses(page: Page, trigger: Locator, popup: Locator) 
   await page.keyboard.press("Escape");
   await expect(popup).toBeHidden();
   await expect(trigger).toBeFocused();
-}
-
-async function expectNoSidewaysScroll(page: Page) {
-  const overflow = await page.evaluate(() =>
-    [document.documentElement, ...document.querySelectorAll("main")]
-      .filter((element) => element.scrollWidth > element.clientWidth + 1)
-      .map((element) => `${element.tagName.toLowerCase()}: ${element.scrollWidth}px wide in ${element.clientWidth}px`),
-  );
-  expect(overflow, "content wider than the screen").toEqual([]);
 }
 
 test.describe("keyboard, signed out", () => {

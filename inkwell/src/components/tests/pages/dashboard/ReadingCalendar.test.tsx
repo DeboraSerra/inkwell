@@ -6,13 +6,13 @@ import { MonthCalendar } from "@/components/pages/dashboard/ReadingCalendar/Mont
 import { useToday } from "@/hooks/useToday";
 import { requireUser } from "@/server/auth/auth.guard";
 import { loadReadingMonth } from "@/server/stats/stats.controller";
-import { getReadingMonth } from "@/server/stats/stats.service";
+import { getBestStreak, getReadingMonth } from "@/server/stats/stats.service";
 import { currentYear } from "@/server/goals/goal.rules";
 import type { CalendarBook, ReadingMonth } from "@/types/stats.type";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
-vi.mock("@/server/stats/stats.service", () => ({ getReadingMonth: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getBestStreak: vi.fn(), getReadingMonth: vi.fn() }));
 vi.mock("@/server/stats/stats.controller", () => ({ loadReadingMonth: vi.fn() }));
 vi.mock("@/hooks/useToday", () => ({ useToday: vi.fn() }));
 
@@ -34,6 +34,7 @@ beforeEach(() => {
   vi.mocked(useToday).mockReturnValue("2026-12-26");
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
   vi.mocked(getReadingMonth).mockResolvedValue(december);
+  vi.mocked(getBestStreak).mockResolvedValue(12);
   vi.mocked(loadReadingMonth).mockResolvedValue({ reading: november });
 });
 
@@ -50,6 +51,20 @@ describe("ReadingCalendar", () => {
     expect(document.querySelector("[aria-current=date]")?.textContent).toBe("26");
     expect(loadReadingMonth).not.toHaveBeenCalled();
     await expectAccessible();
+  });
+
+  it("has the shown year's best streak beside the title, and nothing in a year with none", async () => {
+    const { unmount } = render(await ReadingCalendar({ year: 2025 }));
+    expect(getBestStreak).toHaveBeenCalledWith("user-1", 2025);
+    expect(screen.getByText("Best streak:").parentElement?.textContent).toBe("Best streak: 12 days");
+    unmount();
+    vi.mocked(getBestStreak).mockResolvedValue(1);
+    const one = render(await ReadingCalendar({ year: 2025 }));
+    expect(screen.getByText("Best streak:").parentElement?.textContent).toBe("Best streak: 1 day");
+    one.unmount();
+    vi.mocked(getBestStreak).mockResolvedValue(0);
+    render(await ReadingCalendar({ year: 2025 }));
+    expect(screen.queryByText("Best streak:")).toBeNull();
   });
 
   it("piles up to three covers, the first book's in front, and counts the rest", () => {
@@ -73,12 +88,37 @@ describe("ReadingCalendar", () => {
     for (const cover of pile) expect(cover.classList.contains("relative")).toBe(true);
   });
 
-  it("fills in the days read, and only outlines the others", () => {
+  it("fills in the days read in gold, and the month's others in a muted color", () => {
     render(<MonthCalendar current={december} />);
     expect(screen.getByRole("button", { name: /December 16/ }).className).toContain("bg-anzac-400");
     const unread = screen.getByText("17").parentElement;
     expect(unread?.className).toMatch(/\bborder\b/);
-    expect(unread?.className).not.toContain("bg-");
+    expect(unread?.className).toContain("bg-muted");
+  });
+
+  it("only outlines the days around the month, unread by screen readers, whatever was read on them", async () => {
+    const days = [...december.days, { day: "2026-11-30", books: [book("p", "Persuasion")] }];
+    render(<MonthCalendar current={{ month: "2026-12", days }} />);
+    const cells = screen.getAllByRole("cell");
+    const around = [...cells.slice(0, 2), ...cells.slice(-2)].map((cell) => cell.firstElementChild);
+    expect(around.map((tile) => tile?.textContent)).toEqual(["29", "30", "1", "2"]);
+    for (const tile of around) {
+      expect(tile?.className).toMatch(/\bborder\b/);
+      expect(tile?.className).not.toContain("bg-");
+      expect(tile?.getAttribute("aria-hidden")).toBe("true");
+    }
+    expect(screen.getAllByRole("button", { name: /book/ })).toHaveLength(2);
+    await expectAccessible();
+  });
+
+  it("marks today only in its own month", async () => {
+    vi.mocked(useToday).mockReturnValue("2026-12-01");
+    render(<MonthCalendar current={december} />);
+    expect(document.querySelector("[aria-current=date] > div")?.className).toContain("ring-1");
+    // November's last week has 1 December too.
+    await userEvent.click(previous());
+    expect(document.querySelector("[aria-current=date]")).toBeNull();
+    expect(document.querySelector("td .ring-1.ring-foreground")).toBeNull();
   });
 
   it("opens a day's books, each linking to its page", async () => {

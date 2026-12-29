@@ -91,6 +91,9 @@
   --color-big-stone-900: #1a2b3c;
   --color-big-stone-950: #0b1d2d;
 
+  /* A typewriter's letters (11k). */
+  --font-typed: "American Typewriter", "Courier New", monospace;
+
   /* The reading tracker's shades (11e1), in even steps of the same blue. */
   --color-read-1: var(--color-big-stone-100);
   --color-read-2: color-mix(in oklab, var(--color-big-stone-400) 21%, var(--color-big-stone-100));
@@ -196,6 +199,116 @@
   --border: var(--color-merino-300);
   --chart-5: var(--color-abbey-500);
   color-scheme: light;
+  /* The years on the shelves by month (11i1), told apart by colorblind readers too, each
+     with its writing's. */
+  --year-spine-1: var(--color-anzac-400);
+  --year-writing-1: var(--foreground);
+  --year-spine-2: var(--color-big-stone-500);
+  --year-writing-2: #ffffff;
+  --year-spine-3: var(--color-anzac-700);
+  --year-writing-3: #ffffff;
+  --year-spine-4: var(--color-big-stone-300);
+  --year-writing-4: var(--foreground);
+  /* Small notes in pencil: as light as text can be on this paper (4.5:1). */
+  --pencil: color-mix(in oklab, var(--color-abbey-600) 10%, var(--color-abbey-500));
+  --shelf: var(--color-merino-700);
+  --band: var(--color-anzac-200);
+  /* The reading list's library card and its stamps (11k). */
+  --card-paper: #fffaf0;
+  --card-paper-aged: #f8eed6;
+  --card-rule: #a33d2a;
+  --card-line: #8fb3cc;
+  --stamp-1: var(--color-anzac-700);
+  --stamp-2: var(--color-big-stone-500);
+  --stamp-3: var(--color-big-stone-800);
+  --star: #a8831f;
+  /* The graveyard's stones and grass (11j). */
+  --stone-1: #c9ccd0;
+  --stone-2: #b9bec4;
+  --stone-3: #d3d2cc;
+  --stone-side: #7d838a;
+  --earth: #5a4a35;
+  --grass-1: #5f7a4a;
+  --grass-2: #7d9560;
+  --grass-3: #4b6640;
+  /* Sticky notes (11i8). */
+  --note-1: #f3dc7a;
+  --note-2: #b9d6e8;
+  --note-3: #eec39a;
+  /* The matrix's months (11h4), from light to dark in one color, each with its text's.
+     There's a jump in the middle, where neither text could be read. */
+  --matrix-month-1: var(--color-big-stone-100);
+  --matrix-month-2: #b4cfe4;
+  --matrix-month-3: var(--color-big-stone-200);
+  --matrix-month-4: #83b1d2;
+  --matrix-month-5: var(--color-big-stone-300);
+  --matrix-month-6: #5b96bf;
+  --matrix-month-7: #3d749f;
+  --matrix-month-8: #33658d;
+  --matrix-month-9: var(--color-big-stone-600);
+  --matrix-month-10: #264863;
+  --matrix-month-11: #203a4f;
+  --matrix-month-12: var(--color-big-stone-900);
+  --matrix-text-1: var(--foreground);
+  --matrix-text-2: var(--foreground);
+  --matrix-text-3: var(--foreground);
+  --matrix-text-4: var(--foreground);
+  --matrix-text-5: var(--foreground);
+  --matrix-text-6: var(--foreground);
+  --matrix-text-7: var(--background);
+  --matrix-text-8: var(--background);
+  --matrix-text-9: var(--background);
+  --matrix-text-10: var(--background);
+  --matrix-text-11: var(--background);
+  --matrix-text-12: var(--background);
+}
+
+/* The mosaic's pastels (11f2), chosen by the user: a list for each triangle, whose
+   shades must differ enough (mosaic-colors.test.ts). The last genre is "Other". */
+:root {
+  --mosaic-month-1: #a9c4ec;
+  --mosaic-month-2: #c3b2ea;
+  --mosaic-month-3: #e3a3dd;
+  --mosaic-month-4: #f7a6c0;
+  --mosaic-month-5: #f7ab8c;
+  --mosaic-month-6: #fbcd86;
+  --mosaic-month-7: #f5ec85;
+  --mosaic-month-8: #c6e283;
+  --mosaic-month-9: #92d396;
+  --mosaic-month-10: #7accbc;
+  --mosaic-month-11: #74bcd8;
+  --mosaic-month-12: #8499d6;
+  --mosaic-days-1: #faee8e;
+  --mosaic-days-2: #ecd148;
+  --mosaic-days-3: #c3da62;
+  --mosaic-days-4: #a0ce70;
+  --mosaic-days-5: #78c282;
+  --mosaic-days-6: #55b397;
+  --mosaic-days-7: #4fa9b0;
+  --mosaic-days-8: #68b6de;
+  --mosaic-days-9: #6c96dc;
+  --mosaic-days-10: #7a7bd0;
+  --mosaic-days-11: #9464c4;
+  --mosaic-days-12: #72469a;
+  --mosaic-pages-1: #fdd3bd;
+  --mosaic-pages-2: #fbb7a6;
+  --mosaic-pages-3: #f59b9b;
+  --mosaic-pages-4: #ec8296;
+  --mosaic-pages-5: #d96a92;
+  --mosaic-pages-6: #c0578f;
+  --mosaic-pages-7: #a14a88;
+  --mosaic-pages-8: #7f3f7e;
+  --mosaic-pages-9: #5c3568;
+  --mosaic-genre-1: #f58fa8;
+  --mosaic-genre-2: #fbc26b;
+  --mosaic-genre-3: #a78bd8;
+  --mosaic-genre-4: #7f95b8;
+  --mosaic-genre-5: #7ecab3;
+  --mosaic-genre-6: #cda383;
+  --mosaic-genre-7: #85b9ee;
+  --mosaic-genre-8: #b4d77b;
+  --mosaic-genre-9: #eba8dd;
+  --mosaic-genre-10: #d4d0c5;
 }
 
 /* Four dots to every three lines of text (18px and 24px), the spacing the user
@@ -222,6 +335,27 @@
   }
 }
 
+/* A library card's paper (11k), a little stained. */
+@utility library-card {
+  background:
+    radial-gradient(circle at 88% 12%, #b98a4a26, transparent 28%),
+    radial-gradient(circle at 6% 94%, #b98a4a30, transparent 34%),
+    linear-gradient(var(--card-paper), var(--card-paper-aged));
+}
+
+/* A gravestone (11j): speckled, stained, lit from its left and dark at its foot. Its color is the
+   background color, and its worn edges are a filter (graveyard/Graveyard.tsx). */
+@utility stone {
+  background-image:
+    linear-gradient(to top, #1c2414b3, #1c241433 0.625rem, transparent 1rem),
+    linear-gradient(100deg, #ffffff73, transparent 40%, #00000024),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .15 2.6 0 0 0 -1.2'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.03 .045' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .24 0 0 0 0 .22 3 0 0 0 -1.35'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23b)' opacity='.3'/%3E%3Crect width='220' height='220' filter='url(%23a)' opacity='.38'/%3E%3C/svg%3E");
+  box-shadow:
+    inset 2px 2px 1px #ffffff8c,
+    inset -3px -2px 3px #00000038,
+    3px 1px 0 var(--stone-side);
+}
+
 /* The space after a series (11d2): a full page has 11, or 7 on one page.
    seriesPages counts with the smallest space. */
 @utility series-gap {
@@ -238,6 +372,30 @@
 
   @container (min-width: 56rem) {
     --square: calc(0.9375rem + var(--page-extra) / 32);
+  }
+}
+
+/* The side of a square of the matrix (11h4): 12 of them leave room for December's
+   title. The paper's padding is taken off first. */
+@utility matrix-side {
+  --side: calc((var(--notebook) - 3rem) * 0.071);
+
+  @media (min-width: 40rem) {
+    --side: calc((var(--notebook) - 7rem) * 0.071);
+  }
+
+  @container (min-width: 56rem) {
+    --side: calc(1.5rem + var(--page-extra) / 24);
+  }
+}
+
+/* A line of the mosaic's key (11f2): 22 of them and two titles
+   fill a page and no more. */
+@utility key-line {
+  --line: calc(1.0625rem + var(--page-extra) / 26);
+
+  @container (min-width: 56rem) {
+    --line: calc(1.1875rem + var(--page-extra) / 26);
   }
 }
 
@@ -317,6 +475,129 @@
    in the vendored toast.tsx; outside any layer, so it wins over z-50. */
 [data-slot="toast-viewport"] {
   z-index: 60;
+}
+
+/* A book's square popping up on the mosaic (11f5). */
+@theme {
+  --animate-square-pop: square-pop 0.4s ease-out both;
+
+  @keyframes square-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.2);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.18);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}
+
+/* The banner of a year's goal of books: big over the mosaic, then down to its place
+   at the foot of the page (11f5). */
+@theme {
+  --animate-goal-banner: goal-banner 2.7s ease-in-out both;
+
+  @keyframes goal-banner {
+    0% {
+      opacity: 0;
+      transform: translateY(-12rem) scale(0.3);
+    }
+    12% {
+      opacity: 1;
+      transform: translateY(-12rem) scale(1.32);
+    }
+    18%,
+    75% {
+      transform: translateY(-12rem) scale(1.22);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* A full mosaic fading while its fireworks go off, which are lost over its colors.
+   They begin 1.9s in and end at 4.8s (lib/goal-celebration.ts). */
+@theme {
+  --animate-mosaic-fade: mosaic-fade 2.9s ease-in-out 1.9s;
+
+  /* The matrix's winner (11h5) comes forward meanwhile, from its corner. */
+  --animate-winner-cover: winner-cover 2.9s ease-in-out 1.9s;
+
+  @keyframes winner-cover {
+    18% {
+      transform: scale(2.3) rotate(4deg);
+      box-shadow: 0 0 1.25rem 0.375rem var(--color-anzac-400);
+    }
+    34% {
+      transform: scale(2.1) rotate(-2deg);
+    }
+    50% {
+      transform: scale(2.15) rotate(1deg);
+      box-shadow: 0 0 0.75rem 0.25rem var(--color-anzac-400);
+    }
+    66%,
+    82% {
+      transform: scale(2.15) rotate(0deg);
+      box-shadow: 0 0 1.25rem 0.375rem var(--color-anzac-400);
+    }
+  }
+
+  @keyframes mosaic-fade {
+    12%,
+    82% {
+      opacity: 0.25;
+    }
+  }
+}
+
+/* A pen line drawn across a bingo card (11g5), from its left or its top. */
+@theme {
+  --animate-pen-across: pen-across 0.45s ease-in-out both;
+  --animate-pen-down: pen-down 0.45s ease-in-out both;
+
+  @keyframes pen-across {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes pen-down {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+
+/* A dot lighting up on the reading tracker, once its goals add up (11e2). */
+@theme {
+  --animate-goal-dot: goal-dot 0.4s ease-out both;
+
+  @keyframes goal-dot {
+    0% {
+      opacity: 0;
+      transform: scale(0);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(2.4);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
 }
 
 /* A die tumbling and bouncing while the Librarian rolls it (9g3). */

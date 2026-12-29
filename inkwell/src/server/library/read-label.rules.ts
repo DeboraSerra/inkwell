@@ -16,6 +16,14 @@ export function formatPartialDate({ date, precision }: PartialDate) {
   return precision === DatePrecision.MONTH ? month : `${date.getUTCDate()} ${month}`;
 }
 
+// "3 Jan", with the year only when it isn't the `year`, or "?" when it isn't known
+// (asked by the user).
+export function shortDate(date: Date | null, precision: DatePrecision, year: number) {
+  if (!date) return "?";
+  const text = formatPartialDate({ date, precision });
+  return precision === DatePrecision.YEAR || date.getUTCFullYear() !== year ? text : text.slice(0, -3);
+}
+
 function finishedLabel(started?: string, ended?: string) {
   if (started && ended) return `${started} – ${ended}`;
   if (ended) return `${ended}`;
@@ -61,6 +69,12 @@ const BADGES: Record<ReadOutcome, string> = {
   [ReadOutcome.DNF]: "DNF",
 };
 
+// How many days a read took, counting the first and the last, when both are known.
+export function daysToRead({ started, ended }: ShelfRead): number | null {
+  if (started?.precision !== DatePrecision.DAY || ended?.precision !== DatePrecision.DAY) return null;
+  return Math.max(Math.round((ended.date.getTime() - started.date.getTime()) / DAY_MS) + 1, 1);
+}
+
 // One read on a book's timeline: its badge, its dates ("5 October → 2
 // November 2025", "Started March 2024", "2019") and, when both days are
 // known, how long it took, counting the first and last days (13 → 16 December
@@ -79,10 +93,7 @@ export function readTimelineEntry({ outcome, started, ended }: ShelfRead & { out
   } else if (ended) {
     dates = outcome === ReadOutcome.DNF ? `Stopped ${formatLongDate(ended)}` : formatLongDate(ended);
   }
-  let duration: string | undefined;
-  if (started?.precision === DatePrecision.DAY && ended?.precision === DatePrecision.DAY) {
-    const days = Math.max(Math.round((ended.date.getTime() - started.date.getTime()) / DAY_MS) + 1, 1);
-    duration = days === 1 ? "1 day" : `${days} days`;
-  }
-  return { badge, dates, duration };
+  const days = daysToRead({ started, ended });
+  if (!days) return { badge, dates, duration: undefined };
+  return { badge, dates, duration: days === 1 ? "1 day" : `${days} days` };
 }

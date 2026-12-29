@@ -1,11 +1,51 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectAccessible } from "./expect-accessible";
-import { AUTH_STATE, NEW_AUTH_STATE } from "./global-setup";
+import { journalAuthState, NEW_AUTH_STATE } from "./global-setup";
+import { expectNoSidewaysScroll, tabThrough } from "./page-checks";
 
-// The journal's notebook (Phase 11a), for this year and for last, when the test
-// user read a book too.
+// The journal's notebook (Phase 11), for this year and for last, when the test
+// user read books too. Each project has its own reader, whose library it changes.
 
 const THIS_YEAR = new Date().getUTCFullYear();
+const LAST_YEAR = THIS_YEAR - 1;
+
+// Each page's address and title.
+const STATISTICS = [
+  ["statistics", "Reading statistics"],
+  ["statistics/2", "Books by month"],
+  ["statistics/3", "The year in numbers"],
+  ["statistics/4", "Books added"],
+  ["statistics/5", "The year's records"],
+  ["statistics/6", "Then vs now"],
+] as const;
+const THIS_YEARS = [
+  ["contents", "Contents"],
+  ["tbr", "TBR tracker"],
+  ["tbr/2", "Ebook TBR"],
+  ["tbr/3", "Physical TBR"],
+  ["tbr/4", "Audiobook TBR"],
+  ["series", "Series tracker"],
+  ["reading-tracker", "Reading tracker"],
+  ["mosaic", "Reading mosaic"],
+  ["challenges", "Reading challenges"],
+  ["favorites", "Book of the month"],
+  ["matrix", "Book matrix"],
+  ...STATISTICS,
+  ["graveyard", "DNF graveyard"],
+  ["reading-list", "Reading list"],
+] as const;
+// Only what it used.
+const LAST_YEARS = [
+  ["contents", "Contents"],
+  ["series", "Series tracker"],
+  ["mosaic", "Reading mosaic"],
+  ["mosaic/2", "Reading mosaic, page 2"],
+  ["favorites", "Book of the month"],
+  ["matrix", "Book matrix"],
+  ...STATISTICS,
+  ["reading-list", "Reading list"],
+] as const;
+
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 // The page has landed once nothing of the turning one is left.
 const expectLanded = async (page: Page, name: string) => {
@@ -14,14 +54,154 @@ const expectLanded = async (page: Page, name: string) => {
   await expect(title(page)).toBeFocused();
 };
 
-test.describe("journal", () => {
-  test.use({ storageState: AUTH_STATE });
+// Until React has the page, a key or a click does nothing, and the notebook the server
+// sent is replaced, with its focus. CI's machines are slow enough for the tests to get there first.
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await expect(title(page)).toBeVisible();
+  await page.waitForFunction(() => Object.keys(document.querySelector("h1") ?? {}).some((key) => key.startsWith("__reactFiber$")));
+}
 
-  for (const year of [THIS_YEAR, THIS_YEAR - 1]) {
+// Every page's problems at once, rather than only the first's.
+async function visit(page: Page, year: number, pages: readonly (readonly [string, string])[], check: (page: Page) => Promise<unknown>) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  for (const [path, name] of pages) {
+    try {
+      await open(page, `/journal/${year}/${path}`);
+      await expect(title(page)).toHaveText(name);
+      await check(page);
+    } catch (error) {
+      errors.push(`${year}/${path}: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+  expect(errors.join("\n\n")).toBe("");
+}
+
+const checkPage = async (page: Page) => {
+  await expectNoSidewaysScroll(page);
+  await expectAccessible(page);
+};
+
+test.describe("journal", () => {
+  test.use({
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright needs the pattern
+    storageState: async ({}, use, { project }) => use(journalAuthState(project.name)),
+  });
+
+  for (const [year, pages] of [
+    [THIS_YEAR, THIS_YEARS],
+    [LAST_YEAR, LAST_YEARS],
+  ] as const) {
+    const name = year === THIS_YEAR ? "this" : "last";
+
+    test(`has every page of ${name} year's notebook`, async ({ page }) => {
+      test.slow();
+      await visit(page, year, pages, checkPage);
+    });
+
+    // 1280 by 800 zoomed to 200% is 640 by 400 to the page.
+    for (const [size, viewport] of [
+      ["at 320px", { width: 320, height: 640 }],
+      ["zoomed to 200%", { width: 640, height: 400 }],
+    ] as const) {
+      test(`fits ${name} year's pages ${size}`, async ({ page }) => {
+        test.slow();
+        await page.setViewportSize(viewport);
+        await visit(page, year, pages, expectNoSidewaysScroll);
+      });
+    }
+
+    test(`goes through ${name} year's pages with Tab`, async ({ page }) => {
+      test.slow();
+      await visit(page, year, pages, async () => expect(await tabThrough(page)).toEqual([]));
+    });
+  }
+
+  test("sends a section last year never used to its contents", async ({ page }) => {
+    for (const path of ["reading-tracker", "challenges", "graveyard"]) {
+      await open(page, `/journal/${LAST_YEAR}/${path}`);
+      await expect(page).toHaveURL(new RegExp(`/journal/${LAST_YEAR}/contents$`));
+    }
+  });
+
+  test("picks the book of the month", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/favorites`);
+    const month = page.getByRole("button", { name: /: choose a book$/ });
+    const name = (await month.locator(".sr-only").textContent())?.split(":")[0];
+    await month.focus();
+    await page.keyboard.press("Enter");
+    // Read last year too, so it isn't offered.
+    await expect(page.getByRole("dialog").getByRole("button", { name: "The Ninth Bell" })).toHaveCount(0);
+    await expectAccessible(page);
+    await page.getByRole("dialog").getByRole("button", { name: "The Tenth Bell" }).press("Enter");
+    await expect(page.getByRole("button", { name: `${name}: The Tenth Bell` })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expectAccessible(page);
+  });
+
+  test("fills last year's matrix, which has its book of the year", async ({ page }) => {
+    await open(page, `/journal/${LAST_YEAR}/matrix`);
+    const matrix = page.getByRole("grid", { name: `Matrix of ${LAST_YEAR}` });
+    const chosen = matrix.getByRole("button", { name: "March, Glass Harbour, or July, The Ninth Bell: July" });
+    await matrix.getByRole("button", { name: "March: Glass Harbour" }).focus();
+    // The arrows move through the squares, and don't turn the page.
+    await page.keyboard.press("ArrowDown");
+    await expect(chosen).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(matrix.getByRole("button", { name: "March, Glass Harbour, or October, Winter Ledger: not chosen yet" })).toBeFocused();
+    await expect(page).toHaveURL(new RegExp(`/journal/${LAST_YEAR}/matrix$`));
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Which did you like more?" });
+    await expect(dialog).toContainText("2 left");
+    await expectAccessible(page);
+    await dialog.getByRole("button", { name: /Winter Ledger/ }).click();
+    await expect(dialog).toContainText("1 left");
+    // A click just after a pair shows is ignored, as meant for the one before.
+    await page.waitForTimeout(400);
+    await dialog.getByRole("button", { name: /The Ninth Bell/ }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(matrix.getByRole("button", { name: /: not chosen yet$/ })).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Wins", exact: true })).toBeVisible();
+    await expectAccessible(page);
+    await open(page, `/journal/${LAST_YEAR}/favorites`);
+    await expect(page.getByRole("button", { name: "July: The Ninth Bell, the book of the year" })).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test("writes an epitaph and removes it", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/graveyard`);
+    const stone = page.getByRole("list", { name: "Graves" }).getByRole("button", { name: /^Winter Ledger/ });
+    await stone.focus();
+    await page.keyboard.press("Enter");
+    await page.getByLabel("Epitaph").fill("Too cold to finish");
+    await expect(page.getByRole("dialog")).toContainText("18/60");
+    await expectAccessible(page);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Winter Ledger" })).toHaveCount(0);
+    await expect(stone).toContainText("“Too cold to finish”");
+    await expect(stone).toBeFocused();
+    await expectAccessible(page);
+    await stone.click();
+    await page.getByLabel("Epitaph").fill("");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(stone).not.toContainText("“");
+  });
+
+  test("lists the finished books, each opening its page", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/reading-list`);
+    const lines = page.getByRole("list", { name: "Finished books" }).getByRole("link");
+    await expect(lines).toHaveCount(2);
+    await lines.filter({ hasText: "The Tenth Bell" }).press("Enter");
+    await expect(page).toHaveURL(/\/books\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { name: "The Tenth Bell" })).toBeVisible();
+  });
+
+  for (const year of [THIS_YEAR, LAST_YEAR]) {
     test(`opens ${year === THIS_YEAR ? "this" : "last"} year's notebook and closes it`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
-      await page.goto(`/journal/${year}`);
+      await open(page, `/journal/${year}`);
       await expect(title(page)).toHaveText("My year in books");
       await expectAccessible(page);
 
@@ -40,23 +220,29 @@ test.describe("journal", () => {
   }
 
   test("has the TBR tracker, on this year's page and on its own address", async ({ page }) => {
-    await page.goto(`/journal/${THIS_YEAR}/contents`);
+    await open(page, `/journal/${THIS_YEAR}/contents`);
     await page.getByRole("link", { name: "TBR tracker" }).first().click();
     await expectLanded(page, "TBR tracker");
-    await expect(page.getByRole("row", { name: /^December/ })).toBeVisible();
+    await expect(page.getByRole("row", { name: /^December/ }).first()).toBeVisible();
     await expectAccessible(page);
-    await page.goto(`/journal/${THIS_YEAR}/tbr/2`);
+    await open(page, `/journal/${THIS_YEAR}/tbr/2`);
     await expect(title(page)).toHaveText("Ebook TBR");
     await expectAccessible(page);
-    await page.goto(`/journal/${THIS_YEAR - 1}/tbr`);
-    await expect(title(page)).toHaveText("TBR tracker");
+    // Nothing was on it last year, so that notebook doesn't have it.
+    await open(page, `/journal/${LAST_YEAR}/tbr`);
+    await expect(title(page)).toHaveText("Contents");
+    await expect(page.getByRole("link", { name: "TBR tracker" })).toHaveCount(0);
   });
 
   test("adds a series to the tracker, changes it and removes it", async ({ page }) => {
-    await page.goto(`/journal/${THIS_YEAR}/series`);
+    await open(page, `/journal/${THIS_YEAR}/series`);
     await page.getByRole("button", { name: "Add a series" }).click();
     await expectAccessible(page);
     await page.getByLabel(/^Name/).fill("Harry Potter");
+    await page.getByRole("button", { name: "Choose books" }).click();
+    await expect(page.getByRole("checkbox").first()).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Done" }).click();
     await page.getByLabel(/^Number of books/).fill("7");
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByRole("list", { name: "Harry Potter: 7 books, 0 chosen, 0 read" })).toBeVisible();
@@ -78,36 +264,99 @@ test.describe("journal", () => {
   });
 
   test("brings last year's unfinished series to an empty tracker", async ({ page }) => {
-    const remove = async () => {
-      await page.getByRole("button", { name: "Edit Discworld" }).click();
-      await page.getByRole("button", { name: "Remove series" }).click();
-      await page.getByRole("button", { name: "Remove", exact: true }).click();
-      await expect(page.getByText("Which series are you following this year?")).toBeVisible();
-    };
-    await page.goto(`/journal/${THIS_YEAR - 1}/series`);
-    await page.getByRole("button", { name: "Add a series" }).click();
-    await page.getByLabel(/^Name/).fill("Discworld");
-    await page.getByLabel(/^Number of books/).fill("5");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await open(page, `/journal/${LAST_YEAR}/series`);
+    // A year that's over is only to look at.
     await expect(page.getByRole("list", { name: /^Discworld: 5 books/ })).toBeVisible();
-    await page.goto(`/journal/${THIS_YEAR}/series`);
+    await expect(page.getByRole("button", { name: "Add a series" })).toHaveCount(0);
     await expectAccessible(page);
-    await page.getByRole("button", { name: `Bring 1 unfinished from ${THIS_YEAR - 1}` }).click();
+    await open(page, `/journal/${THIS_YEAR}/series`);
+    await expectAccessible(page);
+    await page.getByRole("button", { name: `Bring 1 unfinished from ${LAST_YEAR}` }).click();
     await expect(page.getByRole("list", { name: /^Discworld: 5 books/ })).toBeVisible();
-    await remove();
-    await page.goto(`/journal/${THIS_YEAR - 1}/series`);
-    await remove();
+    await page.getByRole("button", { name: "Edit Discworld" }).click();
+    await page.getByRole("button", { name: "Remove series" }).click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(page.getByText("Which series are you following this year?")).toBeVisible();
   });
 
   test("shows how much was read each day in the reading tracker", async ({ page }) => {
-    await page.goto(`/journal/${THIS_YEAR}/reading-tracker`);
+    await open(page, `/journal/${THIS_YEAR}/reading-tracker`);
     await expect(title(page)).toHaveText("Reading tracker");
     await expectAccessible(page);
   });
 
+  test("has the mosaic's key, and its squares", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/mosaic`);
+    await expect(title(page)).toHaveText("Reading mosaic");
+    await expectAccessible(page);
+    await open(page, `/journal/${THIS_YEAR}/mosaic/2`);
+    await expect(title(page)).toHaveText("Reading mosaic, page 2");
+    await expect(page.getByLabel(/^Mosaic of/)).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test("offers the challenges", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/challenges`);
+    await expect(title(page)).toHaveText("Reading challenges");
+    await expect(page.getByRole("button", { name: "Alphabet challenge Start" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Trope challenge Start" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Bingo challenge Start" })).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  for (const [kind, start] of [
+    ["alphabet", async (page: Page) => page.getByRole("button", { name: "Alphabet challenge Start" }).click()],
+    [
+      "trope",
+      async (page: Page) => {
+        await page.getByRole("button", { name: "Trope challenge Start" }).click();
+        await expect(page.getByRole("menuitem").first()).toBeVisible();
+        // A menu opens outside the landmarks, as it should.
+        await expectAccessible(page, ["region"]);
+        await page.getByRole("menuitem").first().click();
+      },
+    ],
+    [
+      "bingo",
+      async (page: Page) => {
+        await page.getByRole("button", { name: "Bingo challenge Start" }).click();
+        const dialog = page.getByRole("dialog", { name: "Your bingo card" });
+        await expect(dialog).toContainText(/Your TBR can fill/);
+        await expectAccessible(page);
+        await dialog.getByRole("button", { name: "Start" }).click();
+      },
+    ],
+  ] as const) {
+    test(`starts the ${kind} challenge and removes it`, async ({ page }) => {
+      await open(page, `/journal/${THIS_YEAR}/challenges`);
+      await start(page);
+      await expect(page).toHaveURL(new RegExp(`/journal/${THIS_YEAR}/challenges/2$`));
+      await expect(page.locator("[data-strip]")).toHaveCount(0);
+      await checkPage(page);
+      await page.getByRole("button", { name: /^Remove the .+ challenge$/ }).click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+      await expectAccessible(page);
+      await page.getByRole("button", { name: "Remove", exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`/journal/${THIS_YEAR}/challenges$`));
+    });
+  }
+
+  test("moves nothing with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await visit(page, LAST_YEAR, LAST_YEARS, async () => {
+      const moving = await page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter((animation) => Number(animation.effect?.getComputedTiming().duration ?? 0) > 1)
+          .map((animation) => (animation as CSSAnimation).animationName ?? "transition"),
+      );
+      expect(moving).toEqual([]);
+    });
+  });
+
   test("changes the page at once with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`/journal/${THIS_YEAR}`);
+    await open(page, `/journal/${THIS_YEAR}`);
     await page.getByRole("button", { name: "Next: Contents" }).click();
     await expectLanded(page, "Contents");
   });
@@ -116,11 +365,16 @@ test.describe("journal", () => {
 test.describe("journal of a new reader", () => {
   test.use({ storageState: NEW_AUTH_STATE });
 
+  test("has every page, empty", async ({ page }) => {
+    test.slow();
+    await visit(page, THIS_YEAR, THIS_YEARS, checkPage);
+  });
+
   test("has only this year", async ({ page }) => {
-    await page.goto("/journal");
+    await open(page, "/journal");
     await expect(page).toHaveURL(new RegExp(`/journal/${THIS_YEAR}$`));
     await expect(title(page)).toHaveText("My year in books");
-    const response = await page.goto(`/journal/${THIS_YEAR - 1}`);
+    const response = await page.goto(`/journal/${LAST_YEAR}`);
     expect(response?.status()).toBe(404);
   });
 });

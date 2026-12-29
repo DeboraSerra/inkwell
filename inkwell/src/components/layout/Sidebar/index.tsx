@@ -1,3 +1,4 @@
+import type { JournalInfo } from "@/types/journal.type";
 import {
   Sidebar,
   SidebarHeader,
@@ -10,8 +11,8 @@ import { Footer } from "./Footer";
 import { SidebarLink } from "./SidebarLink";
 
 export function AppSidebar({
-  journalYears,
-}: Readonly<{ journalYears: number[] }>) {
+  journals,
+}: Readonly<{ journals: JournalInfo[] }>) {
   return (
     <Sidebar collapsible='icon' aria-label='Sidebar'>
       <SidebarHeader className='flex-row items-center gap-1'>
@@ -20,7 +21,7 @@ export function AppSidebar({
           <span>Inkwell</span>
         </SidebarMenuButton>
       </SidebarHeader>
-      <Content journalYears={journalYears} />
+      <Content journals={journals} />
       <Footer />
       <SidebarRail />
     </Sidebar>

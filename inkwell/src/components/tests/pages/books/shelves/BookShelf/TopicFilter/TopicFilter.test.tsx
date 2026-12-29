@@ -17,12 +17,14 @@ const topics: TopicLists = {
   ],
 };
 
+const noYear = { years: [], onYearChange: vi.fn(), onClear: vi.fn() };
+
 // The reader's books have only Romance, with its one trope.
 const library = { genres: ["Romance"], tropes: ["Enemies to Lovers"] };
 
 const open = async (genres: string[] = [], tropes: string[] = []) => {
   const onChange = vi.fn();
-  render(<TopicFilter topics={topics} libraryTopics={library} onlyMine={false} genres={genres} tropes={tropes} onChange={onChange} />);
+  render(<TopicFilter {...noYear} topics={topics} libraryTopics={library} onlyMine={false} genres={genres} tropes={tropes} onChange={onChange} />);
   await userEvent.click(screen.getByRole("button", { name: /^Filter books/ }));
   return onChange;
 };
@@ -98,15 +100,15 @@ describe("TopicFilter", () => {
   });
 
   it("counts what's ticked and clears it all", async () => {
-    const onChange = vi.fn();
-    render(<TopicFilter topics={topics} libraryTopics={library} onlyMine={false} genres={["Fantasy"]} tropes={["Chosen One"]} onChange={onChange} />);
+    const onClear = vi.fn();
+    render(<TopicFilter {...noYear} topics={topics} libraryTopics={library} onlyMine={false} genres={["Fantasy"]} tropes={["Chosen One"]} onChange={vi.fn()} onClear={onClear} />);
     expect(screen.getByRole("button", { name: "Filter books, 2 selected" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    expect(onChange).toHaveBeenCalledWith([], []);
+    expect(onClear).toHaveBeenCalledOnce();
   });
 
   it("has nothing to clear with nothing ticked", () => {
-    render(<TopicFilter topics={topics} libraryTopics={library} onlyMine={false} genres={[]} tropes={[]} onChange={vi.fn()} />);
+    render(<TopicFilter {...noYear} topics={topics} libraryTopics={library} onlyMine={false} genres={[]} tropes={[]} onChange={vi.fn()} />);
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
     expect(screen.getByRole("button", { name: "Filter books" })).toBeTruthy();
   });
@@ -119,7 +121,7 @@ describe("TopicFilter", () => {
   describe("only genres in my books", () => {
     const openMine = async (genres: string[] = [], tropes: string[] = []) => {
       vi.mocked(rememberTopicScope).mockResolvedValue({});
-      render(<TopicFilter topics={topics} libraryTopics={library} onlyMine genres={genres} tropes={tropes} onChange={vi.fn()} />);
+      render(<TopicFilter {...noYear} topics={topics} libraryTopics={library} onlyMine genres={genres} tropes={tropes} onChange={vi.fn()} />);
       await userEvent.click(screen.getByRole("button", { name: /^Filter books/ }));
     };
 

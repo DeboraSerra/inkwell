@@ -1,0 +1,181 @@
+# Phase 11.2 — Book reviews
+
+[← Plan overview](README.md) · [Phase 11](phase-11-journal.md)
+
+⏳ Not started. These were steps 11j, 11k2 and 11l of Phase 11 until 2026-12-28 (11j is now the DNF graveyard), when the user put the reading list (11k) before the reviews. Done after Phase 11, one step at a time. "How every substep works" there applies here too.
+
+A page for each finished read, first showing what Inkwell knows, then what the reader writes. Questions 1 and 2 first. Written here as one review per read, as recommended.
+
+Reviews are private: only their reader sees them, and they're never sent to the AI.
+
+**In three parts:** the review itself (11.2a–11.2h), its collage (11.2i–11.2l), and the reader's own photos in it (11.2m–11.2o) and on the notebook's cover (11.2p).
+
+**Collages:** a space on the review page to decorate, as the user does on paper. Decorations first; own photos from 11.2m.
+
+**Own photos:** photos need a file storage, which is a new service with a cost and privacy changes. To be confirmed with the user before 11.2m; without them, the reviews are done at 11.2l.
+
+## 11.2a — The review page
+
+- **Build:** `/journal/<year>/reviews/<read id>`: cover, title, authors, genre, year, pages or audiobook length, format, and start and end dates.
+- **Data:** a new `getReview(userId, readId)` in `server/reviews/`, with the reader's values first. The year in the address must be the one the read ended in; otherwise it goes to the right one.
+- **In the notebook:** the year's reviews are its pages, in the order the books were finished. The section's first page is the year's first review.
+- **Dates** as the book's page writes them (`read-label.rules`), partial ones too.
+- **Tests:** another reader's read is "not found", missing details, a reread with its own dates, and moving between reviews.
+- **Done when:** every read finished in the year has its page.
+
+## 11.2b — The rating system
+
+- **How it works: TBD** (asked by the user, 2026-12-28). Decided with the user before this step.
+- **Where it goes: TBD** (same). Decided with the user before this step.
+
+Until then, what follows is only a first idea, and so is what other steps say about stars (11.2g, 11.2h).
+
+- **Build:** stars on the review page, saved at once.
+- **Data:** `Review`: one per read (`readThroughId` unique), `rating` from 1 to 10 or empty, dates. Deleted with its read.
+- **Stars:** halves if chosen in question 2. One control for mouse, touch and arrow keys, named in words ("3 and a half stars"), that can also be cleared.
+- **Where:** `common/StarRating.tsx`, with a small one that only shows, for the lists.
+- **Tests:** 1 and 10, 0 and 11 refused, clearing, a read still going refused, and a failed save putting the old stars back.
+- **Done when:** a rating given on a phone shows after a reload.
+
+### The format read
+
+Asked by the user on 2026-12-28, for the year in numbers (11i2).
+
+- **Build:** which formats the book was read in, on the review: any of ebook, physical and audiobook, more than one when it was read in several. Starts with the format the book is owned in when there's only one.
+- **Data:** `Review.formatsRead`, empty until it's known.
+- **Obs. (asked by the user, 2026-12-28): update the formats in "The year in numbers" (11i2).** Its Ebooks, Audio and Physical columns count the formats owned for now. Once a review has the formats read, count the read in each of those instead, and fall back to the formats owned only when it's empty.
+  - Where: `stats.model.listNumberedReads` also selects the review's `formatsRead`, and `stats.service.getYearNumbers` passes it as the read's `formats` when it isn't empty. `year-numbers.rules.ts` then counts them by itself.
+- **Tests:** one format, two, none, and one the reader doesn't own (a borrowed copy).
+- **Done when:** a book owned in two formats and read in one counts once.
+
+## 11.2c — The review text
+
+- **Build:** a pencil turns the review into a text field on the paper, with Save and Cancel, as in the profile.
+- **Data:** `Review.body`, plain text up to 10,000 characters. Line breaks are kept, and nothing in it is run as HTML.
+- **Not losing text:** leaving the page with unsaved text asks first, by turn, link, reload or closing the tab.
+- **Tests:** the limit, text that looks like HTML, saving an empty one, each way of leaving, and a failed save keeping what was typed.
+- **Done when:** a long review can be written on a phone and read back with its paragraphs.
+
+## 11.2d — Quotes
+
+- **Build:** a section on the review page to add, edit and remove quotes, each with an optional page.
+- **Data:** `Quote`: `readThroughId`, `text` up to 2,000 characters, `page` or empty, `createdAt`. Ordered by page, then by when they were added.
+- **Removing** asks first, since it can't be undone.
+- **Tests:** the order, a page over the book's length refused only when the length is known, an audiobook with no pages, and the limit of 100 quotes a read.
+- **Done when:** three quotes can be added in a row without leaving the keyboard.
+
+## 11.2e — Year first published
+
+- **Now:** `Book.publishedYear` is mixed: a book added by search has the year it was first published, one added by ISBN has its edition's.
+- **Build:** `Book.firstPublishedYear` and the reader's own on `UserBook`, looked up from Open Library's work when a book is added, and edited in `AddBookForm`. The review shows the one chosen in question 2.
+- **Books already there:** a one-time script fills in what Open Library knows, a few at a time to respect its limits, and never writes over a value.
+- **Tests:** the lookup with recorded answers, blanks only, the reader's value first, and a year in the future refused.
+- **Done when:** an old classic in a new edition shows the right year.
+
+## 11.2f — Original language
+
+- **Build:** the same path as 11.2e: `Book.originalLanguage` and the reader's own, as a language code, shown by name.
+- **Source:** Open Library often doesn't have it, so empty is normal and the reader picks it from a list in `AddBookForm`. The edition's own language is never taken as the original one.
+- **Tests:** codes that don't exist refused, names shown, and an edition's language not used.
+- **Done when:** it can be set in the form and shows on the review.
+
+## 11.2g — Ways in
+
+- **Build:** "Review" on the book's page for each finished read, showing its stars; and after marking a book as finished, a message with a link to its review. Never a form in the way.
+- **From the earlier spreads:** the mosaic's squares (11f4) and the books of the month (11h2) link to the review instead of the book's page.
+- **Where:** `books/details/ReadsTimeline.tsx`, `useBookActions`. This adds the rating to what the book's page shows, which `AGENTS.md` limits to the reads and their dates, so its rule is updated with the user's OK.
+- **Then** `/privacy` lists ratings, reviews and quotes.
+- **Tests:** each way in, from the other spreads too, a bulk move giving no link, and a finish with no known date.
+- **Done when:** finishing a book leads to its review in one click, or can be ignored.
+
+## 11.2h — From the reading list
+
+- **Build:** each line of the reading list (11k) shows its real stars, in place of the made-up ones it has had since 11k1 (`dummyRating` in `reading-list.rules.ts`, to remove, and `Stars.tsx`, to read out), and choosing it turns the notebook to that review, and Back returns to the same page with the focus on that line.
+- **The whole line is the target,** with the title as the link's name.
+- **Tests:** no stars yet, a line on a further page, Back, and the keyboard.
+- **Done when:** the list can be read review by review, going back each time without losing the place.
+
+## 11.2i — The space and the cover
+
+- **Build:** the space, with an Edit button, where the book's cover can be placed and moved.
+- **Data:** `CollageItem`: its read, kind, place, width, angle, order and contents. Places are shares of the space (0 to 1), so it's the same collage on a phone and a laptop.
+- **Moving:** by dragging, with the arrow keys, and with buttons, so dragging is never needed. While editing, a drag doesn't turn the page.
+- **Saved** with Save, all at once, with the same warning as the review text before leaving.
+- **Screen readers:** out of editing it's one picture with a text listing what's in it.
+- **Tests:** places outside the space refused, each way of moving, the limit of 40 items, and Cancel.
+- **Done when:** a cover placed on a laptop is in the same place on a phone.
+
+## 11.2j — Size, angle and order
+
+- **Build:** resizing, turning, bringing to front, sending to back, copying and removing the chosen item.
+- **On a phone** by two fingers on an item, and by buttons everywhere.
+- **Undo** for the last changes while editing.
+- **Tests:** the smallest and largest sizes, angles past a full turn, the order after removing one, and undo at both ends.
+- **Done when:** everything can be done with the keyboard alone.
+
+## 11.2k — Quotes and papers
+
+- **Build:** the read's quotes as pieces of paper, and colored or patterned papers to put behind things, with a short text of the reader's own on them.
+- **A quote stays linked:** editing it on the review changes it here, and deleting it removes its piece, after saying so.
+- **Text** wraps and shrinks to fit its paper, down to a readable size. Each paper's text color is checked for contrast.
+- **Tests:** a very long quote, a deleted one, and the text list including the quotes.
+- **Done when:** a quote can be placed on a paper in three clicks.
+
+## 11.2l — Tape and stickers
+
+- **Build:** a drawer with tape, stickers and stamps, grouped and named.
+- **Where from:** drawn for the app as SVG, or with a license that allows it, listed in the repository. The user approves the set.
+- **Colors** of some can be changed, among the notebook's own.
+- **Loaded** only when the drawer opens, and only the ones used when it's just shown.
+- **Tests:** every sticker has a name, an unknown one refused, and one later removed from the set not breaking a collage.
+- **Done when:** the user can make one like their paper ones.
+
+## 11.2m — The storage
+
+- **Decide with the user:** Firebase Storage or Supabase Storage, both already used by the app for other things: their free limits, cost past them, and which side enforces who can open a file.
+- **Build:** the adapter in `src/config/`, private by default, with a local or emulated one for tests. The user makes the bucket and adds the keys, and `.env.example` lists them.
+- **The same choice** serves the profile picture upload in [Phase 15](phase-15-subscriptions.md).
+- **Tests:** a file saved, read and deleted against the emulator, and no address that opens without permission.
+- **Done when:** a test file can only be opened by its owner.
+
+## 11.2n — Uploading safely
+
+- **Build:** an upload route for one photo at a time, with progress and a clear refusal.
+- **On the server:** the type is checked from the content and not the name (JPEG, PNG, WebP), the size is limited, and the picture is made again smaller, which removes the location and other hidden data. HEIC photos from iPhones need an answer: convert them, or say which types work.
+- **Data:** `Photo`: reader, file, size and dates. A limit per reader and a rate limit (`consumeRateLimit`).
+- **Tests:** a renamed file that isn't a picture, one too large, hidden location removed, the limits, and another reader's photo.
+- **Done when:** a photo from the user's phone uploads with no location in the stored file.
+
+## 11.2o — Photos in the collage
+
+- **Build:** adding a photo from the drawer, on a phone also from the camera, and placing it like any other item.
+- **A description** is asked for, optional, and used in the collage's text.
+- **Deleting:** a photo no collage uses is deleted from the storage, also with its book and with the account. A daily check catches what was missed.
+- **Then** `/privacy` says where photos are kept, for how long, and how to delete them.
+- **Tests:** the same photo used twice, each way of deleting, a failed upload while editing, and Cancel after an upload.
+- **Done when:** deleting a collage leaves nothing of it in the storage.
+
+## 11.2p — An image on the cover
+
+- **Needs** the uploads from 11.2m and 11.2n.
+- **Asked by the user on 2026-12-27,** who chose to wait for uploads rather than use an image address.
+- **Build:** on the cover's pencil (`journal/Cover.tsx`), choosing, changing and removing an image, seen on the cover before saving. Without one the cover stays as it is.
+- **Data:** the photo on `Notebook`, uploaded as in 11.2n. Deleted from the storage when it's changed or removed, and with the account.
+- **The message and year stay readable** over any picture, light or dark, with a panel behind them.
+- **Tests:** Cancel after choosing one, removing it, a failed upload, and contrast over a white and a black picture.
+- **Done when:** each year's notebook can have its own picture, on a phone and a laptop.
+
+## 11.2q — Closing
+
+- **Build:** `e2e/journal.spec.ts` with ratings, quotes and a collage in the test setup: every review page with axe, the keyboard and 320px.
+- **On the user's phone:** a review, a collage and a photo.
+- **Then** the plan, its README and `AGENTS.md` are updated, with the Supabase migrations to apply before the deploy, and the phase is closed.
+- **Done when:** a finished book can be rated and reviewed, and is reached from the reading list, and all checks pass.
+
+## Open questions
+
+Asked before 11.2a.
+
+1. One review per read, so a reread has its own (recommended, since notebooks are by year), or one per book? Do DNF books get a review?
+2. Whole or half stars (recommended: half)? Is the year shown the one it was first published (recommended) or the edition's?
+3. **The rating system (11.2b), TBD:** how does it work, and where is it given and shown? Asked again before 11.2b if it isn't settled by then. Replaces the stars part of question 2.

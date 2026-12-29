@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { compareReads, lastFinishedAt, sortByLastFinished, sortReads, sortReadsByTime } from "@/server/library/read-order.rules";
+import { compareReads, lastFinishedAt, sortByLastFinished, sortReads, sortReadsByTime, sortByEnd } from "@/server/library/read-order.rules";
+import type { StoredReadDates } from "@/types/library.type";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const read = (id: string, fields: { outcome?: string | null; started?: string; ended?: string; created: string }) => ({
@@ -118,4 +119,22 @@ describe("sortReadsByTime", () => {
     const dated = read("dated", { ended: "2010-01-01", created: "2010-01-01" });
     expect(byTime(old, dated, recent)).toEqual(["dated", "recent", "old"]);
   });
+});
+
+type Precision = StoredReadDates["endedAtPrecision"];
+const dates = (started: string | null, ended: string | null, startedAtPrecision: Precision = "DAY", endedAtPrecision: Precision = "DAY"): StoredReadDates => ({
+  startedAt: started ? new Date(started) : null,
+  startedAtPrecision,
+  endedAt: ended ? new Date(ended) : null,
+  endedAtPrecision,
+});
+
+it("sorts reads by the day they ended, a month at its end, a year after it, and none last", () => {
+  const none = dates(null, null);
+  const year = dates(null, "2026-01-01", "DAY", "YEAR");
+  const lastDay = dates(null, "2026-12-31");
+  const february = dates(null, "2026-02-01", "DAY", "MONTH");
+  const lateFebruary = dates(null, "2026-02-28");
+  const march = dates(null, "2026-03-01");
+  expect(sortByEnd([none, year, march, february, lastDay, lateFebruary])).toEqual([lateFebruary, february, march, lastDay, year, none]);
 });

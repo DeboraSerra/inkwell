@@ -12,7 +12,7 @@ import {
 } from "@/server/library/shelf-filters";
 import { LIST_NAMES } from "@/server/library/status.rules";
 import type { ShelfType } from "@/types";
-import type { ShelfFilters, TopicLists, TopicNames } from "@/types/shelf.type";
+import type { FinishedYear, ShelfFilters, TopicLists, TopicNames } from "@/types/shelf.type";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useBooksContext } from "@/hooks/use-books-context";
@@ -90,11 +90,13 @@ const ShelfAnnouncer = () => {
 export const BooksShelves = ({
   topics,
   libraryTopics,
+  finishedYears,
   onlyMyTopics,
   wishlistToken,
 }: Readonly<{
   topics: TopicLists;
   libraryTopics: TopicNames;
+  finishedYears: FinishedYear[];
   onlyMyTopics: boolean;
   wishlistToken: string | null;
 }>) => {
@@ -131,6 +133,7 @@ export const BooksShelves = ({
             filters={filters}
             topics={topics}
             libraryTopics={libraryTopics}
+            finishedYears={finishedYears}
             onlyMyTopics={onlyMyTopics}
           />
           <TabsContent

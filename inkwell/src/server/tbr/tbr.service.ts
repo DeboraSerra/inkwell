@@ -5,7 +5,7 @@ import { listReadBooks } from "@/server/library/library.model";
 import type { Tx } from "@/types/server.type";
 import type { BookChange, TbrYears } from "@/types/tbr.type";
 import * as tbrEventModel from "./tbr-event.model";
-import { dayIn, tbrChange, tbrHistory, tbrYear } from "./tbr.rules";
+import { dayIn, hasTbr, tbrChange, tbrHistory, tbrYear } from "./tbr.rules";
 
 // Records what changes to the reader's books did to their TBR, on the reader's
 // day. In the same transaction as the changes, so there's never one without the
@@ -30,15 +30,13 @@ const arrival = (book: { acquiredAt: Date | null; acquiredAtPrecision: DatePreci
 
 const partialDate = (date?: Date | null, precision?: DatePrecision) => (date && precision ? { date, precision } : undefined);
 
-// A year of the TBR tracker, up to the reader's month: of all books, and of each
-// format. Months before the recording are worked out from the books' dates.
-export async function getTbrYears(userId: string, year: number): Promise<TbrYears> {
+async function readHistory(userId: string) {
   const [user, events, readBooks] = await Promise.all([
     findUserById(userId),
     tbrEventModel.listTbrEvents(userId),
     listReadBooks(userId),
   ]);
-  const history = tbrHistory(
+  return tbrHistory(
     events.map(({ userBook, ...event }) => ({ ...event, ...arrival(userBook) })),
     readBooks.map(({ id, formats, readThroughs, ...book }) => ({
       userBookId: id,
@@ -51,10 +49,22 @@ export async function getTbrYears(userId: string, year: number): Promise<TbrYear
     })),
     dayIn(user?.timeZone ?? null),
   );
+}
+
+// A year of the TBR tracker, up to the reader's month: of all books, and of each
+// format. Months before the recording are worked out from the books' dates.
+export async function getTbrYears(userId: string, year: number): Promise<TbrYears> {
+  const history = await readHistory(userId);
   return {
     ALL: tbrYear(history, year),
     EBOOK: tbrYear(history, year, "EBOOK"),
     PHYSICAL: tbrYear(history, year, "PHYSICAL"),
     AUDIO: tbrYear(history, year, "AUDIO"),
   };
+}
+
+// Those of these years with a book on the TBR at some time.
+export async function listTbrYears(userId: string, years: readonly number[]): Promise<number[]> {
+  const history = await readHistory(userId);
+  return years.filter((year) => hasTbr(tbrYear(history, year)));
 }

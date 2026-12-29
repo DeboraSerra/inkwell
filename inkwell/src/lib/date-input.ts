@@ -12,6 +12,8 @@ const SEPARATORS = new Set(["/", "-", ".", " "]);
 const MAX_PASTE_LENGTH = 20;
 
 export const isSeparator = (key: string) => SEPARATORS.has(key);
+// Between hours and minutes, as in "1:05".
+export const isTimeSeparator = (key: string) => key === ":" || isSeparator(key);
 
 // Only digits, at most as many as the part takes.
 export const cleanPart = (part: DatePart, text: string) =>

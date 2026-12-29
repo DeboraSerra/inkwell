@@ -1,7 +1,8 @@
-import { BookFormat } from "@/generated/prisma/enums";
+import { BookFormat, DatePrecision } from "@/generated/prisma/enums";
 import { normalizeAuthorName } from "@/server/books/dedupe";
 import { currentYear, goalYears } from "@/server/goals/goal.rules";
-import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, ListedBook, MonthDates, PageTotal, ReadingStreak, ReadSpan } from "@/types/stats.type";
+import type { PartialDate } from "@/types/dates.type";
+import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FinishedYear, FormatBreakdown, GenreBreakdown, ListedBook, MonthDates, PageTotal, ReadingStreak } from "@/types/stats.type";
 
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
 // without a database.
@@ -30,14 +31,11 @@ export function yearOptions(first: Date | null, now = new Date()): number[] {
   return Array.from({ length: last - earliest + 1 }, (_, index) => last - index);
 }
 
-// The years with a notebook, oldest first: each with a book started or ended in
-// it, this one, which /journal opens, and the next once its goals can be set.
-export function journalYears(reads: readonly ReadSpan[], now = new Date()): number[] {
-  const years = reads.flatMap(({ startedAt, endedAt }) =>
-    [startedAt, endedAt].flatMap((date) => (date ? [date.getUTCFullYear()] : [])),
-  );
-  return [...new Set([...years, ...goalYears(now)])].sort((a, b) => a - b);
-}
+// The years with a notebook, oldest first: each with a book finished in it (one only
+// started doesn't count, as asked by the user), this one, which /journal opens, and the
+// next once its goals can be set.
+export const journalYears = (finished: readonly Date[], now = new Date()): number[] =>
+  [...new Set([...finished.map((date) => date.getUTCFullYear()), ...goalYears(now)])].sort((a, b) => a - b);
 
 // The first year of the streak log's calendar: the first the dashboard shows. On
 // 1 January the day before can still be logged, which is also today for a reader
@@ -69,6 +67,22 @@ export function latestStreak(days: readonly string[]): ReadingStreak {
   return { lastDay, length: gap === -1 ? days.length : gap, days: [...days] };
 }
 
+// The longest run of days in a row within a year, or 0. One over New Year counts
+// in each year by its days there (the user's choice). `days` are distinct,
+// newest first.
+export function bestStreak(days: readonly string[], year: number): number {
+  let best = 0;
+  let run = 0;
+  let after: string | undefined;
+  for (const day of days) {
+    if (Number(day.slice(0, 4)) !== year) continue;
+    run = after && day === daysBefore(after, 1) ? run + 1 : 1;
+    best = Math.max(best, run);
+    after = day;
+  }
+  return best;
+}
+
 // The streak as it stands on the reader's day: a day not read yet doesn't end
 // it, a whole day missed does.
 export const currentStreak = ({ lastDay, length }: ReadingStreak, today: string) =>
@@ -93,15 +107,15 @@ export const monthBefore = (month: string) => dayText(new Date(monthDates(month)
 
 export const monthAfter = (month: string) => dayText(new Date(monthDates(month).to.getTime() + DAY_MS)).slice(0, 7);
 
-// A month's days in weeks from Sunday, with null for those of other months.
-export function monthWeeks(month: string): (string | null)[][] {
+// A month's days in weeks from Sunday, the first and last filled up with those of
+// the months around it.
+export function monthWeeks(month: string): string[][] {
   const { from, to } = monthDates(month);
-  const cells = [
-    ...Array.from({ length: from.getUTCDay() }, () => null),
-    ...Array.from({ length: to.getUTCDate() }, (_, index) => `${month}-${pad(index + 1)}`),
-    ...Array.from({ length: 6 - to.getUTCDay() }, () => null),
-  ];
-  return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7));
+  const start = from.getTime() - from.getUTCDay() * DAY_MS;
+  const weeks = (from.getUTCDay() + to.getUTCDate() + 6 - to.getUTCDay()) / 7;
+  return Array.from({ length: weeks }, (_, week) =>
+    Array.from({ length: 7 }, (_day, index) => dayText(new Date(start + (week * 7 + index) * DAY_MS))),
+  );
 }
 
 // The books logged as read on each day of a month, those finished on it first.
@@ -128,6 +142,19 @@ export function finishedByMonth(year: number, reads: readonly { endedAt: Date; b
     const month = `${year}-${pad(index + 1)}`;
     return { month, books: reads.filter(({ endedAt }) => dayText(endedAt).startsWith(month)).map(({ book }) => book) };
   });
+}
+
+// Every year with a finished read, newest first, by the months they ended in.
+export function finishedByYear(reads: readonly PartialDate[]): FinishedYear[] {
+  const years = new Map<number, FinishedYear>();
+  for (const { date, precision } of reads) {
+    const year = date.getUTCFullYear();
+    const counted = years.get(year) ?? { year, months: Array.from({ length: 12 }, () => 0), undated: 0 };
+    if (precision === DatePrecision.YEAR) counted.undated += 1;
+    else counted.months[date.getUTCMonth()] += 1;
+    years.set(year, counted);
+  }
+  return [...years.values()].sort((a, b) => b.year - a.year);
 }
 
 const FORMAT_ORDER = [BookFormat.EBOOK, BookFormat.AUDIO, BookFormat.PHYSICAL];

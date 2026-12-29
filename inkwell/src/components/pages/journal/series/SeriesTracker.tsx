@@ -19,6 +19,7 @@ export const SeriesTracker = ({
   series,
   isLast,
   unfinished = 0,
+  isPast = false,
 }: Readonly<{
   year: number;
   page: number;
@@ -26,6 +27,8 @@ export const SeriesTracker = ({
   isLast: boolean;
   // How many the year before left unfinished, for an empty tracker.
   unfinished?: number;
+  // A year that's over is only to look at.
+  isPast?: boolean;
 }>) => {
   const [dialog, setDialog] = useState<SeriesDialogState>();
   const opener = useRef<HTMLElement | null>(null);
@@ -53,29 +56,37 @@ export const SeriesTracker = ({
             key={one.id}
             className='series-gap flex flex-col gap-x-2 @4xl:flex-row @4xl:items-start @4xl:justify-between'
           >
-            <button
-              type='button'
-              aria-label={`Edit ${one.name}`}
-              onClick={(event) =>
-                open(event.currentTarget, { kind: "edit", series: one })
-              }
-              className='group flex min-w-0 cursor-pointer items-center gap-1.5 self-start rounded-sm text-left focus-ring'
-            >
-              <span className='line-clamp-1 underline-offset-4 group-hover:underline @4xl:line-clamp-2 mb-0.5 md:mb-0'>
-                <span className='highlighter box-decoration-clone'>
-                  {one.name}
-                </span>
+            {isPast ? (
+              <span className='mb-0.5 line-clamp-1 min-w-0 self-start md:mb-0 @4xl:line-clamp-2'>
+                <span className='highlighter box-decoration-clone'>{one.name}</span>
               </span>
-              <Edit
-                size={14}
-                aria-hidden
-                className='shrink-0 text-muted-foreground'
-              />
-            </button>
+            ) : (
+              <button
+                type='button'
+                aria-label={`Edit ${one.name}`}
+                onClick={(event) =>
+                  open(event.currentTarget, { kind: "edit", series: one })
+                }
+                className='group flex min-w-0 cursor-pointer items-center gap-1.5 self-start rounded-sm text-left focus-ring'
+              >
+                <span className='line-clamp-1 underline-offset-4 group-hover:underline @4xl:line-clamp-2 mb-0.5 md:mb-0'>
+                  <span className='highlighter box-decoration-clone'>
+                    {one.name}
+                  </span>
+                </span>
+                <Edit
+                  size={14}
+                  aria-hidden
+                  className='shrink-0 text-muted-foreground'
+                />
+              </button>
+            )}
             <Squares
               series={one}
-              onChoose={(button) =>
-                open(button, { kind: "books", series: one })
+              onChoose={
+                isPast
+                  ? undefined
+                  : (button) => open(button, { kind: "books", series: one })
               }
             />
           </li>
@@ -88,7 +99,7 @@ export const SeriesTracker = ({
           onDone={() => list.current?.focus()}
         />
       )}
-      {isLast && (
+      {isLast && !isPast && (
         <Button
           ref={addButton}
           type='button'

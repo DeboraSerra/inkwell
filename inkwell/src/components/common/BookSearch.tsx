@@ -1,15 +1,13 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
+import { matchesBook } from "@/lib/book-search";
 import type { ListedBook } from "@/types/books.type";
 import { type ReactNode, useState } from "react";
 import { BookCover } from "./BookCover";
 
 // A long TBR isn't drawn whole: the search reaches the rest.
-const SHOWN = 50;
-
-const matches = (book: ListedBook, query: string) =>
-  [book.title, ...book.authors].some((text) => text.toLowerCase().includes(query));
+const SHOWN = 60;
 
 export const BookLabel = ({ book }: Readonly<{ book: ListedBook }>) => (
   <>
@@ -30,7 +28,7 @@ export function BookSearch<T extends ListedBook>({
   children,
 }: Readonly<{ books: T[]; children: (book: T) => ReactNode }>) {
   const [query, setQuery] = useState("");
-  const found = books.filter((book) => matches(book, query.trim().toLowerCase()));
+  const found = books.filter((book) => matchesBook(book, query));
   return (
     <>
       <Input
@@ -43,7 +41,9 @@ export function BookSearch<T extends ListedBook>({
         onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
       />
       {found.length > 0 ? (
-        <ul aria-label='Books' className='flex flex-col'>
+        // Contained, each row holds its checkbox's hidden input, which is fixed to the
+        // top of the dialog otherwise: ticking focuses it, and scrolls there.
+        <ul aria-label='Books' className='flex flex-col *:contain-layout'>
           {found.slice(0, SHOWN).map(children)}
         </ul>
       ) : (

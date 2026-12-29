@@ -1,11 +1,5 @@
+import { MONTHS } from "@/lib/month-names";
 import type { TbrYear } from "@/types/tbr.type";
-
-const MONTHS = Array.from({ length: 12 }, (_, index) =>
-  new Date(Date.UTC(2026, index)).toLocaleDateString("en-US", {
-    month: "long",
-    timeZone: "UTC",
-  }),
-);
 
 const COLUMNS = [
   ["initial", "Initial"],

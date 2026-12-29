@@ -23,10 +23,11 @@ const viewParams = (view: ShelfView): ShelfParams =>
   searchParamsRecord(new URL(shelfHref(view), "http://local").searchParams);
 
 // Another shelf keeps the search, filters and page size, but opens on its own
-// default order and its first page, as its tab always has.
+// default order and its first page, as its tab always has, and Finished on all
+// its years.
 const carriedTo = (shelf: string, { shelf: from, params }: ShelfViewState): ShelfParams => {
   if (from === shelf) return { ...params, shelf };
-  const { sort: _sort, page: _page, ...kept } = params;
+  const { sort: _sort, page: _page, year: _year, ...kept } = params;
   return { ...kept, shelf };
 };
 

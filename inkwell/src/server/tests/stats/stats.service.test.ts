@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getDashboardYears, getFinishedByMonth, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getBestStreak, getBooksAdded, getDashboardYears, getFinishedByMonth, getFinishedCount, getFinishedYears, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getThenVsNow, getYearRecords, getYearNumbers, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -107,6 +107,12 @@ describe("getReadingStreak", () => {
   });
 });
 
+it("getBestStreak is this reader's, in the year", async () => {
+  model.listReadingDays.mockResolvedValue(["2026-12-26", "2025-03-02", "2025-03-01"].map((day) => ({ date: new Date(day) })) as never);
+  await expect(getBestStreak("user-1", 2025)).resolves.toBe(2);
+  expect(model.listReadingDays).toHaveBeenCalledWith("user-1");
+});
+
 describe("getDashboardYears", () => {
   it("starts at the reader's first finished book, or this year without one", async () => {
     model.findFirstFinished.mockResolvedValueOnce({ endedAt: new Date("2024-03-01") }).mockResolvedValueOnce(null);
@@ -118,10 +124,10 @@ describe("getDashboardYears", () => {
 });
 
 describe("getJournalYears", () => {
-  it("has the years of this reader's reads", async () => {
-    model.listReadDates.mockResolvedValueOnce([{ startedAt: new Date("2023-12-30"), endedAt: new Date("2024-01-02") }]);
-    await expect(getJournalYears("user-1", new Date("2026-06-01"))).resolves.toEqual([2023, 2024, 2026]);
-    expect(model.listReadDates).toHaveBeenCalledWith("user-1");
+  it("has the years this reader finished a book in", async () => {
+    model.listFinishedDates.mockResolvedValueOnce([{ endedAt: new Date("2024-01-02"), endedAtPrecision: "DAY" }]);
+    await expect(getJournalYears("user-1", new Date("2026-06-01"))).resolves.toEqual([2024, 2026]);
+    expect(model.listFinishedDates).toHaveBeenCalledWith("user-1");
   });
 });
 
@@ -155,7 +161,9 @@ describe("getRecentProgress", () => {
       at("a", "2026-12-20", 30.3),
       at("a", "2026-12-26", 40.3),
       at("b", "2026-12-25", 7.5),
-      at("b", "2026-12-26", 12.5),
+      at("b", "2026-12-26", 13.4),
+      // Marked as read, with no progress.
+      at("c", "2026-12-26", 0),
     ]);
     const { months, days } = await getRecentProgress("user-1", new Date("2026-12-26T10:00:00Z"));
     expect(model.listSessionsOfReadsSince).toHaveBeenCalledWith("user-1", new Date("2026-12-25"));
@@ -233,6 +241,44 @@ describe("getGenreBreakdown", () => {
   });
 });
 
+describe("getMosaic", () => {
+  const catalog = (name: string) => [{ source: "AI" as const, createdAt: new Date("2026-01-01"), genre: { name } }];
+  const owned = (name: string | null) => ({ genreEdited: true, genre: name ? { name } : null, book: { genres: catalog("Romance") } });
+  const read = {
+    id: "a",
+    startedAt: new Date("2026-03-01"),
+    startedAtPrecision: "DAY" as const,
+    endedAt: new Date("2026-03-04"),
+    endedAtPrecision: "DAY" as const,
+    userBook: { id: "ub", pageCount: 90, genreEdited: false, genre: null, book: { title: "Emma", pageCount: 400, genres: catalog("Romance") } },
+  };
+
+  it("has a square for each read, by the reader's own details and genres", async () => {
+    model.listOwnedGenres.mockResolvedValue([owned("Fantasy"), owned("Fantasy"), owned(null), { ...owned(null), genreEdited: false }]);
+    model.listMosaicReads.mockResolvedValue([
+      read,
+      // Read again, with less known.
+      { ...read, id: "b", startedAt: null, endedAtPrecision: "YEAR", userBook: { ...read.userBook, pageCount: null, genreEdited: true } },
+    ]);
+    const book = { id: "ub", title: "Emma" };
+    await expect(getMosaic("user-1", 2026)).resolves.toEqual({
+      genres: ["Fantasy", "Romance"],
+      squares: [
+        { id: "a", bands: { month: 2, days: 3, pages: 0, genre: 1 }, book, days: 4, pages: 90, genre: "Romance" },
+        { id: "b", bands: { month: null, days: null, pages: 6, genre: null }, book, days: null, pages: 400, genre: null },
+      ],
+    });
+    expect(model.listOwnedGenres).toHaveBeenCalledWith("user-1");
+    expect(model.listMosaicReads).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+
+  it("counts the same reads for its pages", async () => {
+    model.countFinishedReads.mockResolvedValue(89);
+    await expect(getFinishedCount("user-1", 2026)).resolves.toBe(89);
+    expect(model.countFinishedReads).toHaveBeenLastCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
 describe("getAuthorBreakdown", () => {
   it("counts this year's finished reads by author, the reader's own first", async () => {
     model.listFinishedAuthors.mockResolvedValue([
@@ -250,11 +296,12 @@ describe("getAuthorBreakdown", () => {
 describe("getPageTotal", () => {
   it("adds this year's finished pages, the reader's own count first", async () => {
     const book = { title: "Dune", coverUrl: "https://a" };
+    const ended = { endedAt: new Date("2026-02-01"), endedAtPrecision: "DAY" as const };
     model.listFinishedPages.mockResolvedValue([
-      { userBook: { id: "a", coverUrl: null, pageCount: 310, book: { ...book, pageCount: 280 } } },
-      { userBook: { id: "b", coverUrl: null, pageCount: null, book: { ...book, pageCount: 200 } } },
-      { userBook: { id: "c", coverUrl: "https://b", pageCount: null, book: { ...book, pageCount: null } } },
-      { userBook: { id: "d", coverUrl: null, pageCount: null, book: { ...book, title: "Emma", pageCount: null } } },
+      { ...ended, userBook: { id: "a", coverUrl: null, pageCount: 310, book: { ...book, pageCount: 280 } } },
+      { ...ended, userBook: { id: "b", coverUrl: null, pageCount: null, book: { ...book, pageCount: 200 } } },
+      { ...ended, userBook: { id: "c", coverUrl: "https://b", pageCount: null, book: { ...book, pageCount: null } } },
+      { ...ended, userBook: { id: "d", coverUrl: null, pageCount: null, book: { ...book, title: "Emma", pageCount: null } } },
     ]);
     await expect(getPageTotal("user-1", 2026)).resolves.toEqual({
       finished: 4,
@@ -265,5 +312,114 @@ describe("getPageTotal", () => {
       ],
     });
     expect(model.listFinishedPages).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getThenVsNow", () => {
+  it("compares this reader's year with the one before it, their own details over the catalog's", async () => {
+    const row = (day: string, fields: object) => ({
+      endedAt: new Date(day),
+      endedAtPrecision: "DAY" as const,
+      userBook: {
+        id: day,
+        coverUrl: null,
+        pageCount: null,
+        formats: ["EBOOK" as const],
+        genreEdited: false,
+        genre: null,
+        book: { title: "Dune", coverUrl: null, pageCount: 200, genres: [] },
+        ...fields,
+      },
+    });
+    model.listComparedReads.mockResolvedValue([
+      row("2026-01-15", { pageCount: 250, genreEdited: true, genre: { name: "Fantasy" } }),
+      row("2026-01-10", {}),
+      row("2025-11-01", {}),
+      row("2025-02-01", {}),
+    ]);
+    await expect(getThenVsNow("user-1", 2026, new Date("2026-03-10"))).resolves.toEqual({
+      books: { now: 2, before: 1, whole: 2 },
+      pages: { now: 450, before: 200, whole: 400 },
+      missing: { now: [], before: [] },
+      formats: [{ of: "EBOOK", now: 2, before: 1 }],
+      genres: [
+        { of: "Fantasy", now: 1, before: 0 },
+        { of: null, now: 1, before: 1 },
+      ],
+    });
+    expect(model.listComparedReads).toHaveBeenCalledWith("user-1", new Date("2025-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getYearNumbers", () => {
+  it("counts this reader's year, their own details over the catalog's", async () => {
+    const read = { id: "r2", endedAt: new Date("2026-03-01"), endedAtPrecision: "DAY" as const };
+    const readThroughs = [{ id: "r1", endedAt: new Date("2020-01-01") }, { id: "r2", endedAt: read.endedAt }];
+    const book = { title: "Dune", coverUrl: "https://a", pageCount: 280 };
+    model.listNumberedReads.mockResolvedValue([
+      { ...read, userBook: { id: "a", coverUrl: null, pageCount: 310, formats: ["AUDIO"], book, readThroughs } },
+      { ...read, userBook: { id: "b", coverUrl: null, pageCount: null, formats: [], book: { ...book, pageCount: null }, readThroughs: [readThroughs[1]] } },
+    ]);
+    const { months, total } = await getYearNumbers("user-1", 2026);
+    const missing = [{ id: "b", title: "Dune", coverUrl: "https://a" }];
+    expect(months[2]).toEqual({ books: 2, pages: 310, rereads: 1, ebooks: 0, audiobooks: 1, physical: 0, missing });
+    expect(total.missing).toEqual(missing);
+    expect(model.listNumberedReads).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getBooksAdded", () => {
+  it("counts this reader's owned books by year", async () => {
+    model.listOwnedBooks.mockResolvedValue([{ acquiredAt: new Date("2025-03-01"), addedAt: new Date("2026-01-01"), formats: ["EBOOK"] }]);
+    await expect(getBooksAdded("user-1", 2026)).resolves.toMatchObject([{ year: 2026, total: 0 }, { year: 2025, total: 1 }]);
+    expect(model.listOwnedBooks).toHaveBeenCalledWith("user-1");
+  });
+});
+
+describe("getFinishedYears", () => {
+  it("counts this reader's finished reads by month, apart from those with only a year", async () => {
+    model.listFinishedDates.mockResolvedValueOnce([
+      { endedAt: new Date("2024-02-01"), endedAtPrecision: "MONTH" },
+      { endedAt: new Date("2026-12-31"), endedAtPrecision: "DAY" },
+      { endedAt: new Date("2024-02-29"), endedAtPrecision: "DAY" },
+      { endedAt: new Date("2024-01-01"), endedAtPrecision: "YEAR" },
+      { endedAt: new Date("2020-01-01"), endedAtPrecision: "YEAR" },
+    ]);
+    const none = Array.from({ length: 12 }, () => 0);
+    await expect(getFinishedYears("user-1")).resolves.toEqual([
+      { year: 2026, months: none.with(11, 1), undated: 0 },
+      { year: 2024, months: none.with(1, 2), undated: 1 },
+      { year: 2020, months: none, undated: 1 },
+    ]);
+    expect(model.listFinishedDates).toHaveBeenCalledWith("user-1");
+  });
+});
+
+describe("getYearRecords", () => {
+  it("compares this reader's reads and progress, their own details over the catalog's", async () => {
+    const day = (text: string) => new Date(text);
+    const own = { id: "own", coverUrl: "https://own", pageCount: 300, book: { title: "Emma", coverUrl: null, pageCount: 200, authors: ["Catalog"] } };
+    const dates = { startedAt: day("2026-02-01"), startedAtPrecision: "DAY" as const, endedAt: day("2026-02-03"), endedAtPrecision: "DAY" as const };
+    const userBook = { ...own, authors: ["Reader"], acquiredAt: day("2026-01-30"), acquiredAtPrecision: "DAY" as const };
+    const self = (id: string) => ({ id, startedAt: dates.startedAt, endedAt: dates.endedAt });
+    model.listRecordReads.mockResolvedValue([
+      { id: "r1", ...dates, userBook: { ...userBook, readThroughs: [self("r1")] } },
+      { id: "r2", ...dates, userBook: { ...userBook, readThroughs: [self("r2")] } },
+    ]);
+    model.listRecordBooks.mockResolvedValue([{ ...own, sessions: [{ readThroughId: "r1", date: day("2026-02-02"), percent: 50, createdAt: day("2026-02-02") }] }]);
+    const book = { id: "own", title: "Emma", coverUrl: "https://own" };
+    expect(await getYearRecords("user-1", 2026)).toEqual({
+      fastest: { book, days: 3 },
+      longest: null,
+      longestBook: { book, pages: 300 },
+      wait: { book, days: 2 },
+      biggestDay: { book, day: "2026-02-02", pages: 150 },
+      busiestMonth: { month: 1, books: 2 },
+      author: { name: "Reader", books: 2 },
+      pagesPerDay: 150,
+    });
+    for (const list of [model.listRecordReads, model.listRecordBooks]) {
+      expect(list).toHaveBeenCalledWith("user-1", day("2026-01-01"), day("2026-12-31"));
+    }
   });
 });

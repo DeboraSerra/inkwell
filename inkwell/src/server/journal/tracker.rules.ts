@@ -1,7 +1,7 @@
 // The reading tracker (Phase 11e): how much was read on each day of a year. Pure,
 // and shared with the page, which draws its key from the same steps.
-import { dayText, wholePercent } from "@/server/stats/stats.rules";
-import type { TrackerBook, TrackerDay } from "@/types/journal.type";
+import { dayText } from "@/server/stats/stats.rules";
+import type { GoalMilestone, TrackerBook, TrackerDay } from "@/types/journal.type";
 import { readingDays } from "./progress.rules";
 
 // What each shade stands for, from the lightest, as in the user's paper tracker.
@@ -14,27 +14,47 @@ export function trackerStep(percent: number | null): number {
   return Math.min(Math.max(Math.ceil(percent / 10), 2), TRACKER_STEPS.length) - 1;
 }
 
+// Whether a day reached the year's daily goal, if there's one. A day with no
+// progress tracked can't be told to have.
+export const isGoalReached = (percent: number | null, goal: number | null) => goal !== null && percent !== null && percent >= goal;
+
+// Six months of days, on any dates.
+const HALF_YEAR = 183;
+
+// What a year's reached goals are celebrated for (11e2): every day of the year, or
+// every day of the month it is now, or half a year of days in all. The month comes
+// before the half year: it lasts only until the month ends.
+export function goalMilestone(days: readonly TrackerDay[], goal: number | null, year: number, today: string): GoalMilestone | null {
+  const reached = days.filter(({ percent }) => isGoalReached(percent, goal)).map(({ day }) => day);
+  const allDays = Array.from({ length: 12 }, (_, month) => daysInMonth(year, month)).reduce((sum, count) => sum + count, 0);
+  if (reached.length >= allDays) return "year";
+  const month = today.slice(0, 7);
+  const inMonth = reached.filter((day) => day.startsWith(month)).length;
+  const isMonthWhole = inMonth === daysInMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1);
+  if (isMonthWhole) return "month";
+  return reached.length >= HALF_YEAR ? "half" : null;
+}
+
 // The days of a year with something read, in order, with their books, the most
 // read first. Each book needs its updates from before the year too: a day is
 // measured from the one before it.
 export function trackerDays(books: readonly TrackerBook[], year: number): TrackerDay[] {
-  const days = new Map<string, { id: string; title: string; exact: number }[]>();
+  const days = new Map<string, TrackerDay["books"]>();
   for (const { id, title, sessions } of books) {
     for (const { date, percent } of readingDays(sessions)) {
       if (date.getUTCFullYear() !== year) continue;
       const day = dayText(date);
-      days.set(day, [...(days.get(day) ?? []), { id, title, exact: percent }]);
+      days.set(day, [...(days.get(day) ?? []), { id, title, percent }]);
     }
   }
-  const whole = (exact: number) => (exact > 0 ? wholePercent(exact) : null);
+  // Those with no progress go last, after less than 1%.
+  const rank = (percent: number | null) => percent ?? -1;
   return [...days]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([day, on]) => ({
       day,
-      percent: whole(on.reduce((sum, { exact }) => sum + exact, 0)),
-      books: on
-        .sort((a, b) => b.exact - a.exact || a.title.localeCompare(b.title))
-        .map(({ id, title, exact }) => ({ id, title, percent: whole(exact) })),
+      percent: on.reduce<number | null>((sum, { percent }) => (percent === null ? sum : (sum ?? 0) + percent), null),
+      books: on.sort((a, b) => rank(b.percent) - rank(a.percent) || a.title.localeCompare(b.title)),
     }));
 }
 

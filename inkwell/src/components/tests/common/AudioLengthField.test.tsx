@@ -53,4 +53,55 @@ describe("AudioLengthField", () => {
   it("leaves both empty for no length", async () => {
     expect(await submitWith("", "")).toEqual(["", ""]);
   });
+
+  describe("moving between the parts, as in a date", () => {
+    const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+    const values = () => [field("Hours").value, field("Minutes").value];
+
+    it.each([":", " ", ".", "-", "/"])("goes on to the minutes after %j, which isn't typed", async (separator) => {
+      render(<AudioLengthField values={{ audioMinutes: "30" }} />);
+      await userEvent.type(field("Hours"), `11${separator}5`);
+      // The minutes there are selected, so typing replaces them.
+      expect(values()).toEqual(["11", "5"]);
+    });
+
+    it("ignores a separator in empty hours or in the minutes", async () => {
+      render(<AudioLengthField />);
+      await userEvent.type(field("Hours"), ":1");
+      await userEvent.type(field("Minutes"), "0:5");
+      expect(values()).toEqual(["1", "05"]);
+    });
+
+    it("leaves shortcuts alone, such as zooming out", () => {
+      render(<AudioLengthField values={{ audioHours: "11" }} />);
+      field("Hours").focus();
+      expect(fireEvent.keyDown(field("Hours"), { key: "-", metaKey: true })).toBe(true);
+      expect(document.activeElement).toBe(field("Hours"));
+    });
+
+    it("doesn't leave the hours by itself", async () => {
+      render(<AudioLengthField />);
+      await userEvent.type(field("Hours"), "105");
+      expect(document.activeElement).toBe(field("Hours"));
+      expect(values()).toEqual(["105", ""]);
+    });
+
+    it("goes back with Backspace only from empty minutes, deleting nothing", async () => {
+      render(<AudioLengthField values={{ audioHours: "11", audioMinutes: "5" }} />);
+      await userEvent.click(field("Minutes"));
+      await userEvent.keyboard("{Backspace}");
+      expect(document.activeElement).toBe(field("Minutes"));
+      await userEvent.keyboard("{Backspace}");
+      expect(document.activeElement).toBe(field("Hours"));
+      expect(field("Hours").selectionStart).toBe(2);
+      expect(values()).toEqual(["11", ""]);
+    });
+
+    it("stays in empty hours on Backspace", async () => {
+      render(<AudioLengthField />);
+      await userEvent.click(field("Hours"));
+      await userEvent.keyboard("{Backspace}");
+      expect(document.activeElement).toBe(field("Hours"));
+    });
+  });
 });

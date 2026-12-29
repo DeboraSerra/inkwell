@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authorBreakdown, calendarDays, currentStreak, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, pageTotal, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
+import { authorBreakdown, bestStreak, calendarDays, currentStreak, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, lastSevenDays, latestStreak, monthAfter, monthBefore, monthDates, monthWeeks, openingMonth, pageTotal, sortByLatestStart, wholePercent, yearOptions } from "@/server/stats/stats.rules";
 
 const book = (id: string, added: string, started: string | null) => ({
   id,
@@ -58,6 +58,25 @@ describe("the reading streak", () => {
   });
 });
 
+describe("bestStreak", () => {
+  it.each([
+    ["no days", [], 0],
+    ["one day", ["2026-05-01"], 1],
+    ["an earlier run longer than the latest", ["2026-05-09", "2026-05-08", "2026-03-03", "2026-03-02", "2026-03-01"], 3],
+    ["two equal runs", ["2026-05-09", "2026-05-08", "2026-03-02", "2026-03-01"], 2],
+    ["a day missed", ["2026-05-05", "2026-05-03"], 1],
+    ["a run over two months", ["2026-03-01", "2026-02-28"], 2],
+    ["another year's days only", ["2027-01-02", "2027-01-01", "2025-12-31"], 0],
+  ])("%s", (_name, days, best) => {
+    expect(bestStreak(days, 2026)).toBe(best);
+  });
+
+  it("counts a run over New Year by each year's own days", () => {
+    const days = ["2027-01-03", "2027-01-02", "2027-01-01", "2026-12-31", "2026-12-30"];
+    expect([bestStreak(days, 2026), bestStreak(days, 2027)]).toEqual([2, 3]);
+  });
+});
+
 describe("months", () => {
   it.each([
     ["2026-12", "2026-12-31"],
@@ -76,10 +95,13 @@ describe("months", () => {
     const weeks = monthWeeks("2026-12");
     expect(weeks).toHaveLength(5);
     expect(weeks.every((week) => week.length === 7)).toBe(true);
-    expect(weeks[0].slice(0, 3)).toEqual([null, null, "2026-12-01"]);
-    expect(weeks[4].slice(3)).toEqual(["2026-12-30", "2026-12-31", null, null]);
-    // February 2026 fills four weeks exactly.
-    expect(monthWeeks("2026-02").flat()).not.toContain(null);
+    expect(weeks[0].slice(0, 3)).toEqual(["2026-11-29", "2026-11-30", "2026-12-01"]);
+    expect(weeks[4].slice(3)).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);
+    // February 2026 fills four weeks exactly, with no days around it.
+    expect(monthWeeks("2026-02").flat()).toEqual(Array.from({ length: 28 }, (_, day) => `2026-02-${String(day + 1).padStart(2, "0")}`));
+    // A leap February, and a month over six weeks.
+    expect(monthWeeks("2028-02").at(-1)?.slice(0, 5)).toEqual(["2028-02-27", "2028-02-28", "2028-02-29", "2028-03-01", "2028-03-02"]);
+    expect(monthWeeks("2026-08")).toHaveLength(6);
   });
 });
 
@@ -200,28 +222,24 @@ describe("authorBreakdown", () => {
 
 describe("journalYears", () => {
   const now = new Date("2026-12-19");
-  const read = (startedAt: string | null, endedAt: string | null) => ({
-    startedAt: startedAt ? new Date(startedAt) : null,
-    endedAt: endedAt ? new Date(endedAt) : null,
-  });
+  const ended = (...days: string[]) => days.map((day) => new Date(day));
 
-  it("skips years with no books, and has each one once", () => {
-    expect(journalYears([read("2026-01-02", "2026-02-01"), read("2021-05-01", "2021-05-03"), read(null, "2021-01-01"), read("2023-03-01", null)], now)).toEqual([2021, 2023, 2026]);
+  it("skips years with no finished book, and has each one once", () => {
+    expect(journalYears(ended("2026-02-01", "2021-05-03", "2021-01-01", "2023-03-01"), now)).toEqual([2021, 2023, 2026]);
   });
 
   it("has the next year from 20 December", () => {
-    expect(journalYears([read("2024-05-01", null)], new Date("2026-12-20"))).toEqual([2024, 2026, 2027]);
+    expect(journalYears(ended("2024-05-01"), new Date("2026-12-20"))).toEqual([2024, 2026, 2027]);
   });
 
   it("starts a new notebook on 1 January, and keeps last year's only if it has books", () => {
     const newYear = new Date("2027-01-01");
-    expect(journalYears([read("2026-12-30", null)], newYear)).toEqual([2026, 2027]);
+    expect(journalYears(ended("2026-12-30"), newYear)).toEqual([2026, 2027]);
     expect(journalYears([], newYear)).toEqual([2027]);
   });
 
   it("has this year with no books", () => {
     expect(journalYears([], now)).toEqual([2026]);
-    expect(journalYears([read(null, null)], now)).toEqual([2026]);
   });
 });
 

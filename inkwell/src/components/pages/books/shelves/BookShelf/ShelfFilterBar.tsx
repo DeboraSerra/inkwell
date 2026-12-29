@@ -3,8 +3,8 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import { BookFormat } from "@/generated/prisma/enums";
-import type { ShelfFilters, TopicLists, TopicNames } from "@/types/shelf.type";
+import { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
+import type { FinishedYear, ShelfFilters, TopicLists, TopicNames } from "@/types/shelf.type";
 import { X } from "lucide-react";
 import {
   type ChangeEvent,
@@ -25,15 +25,17 @@ export function ShelfFilterBar({
   filters,
   topics,
   libraryTopics,
+  finishedYears,
   onlyMyTopics,
 }: Readonly<{
   filters: ShelfFilters;
   topics: TopicLists;
   libraryTopics: TopicNames;
+  finishedYears: FinishedYear[];
   onlyMyTopics: boolean;
 }>) {
   const { showShelf } = useBooksContext();
-  const { shelf, formats, genres, tropes, search } = filters;
+  const { shelf, formats, genres, tropes, year, search } = filters;
   const [text, setText] = useState(search);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // The search this box last asked for, so its own navigation doesn't reset
@@ -51,6 +53,7 @@ export function ShelfFilterBar({
       formats: next,
       genres,
       tropes,
+      year,
       search: requested.current,
       perPage: filters.perPage,
       sort: filters.sort,
@@ -64,10 +67,21 @@ export function ShelfFilterBar({
       formats,
       genres: nextGenres,
       tropes: nextTropes,
+      year,
       search: requested.current,
       perPage: filters.perPage,
       sort: filters.sort,
     });
+  };
+
+  const changeYear = (next?: FinishedYear) => {
+    requested.current = text.trim();
+    showShelf({ ...filters, year: next, search: requested.current, page: 1 });
+  };
+
+  const clearTopics = () => {
+    requested.current = text.trim();
+    showShelf({ ...filters, genres: [], tropes: [], year: undefined, search: requested.current, page: 1 });
   };
 
   // A search changed from outside (a tag on a card, clearing the filters) shows in the box.
@@ -85,6 +99,7 @@ export function ShelfFilterBar({
     formats,
     genres,
     tropes,
+    year,
     perPage: filters.perPage,
     sort: filters.sort,
   });
@@ -94,10 +109,11 @@ export function ShelfFilterBar({
       formats,
       genres,
       tropes,
+      year,
       perPage: filters.perPage,
       sort: filters.sort,
     };
-  }, [shelf, formats, genres, tropes, filters.perPage, filters.sort]);
+  }, [shelf, formats, genres, tropes, year, filters.perPage, filters.sort]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -187,7 +203,11 @@ export function ShelfFilterBar({
             onlyMine={onlyMyTopics}
             genres={genres}
             tropes={tropes}
+            years={filters.status === ReadingStatus.FINISHED ? finishedYears : []}
+            year={year}
             onChange={changeTopics}
+            onYearChange={changeYear}
+            onClear={clearTopics}
           />
           <ShelfOrderControls />
         </div>

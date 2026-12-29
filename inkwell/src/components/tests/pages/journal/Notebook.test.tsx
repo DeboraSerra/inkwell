@@ -99,6 +99,27 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("the links under the notebook", () => {
+  const texts = () => screen.getAllByRole("button", { name: /^(Previous|Next): / }).map(({ textContent }) => textContent);
+
+  it("say only the number of another page of the same section", () => {
+    openAt(4);
+    expect(texts()).toEqual(expect.arrayContaining(["Page 2", "Page 4"]));
+    expect(screen.getAllByRole("button", { name: "Next: List, page 4" })).not.toHaveLength(0);
+  });
+
+  it("don't call the first page by the title of the one that's open", () => {
+    openAt(3);
+    expect(texts()).toEqual(expect.arrayContaining(["Page 1", "Page 3"]));
+    expect(screen.getAllByRole("button", { name: "Previous: List, page 1" })).not.toHaveLength(0);
+  });
+
+  it("name the section that comes before or after", () => {
+    openAt(1);
+    expect(texts()).toEqual(expect.arrayContaining(["Cover", "List"]));
+  });
+});
+
 describe("turning a page with a link", () => {
   it("starts at once, then gives the focus to the new page's title", () => {
     openAt(3);
@@ -191,7 +212,7 @@ describe("turning a page with a link", () => {
     setWide(isWide);
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     openAt(0);
-    const path = isWide ? [1, 3, 1, 0] : [1, 2, 3, 2, 1, 0];
+    const path = isWide ? [1, 2, 1, 0] : [1, 2, 3, 2, 1, 0];
     let from = 0;
     for (const index of path) {
       const side = index > from ? "next" : "previous";
@@ -237,10 +258,10 @@ describe("turning a page with a link", () => {
 
   it("only moves the focus to the other page of the same spread", () => {
     setWide(true);
-    openAt(3);
-    arrive(4);
+    openAt(4);
+    arrive(5);
     expect(leaf()).toBeNull();
-    expect(document.activeElement?.textContent).toBe("List, page 3");
+    expect(document.activeElement?.textContent).toBe("List, page 4");
   });
 
   it("turns the cover as one board, and the paper in strips", () => {
@@ -251,6 +272,37 @@ describe("turning a page with a link", () => {
     pass(1000);
     press("Next: List");
     expect(document.querySelectorAll("[data-strip]").length).toBeGreaterThan(8);
+  });
+});
+
+describe("the contents of a wide notebook", () => {
+  const cells = () => [...document.querySelectorAll(".notebook")].filter((paper) => !paper.closest("[data-strip]"));
+
+  it("are alone, with the inside of the cover on their left", async () => {
+    setWide(true);
+    openAt(1);
+    expect(screen.getAllByRole("region")).toHaveLength(1);
+    // Theirs, and the sliver of the page before that only a phone has.
+    expect(cells()).toHaveLength(2);
+    // Nothing to fold there, but the corner still closes the notebook.
+    expect(corner("previous").childElementCount).toBe(0);
+    fireEvent.click(corner("previous"));
+    expect(push).toHaveBeenCalledWith(pathOf(0), { scroll: false });
+    pass(1000);
+    expect(title()).toBe("Dragons");
+  });
+
+  it("have no paper on the back of the cover, nor under it", () => {
+    setWide(true);
+    openAt(0);
+    press("Next: Contents");
+    expect(document.querySelector("[data-side=front]")).toBeTruthy();
+    expect(document.querySelector("[data-side=back]")).toBeNull();
+    pass(1000);
+    arrive(1);
+    press("Next: List");
+    expect(document.querySelector("[data-side=back] h1")?.textContent).toBe("List");
+    expect(leaf()).toBeTruthy();
   });
 });
 
@@ -462,7 +514,7 @@ describe("turning a page by swiping", () => {
     openAt(5);
     swipe([[100, 100], [120, 100], [260, 100]]);
     lift(260);
-    expect(push).toHaveBeenCalledWith(pathOf(isWide ? 3 : 4), { scroll: false });
+    expect(push).toHaveBeenCalledWith(pathOf(isWide ? 2 : 4), { scroll: false });
   });
 
   it("puts the page back after a short swipe, or one taken back", () => {

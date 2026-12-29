@@ -25,6 +25,9 @@ export type TrackedSeries = SeriesDetails & { id: string; books: SeriesBook[] };
 // Which library book goes in which square.
 export type SquareChoice = { square: number; bookId: string };
 
+// One to add: the number of books can be left to the ones chosen.
+export type NewSeries = SeriesDetails & { books: SquareChoice[] };
+
 // `field` is the one to correct. `page` is the page of the tracker it's on.
 export type SaveSeriesResult = { error?: string; field?: "name" | "bookCount"; page?: number };
 

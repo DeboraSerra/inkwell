@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const trackedSeries = vi.hoisted(() => ({ findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() }));
+const trackedSeries = vi.hoisted(() => ({ findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn(), groupBy: vi.fn() }));
 vi.mock("@/server/db", () => ({ prisma: { trackedSeries } }));
 
 const model = await import("@/server/series/tracked-series.model");
@@ -62,4 +62,10 @@ it("holds only this reader's lists", async () => {
   const [sql, ...values] = tx.$queryRaw.mock.calls[0];
   expect(sql.join("?")).toContain('"User" WHERE "id" = ? FOR NO KEY UPDATE');
   expect(values).toEqual(["user-1"]);
+});
+
+it("knows the years only this reader has any in", async () => {
+  trackedSeries.groupBy.mockResolvedValue([{ year: 2026 }]);
+  expect(await model.listSeriesYears("user-1")).toEqual([2026]);
+  expect(trackedSeries.groupBy).toHaveBeenCalledWith({ by: ["year"], where: { userId: "user-1" } });
 });

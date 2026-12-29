@@ -40,6 +40,9 @@ model User {
   notebooks Notebook[]
   tbrEvents TbrEvent[]
   trackedSeries TrackedSeries[]
+  challenges Challenge[]
+  monthPicks MonthPick[]
+  matrixChoices MatrixChoice[]
 }
 
 // What a reading goal counts, and over how long. Phase 11 adds the others.
@@ -357,6 +360,11 @@ model ReadThrough {
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
   sessions           ReadingSession[]
+  challengeSquares   ChallengeSquare[]
+  monthPicks         MonthPick[]
+  matrixFirsts       MatrixChoice[]   @relation("MatrixFirst")
+  matrixSeconds      MatrixChoice[]   @relation("MatrixSecond")
+  epitaph            Epitaph?
 
   @@index([userBookId])
 }
@@ -485,4 +493,124 @@ model TrackedSeriesBook {
   @@unique([seriesId, square])
   @@unique([seriesId, userBookId])
   @@index([userBookId])
+}
+
+enum ChallengeKind {
+  ALPHABET
+  TROPES
+  BINGO
+}
+
+// How the squares show their books, changed with a switch on its page (11g2).
+enum ChallengeLook {
+  COVERS
+  TITLES
+}
+
+// What marks a bingo card's filled squares, picked at random for the whole card (11g4).
+enum BingoShape {
+  HEART
+  STAR
+  FLOWER
+  CAT
+  SUN
+  APPLE
+}
+
+// A card of squares filled by a year's finished reads (Phase 11g), one of each
+// kind a year, or of each genre for the tropes. Another bingo can be started once
+// those of the year are full. How far along it is is computed, never stored.
+model Challenge {
+  id        String            @id @default(uuid())
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  year      Int
+  kind      ChallengeKind
+  look      ChallengeLook     @default(COVERS)
+  // The genre whose tropes the card has, by name (11g3). Empty for the other kinds,
+  // not null, so the key below still allows only one of each.
+  genre     String            @default("")
+  // Which of the year's bingos it is, from 1, so each has a key. 1 for the other kinds.
+  number    Int               @default(1)
+  // Only the bingo has one.
+  shape     BingoShape?
+  squares   ChallengeSquare[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([userId, year, kind, genre, number])
+}
+
+// Squares fill by themselves (challenge.rules.ts), so which read is in one isn't stored,
+// except on a bingo, where the reader can change each square's book once.
+model ChallengeSquare {
+  id          String       @id @default(uuid())
+  challenge   Challenge    @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  challengeId String
+  // From 1, in the card's order.
+  place       Int
+  // What it wants: a letter in the alphabet, a trope's name, or a bingo prompt. The
+  // bingo's free square, place 13, isn't stored.
+  asks        String
+  // The read the reader chose instead.
+  read        ReadThrough? @relation(fields: [readId], references: [id], onDelete: SetNull)
+  readId      String?
+  // The reader took its book out without choosing another.
+  keptEmpty   Boolean      @default(false)
+  // Reads that no longer fill it by themselves: the one taken out first, and for a square
+  // left empty, all those finished by then, so only a new one can.
+  passedOver  String[]     @default([])
+
+  @@unique([challengeId, place])
+  @@unique([challengeId, readId])
+  @@index([readId])
+}
+
+// The reader's book of a month (Phase 11h1), which they can change. It only counts while
+// its read still ends in that month (favorites.rules.ts).
+model MonthPick {
+  id        String      @id @default(uuid())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  year      Int
+  // From 1.
+  month     Int
+  read      ReadThrough @relation(fields: [readId], references: [id], onDelete: Cascade)
+  readId    String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([userId, year, month])
+  @@index([readId])
+}
+
+// What the reader wrote on the grave of a read they gave up on (Phase 11j2). It's never
+// sent to the AI.
+model Epitaph {
+  id            String      @id @default(uuid())
+  readThrough   ReadThrough @relation(fields: [readThroughId], references: [id], onDelete: Cascade)
+  readThroughId String      @unique
+  text          String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+// Which of two books of the month the reader liked more (Phase 11h4). It only counts
+// while both are the books of their months (matrix.rules.ts). A pair has one row: its
+// reads are in the order of their ids.
+model MatrixChoice {
+  id           String      @id @default(uuid())
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String
+  firstRead    ReadThrough @relation("MatrixFirst", fields: [firstReadId], references: [id], onDelete: Cascade)
+  firstReadId  String
+  secondRead   ReadThrough @relation("MatrixSecond", fields: [secondReadId], references: [id], onDelete: Cascade)
+  secondReadId String
+  isFirstLiked Boolean
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@unique([userId, firstReadId, secondReadId])
+  @@index([firstReadId])
+  @@index([secondReadId])
 }

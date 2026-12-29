@@ -7,7 +7,7 @@ import { monthAfter, monthBefore, monthWeeks } from "@/server/stats/stats.rules"
 import type { ReadingMonth } from "@/types/stats.type";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import { CalendarDay } from "./CalendarDay";
+import { CalendarDay, OutsideDay } from "./CalendarDay";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -91,15 +91,19 @@ export function MonthCalendar({
         </thead>
         <tbody>
           {monthWeeks(month).map((week) => (
-            <tr key={week.find(Boolean)}>
-              {week.map((day, index) => (
+            <tr key={week[0]}>
+              {week.map((day) => (
                 <td
-                  key={day ?? WEEKDAYS[index]}
-                  aria-current={day === today ? "date" : undefined}
+                  key={day}
+                  aria-current={day === today && day.startsWith(month) ? "date" : undefined}
                   // The least height of a day; the weeks share what's left of the frame's.
                   className='relative p-0.5 before:block before:h-16 @md:before:h-20 @xl:before:h-26'
                 >
-                  {day && <CalendarDay day={day} books={booksOn.get(day)} today={day === today} />}
+                  {day.startsWith(month) ? (
+                    <CalendarDay day={day} books={booksOn.get(day)} today={day === today} />
+                  ) : (
+                    <OutsideDay day={day} />
+                  )}
                 </td>
               ))}
             </tr>

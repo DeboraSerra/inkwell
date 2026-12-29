@@ -113,6 +113,26 @@ export function listFinishedGenres(userId: string, from: Date, to: Date, db: Db 
   });
 }
 
+// The genres of each book the reader owns, in any format: their own and the catalog's.
+export function listOwnedGenres(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId, formats: { isEmpty: false } },
+    select: {
+      genreEdited: true,
+      genre: { select: { name: true } },
+      book: { select: { genres: { select: { source: true, createdAt: true, genre: { select: { name: true } } } } } },
+    },
+  });
+}
+
+// When the reader got each book they own, in any format, and added it (11i3).
+export function listOwnedBooks(userId: string, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId, formats: { isEmpty: false } },
+    select: { acquiredAt: true, addedAt: true, formats: true },
+  });
+}
+
 // The authors of each finished read's book, the reader's own and the catalog's,
 // the latest read first. The same reads as countFinishedReads.
 export function listFinishedAuthors(userId: string, from: Date, to: Date, db: Db = prisma) {
@@ -141,6 +161,136 @@ export function listFinishedPages(userId: string, from: Date, to: Date, db: Db =
   });
 }
 
+// What "Then vs now" compares of each finished read (11i4). The same reads as
+// countFinishedReads.
+export function listComparedReads(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+    select: {
+      endedAt: true,
+      endedAtPrecision: true,
+      userBook: {
+        select: {
+          id: true,
+          coverUrl: true,
+          pageCount: true,
+          formats: true,
+          genreEdited: true,
+          genre: { select: { name: true } },
+          book: {
+            select: {
+              title: true,
+              coverUrl: true,
+              pageCount: true,
+              genres: { select: { source: true, createdAt: true, genre: { select: { name: true } } } },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+// What the year in numbers counts of each finished read (11i2), with every finished read of
+// its book, to tell rereads. The same reads as countFinishedReads.
+export function listNumberedReads(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+    select: {
+      id: true,
+      endedAt: true,
+      endedAtPrecision: true,
+      userBook: {
+        select: {
+          id: true,
+          coverUrl: true,
+          pageCount: true,
+          formats: true,
+          book: { select: { title: true, coverUrl: true, pageCount: true } },
+          readThroughs: { where: { outcome: ReadOutcome.FINISHED }, select: { id: true, endedAt: true } },
+        },
+      },
+    },
+  });
+}
+
+// What the year's records compare of each finished read (11i8), the first finished first, with
+// every read of its book, to tell the first. The same reads as countFinishedReads.
+export function listRecordReads(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+    orderBy: [{ endedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      startedAt: true,
+      startedAtPrecision: true,
+      endedAt: true,
+      endedAtPrecision: true,
+      userBook: {
+        select: {
+          id: true,
+          coverUrl: true,
+          pageCount: true,
+          authors: true,
+          acquiredAt: true,
+          acquiredAtPrecision: true,
+          book: { select: { title: true, coverUrl: true, pageCount: true, authors: true } },
+          readThroughs: { select: { id: true, startedAt: true, endedAt: true } },
+        },
+      },
+    },
+  });
+}
+
+// The books with progress logged in a year, with every update up to its end: how much was
+// read on a day depends on the updates before it.
+export function listRecordBooks(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId, sessions: { some: { date: { gte: from, lte: to } } } },
+    select: {
+      id: true,
+      coverUrl: true,
+      pageCount: true,
+      book: { select: { title: true, coverUrl: true, pageCount: true } },
+      sessions: {
+        where: { date: { lte: to } },
+        select: { readThroughId: true, date: true, percent: true, createdAt: true },
+      },
+    },
+  });
+}
+
+// What the mosaic colors of each finished read, in the order they were finished.
+// The same reads as countFinishedReads.
+export function listMosaicReads(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+    orderBy: [{ endedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      startedAt: true,
+      startedAtPrecision: true,
+      endedAt: true,
+      endedAtPrecision: true,
+      userBook: {
+        select: {
+          id: true,
+          pageCount: true,
+          genreEdited: true,
+          genre: { select: { name: true } },
+          book: {
+            select: {
+              title: true,
+              pageCount: true,
+              genres: { select: { source: true, createdAt: true, genre: { select: { name: true } } } },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 // When this reader first finished a book, by the dates known.
 export function findFirstFinished(userId: string, db: Db = prisma) {
   return db.readThrough.findFirst({
@@ -150,19 +300,19 @@ export function findFirstFinished(userId: string, db: Db = prisma) {
   });
 }
 
-// The dates of this reader's reads, for the years with any.
-export function listReadDates(userId: string, db: Db = prisma) {
-  return db.readThrough.findMany({
-    where: { userBook: { userId }, OR: [{ startedAt: { not: null } }, { endedAt: { not: null } }] },
-    select: { startedAt: true, endedAt: true },
-  });
-}
-
 // Every update of the reads with one since a day: how much was read on a day
 // depends on where the reader was before it.
 export function listSessionsOfReadsSince(userId: string, since: Date, db: Db = prisma) {
   return db.readingSession.findMany({
     where: { userBook: { userId }, readThrough: { sessions: { some: { date: { gte: since } } } } },
     select: { readThroughId: true, date: true, percent: true, createdAt: true },
+  });
+}
+
+// When each finished read of this reader ended, and how much of the date is known.
+export function listFinishedDates(userId: string, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { not: null } },
+    select: { endedAt: true, endedAtPrecision: true },
   });
 }

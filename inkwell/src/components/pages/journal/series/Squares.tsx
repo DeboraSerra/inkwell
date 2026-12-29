@@ -19,7 +19,8 @@ export const Squares = ({
   onChoose,
 }: Readonly<{
   series: TrackedSeries;
-  onChoose: (button: HTMLElement) => void;
+  // Without it, the books can't be changed.
+  onChoose?: (button: HTMLElement) => void;
 }>) => {
   const { bookCount, books, name } = series;
   const columns = Math.min(bookCount, SQUARES_PER_LINE);
@@ -35,7 +36,7 @@ export const Squares = ({
     >
       {squares.map((square) => {
         const book = bookIn.get(square);
-        const isSpare = !book && square !== firstEmpty;
+        const isSpare = !book && (!onChoose || square !== firstEmpty);
         return (
           <li
             key={square}
@@ -52,9 +53,8 @@ export const Squares = ({
                 : undefined
             }
           >
-            {book ? (
-              <BookSquare book={book} onChoose={onChoose} />
-            ) : (
+            {book && <BookSquare book={book} onChoose={onChoose} />}
+            {!book && onChoose && (
               <button
                 type='button'
                 tabIndex={isSpare ? -1 : undefined}

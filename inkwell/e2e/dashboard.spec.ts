@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectAccessible } from "./expect-accessible";
 import { AUTH_STATE, NEW_AUTH_STATE } from "./global-setup";
+import { expectNoSidewaysScroll } from "./page-checks";
 
 // Every section of the dashboard, with a library and for a new reader (Phase 9f).
 
@@ -26,9 +27,6 @@ async function openDashboard(page: Page) {
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
   return errors;
 }
-
-const expectNoSidewaysScroll = async (page: Page) =>
-  expect(await page.locator("main").evaluate((main) => main.scrollWidth - main.clientWidth)).toBeLessThanOrEqual(1);
 
 test.describe("dashboard with a library", () => {
   test.use({ storageState: AUTH_STATE });
@@ -60,7 +58,10 @@ test.describe("dashboard with a library", () => {
     // The other project may have logged today first, on the same library.
     const readToday = reading.getByRole("button", { name: "I read today" });
     if (await readToday.isVisible()) await readToday.click();
-    await reading.getByRole("button", { name: "Track progress" }).click();
+    // Open already when the book was tracked before.
+    const track = reading.getByRole("button", { name: "Track progress" });
+    await expect(track).toBeVisible();
+    if ((await track.getAttribute("aria-expanded")) !== "true") await track.click();
     const trackBy = reading.getByRole("combobox", { name: "Track by" });
     await trackBy.click();
     await page.getByRole("option", { name: "Time remaining" }).click();

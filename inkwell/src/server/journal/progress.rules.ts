@@ -3,6 +3,7 @@
 // database, and shared with the form. Only the percentage is stored; pages and
 // times are converted to it and back here.
 import { BookFormat } from "@/generated/prisma/enums";
+import { wholePercent } from "@/server/stats/stats.rules";
 import type { ProgressMeasure, ReadingDay, SessionPosition, TrackedBook, TrackingDetails } from "@/types/journal.type";
 
 export const PROGRESS_MEASURES = ["PAGE", "PERCENT", "TIME_LISTENED", "TIME_LEFT"] as const;
@@ -51,13 +52,15 @@ export function positionIn(measure: ProgressMeasure, percent: number, total: num
   return measure === "TIME_LEFT" ? total - done : done;
 }
 
-// Whole numbers, but 100 only for a book that's really all read.
-export const shownPercent = (percent: number) => (percent < 100 ? Math.min(Math.round(percent), 99) : 100);
+// Rounded down, so 100 is only for a book that's really all read.
+export const shownPercent = (percent: number) => (percent < 100 ? Math.min(wholePercent(percent), 99) : 100);
 
-// How much of a book was read each day, newest first, for the calendar: where the day ended less where the
+// How much was read each day, newest first: where the day ended less where the
 // day before it did, within the same read, so a reread starts from zero. Going
-// back (a correction) counts as nothing read rather than less.
-export function readingDays(sessions: readonly SessionPosition[]): ReadingDay[] {
+// back (a correction) counts as nothing read rather than less. Each read's day
+// is rounded down before they're added up, so a total is always the sum of the
+// percentages shown (the user's choice), unless another `round` is given.
+export function readingDays(sessions: readonly SessionPosition[], round = wholePercent): ReadingDay[] {
   const ordered = [...sessions].sort(
     (a, b) => a.date.getTime() - b.date.getTime() || a.createdAt.getTime() - b.createdAt.getTime(),
   );
@@ -67,11 +70,12 @@ export function readingDays(sessions: readonly SessionPosition[]): ReadingDay[] 
     const ends = reads.get(readThroughId) ?? new Map<number, number>();
     reads.set(readThroughId, ends.set(date.getTime(), percent));
   }
-  const days = new Map<number, number>();
+  const days = new Map<number, number | null>();
   for (const ends of reads.values()) {
     let before = 0;
     for (const [day, percent] of ends) {
-      days.set(day, (days.get(day) ?? 0) + Math.max(percent - before, 0));
+      const sum = days.get(day) ?? null;
+      days.set(day, percent > before ? (sum ?? 0) + round(percent - before) : sum);
       before = percent;
     }
   }

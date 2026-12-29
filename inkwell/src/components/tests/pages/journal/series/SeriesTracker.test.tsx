@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SeriesTracker } from "@/components/pages/journal/series/SeriesTracker";
 import { addSeries, bringUnfinishedSeries, chooseSeriesBooks, editSeries, loadSeriesLibrary, removeSeries } from "@/server/series/series.controller";
 import type { TrackedSeries } from "@/types/series.type";
@@ -84,6 +84,86 @@ describe("SeriesTracker", () => {
     ]);
   });
 
+  describe("putting the books in order", () => {
+    const ROW = 40;
+    const rows = () => [...screen.getByRole("list", { name: "Chosen books" }).children].map((row) => row.textContent);
+    const grip = (title: string) => screen.getByRole("button", { name: `Move ${title}` });
+    // jsdom has no layout: rows of 40px, in a list at the top of the window.
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(ROW);
+      vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+        return [...(this.parentElement?.children ?? [])].indexOf(this) * ROW;
+      });
+    });
+    afterEach(() => vi.restoreAllMocks());
+    const open = async () => {
+      show([{ ...withBooks, bookCount: 5 }]);
+      click("Choose books for Harry Potter");
+      await screen.findByRole("checkbox", { name: /Stone/ });
+    };
+    const point = (type: string, clientY: number, pointerId = 1) =>
+      fireEvent(globalThis as unknown as Window, Object.assign(new MouseEvent(type, { clientY }), { pointerId }));
+
+    it("drags one by its handle, over the empty squares too", async () => {
+      vi.mocked(chooseSeriesBooks).mockResolvedValue({ page: 1 });
+      await open();
+      expect(rows()).toEqual(["1Stone", "2Chamber", "3Empty", "4Goblet", "5Empty"]);
+      fireEvent.pointerDown(grip("Stone"), { button: 0, pointerId: 1, clientY: 10 });
+      // Another finger moves nothing, and nor does stopping before a row's middle.
+      point("pointermove", 190, 2);
+      point("pointermove", 50);
+      expect(rows()[0]).toBe("1Stone");
+      point("pointermove", 110);
+      expect(rows()).toEqual(["1Chamber", "2Empty", "3Stone", "4Goblet", "5Empty"]);
+      point("pointermove", 55);
+      point("pointerup", 55);
+      expect(rows()).toEqual(["1Chamber", "2Stone", "3Empty", "4Goblet", "5Empty"]);
+      // Let go.
+      point("pointermove", 190);
+      expect(rows()[1]).toBe("2Stone");
+      click("Save");
+      await waitFor(() => expect(chooseSeriesBooks).toHaveBeenCalledWith("s1", [
+        { square: 1, bookId: "b2" },
+        { square: 2, bookId: "b1" },
+        { square: 4, bookId: "b4" },
+      ]));
+    });
+
+    it("isn't dragged with the right button", async () => {
+      await open();
+      fireEvent.pointerDown(grip("Stone"), { button: 2, pointerId: 1, clientY: 10 });
+      point("pointermove", 190);
+      expect(rows()[0]).toBe("1Stone");
+    });
+
+    it("moves one with the arrows, saying where, and keeps the focus on it", async () => {
+      await open();
+      grip("Stone").focus();
+      await expectAccessible();
+      fireEvent.keyDown(grip("Stone"), { key: "ArrowUp" });
+      expect(rows()[0]).toBe("1Stone");
+      fireEvent.keyDown(grip("Stone"), { key: "ArrowDown" });
+      expect(rows().slice(0, 2)).toEqual(["1Chamber", "2Stone"]);
+      expect(screen.getByText("Stone: square 2 of 5")).toBeTruthy();
+      expect(document.activeElement).toBe(grip("Stone"));
+      fireEvent.keyDown(grip("Goblet"), { key: "ArrowDown" });
+      fireEvent.keyDown(grip("Goblet"), { key: "ArrowDown" });
+      expect(rows().at(-1)).toBe("5Goblet");
+    });
+  });
+
+  it("scrolls as much as the books above grew by, so what's ticked stays put", async () => {
+    show([withBooks]);
+    click("Choose books for Harry Potter");
+    const checkbox = await screen.findByRole("checkbox", { name: /Phoenix/ });
+    const row = checkbox.closest("li") as HTMLElement;
+    vi.spyOn(row, "getBoundingClientRect").mockReturnValueOnce({ top: 300 } as DOMRect).mockReturnValue({ top: 340 } as DOMRect);
+    const dialog = screen.getByRole("dialog");
+    dialog.scrollTop = 100;
+    fireEvent.click(checkbox);
+    expect(dialog.scrollTop).toBe(140);
+  });
+
   it("adds a square for a book more than there are", async () => {
     show([{ ...potter, bookCount: 1 }]);
     click("Choose books for Harry Potter");
@@ -139,8 +219,63 @@ describe("SeriesTracker", () => {
     type(/^Number of books/, "9");
     click("Add");
     await waitFor(() => expect(push).toHaveBeenCalledWith("/journal/2026/series/2", { scroll: false }));
-    expect(addSeries).toHaveBeenCalledWith(2026, { name: "Bridgerton", bookCount: "9" });
+    expect(addSeries).toHaveBeenCalledWith(2026, { name: "Bridgerton", bookCount: "9", books: [] });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  // Opens the second dialog from the first, ticks the books and goes back.
+  const chooseWhileAdding = async (number: string, titles: string[]) => {
+    vi.mocked(addSeries).mockResolvedValue({ page: 1 });
+    show();
+    click("Add a series");
+    type(/^Name/, "Discworld");
+    type(/^Number of books/, number);
+    click("Choose books");
+    const dialog = within(await screen.findByRole("dialog", { name: "Choose books" }));
+    for (const title of titles) fireEvent.click(await dialog.findByRole("checkbox", { name: new RegExp(title) }));
+    return dialog;
+  };
+  const done = async () => {
+    click("Done");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Choose books" })).toBeNull());
+  };
+  const number = () => screen.getByLabelText<HTMLInputElement>(/^Number of books/).value;
+  const inOrder = (...ids: string[]) => ids.map((bookId, index) => ({ square: index + 1, bookId }));
+
+  it("chooses the books while adding, with no number needed", async () => {
+    const dialog = await chooseWhileAdding("", ["Stone", "Chamber", "Prisoner"]);
+    await expectAccessible();
+    // No empty square is left behind.
+    fireEvent.click(dialog.getByRole("button", { name: "Take out Stone" }));
+    expect(dialog.getByText("2 books chosen.")).toBeTruthy();
+    await done();
+    expect(addSeries).not.toHaveBeenCalled();
+    expect(screen.getByLabelText<HTMLInputElement>(/^Name/).value).toBe("Discworld");
+    expect(screen.getByText("2 books chosen")).toBeTruthy();
+    expect(number()).toBe("");
+    await expectAccessible();
+    click("Add");
+    await waitFor(() => expect(addSeries).toHaveBeenCalledExactlyOnceWith(2026, { name: "Discworld", bookCount: "", books: inOrder("b2", "b3") }));
+  });
+
+  it("raises the number to the books chosen, and never lowers it", async () => {
+    await chooseWhileAdding("2", ["Stone", "Chamber", "Prisoner"]);
+    await done();
+    expect(number()).toBe("3");
+    type(/^Number of books/, "12");
+    click("Change books");
+    expect(await screen.findByText("3 of 12 squares have a book.")).toBeTruthy();
+    await done();
+    expect(number()).toBe("12");
+  });
+
+  it("forgets what was ticked when the second dialog is cancelled, and keeps the first", async () => {
+    const dialog = await chooseWhileAdding("5", ["Stone"]);
+    fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Choose books" })).toBeNull());
+    expect(screen.getByRole("dialog", { name: "Add a series" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose books" })).toBeTruthy();
+    expect(number()).toBe("5");
   });
 
   it("keeps what was typed when it's refused, on the field to correct", async () => {

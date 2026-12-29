@@ -8,7 +8,7 @@ import { DomainError, ValidationError } from "@/server/errors";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import type { BringSeriesResult, LoadSeriesLibraryResult, RemoveSeriesResult, SaveSeriesResult } from "@/types/series.type";
 import { FewerSquaresError } from "./series.rules";
-import { parseChoices, parseSeries, seriesIdInput, yearInput } from "./series.schema";
+import { parseChoices, parseNewSeries, parseSeries, seriesIdInput, yearInput } from "./series.schema";
 import * as seriesService from "./series.service";
 
 const INVALID_REQUEST = "That series couldn't be read. Reload the page and try again.";
@@ -28,7 +28,7 @@ export async function addSeries(year: unknown, value: unknown): Promise<SaveSeri
   const user = await requireUser();
   const parsedYear = yearInput.safeParse(year);
   if (!parsedYear.success) return { error: INVALID_REQUEST };
-  const { series, ...refused } = parseSeries(value);
+  const { series, ...refused } = parseNewSeries(value);
   if (!series) return refused;
   try {
     const page = await seriesService.addSeries(user.id, parsedYear.data, series, await isNotebookWide());

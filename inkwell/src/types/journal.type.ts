@@ -1,3 +1,4 @@
+import type { useSquarePopup } from "@/hooks/use-square-popup";
 import type { BookFormat, DatePrecision, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import type { PROGRESS_MEASURES } from "@/server/journal/progress.rules";
 import type { ReactNode, RefObject } from "react";
@@ -30,8 +31,9 @@ export type TrackingDetails = Pick<TrackedBook, "formats" | "pageCount" | "audio
 
 export type SessionPosition = { readThroughId: string | null; date: Date; percent: number; createdAt: Date };
 
-// A day this book was read, and how much of it was read that day (0 to 100).
-export type ReadingDay = { date: Date; percent: number };
+// A day something was read, and how much of it was read that day, in whole
+// percentages. 0 is less than 1%, and null is no progress at all.
+export type ReadingDay = { date: Date; percent: number | null };
 
 // A day of the reading tracker (11e): how much was read on it, of every book added
 // up and of each one, in whole percentages. 0 is less than 1%, and null is a day
@@ -72,9 +74,11 @@ export type LogRead = FinishedRead & {
 };
 
 // A section of the notebook. `isBuilt` once its page exists (11a2).
-// `more` names the pages after its first, when they're always there.
+// `more` names the pages after its first, when they're always there, and `moreNumbers`
+// numbers those of them that go together, such as the trope challenges.
+// `moreTitles` says what those are together.
 // `isHighlighted` draws a highlighter under its title.
-export type JournalSection = { slug: string; title: string; isBuilt: boolean; more?: readonly string[]; isHighlighted?: boolean };
+export type JournalSection = { slug: string; title: string; isBuilt: boolean; more?: readonly string[]; moreNumbers?: readonly (number | undefined)[]; moreTitles?: readonly (string | undefined)[]; isHighlighted?: boolean };
 
 // A page of a year's notebook, in order. The cover and the contents have no
 // section, and a long section goes on to pages 2, 3 and so on.
@@ -86,9 +90,9 @@ export type JournalPage = {
   path: string;
 };
 
-// Two pages side by side (11a3). The cover stands alone, and the last has no
-// right one when they're odd.
-type JournalSpread = { left: JournalPage; right?: JournalPage };
+// Two pages side by side (11a3). The cover and the contents have no left one, and
+// the last has no right one when they're odd.
+type JournalSpread = { left?: JournalPage; right?: JournalPage };
 
 // Where the links beside a page go.
 type PagesBeside = { previous?: JournalPage; next?: JournalPage };
@@ -132,6 +136,27 @@ export type PageTurn = {
 // page, or out of sight to keep the closed notebook as tall as an open one.
 export type NotebookSheet = { page?: JournalPage; isLeft: boolean; role: "shown" | "beside" | "front" | "back" | "sizer" };
 
+// What a page of the notebook knows of its own place: its sheet's role, or that a
+// page is turning.
+export type NotebookPageState = NotebookSheet["role"] | "turning";
+
+// A daily goal reached for half a year, a whole month or the whole year.
+export type GoalMilestone = "half" | "month" | "year";
+
+// What a celebration ends in, over the whole page.
+export type FinaleKind = "confetti" | "fireworks";
+
+// Its animation: not yet, while the page isn't in view; playing; or over.
+export type CelebrationPhase = "waiting" | "playing" | "done";
+
+// A burst of fireworks, in parts of the page's width and height, and when it goes
+// off. Each spark flies off at an angle (radians) and a speed.
+export type FireworkBurst = { x: number; y: number; at: number; color: number; sparks: { angle: number; speed: number }[] };
+
+// A piece of confetti, shot up from the foot of the page: where from, in parts of its
+// width, when, and how fast, in parts of the page a second.
+export type ConfettiPiece = { x: number; at: number; across: number; up: number; spin: number; size: number; color: number };
+
 export type LeafHandle = {
   // Puts the outer edge somewhere: 1 is flat on the right, -1 on the left.
   follow: (edge: number) => void;
@@ -168,3 +193,13 @@ export type JournalRouteProps = Readonly<{ params: Promise<{ year: string; page?
 export type NotebookCover = { year: number; message: string | null };
 
 export type SaveCoverResult = { error?: string };
+
+export type SquarePopupState = ReturnType<typeof useSquarePopup>;
+
+// A year's notebook in the sidebar, and the sections it doesn't have.
+export type JournalInfo = { year: number; hidden: readonly string[] };
+
+// Whether a year used each section that can go unused, by its slug. The mosaic and the
+// statistics can't: a past year only has a notebook if a book was finished in it. The books of the month always stay,
+// since they can be picked at any time (asked by the user).
+export type YearUse = Record<"tbr" | "series" | "reading-tracker" | "challenges" | "matrix" | "graveyard", boolean>;

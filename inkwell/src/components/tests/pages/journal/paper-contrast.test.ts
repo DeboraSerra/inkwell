@@ -66,6 +66,27 @@ describe("the notebook's colors", () => {
     expect(contrast(text, behind)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(Array.from({ length: 12 }, (_, index) => index + 1))("month %i can be read on the matrix", (month) => {
+    expect(contrast(`--matrix-text-${month}`, `--matrix-month-${month}`)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["--card-paper", "--card-paper-aged"])("a library card's %s can be read, with its stamps", (paper) => {
+    for (const text of ["--foreground", "--muted-foreground", "--stamp-1", "--stamp-2", "--stamp-3"]) expect(contrast(text, paper)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("--star", paper)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each([1, 2, 3])("stone %i can be read", (stone) => {
+    expect(contrast("--foreground", `--stone-${stone}`)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([1, 2, 3])("sticky note %i can be read", (note) => {
+    expect(contrast("--foreground", `--note-${note}`)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([1, 2, 3, 4])("the writing of year %i can be read on its book", (year) => {
+    expect(contrast(`--year-writing-${year}`, `--year-spine-${year}`)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(["--input", "--ring", "--chip-border", "--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5"])(
     "%s stands out from the paper",
     (token) => {

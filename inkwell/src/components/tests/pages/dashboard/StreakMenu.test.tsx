@@ -108,18 +108,18 @@ describe("the streak log", () => {
   });
 
   it("searches a long list, keeping what's ticked", async () => {
-    vi.mocked(loadLogBooks).mockResolvedValue({ books: Array.from({ length: 60 }, (_, i) => book(`t${i}`, `Title ${i}`)) });
+    vi.mocked(loadLogBooks).mockResolvedValue({ books: Array.from({ length: 70 }, (_, i) => book(`t${i}`, `Title ${i}`)) });
     const dialog = await openBooks();
-    expect(await within(dialog).findByText("Showing 50 of 60. Search to find the others.")).toBeTruthy();
+    expect(await within(dialog).findByText("Showing 60 of 70. Search to find the others.")).toBeTruthy();
     await userEvent.click(within(dialog).getByRole("checkbox", { name: /Title 3(?!\d)/ }));
-    await userEvent.type(within(dialog).getByRole("searchbox"), "title 59{Enter}");
+    await userEvent.type(within(dialog).getByRole("searchbox"), "title 69{Enter}");
     expect(within(dialog).getAllByRole("checkbox")).toHaveLength(1);
     expect(saveLogDay).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("checkbox"));
     await userEvent.type(within(dialog).getByRole("searchbox"), "x");
     expect(within(dialog).getByText("No books match your search.")).toBeTruthy();
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(saveLogDay).toHaveBeenCalledWith(localToday(), { added: ["t3", "t59"], removed: [] });
+    expect(saveLogDay).toHaveBeenCalledWith(localToday(), { added: ["t3", "t69"], removed: [] });
   });
 
   it("stays open with the reason when it isn't saved, or the books don't load", async () => {

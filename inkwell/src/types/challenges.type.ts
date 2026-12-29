@@ -1,0 +1,111 @@
+import type { BingoShape, BookFormat, ChallengeKind, ChallengeLook, DatePrecision, LengthCategory } from "@/generated/prisma/enums";
+import type { ListedBook } from "./books.type";
+import type { TopicRows } from "./library.type";
+
+// A finished read of the challenge's year. `bookId` is the library book's.
+export type ChallengeRead = { id: string; bookId: string; title: string; coverUrl: string | null };
+
+// What decides whether a book fits a square: its title, the genre, trope and tags it
+// shows, and for the bingo what else is known of it. `daysOwned` is how long it waited
+// before it was read, or until now. `read` is null for one waiting in the TBR.
+export type ChallengeBook = {
+  title: string;
+  genre: string | null;
+  trope: string | null;
+  tags: string[];
+  length: LengthCategory | null;
+  formats: BookFormat[];
+  authors: number;
+  daysOwned: number | null;
+  isReread: boolean;
+  read: { days: number | null } | null;
+};
+
+// When a read started and ended, as far as it's known.
+export type ChallengeReadDates = {
+  startedAt: Date | null;
+  startedAtPrecision: DatePrecision;
+  endedAt: Date | null;
+  endedAtPrecision: DatePrecision;
+};
+
+// A library book as read for the challenges, with its own topics and the catalog's.
+export type ChallengeBookRow = {
+  genreEdited: boolean;
+  genre: { name: string } | null;
+  tropeEdited: boolean;
+  trope: { name: string } | null;
+  tagsEdited: boolean;
+  tags: string[];
+  authors: string[];
+  formats: BookFormat[];
+  acquiredAt: Date | null;
+  acquiredAtPrecision: DatePrecision;
+  book: { title: string; authors: string[]; lengthCategory: LengthCategory | null } & TopicRows;
+  // Its finished reads.
+  readThroughs: { id: string; endedAt: Date | null }[];
+};
+
+// A prompt of the bingo's list, and the books that fill its square.
+export type BingoPrompt = { asks: string; fits: (book: ChallengeBook) => boolean };
+
+// A new bingo card before it's started: its prompts, and what marks its filled squares.
+export type BingoDeal = { prompts: string[]; shape: BingoShape };
+
+// How a shape is drawn, in a 24 × 24 square.
+export type BingoShapePath = { path: string; corner: number };
+
+// With how many of its squares the reader's TBR could fill, each book in only one.
+export type DealtBingo = BingoDeal & { fillable: number };
+
+export type DealResult = { card?: DealtBingo; error?: string };
+
+// Five squares in a row, a column or a diagonal. `name` is as in "You made row 1".
+export type BingoLine = { id: string; name: string; places: number[] };
+
+// The card a square is on: its kind, and its genre, empty for
+// all but the tropes.
+export type ChallengeCard = { kind: ChallengeKind; genre: string };
+
+// A curated trope with its genres.
+export type GenreTropes = { name: string; genres: string[] };
+
+// A genre a trope card can be of: how many of the card's `tropes` a TBR book would fill.
+export type TropeGenre = { name: string; covered: number; tropes: number };
+
+// A square as stored: `asks` is what it wants, such as a letter or a trope.
+export type StoredSquare = { place: number; asks: string };
+
+// How the reader changed a bingo square's book, as stored: the read they chose, or none.
+// `passedOver` are the reads that don't fill it by themselves, first the one taken out.
+export type SquareChange = { readId: string | null; keptEmpty: boolean; passedOver: string[] };
+
+// The same with the read that fills it. `isChanged` once the reader changed its book,
+// which they can do once.
+export type ChallengeSquare = StoredSquare & { read: ChallengeRead | null; isChanged?: boolean };
+
+// One the reader can start.
+export type ChallengeInfo = { kind: ChallengeKind; name: string };
+
+// `place` is where a new one is among the year's, from 1.
+export type ChallengeResult = { error?: string; place?: number };
+
+// Books waiting in the TBR that would fill a square.
+export type SuggestionsResult = { suggestions?: ListedBook[]; error?: string };
+
+// A book that can take the place of a square's, and whether it seems to fit. The id is
+// of the read.
+export type SquareChoice = ListedBook & { isFitting: boolean };
+
+export type ChoicesResult = { choices?: SquareChoice[]; error?: string };
+
+export type Challenge = {
+  id: string;
+  kind: ChallengeKind;
+  look: ChallengeLook;
+  genre: string;
+  // Only the bingo has one.
+  shape?: BingoShape | null;
+  squares: ChallengeSquare[];
+  filled: number;
+};
