@@ -18,6 +18,7 @@ export function listGivenUpReads(userId: string, from: Date, to: Date, hasUndate
       endedAtPrecision: true,
       userBook: { select: { id: true, book: { select: { title: true } } } },
       sessions: { orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 1, select: { percent: true } },
+      epitaph: { select: { text: true } },
     },
   });
 }

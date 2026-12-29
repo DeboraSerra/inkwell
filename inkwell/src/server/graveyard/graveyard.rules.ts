@@ -6,6 +6,12 @@ import type { GraveDates } from "@/types/graveyard.type";
 
 export const GRAVES_PER_PAGE = 6;
 
+// What a stone has room for on a phone.
+export const EPITAPH_MAX = 60;
+
+// As it's kept and counted: on one line.
+export const epitaphLine = (text: string) => text.replaceAll(/\s+/g, " ").trim();
+
 // An empty graveyard still has a page, to say so.
 export const graveyardPageCount = (graves: number) => Math.max(1, Math.ceil(graves / GRAVES_PER_PAGE));
 

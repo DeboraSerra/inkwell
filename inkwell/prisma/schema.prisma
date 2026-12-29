@@ -364,6 +364,7 @@ model ReadThrough {
   monthPicks         MonthPick[]
   matrixFirsts       MatrixChoice[]   @relation("MatrixFirst")
   matrixSeconds      MatrixChoice[]   @relation("MatrixSecond")
+  epitaph            Epitaph?
 
   @@index([userBookId])
 }
@@ -581,6 +582,17 @@ model MonthPick {
 
   @@unique([userId, year, month])
   @@index([readId])
+}
+
+// What the reader wrote on the grave of a read they gave up on (Phase 11j2). It's never
+// sent to the AI.
+model Epitaph {
+  id            String      @id @default(uuid())
+  readThrough   ReadThrough @relation(fields: [readThroughId], references: [id], onDelete: Cascade)
+  readThroughId String      @unique
+  text          String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 }
 
 // Which of two books of the month the reader liked more (Phase 11h4). It only counts

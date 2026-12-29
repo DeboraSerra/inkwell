@@ -322,6 +322,18 @@
   }
 }
 
+/* A gravestone (11j): speckled, stained and lit from its left. Its color is the
+   background color, and its worn edges are a filter (graveyard/Graveyard.tsx). */
+@utility stone {
+  background-image:
+    linear-gradient(100deg, #ffffff73, transparent 40%, #00000024),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .15 2.6 0 0 0 -1.2'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.03 .045' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .24 0 0 0 0 .22 3 0 0 0 -1.35'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23b)' opacity='.3'/%3E%3Crect width='220' height='220' filter='url(%23a)' opacity='.38'/%3E%3C/svg%3E");
+  box-shadow:
+    inset 2px 2px 1px #ffffff8c,
+    inset -3px -2px 3px #00000038,
+    3px 1px 0 var(--stone-side);
+}
+
 /* The space after a series (11d2): a full page has 11, or 7 on one page.
    seriesPages counts with the smallest space. */
 @utility series-gap {

@@ -770,17 +770,23 @@ Asked by the user on 2026-12-28: the books given up on in the year, each with it
 - **Empty:** a year with none says so, kindly.
 - **Tests:** another reader's reads, partial dates, no sessions, a book given up on twice, page breaks, and none.
 - **Done when:** every DNF read that ended in the year has its grave.
-- **Outcome (2026-12-28):** ✅ built, in `src/server/graveyard/` and `journal/graveyard/`. The whole stone is the link to the book's page. The year is only written in a date when it isn't the notebook's. The stones' and grass's colors are tokens (`--stone-*`, `--grass-*`) for 11m. No migration.
+- **Outcome (2026-12-28):** ✅ built, in `src/server/graveyard/` and `journal/graveyard/`. The whole stone was the link to the book's page until 11j2. The year is only written in a date when it isn't the notebook's. The stones' and grass's colors are tokens (`--stone-*`, `--grass-*`) for 11m. No migration.
 
 ### 11j2 — The epitaph
 
-The stone has room for about 60 characters on a phone, not the 120 below: the limit is asked when this starts, and so is how it's written, since the whole stone opens the book.
+**Decided when it started (2026-12-28):**
+
+- **Limit:** 60 characters, not 120, so it's whole on the stone.
+- **Writing it:** choosing a stone opens a dialog with the book's whole title, a link to its page and the epitaph. The stone no longer opens the book itself.
+- **Years:** any year's epitaphs can be written and changed, unlike a past year's series and challenges.
+- **Look:** titles take two lines at most, and the stones look like real stone.
 
 - **Build:** writing, changing and removing the epitaph from its grave.
-- **Data:** `Epitaph`: one per read (`readThroughId` unique), plain text on one line, up to 120 characters. Deleted with its read. The new table has row-level security.
+- **Data:** `Epitaph`: one per read (`readThroughId` unique), plain text on one line, up to 60 characters. Deleted with its read. The new table has row-level security.
 - **Private:** never sent to the AI. `/privacy` lists it.
 - **Tests:** the limit, text that looks like HTML, another reader's read and one that isn't DNF refused, removing it, and a failed save keeping what was typed.
 - **Done when:** an epitaph written on a phone shows after a reload.
+- **Outcome (2026-12-28):** ✅ built (`GraveDialog.tsx`, `epitaph.model.ts`, `graveyard.controller.ts`). Saving it blank removes it. The stone's speckles are the `stone` utility in `globals.css`, and its worn edges an SVG filter in `Graveyard.tsx`. Migration `20261231010000_add_epitaphs`, applied locally; Supabase needs it before the next deploy. Still to check signed in: writing one on a phone.
 
 ## 11k — Reading list
 

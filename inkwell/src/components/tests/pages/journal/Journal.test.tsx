@@ -36,6 +36,7 @@ vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFi
 vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedCards: vi.fn(), getTropeGenres: vi.fn() }));
 vi.mock("@/server/challenges/challenge.controller", () => ({}));
 vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
+vi.mock("@/server/graveyard/graveyard.controller", () => ({ saveEpitaph: vi.fn() }));
 vi.mock("@/server/graveyard/graveyard.service", () => ({ getGraves: vi.fn() }));
 vi.mock("@/server/matrix/matrix.service", () => ({ getMatrix: vi.fn(), getYearFavorites: vi.fn() }));
 vi.mock("@/server/matrix/matrix.controller", () => ({ chooseBook: vi.fn() }));
@@ -382,9 +383,9 @@ describe("the journal", () => {
   });
 
   it("has as many graveyard pages as the graves take", async () => {
-    vi.mocked(getGraves).mockResolvedValue(Array.from({ length: 7 }, (_, index) => ({ id: `g${index}`, bookId: `b${index}`, title: `Book ${index}`, dates: null, percent: null })));
+    vi.mocked(getGraves).mockResolvedValue(Array.from({ length: 7 }, (_, index) => ({ id: `g${index}`, bookId: `b${index}`, title: `Book ${index}`, dates: null, percent: null, epitaph: null })));
     await show("2026", "graveyard", "2");
-    expect(within(screen.getByRole("list", { name: "Graves" })).getAllByRole("link").map((stone) => stone.getAttribute("href"))).toEqual(["/books/b6"]);
+    expect(within(screen.getByRole("list", { name: "Graves" })).getAllByRole("button").map((stone) => stone.textContent)).toEqual([expect.stringContaining("Book 6")]);
     await expect(JournalPage(props("2026", "graveyard", "3"))).rejects.toThrow();
   });
 

@@ -1,7 +1,9 @@
 import "server-only";
 import { currentYear, goalYear } from "@/server/goals/goal.rules";
+import { NotFoundError } from "@/server/errors";
 import { shownPercent } from "@/server/journal/progress.rules";
-import type { Grave } from "@/types/graveyard.type";
+import type { Epitaph, Grave } from "@/types/graveyard.type";
+import * as epitaphModel from "./epitaph.model";
 import * as graveModel from "./grave.model";
 import { graveDates, sortGraves } from "./graveyard.rules";
 
@@ -10,7 +12,7 @@ import { graveDates, sortGraves } from "./graveyard.rules";
 export async function getGraves(userId: string, year: number, now = new Date()): Promise<Grave[]> {
   const { startDate, endDate } = goalYear(year);
   const reads = await graveModel.listGivenUpReads(userId, startDate, endDate, year === currentYear(now));
-  return sortGraves(reads).map(({ id, userBook, sessions, ...dates }) => {
+  return sortGraves(reads).map(({ id, userBook, sessions, epitaph, ...dates }) => {
     const last = sessions.at(0);
     return {
       id,
@@ -18,6 +20,7 @@ export async function getGraves(userId: string, year: number, now = new Date()):
       title: userBook.book.title,
       dates: graveDates(dates, year),
       percent: last ? shownPercent(last.percent) : null,
+      epitaph: epitaph?.text ?? null,
     };
   });
 }
@@ -26,4 +29,11 @@ export async function getGraves(userId: string, year: number, now = new Date()):
 export async function listGraveYears(userId: string): Promise<number[]> {
   const reads = await graveModel.listGivenUpDates(userId);
   return [...new Set(reads.flatMap(({ endedAt }) => (endedAt ? [endedAt.getUTCFullYear()] : [])))];
+}
+
+// Writes a grave's epitaph, or removes it, whatever its year (asked by the user).
+export async function saveEpitaph(userId: string, { readId, text }: Epitaph) {
+  if (!(await epitaphModel.hasGrave(userId, readId))) throw new NotFoundError("That book isn't in your graveyard anymore.");
+  if (text === null) await epitaphModel.removeEpitaph(userId, readId);
+  else await epitaphModel.saveEpitaph(readId, text);
 }
