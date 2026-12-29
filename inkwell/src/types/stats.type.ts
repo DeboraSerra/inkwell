@@ -128,3 +128,16 @@ export type AddedYear = { year: number; total: number; formats: Record<BookForma
 // A year's shelf: for each format on it, its books and how many spines they are.
 type AddedGroup = { format: BookFormat; count: number; spines: number };
 export type AddedShelf = { year: number; total: number; groups: AddedGroup[] };
+
+// A finished read in "Then vs now" (11i4).
+export type ComparedRead = { endedAt: Date | null; endedAtPrecision: DatePrecision; book: ListedBook; pageCount: number | null };
+
+// A year's reads, the year before's up to the same day, or null when this one hasn't started,
+// and all of the year before's.
+export type ComparedReads<T> = { now: T[]; before: T[] | null; whole: T[] };
+
+// A count in both years, null when there's nothing to compare.
+export type Compared = { now: number | null; before: number | null; whole: number | null };
+
+// The books and pages of both years, and each year's books whose pages aren't known.
+export type ThenVsNow = { books: Compared; pages: Compared; missing: { now: ListedBook[]; whole: ListedBook[] } };

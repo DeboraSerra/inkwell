@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getBestStreak, getBooksAdded, getDashboardYears, getFinishedByMonth, getFinishedCount, getFinishedYears, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearNumbers, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getBestStreak, getBooksAdded, getDashboardYears, getFinishedByMonth, getFinishedCount, getFinishedYears, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getThenVsNow, getYearNumbers, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -296,11 +296,12 @@ describe("getAuthorBreakdown", () => {
 describe("getPageTotal", () => {
   it("adds this year's finished pages, the reader's own count first", async () => {
     const book = { title: "Dune", coverUrl: "https://a" };
+    const ended = { endedAt: new Date("2026-02-01"), endedAtPrecision: "DAY" as const };
     model.listFinishedPages.mockResolvedValue([
-      { userBook: { id: "a", coverUrl: null, pageCount: 310, book: { ...book, pageCount: 280 } } },
-      { userBook: { id: "b", coverUrl: null, pageCount: null, book: { ...book, pageCount: 200 } } },
-      { userBook: { id: "c", coverUrl: "https://b", pageCount: null, book: { ...book, pageCount: null } } },
-      { userBook: { id: "d", coverUrl: null, pageCount: null, book: { ...book, title: "Emma", pageCount: null } } },
+      { ...ended, userBook: { id: "a", coverUrl: null, pageCount: 310, book: { ...book, pageCount: 280 } } },
+      { ...ended, userBook: { id: "b", coverUrl: null, pageCount: null, book: { ...book, pageCount: 200 } } },
+      { ...ended, userBook: { id: "c", coverUrl: "https://b", pageCount: null, book: { ...book, pageCount: null } } },
+      { ...ended, userBook: { id: "d", coverUrl: null, pageCount: null, book: { ...book, title: "Emma", pageCount: null } } },
     ]);
     await expect(getPageTotal("user-1", 2026)).resolves.toEqual({
       finished: 4,
@@ -311,6 +312,23 @@ describe("getPageTotal", () => {
       ],
     });
     expect(model.listFinishedPages).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getThenVsNow", () => {
+  it("compares this reader's year with the one before it, up to the same day", async () => {
+    const row = (day: string, pageCount: number | null) => ({
+      endedAt: new Date(day),
+      endedAtPrecision: "DAY" as const,
+      userBook: { id: day, coverUrl: null, pageCount, book: { title: "Dune", coverUrl: null, pageCount: 200 } },
+    });
+    model.listFinishedPages.mockResolvedValue([row("2025-02-01", null), row("2025-11-01", 300), row("2026-01-15", 250)]);
+    await expect(getThenVsNow("user-1", 2026, new Date("2026-03-10"))).resolves.toEqual({
+      books: { now: 1, before: 1, whole: 2 },
+      pages: { now: 250, before: 200, whole: 500 },
+      missing: { now: [], whole: [] },
+    });
+    expect(model.listFinishedPages).toHaveBeenCalledWith("user-1", new Date("2025-01-01"), new Date("2026-12-31"));
   });
 });
 

@@ -683,10 +683,11 @@ Asked by the user on 2026-12-28: a spread that counts the year, month by month.
 
 - **Build:** in `server/stats/`, the yearly functions take an end date, and pure rules give the differences.
 - **The same part of both years:** on 10 March, last year counts up to 10 March, with its full total kept beside it. On 29 February, last year counts up to the 28th. A past notebook compares two whole years.
-- **Partial dates:** a read with only a month or a year known counts only in the full total.
+- **Partial dates (user, 2026-12-28):** a read with only a month known counts from the month's first day, and one with only a year counts only in the full total.
 - **Differences in words:** "4 more than by this day last year", "the same", or "No data" when there's nothing to compare, never 0.
 - **Tests:** each of these, and equal years.
 - **Done when:** the rules give every sentence the page needs, with no page yet.
+- **Outcome (2026-12-28):** ✅ built, with no page yet. `then-vs-now.rules.ts` splits the reads and compares books and pages, `stats.service.getThenVsNow` gives them for a year, and `lib/year-text.differenceText` writes the sentences. One query takes both years, instead of an end date on each yearly function. The next year's notebook, open in December, has nothing to compare yet. 11i6 uses the same split (`comparedReads`) for formats, genres and authors.
 
 ### 11i5 — Then vs now: books and pages
 
@@ -824,7 +825,7 @@ Asked when their step starts.
 3. **The notebook (11a):** answered on 2026-12-27, below.
 4. **Reading list (11k):** do DNF books get a line, marked as DNF? **Answered (2026-12-28): no, they're only in the DNF graveyard (11j).**
 5. **Reviews:** in [Phase 11.2](phase-11-2-reviews.md#open-questions).
-6. **Then vs now (11i):** last year up to the same day with its full total beside it (recommended), or always the whole year?
+6. **Then vs now (11i):** last year up to the same day with its full total beside it (recommended), or always the whole year? **Answered (2026-12-28): up to the same day.**
 7. **TBR tracker (11b, 11c):** does a book leave the TBR when it's started (recommended, as on the shelf) or when it's finished? **Answered (2026-12-27): when it's started.**
 8. **TBR tracker (11c):** is a book "added" on the day it was acquired, or the day it was added to Inkwell? A Kindle import puts hundreds of books on one day by the second. Recommended: acquired when known. **Answered (2026-12-27): the day they got it, or the day it was added when that isn't known.**
 9. **Series (11d):** ✅ answered on 2026-12-27: no series is stored on books or filled in by the AI. The reader picks the series to track each year and their books.
