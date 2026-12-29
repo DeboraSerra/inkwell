@@ -153,6 +153,29 @@ export function listFinishedPages(userId: string, from: Date, to: Date, db: Db =
   });
 }
 
+// What the year in numbers counts of each finished read (11i2), with every finished read of
+// its book, to tell rereads. The same reads as countFinishedReads.
+export function listNumberedReads(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+    select: {
+      id: true,
+      endedAt: true,
+      endedAtPrecision: true,
+      userBook: {
+        select: {
+          id: true,
+          coverUrl: true,
+          pageCount: true,
+          formats: true,
+          book: { select: { title: true, coverUrl: true, pageCount: true } },
+          readThroughs: { where: { outcome: ReadOutcome.FINISHED }, select: { id: true, endedAt: true } },
+        },
+      },
+    },
+  });
+}
+
 // What the mosaic colors of each finished read, in the order they were finished.
 // The same reads as countFinishedReads.
 export function listMosaicReads(userId: string, from: Date, to: Date, db: Db = prisma) {

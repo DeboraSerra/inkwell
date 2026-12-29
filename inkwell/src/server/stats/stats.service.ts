@@ -7,8 +7,9 @@ import { daysToRead } from "@/server/library/read-label.rules";
 import { sortReads } from "@/server/library/read-order.rules";
 import { mosaicBands, mosaicGenres } from "./mosaic.rules";
 import * as statsModel from "./stats.model";
-import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FinishedYear, FormatBreakdown, GenreBreakdown, MonthDates, Mosaic, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, YearProgress } from "@/types/stats.type";
+import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FinishedYear, FormatBreakdown, GenreBreakdown, MonthDates, Mosaic, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, YearNumbers, YearProgress } from "@/types/stats.type";
 import { authorBreakdown, bestStreak, calendarDays, dayText, finishedByMonth, finishedByYear, firstLogYear, formatBreakdown, genreBreakdown, journalYears, latestStreak, pageTotal, sortByLatestStart, yearOptions } from "./stats.rules";
+import { yearNumbers } from "./year-numbers.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
@@ -205,6 +206,21 @@ export async function getPageTotal(userId: string, year: number): Promise<PageTo
     rows.map(({ userBook: { id, coverUrl, pageCount, book } }) => ({
       book: { id, title: book.title, coverUrl: coverUrl ?? book.coverUrl },
       pageCount: pageCount ?? book.pageCount,
+    })),
+  );
+}
+
+// A year counted month by month (11i2), with the reader's own details over the catalog's.
+export async function getYearNumbers(userId: string, year: number): Promise<YearNumbers> {
+  const { startDate, endDate } = goalYear(year);
+  const rows = await statsModel.listNumberedReads(userId, startDate, endDate);
+  return yearNumbers(
+    rows.map(({ userBook: { id: bookId, coverUrl, pageCount, formats, book, readThroughs }, ...read }) => ({
+      ...read,
+      book: { id: bookId, title: book.title, coverUrl: coverUrl ?? book.coverUrl },
+      pageCount: pageCount ?? book.pageCount,
+      formats,
+      finished: readThroughs,
     })),
   );
 }

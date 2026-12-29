@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import type { BookFormat } from "@/generated/prisma/enums";
+import type { BookFormat, DatePrecision } from "@/generated/prisma/enums";
 import type { ReadDates } from "./dates.type";
+import type { DatedRead } from "./library.type";
 import type { YearGoals } from "./goals.type";
 import type { TrackedBook } from "./journal.type";
 
@@ -102,3 +103,18 @@ export type FinishedYear = { year: number; months: number[]; undated: number };
 // A year on the shelves by month: a book in each, in its color, with its writing's, and height (a percentage of
 // the shelf's). A month that hasn't come has no count. `undated` are those with no month known.
 export type YearSpine = { year: number; undated: number; counts: (number | null)[]; color: string; writing: string; height: number };
+
+// What a month, or a whole year, is counted by (11i2), with the books whose pages aren't known.
+export type YearCounts = Record<"books" | "pages" | "rereads" | "ebooks" | "audiobooks" | "physical", number> & { missing: ListedBook[] };
+
+// A finished read as it's counted, with all the finished reads of its book, to tell rereads.
+export type NumberedRead = DatedRead & {
+  endedAtPrecision: DatePrecision;
+  book: ListedBook;
+  pageCount: number | null;
+  formats: BookFormat[];
+  finished: DatedRead[];
+};
+
+// A year counted by month, with the reads that have only a year apart, or null without any.
+export type YearNumbers = { months: YearCounts[]; undated: YearCounts | null; total: YearCounts };

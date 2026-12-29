@@ -1,16 +1,20 @@
 "use client";
 
 import { BookCover } from "@/components/common/BookCover";
+import { BookList } from "@/components/common/BookList";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import type { FinishedMonth } from "@/types/stats.type";
-import { BookList } from "../BookList";
 
 const label = (month: string, options: Intl.DateTimeFormatOptions) =>
   new Date(month).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
 
 // A month's name and its bar. The whole track opens the month's
 // books, since the bar of a single one is small to press.
-export function MonthBar({ month, books, scale }: Readonly<FinishedMonth & { scale: number }>) {
+export function MonthBar({
+  month,
+  books,
+  scale,
+}: Readonly<FinishedMonth & { scale: number }>) {
   const name = label(month, { month: "long" });
   const count = `${books.length} ${books.length === 1 ? "book" : "books"}`;
   return (
@@ -36,7 +40,10 @@ export function MonthBar({ month, books, scale }: Readonly<FinishedMonth & { sca
               {books.map((book) => (
                 // Each lies over the one before, closer together the fuller the month; the
                 // last is whole. The bar is never narrower than it.
-                <span key={book.readId} className='max-w-3.5 min-w-0 flex-1 last:max-w-none last:flex-none'>
+                <span
+                  key={book.readId}
+                  className='max-w-3.5 min-w-0 flex-1 last:max-w-none last:flex-none'
+                >
                   <BookCover
                     src={book.coverUrl}
                     lazy
@@ -48,7 +55,10 @@ export function MonthBar({ month, books, scale }: Readonly<FinishedMonth & { sca
               ))}
             </span>
           </PopoverTrigger>
-          <BookList title={`${label(month, { month: "long", year: "numeric" })} - ${count}`} books={books} />
+          <BookList
+            title={`${label(month, { month: "long", year: "numeric" })} - ${count}`}
+            books={books}
+          />
         </Popover>
       )}
     </li>

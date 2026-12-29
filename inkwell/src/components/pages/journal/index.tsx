@@ -8,7 +8,7 @@ import type { MonthFavorite } from "@/types/favorites.type";
 import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import type { Matrix } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
-import type { FinishedYear, Mosaic } from "@/types/stats.type";
+import type { FinishedYear, Mosaic, YearNumbers } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
 import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
 import { BingoChallenge } from "./challenges/bingo/BingoChallenge";
@@ -23,6 +23,7 @@ import { OpenedNotebook } from "./OpenedNotebook";
 import { ReadingTracker } from "./reading/ReadingTracker";
 import { SeriesTracker } from "./series/SeriesTracker";
 import { BooksPerMonth } from "./statistics/BooksPerMonth";
+import { NumbersTable } from "./statistics/NumbersTable";
 import { TbrTracker } from "./tbr/TbrTracker";
 
 const CHALLENGE_PAGES = { ALPHABET: AlphabetChallenge, TROPES: TropesChallenge, BINGO: BingoChallenge };
@@ -44,6 +45,7 @@ const PageContent = ({
   favorites,
   matrix,
   finishedYears,
+  yearNumbers,
   isWide,
 }: Readonly<{
   year: number;
@@ -61,6 +63,7 @@ const PageContent = ({
   favorites?: MonthFavorite[];
   matrix?: Matrix;
   finishedYears?: FinishedYear[];
+  yearNumbers?: YearNumbers;
   isWide: boolean;
 }>) => {
   const isPast = isPastYear(year);
@@ -109,7 +112,9 @@ const PageContent = ({
   if (page.section.slug === "favorites" && favorites) {
     return <MonthFavorites year={year} favorites={favorites} matrix={matrix} />;
   }
-  if (page.section.slug === "statistics" && finishedYears) return <BooksPerMonth year={year} finished={finishedYears} />;
+  if (page.section.slug === "statistics" && finishedYears && yearNumbers) {
+    return page.number === 1 ? <BooksPerMonth year={year} finished={finishedYears} /> : <NumbersTable year={year} numbers={yearNumbers} />;
+  }
   if (page.section.slug === "matrix" && matrix) {
     return <MatrixPage year={year} matrix={matrix} />;
   }
@@ -135,6 +140,7 @@ export const Journal = ({
   favorites,
   matrix,
   finishedYears,
+  yearNumbers,
   isWide = false,
 }: Readonly<{
   year: number;
@@ -157,6 +163,7 @@ export const Journal = ({
   favorites?: MonthFavorite[];
   matrix?: Matrix;
   finishedYears?: FinishedYear[];
+  yearNumbers?: YearNumbers;
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
@@ -183,6 +190,7 @@ export const Journal = ({
         favorites={favorites}
         matrix={matrix}
         finishedYears={finishedYears}
+        yearNumbers={yearNumbers}
         isWide={isWide}
       />,
     ]),

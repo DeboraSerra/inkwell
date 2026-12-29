@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getBestStreak, getDashboardYears, getFinishedByMonth, getFinishedCount, getFinishedYears, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getBestStreak, getDashboardYears, getFinishedByMonth, getFinishedCount, getFinishedYears, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearNumbers, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -311,6 +311,23 @@ describe("getPageTotal", () => {
       ],
     });
     expect(model.listFinishedPages).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getYearNumbers", () => {
+  it("counts this reader's year, their own details over the catalog's", async () => {
+    const read = { id: "r2", endedAt: new Date("2026-03-01"), endedAtPrecision: "DAY" as const };
+    const readThroughs = [{ id: "r1", endedAt: new Date("2020-01-01") }, { id: "r2", endedAt: read.endedAt }];
+    const book = { title: "Dune", coverUrl: "https://a", pageCount: 280 };
+    model.listNumberedReads.mockResolvedValue([
+      { ...read, userBook: { id: "a", coverUrl: null, pageCount: 310, formats: ["AUDIO"], book, readThroughs } },
+      { ...read, userBook: { id: "b", coverUrl: null, pageCount: null, formats: [], book: { ...book, pageCount: null }, readThroughs: [readThroughs[1]] } },
+    ]);
+    const { months, total } = await getYearNumbers("user-1", 2026);
+    const missing = [{ id: "b", title: "Dune", coverUrl: "https://a" }];
+    expect(months[2]).toEqual({ books: 2, pages: 310, rereads: 1, ebooks: 0, audiobooks: 1, physical: 0, missing });
+    expect(total.missing).toEqual(missing);
+    expect(model.listNumberedReads).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
   });
 });
 

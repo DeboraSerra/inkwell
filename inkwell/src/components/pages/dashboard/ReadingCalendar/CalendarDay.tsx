@@ -1,10 +1,10 @@
 "use client";
 
 import { BookCover } from "@/components/common/BookCover";
+import { BookList } from "@/components/common/BookList";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import type { CalendarBook } from "@/types/stats.type";
 import { cn } from "cn";
-import { BookList } from "../BookList";
 
 const longDay = (day: string) =>
   new Date(day).toLocaleDateString("en-US", {
@@ -51,7 +51,12 @@ export function CalendarDay({
   const number = <DayNumber day={day} />;
   if (!books.length)
     return (
-      <div className={cn(tile, "bg-muted/40 border-muted/40 text-muted-foreground")}>
+      <div
+        className={cn(
+          tile,
+          "bg-muted/40 border-muted/40 text-muted-foreground",
+        )}
+      >
         {number}
       </div>
     );

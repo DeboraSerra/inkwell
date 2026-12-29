@@ -38,7 +38,8 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
 
 - **Build:** which formats the book was read in, on the review: any of ebook, physical and audiobook, more than one when it was read in several. Starts with the format the book is owned in when there's only one.
 - **Data:** `Review.formatsRead`, empty until it's known.
-- **Then** the year in numbers counts a read in each format it was read in, and only falls back to the formats owned when it's empty.
+- **Obs. (asked by the user, 2026-12-28): update the formats in "The year in numbers" (11i2).** Its Ebooks, Audio and Physical columns count the formats owned for now. Once a review has the formats read, count the read in each of those instead, and fall back to the formats owned only when it's empty.
+  - Where: `stats.model.listNumberedReads` also selects the review's `formatsRead`, and `stats.service.getYearNumbers` passes it as the read's `formats` when it isn't empty. `year-numbers.rules.ts` then counts them by itself.
 - **Tests:** one format, two, none, and one the reader doesn't own (a borrowed copy).
 - **Done when:** a book owned in two formats and read in one counts once.
 

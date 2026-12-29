@@ -1,9 +1,9 @@
 import { Frame } from "@/components/common/Frame";
+import { MissingPages } from "@/components/common/MissingPages";
 import { Skeleton } from "@/components/ui/skeleton";
+import { notYet, soFar } from "@/lib/year-text";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getPageTotal } from "@/server/stats/stats.service";
-import { notYet, soFar } from "@/lib/year-text";
-import { MissingPages } from "./MissingPages";
 
 const TITLE = "Total pages";
 
@@ -18,9 +18,7 @@ export async function TotalPages({
     <Frame
       title={TITLE}
       className={className}
-      action={
-        missing.length > 0 ? <MissingPages books={missing} /> : undefined
-      }
+      action={missing.length > 0 ? <MissingPages books={missing} /> : undefined}
     >
       {pages >= 0 && (
         <p className='flex flex-wrap items-baseline gap-x-2'>

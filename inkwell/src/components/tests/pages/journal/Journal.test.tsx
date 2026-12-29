@@ -15,7 +15,7 @@ import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { describeJournals, getCoverMessage } from "@/server/notebook/notebook.service";
 import { countUnfinished, getTrackedSeries } from "@/server/series/series.service";
-import { getFinishedCount, getFinishedYears, getJournalYears, getMosaic } from "@/server/stats/stats.service";
+import { getFinishedCount, getFinishedYears, getJournalYears, getMosaic, getYearNumbers } from "@/server/stats/stats.service";
 import { getTbrYears } from "@/server/tbr/tbr.service";
 import { expectAccessible } from "../../a11y";
 
@@ -30,7 +30,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
-vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedCount: vi.fn(), getFinishedYears: vi.fn(), getMosaic: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedCount: vi.fn(), getFinishedYears: vi.fn(), getMosaic: vi.fn(), getYearNumbers: vi.fn() }));
 vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedCards: vi.fn(), getTropeGenres: vi.fn() }));
 vi.mock("@/server/challenges/challenge.controller", () => ({}));
 vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
@@ -81,6 +81,8 @@ beforeEach(() => {
   vi.mocked(getTrackerDays).mockResolvedValue([]);
   vi.mocked(getFinishedCount).mockResolvedValue(0);
   vi.mocked(getFinishedYears).mockResolvedValue([]);
+  const none = { books: 0, pages: 0, rereads: 0, ebooks: 0, audiobooks: 0, physical: 0, missing: [] };
+  vi.mocked(getYearNumbers).mockResolvedValue({ months: Array(12).fill(none), undated: null, total: none });
   vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares: [] });
   vi.mocked(getChallenges).mockResolvedValue([]);
   vi.mocked(getStartedCards).mockResolvedValue([]);
@@ -325,11 +327,17 @@ describe("the journal", () => {
     expect(getFinishedYears).toHaveBeenCalledWith("user-1");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Book matrix");
     expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
-    expect(pageLink("Next: Reading list")).toBe("/journal/2026/reading-list");
+    expect(pageLink("Next: The year in numbers")).toBe("/journal/2026/statistics/2");
     await expectAccessible();
     unmount();
+    const numbers = await show("2026", "statistics", "2");
+    expect(papers()).toEqual(["The year in numbers", "Reading list"]);
+    expect(getYearNumbers).toHaveBeenCalledWith("user-1", 2026);
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    await expectAccessible();
+    numbers.unmount();
     await show("2026", "reviews");
-    expect(papers()).toEqual(["Reading list", "Book reviews"]);
+    expect(papers()).toEqual(["Book reviews"]);
     expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
   });
 

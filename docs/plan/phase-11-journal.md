@@ -660,14 +660,15 @@ A chart by month, the year in numbers, a chart of what was added, then "Then vs 
 
 Asked by the user on 2026-12-28: a spread that counts the year, month by month.
 
-- **Build:** a table over two pages side by side (one after the other on a phone), with a row for each month and one for the year's total. It counts books read, pages, ebooks, audiobooks, physical books and rereads.
-- **The same numbers as the dashboard:** a reread counts again in the books and the pages, and books with no page count are said under the table.
+- **Build:** one table on a page after the bookcase, with a row for each month and one for the year's total: books read, pages, rereads, ebooks, audiobooks and physical books. It was two tables, a page each, until the user asked for one page. The columns' names are written upwards on the smallest phones only and the months are shortened, with no lines between the columns (asked by the user).
+- **The same numbers as the dashboard:** a reread counts again in the books and the pages, and a "+2" in pencil, in the top right corner of a month's pages cell, opens the list of its books with no page count, as on the dashboard (asked by the user, who then took the year's own off the heading).
 - **A reread** is a finished read of a book already finished before, in any year. The first one isn't.
-- **Partial dates:** a read with only a year known is in the total and in no month, and the page says how many.
+- **Partial dates:** the reads with only a year known have a line of their own, "Sometime in the year", before the total, only when there are some, as on the bookcase.
 - **This year** leaves the months to come empty, not 0.
-- **Formats** (user, 2026-12-28): the format read will be recorded on the review ([Phase 11.2](phase-11-2-reviews.md)), and a book read in more than one counts in each. Until a read has it, the formats the book is owned in count, as on the dashboard. They can add up to more than the books read, and the page says so.
+- **Formats** (user, 2026-12-28): the format read will be recorded on the review ([Phase 11.2](phase-11-2-reviews.md)), and a book read in more than one counts in each. Until a read has it, the formats the book is owned in count, as on the dashboard. They can add up to more than the books read; the note saying so was removed by the user.
 - **Tests:** a reread in the same year and from an earlier one, a book in several formats and in none, no page count, a year alone, and the months to come.
 - **Done when:** the totals are the dashboard's for that year.
+- **Outcome (2026-12-28):** ✅ built. `stats.service.getYearNumbers` and `year-numbers.rules.ts` count the year, and `journal/statistics/NumbersTable.tsx` draws the table. `MissingPages` and `BookList` moved from the dashboard to `components/common/`. No migration. Phase 11.2 changes the formats to the ones read.
 
 ### 11i3 — Books added per year, by type
 
