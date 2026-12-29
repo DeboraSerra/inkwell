@@ -40,7 +40,7 @@ describe("Sidebar Content", () => {
     await user.click(year("2024"));
     expect(year("2024").getAttribute("aria-expanded")).toBe("true");
     expect(year("2026").getAttribute("aria-expanded")).toBe("false");
-    expect(list.getAllByRole("link")).toHaveLength(10);
+    expect(list.getAllByRole("link")).toHaveLength(11);
     expect(list.queryByRole("link", { name: "Series tracker" })).toBeNull();
     expect(list.queryByRole("link", { name: "Reading challenges" })).toBeNull();
     expect(list.getByRole("link", { name: "Cover" }).getAttribute("href")).toBe("/journal/2024");

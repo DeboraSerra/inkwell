@@ -210,6 +210,14 @@
   --pencil: color-mix(in oklab, var(--color-abbey-600) 10%, var(--color-abbey-500));
   --shelf: var(--color-merino-700);
   --band: var(--color-anzac-200);
+  /* The graveyard's stones and grass (11j). */
+  --stone-1: #c9ccd0;
+  --stone-2: #b9bec4;
+  --stone-3: #d3d2cc;
+  --stone-side: #7d838a;
+  --grass-1: #5f7a4a;
+  --grass-2: #7d9560;
+  --grass-3: #4b6640;
   /* Sticky notes (11i8). */
   --note-1: #f3dc7a;
   --note-2: #b9d6e8;

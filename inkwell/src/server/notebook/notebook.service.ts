@@ -2,6 +2,7 @@ import "server-only";
 import { NotFoundError } from "@/server/errors";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { listMonthPickYears } from "@/server/favorites/month-pick.model";
+import { listGraveYears } from "@/server/graveyard/graveyard.service";
 import { listReadingDays } from "@/server/stats/stats.model";
 import { getJournalYears } from "@/server/stats/stats.service";
 import { listChallengeYears } from "@/server/challenges/challenge.model";
@@ -16,12 +17,13 @@ import { FEWEST_COMPARED, hiddenSections, isPastYear } from "./notebook.rules";
 export async function describeJournals(userId: string, years: number[], now = new Date()): Promise<JournalInfo[]> {
   const past = years.filter((year) => isPastYear(year, now));
   if (past.length === 0) return years.map((year) => ({ year, hidden: [] }));
-  const [tbr, series, readingDays, challenges, pickYears] = await Promise.all([
+  const [tbr, series, readingDays, challenges, pickYears, graveYears] = await Promise.all([
     listTbrYears(userId, past),
     listSeriesYears(userId),
     listReadingDays(userId),
     listChallengeYears(userId),
     listMonthPickYears(userId),
+    listGraveYears(userId),
   ]);
   // A pick can stop counting, so the books are what's counted.
   const picks = new Map(
@@ -38,6 +40,7 @@ export async function describeJournals(userId: string, years: number[], now = ne
       "reading-tracker": readingDays.some(({ date }) => date.getUTCFullYear() === year),
       challenges: challenges.includes(year),
       matrix: (picks.get(year) ?? 0) >= FEWEST_COMPARED,
+      graveyard: graveYears.includes(year),
     };
     return { year, hidden: hiddenSections(year, use, now) };
   });

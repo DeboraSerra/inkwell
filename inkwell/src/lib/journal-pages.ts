@@ -34,6 +34,7 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
     isBuilt: true,
     isHighlighted: true,
   },
+  { slug: "graveyard", title: "DNF graveyard", isBuilt: true, isHighlighted: true },
   { slug: "reading-list", title: "Reading list", isBuilt: false },
   { slug: "reviews", title: "Book reviews", isBuilt: false },
 ];

@@ -754,7 +754,11 @@ Asked by the user on 2026-12-28: the books given up on in the year, each with it
 
 **Decided by the user on 2026-12-28:** each grave has the title, the dates it was read, how far the reader got when that's known, and a short epitaph they can write. DNF books are only here, not in the reading list.
 
-Asked when it starts: its look, from mocks. And a DNF with no date, which has no year: is it left out, as in the rest of the notebook (recommended), or shown somewhere?
+**Decided when it started (2026-12-28):**
+
+- **Look:** everything on the stone, six big stones a page, chosen by the user from three drawings.
+- **A DNF with no date** says "? – ?". It has no year, so it's at the end of this year's graveyard, and in the next year's once the year changes. So is one with only its start known, as "30 Sep 24 – ?".
+- **A past year with none** doesn't have the graveyard, as with the series, challenges and matrix.
 
 ### 11j1 — The graves
 
@@ -766,8 +770,11 @@ Asked when it starts: its look, from mocks. And a DNF with no date, which has no
 - **Empty:** a year with none says so, kindly.
 - **Tests:** another reader's reads, partial dates, no sessions, a book given up on twice, page breaks, and none.
 - **Done when:** every DNF read that ended in the year has its grave.
+- **Outcome (2026-12-28):** ✅ built, in `src/server/graveyard/` and `journal/graveyard/`. The whole stone is the link to the book's page. The year is only written in a date when it isn't the notebook's. The stones' and grass's colors are tokens (`--stone-*`, `--grass-*`) for 11m. No migration.
 
 ### 11j2 — The epitaph
+
+The stone has room for about 60 characters on a phone, not the 120 below: the limit is asked when this starts, and so is how it's written, since the whole stone opens the book.
 
 - **Build:** writing, changing and removing the epitaph from its grave.
 - **Data:** `Epitaph`: one per read (`readThroughId` unique), plain text on one line, up to 120 characters. Deleted with its read. The new table has row-level security.

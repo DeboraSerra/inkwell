@@ -5,6 +5,7 @@ import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
 import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
+import { getGraves } from "@/server/graveyard/graveyard.service";
 import { getMatrix, getYearFavorites } from "@/server/matrix/matrix.service";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { getChallenges, getStartedCards } from "@/server/challenges/challenge.service";
@@ -35,6 +36,7 @@ vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFi
 vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedCards: vi.fn(), getTropeGenres: vi.fn() }));
 vi.mock("@/server/challenges/challenge.controller", () => ({}));
 vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
+vi.mock("@/server/graveyard/graveyard.service", () => ({ getGraves: vi.fn() }));
 vi.mock("@/server/matrix/matrix.service", () => ({ getMatrix: vi.fn(), getYearFavorites: vi.fn() }));
 vi.mock("@/server/matrix/matrix.controller", () => ({ chooseBook: vi.fn() }));
 vi.mock("@/server/favorites/favorites.controller", () => ({ pickMonthBook: vi.fn() }));
@@ -84,6 +86,7 @@ beforeEach(() => {
   vi.mocked(getFinishedYears).mockResolvedValue([]);
   vi.mocked(getBooksAdded).mockResolvedValue([{ year: 2026, total: 1, formats: { EBOOK: 1, PHYSICAL: 0, AUDIO: 0 } }]);
   vi.mocked(getYearFavorites).mockResolvedValue([]);
+  vi.mocked(getGraves).mockResolvedValue([]);
   vi.mocked(getYearRecords).mockResolvedValue({ ...yearRecords([], [], 2026), pagesPerDay: 38 });
   vi.mocked(getThenVsNow).mockResolvedValue({
     books: { now: 2, before: 1, whole: 3 },
@@ -122,7 +125,7 @@ describe("the journal", () => {
     await show("2025", "contents");
     const paper = screen.getByRole("region", { name: "Contents" });
     expect(paper.className).toContain("notebook");
-    expect(within(paper).getAllByRole("link")).toHaveLength(10);
+    expect(within(paper).getAllByRole("link")).toHaveLength(11);
     expect(link("Reading mosaic")).toBe("/journal/2025/mosaic");
     expect(getJournalYears).toHaveBeenCalledWith("user-1");
     await expectAccessible();
@@ -365,15 +368,24 @@ describe("the journal", () => {
     await expectAccessible();
     compared.unmount();
     const last = await show("2026", "statistics", "6");
-    expect(papers()).toEqual(["Then vs now", "Reading list"]);
+    expect(papers()).toEqual(["Then vs now", "DNF graveyard"]);
+    expect(getGraves).toHaveBeenCalledWith("user-1", 2026);
+    expect(screen.getByText(/^Nothing rests here/)).toBeTruthy();
     expect(getThenVsNow).toHaveBeenCalledWith("user-1", 2026);
     expect(getYearFavorites).toHaveBeenCalledWith("user-1", [2025, 2026]);
     expect(screen.getByRole("list", { name: "Books and pages" })).toBeTruthy();
     await expectAccessible();
     last.unmount();
     await show("2026", "reviews");
-    expect(papers()).toEqual(["Book reviews"]);
+    expect(papers()).toEqual(["Reading list", "Book reviews"]);
     expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
+  });
+
+  it("has as many graveyard pages as the graves take", async () => {
+    vi.mocked(getGraves).mockResolvedValue(Array.from({ length: 7 }, (_, index) => ({ id: `g${index}`, bookId: `b${index}`, title: `Book ${index}`, dates: null, percent: null })));
+    await show("2026", "graveyard", "2");
+    expect(within(screen.getByRole("list", { name: "Graves" })).getAllByRole("link").map((stone) => stone.getAttribute("href"))).toEqual(["/books/b6"]);
+    await expect(JournalPage(props("2026", "graveyard", "3"))).rejects.toThrow();
   });
 
   it.each(["2025", "2026"])("says it's %s on every page, in the outer corner", async (year) => {

@@ -11,6 +11,8 @@ import { requireUser } from "@/server/auth/auth.guard";
 import { getChallenges, getStartedCards, getTropeGenres } from "@/server/challenges/challenge.service";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { getYearGoals } from "@/server/goals/goal.service";
+import { graveyardPageCount } from "@/server/graveyard/graveyard.rules";
+import { getGraves } from "@/server/graveyard/graveyard.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
 import { getMatrix, getYearFavorites } from "@/server/matrix/matrix.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
@@ -43,19 +45,20 @@ const readYear = cache(async (year: string) => {
   const known = (await getJournalYears(user.id)).find(
     (option) => String(option) === year,
   );
-  const [series, finished, cards, isWide, journals] = await Promise.all([
+  const [series, finished, cards, graves, isWide, journals] = await Promise.all([
     known ? getTrackedSeries(user.id, known) : [],
     known ? getFinishedCount(user.id, known) : 0,
     known ? getStartedCards(user.id, known) : [],
+    known ? getGraves(user.id, known) : [],
     isNotebookWide(),
     known ? describeJournals(user.id, [known]) : [],
   ]);
-  return { user, known, series, finished, cards, isWide, hidden: journals.at(0)?.hidden ?? [] };
+  return { user, known, series, finished, cards, graves, isWide, hidden: journals.at(0)?.hidden ?? [] };
 });
 
 const open = async (params: JournalRouteProps["params"]) => {
   const { year, page = [] } = await params;
-  const { user, known, series, finished, cards, isWide, hidden } = await readYear(year);
+  const { user, known, series, finished, cards, graves, isWide, hidden } = await readYear(year);
   const seriesCount = seriesPages(series, isWide).length;
   const seriesPage =
     page.length === 2 && page[0] === "series" ? Number(page[1]) : 0;
@@ -70,12 +73,14 @@ const open = async (params: JournalRouteProps["params"]) => {
   const pages = journalPages(Number(year), sections, {
     series: seriesCount,
     mosaic: mosaicPageCount(finished),
+    graveyard: graveyardPageCount(graves.length),
   });
   return {
     user,
     known,
     series,
     seriesCount,
+    graves,
     isWide,
     year,
     pages,
@@ -116,6 +121,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     known,
     series,
     seriesCount,
+    graves,
     isWide,
     pages,
     opened,
@@ -218,6 +224,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       yearRecords={yearRecords}
       thenVsNow={thenVsNow}
       yearFavorites={yearFavorites}
+      graves={graves}
       isWide={isWide}
     />
   );
