@@ -94,7 +94,7 @@ The notebook itself, before any section. Questions 1–3 first.
 - **Tests:** the links match the list, the marked one, and the drawer closing on phones.
 - **Done when:** each built section is one click away from anywhere in the app.
 
-**Outcome, sidebar (2026-12-27):** ✅ built, on the user's draft: a "Journals" group with a folding notebook for each year (`Sidebar/JournalYear.tsx`), instead of only this year's. **The years are the ones with books** (asked by the user): any with a book started or ended in it, plus this one, which `/journal` opens, and the next from 20 December, as with goals (`stats.service.getJournalYears`). The journal's addresses use the same years, not the dashboard's, so a year without books is "not found". The notebook being read is unfolded and its section marked. The narrow sidebar has a small notebook for each year, with its last two digits, which opens its contents (asked by the user).
+**Outcome, sidebar (2026-12-27):** ✅ built, on the user's draft: a "Journals" group with a folding notebook for each year (`Sidebar/JournalYear.tsx`), instead of only this year's. **The years are the ones with books** (asked by the user): any with a book finished in it (one only started counted too until 2026-12-28), plus this one, which `/journal` opens, and the next from 20 December, as with goals (`stats.service.getJournalYears`). The journal's addresses use the same years, not the dashboard's, so a year without books is "not found". The notebook being read is unfolded and its section marked. The narrow sidebar has a small notebook for each year, with its last two digits, which opens its contents (asked by the user).
 
 **Outcome, phone tab (2026-12-27):** ✅ built. The tab is marked on every page of any year's notebook. All five fit at 320px.
 
@@ -624,13 +624,51 @@ Decided by the user on 2026-12-28: the matrix's winner, with no bracket.
 - **Tests:** 2 and 12 books, a 13th refused, adding and removing, deleting the matrix, and the same read twice refused.
 - **Done when:** the user's paper example can be made in the app, with the same result.
 
+## Fix — Series and challenges in past years
+
+Asked by the user on 2026-12-28. ✅ built.
+
+- **Series and challenges can only be started in this year or the next.** A past year has those sections only if it used them (`notebook.rules.hiddenSections`); without them their addresses go to the contents.
+- **Those a past year has are only to look at:** nothing can be added, edited or removed (`requireOpenYear` in both services, and no buttons on the pages). Only the switch between covers and titles still works, and a read logged late for that year still fills its square.
+- **The sidebar** gets each year with the sections it doesn't have (`notebook.service.listJournals`).
+
 ## 11i — Reading statistics
 
-"Then vs now" (asked by the user, 2026-12-26), and two charts over the years. Question 6 first. Charts use shadcn's `ui/chart.tsx` with 11a1's colors.
+A chart by month, the year in numbers, a chart of what was added, then "Then vs now" (asked by the user, 2026-12-26; put in this order by the user on 2026-12-28). Question 6 before 11i4. Charts use shadcn's `ui/chart.tsx` with 11a1's colors.
 
 **Then vs now compares** the number of books, total pages, formats, genres and authors, chosen by the user, and nothing else. It's the notebook's year against the one before it, nothing is stored, and there's no migration.
 
-### 11i1 — Then vs now: the rules
+### 11i1 — Books per month, by year
+
+- **Build:** a chart with the months across and a line for each year, the notebook's year standing out. This year stops at the current month.
+- **Which years:** the notebook's and up to three before it; others can be turned on, up to five at once so the lines can be told apart.
+- **Not only by color:** each line has its own dash and its year at the end, with a table for screen readers.
+- **Tests:** years with no books, partial dates (a year alone isn't in any month, and the page says how many), and the limit of five.
+- **Done when:** a month's number is the one on the dashboard for that year.
+- **Outcome (2026-12-28):** ✅ built, so "Reading statistics" is now in the notebook. `stats.service.getFinishedYears` counts every year by month, `lib/year-lines.ts` decides which years are drawn and how, and `journal/statistics/` has the chart, its table and the years' buttons. Clicking a month shows its counts. The notebook's year can't be turned off, and a year whose books have only a year isn't offered. No migration.
+
+### 11i2 — The year in numbers
+
+Asked by the user on 2026-12-28: a spread that counts the year, month by month.
+
+- **Build:** a table over two pages side by side (one after the other on a phone), with a row for each month and one for the year's total. It counts books read, pages, ebooks, audiobooks, physical books and rereads.
+- **The same numbers as the dashboard:** a reread counts again in the books and the pages, and books with no page count are said under the table.
+- **A reread** is a finished read of a book already finished before, in any year. The first one isn't.
+- **Partial dates:** a read with only a year known is in the total and in no month, and the page says how many.
+- **This year** leaves the months to come empty, not 0.
+- **Open:** which formats a book owned in several counts in, since the one read isn't recorded.
+- **Tests:** a reread in the same year and from an earlier one, a book in several formats and in none, no page count, a year alone, and the months to come.
+- **Done when:** the totals are the dashboard's for that year.
+
+### 11i3 — Books added per year, by type
+
+- **Build:** a stacked bar per year, a segment per format (ebook, physical, audiobook, "not owned" for the wishlist), with the total above (moved from Phase 9e by the user, 2026-12-26).
+- **First:** [Phase 9](phase-9-dashboard.md)'s questions 2–4 (which date, format or source, which shelves).
+- **The year** is from `acquiredAt`, or `addedAt` when it isn't known. The two are never mixed in the data.
+- **Tests:** a book in two formats, no acquired date, and a year with none.
+- **Done when:** the totals add up to the library, by the rule chosen.
+
+### 11i4 — Then vs now: the rules
 
 - **Build:** in `server/stats/`, the yearly functions take an end date, and pure rules give the differences.
 - **The same part of both years:** on 10 March, last year counts up to 10 March, with its full total kept beside it. On 29 February, last year counts up to the 28th. A past notebook compares two whole years.
@@ -639,7 +677,7 @@ Decided by the user on 2026-12-28: the matrix's winner, with no bracket.
 - **Tests:** each of these, and equal years.
 - **Done when:** the rules give every sentence the page needs, with no page yet.
 
-### 11i2 — Then vs now: books and pages
+### 11i5 — Then vs now: books and pages
 
 - **Build:** the page, with the two years side by side for books finished and total pages.
 - **Pages** as on the dashboard ([10.0c](phase-10-profile.md)), saying for each year how many books have no page count.
@@ -648,7 +686,7 @@ Decided by the user on 2026-12-28: the matrix's winner, with no bracket.
 - **Tests:** both years, one empty, and missing page counts.
 - **Done when:** this year's numbers are the dashboard's.
 
-### 11i3 — Then vs now: formats, genres and authors
+### 11i6 — Then vs now: formats, genres and authors
 
 - **Build:** the three other comparisons, on a second page if they don't fit.
 - **Formats:** each with its count in both years; a book in two formats counts in each, and the page says so.
@@ -656,22 +694,6 @@ Decided by the user on 2026-12-28: the matrix's winner, with no bracket.
 - **Authors:** those with two or more reads in either year, saying who is new and who was read in both.
 - **Tests:** a genre in only one year, "Other" on both sides, and ties.
 - **Done when:** the five comparisons the user chose are all there.
-
-### 11i4 — Books per month, by year
-
-- **Build:** a chart with the months across and a line for each year, the notebook's year standing out. This year stops at the current month.
-- **Which years:** the notebook's and up to three before it; others can be turned on, up to five at once so the lines can be told apart.
-- **Not only by color:** each line has its own dash and its year at the end, with a table for screen readers.
-- **Tests:** years with no books, partial dates (a year alone isn't in any month, and the page says how many), and the limit of five.
-- **Done when:** a month's number is the one on the dashboard for that year.
-
-### 11i5 — Books added per year, by type
-
-- **Build:** a stacked bar per year, a segment per format (ebook, physical, audiobook, "not owned" for the wishlist), with the total above (moved from Phase 9e by the user, 2026-12-26).
-- **First:** [Phase 9](phase-9-dashboard.md)'s questions 2–4 (which date, format or source, which shelves).
-- **The year** is from `acquiredAt`, or `addedAt` when it isn't known. The two are never mixed in the data.
-- **Tests:** a book in two formats, no acquired date, and a year with none.
-- **Done when:** the totals add up to the library, by the rule chosen.
 
 ## 11j — DNF graveyard
 

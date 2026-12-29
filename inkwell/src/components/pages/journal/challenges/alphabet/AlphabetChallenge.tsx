@@ -25,7 +25,8 @@ const APP_SWITCH = cn(
 export const AlphabetChallenge = ({
   year,
   challenge,
-}: Readonly<{ year: number; challenge: Challenge }>) => {
+  isPast,
+}: Readonly<{ year: number; challenge: Challenge; isPast?: boolean }>) => {
   const id = useId();
   const [look, showLook] = useOptimistic(challenge.look);
   const [, startChanging] = useTransition();
@@ -68,13 +69,13 @@ export const AlphabetChallenge = ({
           Titles
         </Label>
       </div>
-      <AlphabetCard challenge={{ ...challenge, look }} />
+      <AlphabetCard challenge={{ ...challenge, look }} isPast={isPast} />
       <div className="mt-8 flex gap-2 justify-center align-center">
         <AllChallenges year={year} />
         <p className='text-center'>
           {challenge.filled} of {challenge.squares.length} letters
         </p>
-        <RemoveChallenge id={challenge.id} name='alphabet' />
+        {!isPast && <RemoveChallenge id={challenge.id} name='alphabet' />}
       </div>
     </>
   );

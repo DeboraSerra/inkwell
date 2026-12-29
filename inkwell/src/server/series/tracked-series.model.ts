@@ -45,6 +45,11 @@ export function lockSeriesLists(userId: string, tx: Tx) {
   return tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
 }
 
+// The years this reader tracks any series in.
+export async function listSeriesYears(userId: string, db: Db = prisma): Promise<number[]> {
+  return (await db.trackedSeries.groupBy({ by: ["year"], where: { userId } })).map(({ year }) => year);
+}
+
 export function findTrackedSeries(userId: string, id: string, db: Db = prisma) {
   return db.trackedSeries.findFirst({ where: { id, userId }, select: { year: true, bookCount: true } });
 }

@@ -99,6 +99,12 @@ async function seedLibrary(userId: string) {
            VALUES (gen_random_uuid()::text, $1, $2, $3, 'FINISHED', now())`,
           [userBook.rows[0].id, `${lastYear}-07-01`, `${lastYear}-07-20`],
         );
+        // One left unfinished, which can't be added to a year that's over.
+        await client.query(
+          `INSERT INTO "TrackedSeries" ("id", "userId", "year", "name", "bookCount", "position", "updatedAt")
+           VALUES (gen_random_uuid()::text, $1, $2, 'Discworld', 5, 1, now())`,
+          [userId, lastYear],
+        );
       }
       if (book.status === "READING") {
         await client.query(

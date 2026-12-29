@@ -14,6 +14,7 @@ import { getYearGoals } from "@/server/goals/goal.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
 import { getMatrix } from "@/server/matrix/matrix.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
+import { hiddenSections } from "@/server/notebook/notebook.rules";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { SERIES_PER_YEAR, seriesPages } from "@/server/series/series.rules";
 import {
@@ -23,6 +24,7 @@ import {
 import { mosaicPageCount } from "@/server/stats/mosaic.rules";
 import {
   getFinishedCount,
+  getFinishedYears,
   getJournalYears,
   getMosaic,
 } from "@/server/stats/stats.service";
@@ -54,7 +56,8 @@ const open = async (params: JournalRouteProps["params"]) => {
   const seriesPage =
     page.length === 2 && page[0] === "series" ? Number(page[1]) : 0;
   // Each challenge started has a page of its own, with its name.
-  const sections = shownSections().map((section) =>
+  const hidden = hiddenSections(Number(year), { series: series.length > 0, challenges: cards.length > 0 });
+  const sections = shownSections().filter(({ slug }) => !hidden.includes(slug)).map((section) =>
     section.slug === "challenges"
       ? { ...section, more: cards.map(challengeName), moreNumbers: challengeNumbers(cards), moreTitles: challengeGroups(cards) }
       : section,
@@ -80,6 +83,8 @@ const open = async (params: JournalRouteProps["params"]) => {
     isPastChallenge:
       challengeNumber > cards.length + 1 &&
       challengeNumber <= MOST_CHALLENGES,
+    // A section this past year never used.
+    isHidden: hidden.includes(page[0]),
     opened: openPage(pages, ["/journal", year, ...page].join("/")),
   };
 };
@@ -113,7 +118,9 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     opened,
     isPastSeries,
     isPastChallenge,
+    isHidden,
   } = await open(params);
+  if (known && isHidden) redirect(journalPath(known, "contents"));
   if (known && isPastSeries)
     redirect(journalPath(known, "series", seriesCount));
   if (known && isPastChallenge) redirect(journalPath(known, "challenges"));
@@ -135,6 +142,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     challenges,
     tropeGenres,
     months,
+    finishedYears,
   ] = await Promise.all([
       nearby.some(({ isCover }) => isCover)
         ? getCoverMessage(user.id, known)
@@ -160,6 +168,9 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       nearby.some(({ section }) => section?.slug === "favorites" || section?.slug === "matrix")
         ? readMonths(user.id, known)
         : undefined,
+      nearby.some(({ section }) => section?.slug === "statistics")
+        ? getFinishedYears(user.id)
+        : undefined,
     ]);
   return (
     <Journal
@@ -178,6 +189,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       tropeGenres={tropeGenres}
       favorites={months?.favorites}
       matrix={months?.matrix}
+      finishedYears={finishedYears}
       isWide={isWide}
     />
   );

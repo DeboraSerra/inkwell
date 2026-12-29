@@ -1,7 +1,8 @@
-import { BookFormat } from "@/generated/prisma/enums";
+import { BookFormat, DatePrecision } from "@/generated/prisma/enums";
 import { normalizeAuthorName } from "@/server/books/dedupe";
 import { currentYear, goalYears } from "@/server/goals/goal.rules";
-import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FormatBreakdown, GenreBreakdown, ListedBook, MonthDates, PageTotal, ReadingStreak, ReadSpan } from "@/types/stats.type";
+import type { PartialDate } from "@/types/dates.type";
+import type { AuthorBreakdown, CalendarBook, FinishedBook, FinishedMonth, FinishedYear, FormatBreakdown, GenreBreakdown, ListedBook, MonthDates, PageTotal, ReadingStreak } from "@/types/stats.type";
 
 // Pure ordering and bucketing for the dashboard (Phase 9), unit-tested
 // without a database.
@@ -30,14 +31,11 @@ export function yearOptions(first: Date | null, now = new Date()): number[] {
   return Array.from({ length: last - earliest + 1 }, (_, index) => last - index);
 }
 
-// The years with a notebook, oldest first: each with a book started or ended in
-// it, this one, which /journal opens, and the next once its goals can be set.
-export function journalYears(reads: readonly ReadSpan[], now = new Date()): number[] {
-  const years = reads.flatMap(({ startedAt, endedAt }) =>
-    [startedAt, endedAt].flatMap((date) => (date ? [date.getUTCFullYear()] : [])),
-  );
-  return [...new Set([...years, ...goalYears(now)])].sort((a, b) => a - b);
-}
+// The years with a notebook, oldest first: each with a book finished in it (one only
+// started doesn't count, as asked by the user), this one, which /journal opens, and the
+// next once its goals can be set.
+export const journalYears = (finished: readonly Date[], now = new Date()): number[] =>
+  [...new Set([...finished.map((date) => date.getUTCFullYear()), ...goalYears(now)])].sort((a, b) => a - b);
 
 // The first year of the streak log's calendar: the first the dashboard shows. On
 // 1 January the day before can still be logged, which is also today for a reader
@@ -144,6 +142,19 @@ export function finishedByMonth(year: number, reads: readonly { endedAt: Date; b
     const month = `${year}-${pad(index + 1)}`;
     return { month, books: reads.filter(({ endedAt }) => dayText(endedAt).startsWith(month)).map(({ book }) => book) };
   });
+}
+
+// Every year with a finished read, newest first, by the months they ended in.
+export function finishedByYear(reads: readonly PartialDate[]): FinishedYear[] {
+  const years = new Map<number, FinishedYear>();
+  for (const { date, precision } of reads) {
+    const year = date.getUTCFullYear();
+    const counted = years.get(year) ?? { year, months: Array.from({ length: 12 }, () => 0), undated: 0 };
+    if (precision === DatePrecision.YEAR) counted.undated += 1;
+    else counted.months[date.getUTCMonth()] += 1;
+    years.set(year, counted);
+  }
+  return [...years.values()].sort((a, b) => b.year - a.year);
 }
 
 const FORMAT_ORDER = [BookFormat.EBOOK, BookFormat.AUDIO, BookFormat.PHYSICAL];

@@ -54,6 +54,11 @@ export function listStarted(userId: string, year: number, db: Db = prisma) {
   return db.challenge.findMany({ where: { userId, year }, select: { id: true, kind: true, genre: true }, orderBy: ORDER });
 }
 
+// The years this reader started any challenge in.
+export async function listChallengeYears(userId: string, db: Db = prisma): Promise<number[]> {
+  return (await db.challenge.groupBy({ by: ["year"], where: { userId } })).map(({ year }) => year);
+}
+
 export function findChallenge(userId: string, id: string, db: Db = prisma) {
   return db.challenge.findFirst({ where: { id, userId }, select: CARD });
 }

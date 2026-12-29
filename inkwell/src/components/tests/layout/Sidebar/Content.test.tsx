@@ -11,7 +11,8 @@ let pathname = "/";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 vi.mock("next/link", () => ({ default: (props: Record<string, unknown>) => <a {...props} /> }));
 
-const show = () => render(<Content journalYears={[2024, 2026]} />, { wrapper: withSidebar });
+const JOURNALS = [{ year: 2024, hidden: ["series", "challenges"] }, { year: 2026, hidden: [] }];
+const show = () => render(<Content journals={JOURNALS} />, { wrapper: withSidebar });
 const year = (name: string) => screen.getByRole("button", { name });
 
 beforeEach(() => {
@@ -39,7 +40,9 @@ describe("Sidebar Content", () => {
     await user.click(year("2024"));
     expect(year("2024").getAttribute("aria-expanded")).toBe("true");
     expect(year("2026").getAttribute("aria-expanded")).toBe("false");
-    expect(list.getAllByRole("link")).toHaveLength(12);
+    expect(list.getAllByRole("link")).toHaveLength(10);
+    expect(list.queryByRole("link", { name: "Series tracker" })).toBeNull();
+    expect(list.queryByRole("link", { name: "Reading challenges" })).toBeNull();
     expect(list.getByRole("link", { name: "Cover" }).getAttribute("href")).toBe("/journal/2024");
     expect(list.getByRole("link", { name: "Contents" }).getAttribute("href")).toBe("/journal/2024/contents");
     expect(list.getByRole("link", { name: "Reading mosaic" }).getAttribute("href")).toBe("/journal/2024/mosaic");
@@ -50,7 +53,7 @@ describe("Sidebar Content", () => {
     const user = userEvent.setup();
     const { rerender } = show();
     pathname = "/journal/2026/reviews/3";
-    rerender(<Content journalYears={[2024, 2026]} />);
+    rerender(<Content journals={JOURNALS} />);
     expect(year("2024").getAttribute("aria-expanded")).toBe("false");
     const current = screen.getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page");
     expect(current.map((link) => link.textContent)).toEqual(["Book reviews"]);
@@ -63,7 +66,7 @@ describe("Sidebar Content", () => {
     pathname = "/journal/2026/reviews";
     render(
       <SidebarProvider defaultOpen={false}>
-        <Content journalYears={[2024, 2026]} />
+        <Content journals={JOURNALS} />
       </SidebarProvider>,
     );
     const links = within(screen.getByRole("list", { name: "Journals" })).getAllByRole("link");

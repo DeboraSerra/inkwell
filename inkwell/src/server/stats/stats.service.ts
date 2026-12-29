@@ -7,8 +7,8 @@ import { daysToRead } from "@/server/library/read-label.rules";
 import { sortReads } from "@/server/library/read-order.rules";
 import { mosaicBands, mosaicGenres } from "./mosaic.rules";
 import * as statsModel from "./stats.model";
-import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FormatBreakdown, GenreBreakdown, MonthDates, Mosaic, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, YearProgress } from "@/types/stats.type";
-import { authorBreakdown, bestStreak, calendarDays, dayText, finishedByMonth, firstLogYear, formatBreakdown, genreBreakdown, journalYears, latestStreak, pageTotal, sortByLatestStart, yearOptions } from "./stats.rules";
+import type { AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FinishedYear, FormatBreakdown, GenreBreakdown, MonthDates, Mosaic, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, YearProgress } from "@/types/stats.type";
+import { authorBreakdown, bestStreak, calendarDays, dayText, finishedByMonth, finishedByYear, firstLogYear, formatBreakdown, genreBreakdown, journalYears, latestStreak, pageTotal, sortByLatestStart, yearOptions } from "./stats.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
@@ -64,7 +64,8 @@ export async function getDashboardYears(userId: string, now = new Date()): Promi
 
 // The years that have a notebook.
 export async function getJournalYears(userId: string, now = new Date()): Promise<number[]> {
-  return journalYears(await statsModel.listReadDates(userId), now);
+  const reads = await statsModel.listFinishedDates(userId);
+  return journalYears(reads.flatMap(({ endedAt }) => endedAt ?? []), now);
 }
 
 // The first year whose days can be changed in the streak log.
@@ -125,6 +126,13 @@ export async function getFinishedByMonth(userId: string, year: number): Promise<
     return [{ endedAt, book: { readId: id, id: userBook.id, title: userBook.book.title, coverUrl } }];
   });
   return finishedByMonth(year, reads);
+}
+
+// The books finished in each month of every year, for the notebook's chart (11i1). A
+// month's count is the dashboard's.
+export async function getFinishedYears(userId: string): Promise<FinishedYear[]> {
+  const rows = await statsModel.listFinishedDates(userId);
+  return finishedByYear(rows.flatMap(({ endedAt, endedAtPrecision }) => (endedAt ? [{ date: endedAt, precision: endedAtPrecision }] : [])));
 }
 
 // The books finished in a year by format.

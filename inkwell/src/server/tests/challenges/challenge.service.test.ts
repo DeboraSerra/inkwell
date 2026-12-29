@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { BingoShape } from "@/generated/prisma/enums";
 import * as model from "@/server/challenges/challenge.model";
 import { changeLook, changeSquareBook, dealBingo, getChallenges, getStartedCards, getTropeGenres, listSquareChoices, removeChallenge, startChallenge, suggestBooks } from "@/server/challenges/challenge.service";
 import { bingoSquares, PROMPTS } from "@/server/challenges/bingo.rules";
 import type { SquareChange } from "@/types/challenges.type";
 import { NotFoundError, ValidationError } from "@/server/errors";
+import { ClosedYearError } from "@/server/notebook/notebook.rules";
 import { listTopics } from "@/server/books/book.service";
 import { getJournalYears } from "@/server/stats/stats.service";
 
@@ -32,8 +33,13 @@ const read = (id: string, title: string, genre?: string, trope?: string) => ({
 const square = (place: number, asks: string, change: Partial<SquareChange> = {}) => ({ place, asks, readId: null, keptEmpty: false, passedOver: [], ...change });
 const alphabet = { id: "c1", year: 2026, kind: "ALPHABET" as const, look: "TITLES" as const, genre: "", number: 1, shape: null, squares: [square(3, "C"), square(4, "D"), square(5, "E")] };
 
+afterAll(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.setSystemTime("2026-06-15");
   vi.mocked(getJournalYears).mockResolvedValue([2025, 2026]);
   vi.mocked(model.listChallenges).mockResolvedValue([alphabet]);
   vi.mocked(model.findChallenge).mockResolvedValue(alphabet);
@@ -331,4 +337,14 @@ describe("the bingo", () => {
       await expect(changeSquareBook("user-1", "c4", 1, "r2")).rejects.toThrow("already changed");
     });
   });
+});
+
+it("only shows the challenges of a year that's over", async () => {
+  vi.mocked(model.findChallenge).mockResolvedValue({ ...alphabet, year: 2025, kind: "BINGO" });
+  await expect(startChallenge("user-1", 2025, "ALPHABET")).rejects.toThrow(ClosedYearError);
+  await expect(dealBingo("user-1", 2025)).rejects.toThrow(ClosedYearError);
+  await expect(listSquareChoices("user-1", "c1", 3)).rejects.toThrow(ClosedYearError);
+  await expect(changeSquareBook("user-1", "c1", 3, "r1")).rejects.toThrow(ClosedYearError);
+  await expect(removeChallenge("user-1", "c1")).rejects.toThrow(ClosedYearError);
+  for (const change of [model.createChallenge, model.changeSquare, model.deleteChallenge]) expect(change).not.toHaveBeenCalled();
 });

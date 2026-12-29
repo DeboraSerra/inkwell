@@ -9,19 +9,22 @@ import { Suggestions } from "./Suggestions";
 // What a square's popup says: its book, or for an empty one a few from the TBR.
 // `isCover` is whether the page already shows the whole cover, which is here otherwise.
 // `nothing` is said when no book of the TBR fits. `finished`, if any, is a second tab to
-// put a finished book in an empty one (asked by the user, only on the bingo).
+// put a finished book in an empty one (asked by the user, only on the bingo). In a past
+// year (`isPast`) nothing can fill it anymore, so nothing is offered.
 export const SquareInfo = ({
   challengeId,
   square: { place, asks, read },
   isCover,
   nothing,
   finished,
+  isPast = false,
 }: Readonly<{
   challengeId: string;
   square: ChallengeSquare;
   isCover: boolean;
   nothing: string;
   finished?: ReactNode;
+  isPast?: boolean;
 }>) => {
   const suggestions = <Suggestions key={place} challengeId={challengeId} place={place} nothing={nothing} />;
   return (
@@ -43,11 +46,11 @@ export const SquareInfo = ({
             <span className='min-w-0'>{read.title}</span>
           </Link>
         ) : (
-          `No book for ${asks} yet`
+          `No book for ${asks}${isPast ? "" : " yet"}`
         )}
       </PopoverTitle>
-      {!read && !finished && suggestions}
-      {!read && finished && (
+      {!read && !isPast && !finished && suggestions}
+      {!read && !isPast && finished && (
         <Tabs key={place} defaultValue='tbr'>
           <TabsList className='w-full'>
             <TabsTrigger value='tbr' className='flex-1'>

@@ -5,6 +5,7 @@ import { listTopics } from "@/server/books/book.service";
 import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { goalYear } from "@/server/goals/goal.rules";
+import { requireOpenYear } from "@/server/notebook/notebook.rules";
 import { getJournalYears } from "@/server/stats/stats.service";
 import type { ListedBook } from "@/types/books.type";
 import type { BingoDeal, Challenge, ChallengeBook, ChallengeCard, DealtBingo, SquareChoice, StoredSquare, TropeGenre } from "@/types/challenges.type";
@@ -82,6 +83,7 @@ const SHAPES = Object.values(BingoShape);
 // Nothing is kept until it's started.
 export async function dealBingo(userId: string, year: number): Promise<DealtBingo> {
   const now = new Date();
+  requireOpenYear(year, now);
   const [challenges, tbr] = await Promise.all([challengeModel.listChallenges(userId, year), challengeModel.listTbrBooks(userId)]);
   const used = promptsOn(challenges.filter(({ kind }) => kind === "BINGO"));
   if (!hasPromptsLeft(used)) throw new ValidationError("There are no prompts left for another card this year.");
@@ -111,6 +113,7 @@ async function newCard(userId: string, year: number, kind: ChallengeKind, genre:
 // Says its place among the year's challenges, from 1.
 export async function startChallenge(userId: string, year: number, kind: ChallengeKind, genre = "", bingo?: BingoDeal): Promise<number> {
   if (!(await getJournalYears(userId)).includes(year)) throw new NotFoundError("There's no journal for that year.");
+  requireOpenYear(year);
   const { squares, number, shape } = await newCard(userId, year, kind, genre, bingo);
   const created = await transaction((tx) => challengeModel.createChallenge(userId, { year, kind, genre, number, shape }, squares, tx));
   if (!created) throw new ValidationError("You already have this challenge this year.");
@@ -138,6 +141,7 @@ async function findChange(userId: string, id: string, place: number) {
   const challenge = await challengeModel.findChallenge(userId, id);
   const stored = challenge?.squares.find((one) => one.place === place);
   if (!challenge || !stored) throw new NotFoundError(GONE);
+  requireOpenYear(challenge.year);
   if (challenge.kind !== "BINGO") throw new ValidationError("Only a bingo's books can be changed.");
   const [challenges, reads] = await Promise.all([getChallenges(userId, challenge.year), listReads(userId, challenge.year)]);
   const bingos = challenges.filter(({ kind }) => kind === "BINGO");
@@ -172,5 +176,7 @@ export async function changeLook(userId: string, id: string, look: ChallengeLook
 }
 
 export async function removeChallenge(userId: string, id: string) {
+  const found = await challengeModel.findChallenge(userId, id);
+  if (found) requireOpenYear(found.year);
   if (!(await challengeModel.deleteChallenge(userId, id))) throw new NotFoundError(GONE);
 }

@@ -32,6 +32,12 @@ describe("stats.model", () => {
     expect(calls[0].args.where).toEqual({ userId: "user-1", status: ReadingStatus.READING });
   });
 
+  it("lists when only this reader's finished reads ended", async () => {
+    await model.listFinishedDates("user-1");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { not: null } });
+  });
+
   it("lists each day only this reader read something, once", async () => {
     await model.listReadingDays("user-1");
     expect(calls).toEqual([
@@ -133,11 +139,5 @@ describe("stats.model", () => {
       userBook: { userId: "user-1" },
       readThrough: { sessions: { some: { date: { gte: since } } } },
     });
-  });
-
-  it("lists the dates of only this reader's reads with any", async () => {
-    await model.listReadDates("user-1");
-    expect(calls).toHaveLength(1);
-    expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, OR: [{ startedAt: { not: null } }, { endedAt: { not: null } }] });
   });
 });

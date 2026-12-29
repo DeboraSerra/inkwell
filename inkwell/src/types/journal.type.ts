@@ -195,3 +195,9 @@ export type NotebookCover = { year: number; message: string | null };
 export type SaveCoverResult = { error?: string };
 
 export type SquarePopupState = ReturnType<typeof useSquarePopup>;
+
+// A year's notebook in the sidebar, and the sections it doesn't have.
+export type JournalInfo = { year: number; hidden: readonly string[] };
+
+// Whether a year has a series tracked and a challenge started.
+export type YearUse = { series: boolean; challenges: boolean };

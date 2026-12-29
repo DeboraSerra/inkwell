@@ -35,7 +35,7 @@ const Photo = ({ asks, read }: Readonly<Pick<ChallengeSquare, "asks" | "read">>)
 // A card's tropes as photos taped to the page (11g3), chosen by the user. Clicking
 // one says its book, or suggests some. With all of them filled, they pop up one by
 // one and end in fireworks, each time the page opens.
-export const TropesCard = ({ challenge: { id, genre, squares, filled } }: Readonly<{ challenge: Challenge }>) => {
+export const TropesCard = ({ challenge: { id, genre, squares, filled }, isPast }: Readonly<{ challenge: Challenge; isPast?: boolean }>) => {
   // One popup for all the photos.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   const list = useRef<HTMLOListElement>(null);
@@ -80,6 +80,7 @@ export const TropesCard = ({ challenge: { id, genre, squares, filled } }: Readon
                 <SquareInfo
                   challengeId={id}
                   square={square}
+                  isPast={isPast}
                   isCover={false}
                   nothing={`Nothing in your TBR is ${genre} with ${square.asks}.`}
                 />

@@ -14,7 +14,7 @@ const PAINTS = { now: "bg-anzac-400", before: "bg-anzac-200" };
 export const BookSquare = ({
   book,
   onChoose,
-}: Readonly<{ book: SeriesBook; onChoose: (button: HTMLElement) => void }>) => {
+}: Readonly<{ book: SeriesBook; onChoose?: (button: HTMLElement) => void }>) => {
   const { id, title, square, paint, note } = book;
   const [isOpen, setIsOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -39,17 +39,19 @@ export const BookSquare = ({
           <Button size='sm' variant='secondary' nativeButton={false} render={<Link href={`/books/${id}`} />}>
             Open book
           </Button>
-          <Button
-            type='button'
-            size='sm'
-            variant='ghost'
-            onClick={() => {
-              setIsOpen(false);
-              if (button.current) onChoose(button.current);
-            }}
-          >
-            Change books
-          </Button>
+          {onChoose && (
+            <Button
+              type='button'
+              size='sm'
+              variant='ghost'
+              onClick={() => {
+                setIsOpen(false);
+                if (button.current) onChoose(button.current);
+              }}
+            >
+              Change books
+            </Button>
+          )}
         </div>
       </PopoverContent>
     </Popover>

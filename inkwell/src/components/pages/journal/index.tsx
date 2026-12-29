@@ -1,5 +1,6 @@
 import { linesByPage, nearbyPages } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
+import { isPastYear } from "@/server/notebook/notebook.rules";
 import { seriesPages } from "@/server/series/series.rules";
 import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
 import type { Challenge, TropeGenre } from "@/types/challenges.type";
@@ -7,7 +8,7 @@ import type { MonthFavorite } from "@/types/favorites.type";
 import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import type { Matrix } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
-import type { Mosaic } from "@/types/stats.type";
+import type { FinishedYear, Mosaic } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
 import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
 import { BingoChallenge } from "./challenges/bingo/BingoChallenge";
@@ -21,6 +22,7 @@ import { MosaicPage } from "./mosaic/MosaicPage";
 import { OpenedNotebook } from "./OpenedNotebook";
 import { ReadingTracker } from "./reading/ReadingTracker";
 import { SeriesTracker } from "./series/SeriesTracker";
+import { BooksPerMonth } from "./statistics/BooksPerMonth";
 import { TbrTracker } from "./tbr/TbrTracker";
 
 const CHALLENGE_PAGES = { ALPHABET: AlphabetChallenge, TROPES: TropesChallenge, BINGO: BingoChallenge };
@@ -41,6 +43,7 @@ const PageContent = ({
   tropeGenres,
   favorites,
   matrix,
+  finishedYears,
   isWide,
 }: Readonly<{
   year: number;
@@ -57,8 +60,10 @@ const PageContent = ({
   tropeGenres: TropeGenre[];
   favorites?: MonthFavorite[];
   matrix?: Matrix;
+  finishedYears?: FinishedYear[];
   isWide: boolean;
 }>) => {
+  const isPast = isPastYear(year);
   if (!page.section) return <Contents pages={pages} />;
   if (page.section.slug === "tbr" && tbr) {
     return <TbrTracker tbr={tbr[TBR_VIEWS[page.number - 1]]} />;
@@ -72,6 +77,7 @@ const PageContent = ({
         series={list[page.number - 1] ?? []}
         isLast={page.number === list.length}
         unfinished={unfinishedSeries}
+        isPast={isPast}
       />
     );
   }
@@ -95,14 +101,15 @@ const PageContent = ({
   if (page.section.slug === "challenges" && challenges) {
     const challenge = challenges.at(page.number - 2);
     if (page.number === 1 || !challenge) {
-      return <PickChallenge year={year} challenges={challenges} tropeGenres={tropeGenres} />;
+      return <PickChallenge year={year} challenges={challenges} tropeGenres={tropeGenres} isPast={isPast} />;
     }
     const Page = CHALLENGE_PAGES[challenge.kind];
-    return <Page year={year} challenge={challenge} />;
+    return <Page year={year} challenge={challenge} isPast={isPast} />;
   }
   if (page.section.slug === "favorites" && favorites) {
     return <MonthFavorites year={year} favorites={favorites} matrix={matrix} />;
   }
+  if (page.section.slug === "statistics" && finishedYears) return <BooksPerMonth year={year} finished={finishedYears} />;
   if (page.section.slug === "matrix" && matrix) {
     return <MatrixPage year={year} matrix={matrix} />;
   }
@@ -127,6 +134,7 @@ export const Journal = ({
   tropeGenres = [],
   favorites,
   matrix,
+  finishedYears,
   isWide = false,
 }: Readonly<{
   year: number;
@@ -148,6 +156,7 @@ export const Journal = ({
   tropeGenres?: TropeGenre[];
   favorites?: MonthFavorite[];
   matrix?: Matrix;
+  finishedYears?: FinishedYear[];
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
@@ -173,6 +182,7 @@ export const Journal = ({
         tropeGenres={tropeGenres}
         favorites={favorites}
         matrix={matrix}
+        finishedYears={finishedYears}
         isWide={isWide}
       />,
     ]),

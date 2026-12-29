@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  challenge: { findMany: vi.fn(), findFirst: vi.fn(), createManyAndReturn: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn() },
+  challenge: { findMany: vi.fn(), findFirst: vi.fn(), createManyAndReturn: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn(), groupBy: vi.fn() },
   challengeSquare: { createMany: vi.fn(), updateMany: vi.fn() },
   readThrough: { findMany: vi.fn() },
   userBook: { findMany: vi.fn() },
@@ -57,4 +57,10 @@ it("changes a square of only this reader's, while it's as it was read", async ()
   const change = { readId: "r2", keptEmpty: false, passedOver: ["r1"] };
   expect([await model.changeSquare("user-1", "c1", 3, null, change), await model.changeSquare("user-1", "c1", 3, null, change)]).toEqual([true, false]);
   expect(db.challengeSquare.updateMany).toHaveBeenCalledWith({ where: { challengeId: "c1", place: 3, readId: null, keptEmpty: false, challenge: { userId: "user-1" } }, data: change });
+});
+
+it("knows the years only this reader has any in", async () => {
+  db.challenge.groupBy.mockResolvedValue([{ year: 2025 }, { year: 2026 }]);
+  expect(await model.listChallengeYears("user-1")).toEqual([2025, 2026]);
+  expect(db.challenge.groupBy).toHaveBeenCalledWith({ by: ["year"], where: { userId: "user-1" } });
 });

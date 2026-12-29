@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
 import NotebookLayout from "@/app/(app)/journal/[year]/layout";
@@ -15,7 +15,7 @@ import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { getCoverMessage } from "@/server/notebook/notebook.service";
 import { countUnfinished, getTrackedSeries } from "@/server/series/series.service";
-import { getFinishedCount, getJournalYears, getMosaic } from "@/server/stats/stats.service";
+import { getFinishedCount, getFinishedYears, getJournalYears, getMosaic } from "@/server/stats/stats.service";
 import { getTbrYears } from "@/server/tbr/tbr.service";
 import { expectAccessible } from "../../a11y";
 
@@ -30,7 +30,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
-vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedCount: vi.fn(), getMosaic: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedCount: vi.fn(), getFinishedYears: vi.fn(), getMosaic: vi.fn() }));
 vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedCards: vi.fn(), getTropeGenres: vi.fn() }));
 vi.mock("@/server/challenges/challenge.controller", () => ({}));
 vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
@@ -63,7 +63,12 @@ const link = (name: string) => screen.getByRole("link", { name }).getAttribute("
 // Links with the look of a button, which Base UI gives a button's role.
 const pageLink = (name: string) => screen.getByRole("button", { name }).getAttribute("href");
 
+afterAll(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
+  vi.setSystemTime("2026-06-15");
   setNotebookWidth(NARROW);
   vi.unstubAllEnvs();
   // Every section, built or not.
@@ -74,6 +79,7 @@ beforeEach(() => {
   vi.mocked(isNotebookWide).mockResolvedValue(false);
   vi.mocked(getTrackerDays).mockResolvedValue([]);
   vi.mocked(getFinishedCount).mockResolvedValue(0);
+  vi.mocked(getFinishedYears).mockResolvedValue([]);
   vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares: [] });
   vi.mocked(getChallenges).mockResolvedValue([]);
   vi.mocked(getStartedCards).mockResolvedValue([]);
@@ -102,7 +108,8 @@ describe("the journal", () => {
     await show("2025", "contents");
     const paper = screen.getByRole("region", { name: "Contents" });
     expect(paper.className).toContain("notebook");
-    expect(within(paper).getAllByRole("link")).toHaveLength(10);
+    // With no series or challenges, which a past year can't start.
+    expect(within(paper).getAllByRole("link")).toHaveLength(8);
     expect(link("Reading mosaic")).toBe("/journal/2025/mosaic");
     expect(getJournalYears).toHaveBeenCalledWith("user-1");
     await expectAccessible();
@@ -315,6 +322,7 @@ describe("the journal", () => {
     const { unmount } = await show("2026", "matrix");
     expect(papers()).toEqual(["Book matrix", "Reading statistics"]);
     expect(getMatrix).toHaveBeenCalledWith("user-1", []);
+    expect(getFinishedYears).toHaveBeenCalledWith("user-1");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Book matrix");
     expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
     expect(pageLink("Next: Reading list")).toBe("/journal/2026/reading-list");
@@ -341,13 +349,31 @@ describe("the journal", () => {
     expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
   });
 
+  it("has the series and challenges of a past year only if it used them, to look at", async () => {
+    await expect(JournalPage(props("2025", "series"))).rejects.toThrow("redirect /journal/2025/contents");
+    await expect(JournalPage(props("2025", "challenges", "2"))).rejects.toThrow("redirect /journal/2025/contents");
+    vi.mocked(getTrackedSeries).mockResolvedValue([{ id: "s1", name: "Dune", bookCount: 2, books: [] }]);
+    const { unmount } = await show("2025", "series");
+    expect(screen.getByRole("list", { name: "Dune: 2 books, 0 chosen, 0 read" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Dune|Add a series/ })).toBeNull();
+    await expectAccessible();
+    unmount();
+    const card = { id: "c1", kind: "ALPHABET" as const, genre: "" };
+    vi.mocked(getStartedCards).mockResolvedValue([card]);
+    vi.mocked(getChallenges).mockResolvedValue([{ ...card, look: "TITLES", shape: null, filled: 0, squares: [{ place: 1, asks: "A", read: null }] }]);
+    await show("2025", "challenges");
+    expect(link("Alphabet challenge 0 of 1")).toBe("/journal/2025/challenges/2");
+    expect(screen.queryByRole("button", { name: /Start/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+  });
+
   it("leaves out what isn't built once deployed", async () => {
     vi.stubEnv("NODE_ENV", "production");
     await show("2026", "contents");
     const built = JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt).map(({ title }) => title);
     const lines = within(screen.getByRole("region", { name: "Contents" })).getAllByRole("link");
     expect(lines.map((line) => line.querySelector("span")?.textContent)).toEqual(built);
-    await expect(JournalPage(props("2026", "statistics"))).rejects.toThrow("not found");
+    await expect(JournalPage(props("2026", "reviews"))).rejects.toThrow("not found");
   });
 
   it.each([["2024"], ["2027"], ["02026"], ["2026.0"], ["abc"], ["2026", "nope"], ["2026", "reviews", "2"]])("has no page at %s %s %s", async (year, ...page) => {

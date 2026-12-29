@@ -82,25 +82,19 @@ test.describe("journal", () => {
   });
 
   test("brings last year's unfinished series to an empty tracker", async ({ page }) => {
-    const remove = async () => {
-      await page.getByRole("button", { name: "Edit Discworld" }).click();
-      await page.getByRole("button", { name: "Remove series" }).click();
-      await page.getByRole("button", { name: "Remove", exact: true }).click();
-      await expect(page.getByText("Which series are you following this year?")).toBeVisible();
-    };
     await page.goto(`/journal/${THIS_YEAR - 1}/series`);
-    await page.getByRole("button", { name: "Add a series" }).click();
-    await page.getByLabel(/^Name/).fill("Discworld");
-    await page.getByLabel(/^Number of books/).fill("5");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
+    // A year that's over is only to look at.
     await expect(page.getByRole("list", { name: /^Discworld: 5 books/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add a series" })).toHaveCount(0);
+    await expectAccessible(page);
     await page.goto(`/journal/${THIS_YEAR}/series`);
     await expectAccessible(page);
     await page.getByRole("button", { name: `Bring 1 unfinished from ${THIS_YEAR - 1}` }).click();
     await expect(page.getByRole("list", { name: /^Discworld: 5 books/ })).toBeVisible();
-    await remove();
-    await page.goto(`/journal/${THIS_YEAR - 1}/series`);
-    await remove();
+    await page.getByRole("button", { name: "Edit Discworld" }).click();
+    await page.getByRole("button", { name: "Remove series" }).click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(page.getByText("Which series are you following this year?")).toBeVisible();
   });
 
   test("shows how much was read each day in the reading tracker", async ({ page }) => {

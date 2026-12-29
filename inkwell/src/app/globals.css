@@ -196,6 +196,11 @@
   --border: var(--color-merino-300);
   --chart-5: var(--color-abbey-500);
   color-scheme: light;
+  /* The other years on the chart by month (11i1), told apart by colorblind readers too. */
+  --year-line-1: #3f8fd0;
+  --year-line-2: #b8861f;
+  --year-line-3: #a5304a;
+  --year-line-4: #5b3a9e;
   /* The matrix's months (11h4), from light to dark in one color, each with its text's.
      There's a jump in the middle, where neither text could be read. */
   --matrix-month-1: var(--color-big-stone-100);

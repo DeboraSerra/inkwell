@@ -291,3 +291,16 @@ describe("its lines", () => {
     }
   });
 });
+
+it("only shows its books once the year is over", async () => {
+  render(<BingoChallenge year={2025} challenge={bingo(1)} isPast />);
+  expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "A romance: Book 0" }));
+  const popup = await screen.findByRole("dialog", { name: "Book 0" });
+  expect(within(popup).queryByRole("button", { name: "Change book" })).toBeNull();
+  const [empty] = screen.getAllByRole("button", { name: /: empty$/, hidden: true });
+  fireEvent.click(empty);
+  const nothing = await screen.findByRole("dialog", { name: /^No book for .*”$/ });
+  expect(within(nothing).queryByRole("tab")).toBeNull();
+  expect(loadSuggestions).not.toHaveBeenCalled();
+});

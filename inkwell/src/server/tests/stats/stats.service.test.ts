@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getBestStreak, getDashboardYears, getFinishedByMonth, getFinishedCount, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getBestStreak, getDashboardYears, getFinishedByMonth, getFinishedCount, getFinishedYears, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -124,10 +124,10 @@ describe("getDashboardYears", () => {
 });
 
 describe("getJournalYears", () => {
-  it("has the years of this reader's reads", async () => {
-    model.listReadDates.mockResolvedValueOnce([{ startedAt: new Date("2023-12-30"), endedAt: new Date("2024-01-02") }]);
-    await expect(getJournalYears("user-1", new Date("2026-06-01"))).resolves.toEqual([2023, 2024, 2026]);
-    expect(model.listReadDates).toHaveBeenCalledWith("user-1");
+  it("has the years this reader finished a book in", async () => {
+    model.listFinishedDates.mockResolvedValueOnce([{ endedAt: new Date("2024-01-02"), endedAtPrecision: "DAY" }]);
+    await expect(getJournalYears("user-1", new Date("2026-06-01"))).resolves.toEqual([2024, 2026]);
+    expect(model.listFinishedDates).toHaveBeenCalledWith("user-1");
   });
 });
 
@@ -311,5 +311,24 @@ describe("getPageTotal", () => {
       ],
     });
     expect(model.listFinishedPages).toHaveBeenCalledWith("user-1", new Date("2026-01-01"), new Date("2026-12-31"));
+  });
+});
+
+describe("getFinishedYears", () => {
+  it("counts this reader's finished reads by month, apart from those with only a year", async () => {
+    model.listFinishedDates.mockResolvedValueOnce([
+      { endedAt: new Date("2024-02-01"), endedAtPrecision: "MONTH" },
+      { endedAt: new Date("2026-12-31"), endedAtPrecision: "DAY" },
+      { endedAt: new Date("2024-02-29"), endedAtPrecision: "DAY" },
+      { endedAt: new Date("2024-01-01"), endedAtPrecision: "YEAR" },
+      { endedAt: new Date("2020-01-01"), endedAtPrecision: "YEAR" },
+    ]);
+    const none = Array.from({ length: 12 }, () => 0);
+    await expect(getFinishedYears("user-1")).resolves.toEqual([
+      { year: 2026, months: none.with(11, 1), undated: 0 },
+      { year: 2024, months: none.with(1, 2), undated: 1 },
+      { year: 2020, months: none, undated: 1 },
+    ]);
+    expect(model.listFinishedDates).toHaveBeenCalledWith("user-1");
   });
 });

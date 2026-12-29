@@ -1,3 +1,4 @@
+import type { JournalInfo } from "@/types/journal.type";
 import {
   SidebarContent,
   SidebarGroup,
@@ -33,8 +34,8 @@ const bookShelfList = [
 ];
 
 export const Content = ({
-  journalYears,
-}: Readonly<{ journalYears: number[] }>) => {
+  journals,
+}: Readonly<{ journals: JournalInfo[] }>) => {
   return (
     <SidebarContent>
       <SidebarGroup>
@@ -60,8 +61,8 @@ export const Content = ({
         <SidebarGroupLabel>Journals</SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu aria-label='Journals'>
-            {journalYears.map((year) => (
-              <JournalYear key={year} year={year} />
+            {journals.map((journal) => (
+              <JournalYear key={journal.year} journal={journal} />
             ))}
           </SidebarMenu>
         </SidebarGroupContent>

@@ -2,6 +2,7 @@ import "server-only";
 import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { findUserBooks, listLibraryCovers } from "@/server/library/library.model";
+import { requireOpenYear } from "@/server/notebook/notebook.rules";
 import { getJournalYears } from "@/server/stats/stats.service";
 import type { ListedBook } from "@/types/books.type";
 import type { NewSeries, SeriesDetails, SquareChoice, TrackedSeries } from "@/types/series.type";
@@ -57,6 +58,7 @@ async function pageOf(userId: string, year: number, id: string, isWide: boolean)
 
 const requireJournal = async (userId: string, year: number) => {
   if (!(await getJournalYears(userId)).includes(year)) throw new NotFoundError("There's no journal for that year.");
+  requireOpenYear(year);
 };
 
 // Copies the year before's unfinished series to the end of a year's list, with the
@@ -117,6 +119,7 @@ export async function editSeries(userId: string, id: string, series: SeriesDetai
     await seriesModel.lockTrackedSeries(userId, id, tx);
     const found = await seriesModel.findTrackedSeries(userId, id, tx);
     if (!found) throw new NotFoundError(GONE);
+    requireOpenYear(found.year);
     const list = await seriesModel.listTrackedSeries(userId, found.year, tx);
     refuseRepeated(list.filter((other) => other.id !== id), series.name);
     refuseLost(list.find((other) => other.id === id)?.books ?? [], series.bookCount);
@@ -133,6 +136,7 @@ export async function chooseBooks(userId: string, id: string, choices: SquareCho
     await seriesModel.lockTrackedSeries(userId, id, tx);
     const found = await seriesModel.findTrackedSeries(userId, id, tx);
     if (!found) throw new NotFoundError(GONE);
+    requireOpenYear(found.year);
     await requireOwnBooks(userId, choices, tx);
     await seriesModel.replaceSeriesBooks(userId, id, choices, tx);
     const last = lastSquare(choices);
@@ -143,5 +147,7 @@ export async function chooseBooks(userId: string, id: string, choices: SquareCho
 }
 
 export async function removeSeries(userId: string, id: string) {
+  const found = await seriesModel.findTrackedSeries(userId, id);
+  if (found) requireOpenYear(found.year);
   if (!(await seriesModel.deleteTrackedSeries(userId, id))) throw new NotFoundError(GONE);
 }

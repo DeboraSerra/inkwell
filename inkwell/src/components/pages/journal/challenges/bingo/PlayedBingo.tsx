@@ -20,7 +20,7 @@ const namesOf = (lines: readonly BingoLine[]) => inWords.format(lines.map(({ nam
 // which can be changed once, or suggests some, or takes a finished one. Each time
 // the page opens, its lines draw themselves and end in confetti, and a full card is stamped
 // again and ends in fireworks, and so does what a book added there just finished. Chosen by the user.
-export const PlayedBingo = ({ challenge: { id, shape, squares }, className }: Readonly<{ challenge: Challenge; className: string }>) => {
+export const PlayedBingo = ({ challenge: { id, shape, squares }, isPast, className }: Readonly<{ challenge: Challenge; isPast?: boolean; className: string }>) => {
   // One popup for all the squares.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   const card = useRef<HTMLDivElement>(null);
@@ -46,12 +46,13 @@ export const PlayedBingo = ({ challenge: { id, shape, squares }, className }: Re
                 <SquareInfo
                   challengeId={id}
                   square={{ ...square, asks: `“${square.asks}”` }}
+                  isPast={isPast}
                   isCover={false}
                   nothing={`Nothing in your TBR fits “${square.asks}”.`}
                   finished={!square.isChanged && <AddFinishedBook challengeId={id} place={square.place} onDone={() => popup.close()} />}
                 />
               )}
-              {square?.read && !square.isChanged && <ChangeBook key={square.place} challengeId={id} place={square.place} onDone={() => popup.close()} />}
+              {square?.read && !square.isChanged && !isPast && <ChangeBook key={square.place} challengeId={id} place={square.place} onDone={() => popup.close()} />}
             </PopoverContent>
           );
         }}

@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFoundError, ValidationError } from "@/server/errors";
+import { ClosedYearError } from "@/server/notebook/notebook.rules";
 import { SERIES_PER_YEAR } from "@/server/series/series.rules";
 import { findUserBooks, listLibraryCovers } from "@/server/library/library.model";
 import { addSeries, bringUnfinished, chooseBooks, countUnfinished, editSeries, getTrackedSeries, listLibrary, removeSeries } from "@/server/series/series.service";
@@ -21,8 +22,13 @@ const maas = row("s2", "Sarah J. Maas", 4, 10);
 const details = { name: "Bridgerton", bookCount: 9 };
 const bridgerton = { ...details, books: [] };
 
+afterAll(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.setSystemTime("2026-06-15");
   vi.mocked(getJournalYears).mockResolvedValue([2025, 2026]);
   vi.mocked(model.listTrackedSeries).mockResolvedValue([potter, maas]);
 });
@@ -78,9 +84,9 @@ describe("addSeries", () => {
 
 describe("editSeries", () => {
   it("changes this reader's, which can keep its name", async () => {
-    vi.mocked(model.findTrackedSeries).mockResolvedValue({ year: 2025, bookCount: 7 });
+    vi.mocked(model.findTrackedSeries).mockResolvedValue({ year: 2026, bookCount: 7 });
     expect(await editSeries("user-1", "s1", { name: "harry potter", bookCount: 8 }, true)).toBe(1);
-    expect(model.listTrackedSeries).toHaveBeenCalledWith("user-1", 2025);
+    expect(model.listTrackedSeries).toHaveBeenCalledWith("user-1", 2026);
     expect(model.updateTrackedSeries).toHaveBeenCalledWith("user-1", "s1", { name: "harry potter", bookCount: 8 }, "tx");
     expect(model.lockTrackedSeries).toHaveBeenCalledWith("user-1", "s1", "tx");
   });
@@ -200,4 +206,14 @@ describe("last year's unfinished series", () => {
     await expect(bringUnfinished("user-1", 2030)).rejects.toThrow(NotFoundError);
     expect(model.createTrackedSeries).not.toHaveBeenCalled();
   });
+});
+
+it("only shows the series of a year that's over", async () => {
+  vi.mocked(model.findTrackedSeries).mockResolvedValue({ year: 2025, bookCount: 7 });
+  await expect(addSeries("user-1", 2025, bridgerton, true)).rejects.toThrow(ClosedYearError);
+  await expect(bringUnfinished("user-1", 2025)).rejects.toThrow(ClosedYearError);
+  await expect(editSeries("user-1", "s1", details, true)).rejects.toThrow(ClosedYearError);
+  await expect(chooseBooks("user-1", "s1", [], true)).rejects.toThrow(ClosedYearError);
+  await expect(removeSeries("user-1", "s1")).rejects.toThrow(ClosedYearError);
+  for (const change of [model.createTrackedSeries, model.updateTrackedSeries, model.replaceSeriesBooks, model.deleteTrackedSeries]) expect(change).not.toHaveBeenCalled();
 });

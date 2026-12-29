@@ -68,9 +68,6 @@ export type AuthorBreakdown = { authors: { name: string; count: number }[]; more
 // aren't in the total. `finished` counts the reads.
 export type PageTotal = { finished: number; pages: number; missing: ListedBook[] };
 
-// When a read started and ended, as stored.
-export type ReadSpan = { startedAt: Date | null; endedAt: Date | null };
-
 // A finished read as the mosaic colors it (11f), and the band of each detail: its
 // place in that detail's list, or null when it isn't known.
 export type MosaicRead = ReadDates & { pageCount: number | null; genre: string | null };
@@ -97,3 +94,13 @@ export type MosaicSquare = {
 
 // A year's mosaic, with the genres that have a color of their own.
 export type Mosaic = { genres: string[]; squares: MosaicSquare[] };
+
+// The finished reads of a year in each of its twelve months, and those with only the
+// year known, which are in none of them.
+export type FinishedYear = { year: number; months: number[]; undated: number };
+
+// A year's line on the chart by month, and how it's drawn. A month that hasn't come has no count.
+export type YearLine = { year: number; counts: (number | null)[]; color: string; dash?: string };
+
+// Where a line ends on the chart, in pixels, and where its year is written.
+export type LineEnd = { year: number; color: string; x: number; y: number; labelY: number };

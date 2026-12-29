@@ -26,12 +26,13 @@ import { StartBingo } from "./bingo/StartBingo";
 // year has it. The tropes ask for a genre first, and
 // can be started once for each (11g3). The bingo shows its card first (11g4), and
 // offers another once those started are full. Both have those started listed under their
-// line, which always stays (asked by the user).
+// line, which always stays (asked by the user). A past year only lists those it started.
 export const PickChallenge = ({
   year,
   challenges,
   tropeGenres,
-}: Readonly<{ year: number; challenges: Challenge[]; tropeGenres: TropeGenre[] }>) => {
+  isPast = false,
+}: Readonly<{ year: number; challenges: Challenge[]; tropeGenres: TropeGenre[]; isPast?: boolean }>) => {
   const router = useRouter();
   const [isStarting, startStarting] = useTransition();
   const start = ({ kind }: ChallengeInfo, genre?: string, ...bingo: BingoDeal[]) => {
@@ -70,6 +71,24 @@ export const PickChallenge = ({
       </ContentsLine>
     </p>
   );
+  if (isPast) {
+    return (
+      <ul className='mx-auto max-w-md'>
+        {CHALLENGES.filter(({ kind }) => isStarted(kind)).map(({ kind, name }) => (
+          <Fragment key={kind}>
+            {kind === "ALPHABET" ? (
+              linesOf(kind)
+            ) : (
+              <li>
+                <p className={cn(CONTENTS_LINE, "pointer-events-none")}>{name}</p>
+                {startedUnder(kind)}
+              </li>
+            )}
+          </Fragment>
+        ))}
+      </ul>
+    );
+  }
   const hasBingoToFill = challenges.some((one) => one.kind === "BINGO" && one.filled < one.squares.length);
   return (
     <ul className='mx-auto max-w-md'>

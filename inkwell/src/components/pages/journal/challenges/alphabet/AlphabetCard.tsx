@@ -60,7 +60,8 @@ const Title = ({
 // filled, they pop up one by one and end in fireworks, each time the page opens.
 export const AlphabetCard = ({
   challenge,
-}: Readonly<{ challenge: Challenge }>) => {
+  isPast,
+}: Readonly<{ challenge: Challenge; isPast?: boolean }>) => {
   const { id, look, squares, filled } = challenge;
   // One popup for all the letters.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
@@ -121,6 +122,7 @@ export const AlphabetCard = ({
                 <SquareInfo
                   challengeId={id}
                   square={square}
+                  isPast={isPast}
                   isCover={hasCovers}
                   nothing={`Nothing in your TBR starts with ${square.asks}.`}
                 />
