@@ -70,6 +70,11 @@ describe("the notebook's colors", () => {
     expect(contrast(`--matrix-text-${month}`, `--matrix-month-${month}`)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(["--card-paper", "--card-paper-aged"])("a library card's %s can be read, with its stamps", (paper) => {
+    for (const text of ["--foreground", "--muted-foreground", "--stamp-1", "--stamp-2", "--stamp-3"]) expect(contrast(text, paper)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("--star", paper)).toBeGreaterThanOrEqual(3);
+  });
+
   it.each([1, 2, 3])("stone %i can be read", (stone) => {
     expect(contrast("--foreground", `--stone-${stone}`)).toBeGreaterThanOrEqual(4.5);
   });

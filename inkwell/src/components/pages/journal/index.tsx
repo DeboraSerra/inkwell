@@ -1,12 +1,14 @@
 import { linesByPage, nearbyPages } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
 import { GRAVES_PER_PAGE } from "@/server/graveyard/graveyard.rules";
+import { READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
 import { isPastYear } from "@/server/notebook/notebook.rules";
 import { seriesPages } from "@/server/series/series.rules";
 import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
 import type { Challenge, TropeGenre } from "@/types/challenges.type";
 import type { MonthFavorite } from "@/types/favorites.type";
 import type { Grave } from "@/types/graveyard.type";
+import type { ListedRead } from "@/types/reading-list.type";
 import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import type { Matrix, YearFavorite } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
@@ -20,6 +22,7 @@ import { TropesChallenge } from "./challenges/tropes/TropesChallenge";
 import { Contents } from "./Contents";
 import { MonthFavorites } from "./favorites/MonthFavorites";
 import { Graveyard } from "./graveyard/Graveyard";
+import { ReadingList } from "./reading-list/ReadingList";
 import { MatrixPage } from "./matrix/MatrixPage";
 import { MosaicKey } from "./mosaic/MosaicKey";
 import { MosaicPage } from "./mosaic/MosaicPage";
@@ -58,6 +61,7 @@ const PageContent = ({
   thenVsNow,
   yearFavorites = [],
   graves = [],
+  readingList = [],
   isWide,
 }: Readonly<{
   year: number;
@@ -81,6 +85,7 @@ const PageContent = ({
   thenVsNow?: Comparison;
   yearFavorites?: YearFavorite[];
   graves?: Grave[];
+  readingList?: ListedRead[];
   isWide: boolean;
 }>) => {
   const isPast = isPastYear(year);
@@ -144,6 +149,9 @@ const PageContent = ({
       </>
     );
   }
+  if (page.section.slug === "reading-list") {
+    return <ReadingList year={year} reads={linesByPage(readingList, READS_PER_CARD)[page.number - 1] ?? []} card={page.number} total={readingList.length} />;
+  }
   if (page.section.slug === "graveyard") {
     return <Graveyard year={year} graves={linesByPage(graves, GRAVES_PER_PAGE)[page.number - 1] ?? []} />;
   }
@@ -178,6 +186,7 @@ export const Journal = ({
   thenVsNow,
   yearFavorites = [],
   graves = [],
+  readingList = [],
   isWide = false,
 }: Readonly<{
   year: number;
@@ -206,6 +215,7 @@ export const Journal = ({
   thenVsNow?: Comparison;
   yearFavorites?: YearFavorite[];
   graves?: Grave[];
+  readingList?: ListedRead[];
   isWide?: boolean;
 }>) => {
   const nearby = nearbyPages(pages, path);
@@ -238,6 +248,7 @@ export const Journal = ({
         thenVsNow={thenVsNow}
         yearFavorites={yearFavorites}
         graves={graves}
+        readingList={readingList}
         isWide={isWide}
       />,
     ]),

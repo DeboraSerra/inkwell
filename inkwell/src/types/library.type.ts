@@ -313,3 +313,11 @@ export type LibraryCatalogRow = NonNullable<Awaited<ReturnType<typeof libraryMod
 
 // A finished read and when it ended, to tell rereads apart.
 export type DatedRead = { id: string; endedAt: Date | null };
+
+// The dates of a read, as stored.
+export type StoredReadDates = {
+  startedAt: Date | null;
+  startedAtPrecision: DatePrecision;
+  endedAt: Date | null;
+  endedAtPrecision: DatePrecision;
+};

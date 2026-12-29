@@ -91,6 +91,9 @@
   --color-big-stone-900: #1a2b3c;
   --color-big-stone-950: #0b1d2d;
 
+  /* A typewriter's letters (11k). */
+  --font-typed: "American Typewriter", "Courier New", monospace;
+
   /* The reading tracker's shades (11e1), in even steps of the same blue. */
   --color-read-1: var(--color-big-stone-100);
   --color-read-2: color-mix(in oklab, var(--color-big-stone-400) 21%, var(--color-big-stone-100));
@@ -210,6 +213,15 @@
   --pencil: color-mix(in oklab, var(--color-abbey-600) 10%, var(--color-abbey-500));
   --shelf: var(--color-merino-700);
   --band: var(--color-anzac-200);
+  /* The reading list's library card and its stamps (11k). */
+  --card-paper: #fffaf0;
+  --card-paper-aged: #f8eed6;
+  --card-rule: #a33d2a;
+  --card-line: #8fb3cc;
+  --stamp-1: var(--color-anzac-700);
+  --stamp-2: var(--color-big-stone-500);
+  --stamp-3: var(--color-big-stone-800);
+  --star: #a8831f;
   /* The graveyard's stones and grass (11j). */
   --stone-1: #c9ccd0;
   --stone-2: #b9bec4;
@@ -321,6 +333,14 @@
     --notebook: min(100cqw, 72rem, max(56rem, (100svh - 10rem) * 1.5));
     --page-extra: calc((var(--notebook) - 56rem) * 2 / 3);
   }
+}
+
+/* A library card's paper (11k), a little stained. */
+@utility library-card {
+  background:
+    radial-gradient(circle at 88% 12%, #b98a4a26, transparent 28%),
+    radial-gradient(circle at 6% 94%, #b98a4a30, transparent 34%),
+    linear-gradient(var(--card-paper), var(--card-paper-aged));
 }
 
 /* A gravestone (11j): speckled, stained, lit from its left and dark at its foot. Its color is the

@@ -16,6 +16,14 @@ export function formatPartialDate({ date, precision }: PartialDate) {
   return precision === DatePrecision.MONTH ? month : `${date.getUTCDate()} ${month}`;
 }
 
+// "3 Jan", with the year only when it isn't the `year`, or "?" when it isn't known
+// (asked by the user).
+export function shortDate(date: Date | null, precision: DatePrecision, year: number) {
+  if (!date) return "?";
+  const text = formatPartialDate({ date, precision });
+  return precision === DatePrecision.YEAR || date.getUTCFullYear() !== year ? text : text.slice(0, -3);
+}
+
 function finishedLabel(started?: string, ended?: string) {
   if (started && ended) return `${started} – ${ended}`;
   if (ended) return `${ended}`;

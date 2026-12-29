@@ -1,4 +1,5 @@
-import type { DatedRead, OrderedRead } from "@/types/library.type";
+import { DatePrecision } from "@/generated/prisma/enums";
+import type { DatedRead, OrderedRead, StoredReadDates } from "@/types/library.type";
 // Which read is the latest: the most recent by its dates, not the most
 // recently entered, so a 2019 read added today doesn't replace the 2024 one.
 // Pure, so it's unit-tested without a database.
@@ -64,3 +65,22 @@ export function sortByLastFinished<T extends { id: string; addedAt: Date; readTh
   });
   return keyed.map(({ book }) => book);
 }
+
+// The last day a date can be, so one with only a month goes at that month's end.
+function lastDay(date: Date | null, precision: DatePrecision) {
+  if (!date) return Number.POSITIVE_INFINITY;
+  if (precision === DatePrecision.DAY) return date.getTime();
+  const [year, month] = [date.getUTCFullYear(), date.getUTCMonth()];
+  return precision === DatePrecision.MONTH ? Date.UTC(year, month + 1, 0) : Date.UTC(year, 12, 0);
+}
+
+// How much of its date is known, for reads that end on the same day.
+const PRECISIONS: DatePrecision[] = [DatePrecision.DAY, DatePrecision.MONTH, DatePrecision.YEAR];
+
+// By the day each read ended, and those with no date last.
+export const sortByEnd = <T extends StoredReadDates>(reads: readonly T[]): T[] =>
+  [...reads].sort((a, b) => {
+    const [first, second] = [lastDay(a.endedAt, a.endedAtPrecision), lastDay(b.endedAt, b.endedAtPrecision)];
+    if (first !== second) return first < second ? -1 : 1;
+    return PRECISIONS.indexOf(a.endedAtPrecision) - PRECISIONS.indexOf(b.endedAtPrecision);
+  });

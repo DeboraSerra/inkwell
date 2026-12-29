@@ -213,7 +213,7 @@ How the TBR grows and shrinks, month by month. Needs 11b. Question 8 first.
 - **Tests:** a book added and started in the same month, one that comes back, a removed one, and a month with nothing.
 - **Done when:** the last total is the number on the TBR shelf.
 
-**Outcome (2026-12-27):** ✅ built, drawn like a photo of the user's own page: a row of inked boxes for every month with an amber edge, and the names highlighted from below. The title is handwritten like every other, highlighted like the months (`isHighlighted`, the `highlighter` utility); the photo's typed label was a fix to the paper journal, not part of the design. Its strip of tape was drawn too, then taken off and kept for the themes (11m2), as asked by the user.
+**Outcome (2026-12-27):** ✅ built, drawn like a photo of the user's own page: a row of inked boxes for every month with an amber edge, and the names highlighted from below. The title is handwritten like every other, highlighted like the months (`isHighlighted`, the `highlighter` utility); the photo's typed label was a fix to the paper journal, not part of the design. Its strip of tape was drawn too, then taken off and kept for the themes (14f2), as asked by the user.
 
 - **When a book is added (question 8, answered by the user):** the month they got it, or the one it was added to Inkwell when that isn't known. A year alone isn't a month, so it counts as not known. The date is also passed over when it would have the book on the TBR twice, or gone before it came.
 - **Changed by the photo:** all twelve months are there, with empty boxes for those to come or before the recording. The year's totals were a sentence under the boxes, which the user then took off (2026-12-27), with 11c2's note on books in two formats.
@@ -743,7 +743,7 @@ Asked by the user on 2026-12-28: a page of the year's extremes, such as the fast
 - **Ties** go to the one finished first. The most read author's go by name, as on the dashboard.
 - **This year** counts up to today, so its records can still change.
 - **Choosing a book** opens its page.
-- **Look (chosen by the user from drawings):** a sticky note for each, two by two, in yellow, blue and orange (`--note-1` to `-3`, for 11m), slightly tilted.
+- **Look (chosen by the user from drawings):** a sticky note for each, two by two, in yellow, blue and orange (`--note-1` to `-3`, for the themes, 14f), slightly tilted.
 - **Tests:** partial dates, the same day, a reread, ties, one book only, no page counts, no progress logged, an acquired date after the start, and a year with nothing.
 - **Done when:** every record shown can be checked against the books' own pages and the dashboard.
 - **Outcome (2026-12-28):** ✅ built. `stats.service.getYearRecords` and `year-records.rules.ts` find the records, `lib/record-notes.ts` writes them and `statistics/RecordNotes.tsx` draws the notes. Pages in a day come from the exact percentages logged, not the rounded ones shown elsewhere (`progress.rules.readingDays` takes the rounding). A book first logged halfway counts all of it on that day, as in the reading tracker. No migration.
@@ -770,7 +770,7 @@ Asked by the user on 2026-12-28: the books given up on in the year, each with it
 - **Empty:** a year with none says so, kindly.
 - **Tests:** another reader's reads, partial dates, no sessions, a book given up on twice, page breaks, and none.
 - **Done when:** every DNF read that ended in the year has its grave.
-- **Outcome (2026-12-28):** ✅ built, in `src/server/graveyard/` and `journal/graveyard/`. The whole stone was the link to the book's page until 11j2. The year is only written in a date when it isn't the notebook's. The stones' and grass's colors are tokens (`--stone-*`, `--grass-*`) for 11m. No migration.
+- **Outcome (2026-12-28):** ✅ built, in `src/server/graveyard/` and `journal/graveyard/`. The whole stone was the link to the book's page until 11j2. The year is only written in a date when it isn't the notebook's. The stones' and grass's colors are tokens (`--stone-*`, `--grass-*`) for the themes (14f). No migration.
 
 ### 11j2 — The epitaph
 
@@ -798,48 +798,22 @@ The year's finished reads as a list, as in a paper journal. DNF books aren't in 
 - **Order:** by the day finished. A read with only a month goes at the end of that month, and one with only a year at the end of the list. A reread has its own line.
 - **On phones** each line folds in two: title, then author and dates.
 - **Data:** `stats.model.listFinishedReads` extended.
-- **Choosing a line** opens the book's page, with the whole line as the target. Its stars and its review come with 11.2h.
+- **Choosing a line** opens the book's page, with the whole line as the target. Its review comes with 11.2h.
+- **Rating (asked by the user on 2026-12-28):** each read shows stars. There are no ratings until 11.2b, so they're dummy stars until 11.2h puts the real ones in.
 - **Tests:** the order with partial dates, rereads, and page breaks.
 - **Done when:** its number of lines is the year's finished count on the dashboard.
+- **Look (chosen by the user from drawings, 2026-12-28):** a library's borrowing card on each page, for eight reads, with its number and the year's total. The day finished is stamped in one of three inks from the palette (gold, blue and navy; asked by the user), with the start date under it.
+- **Outcome (2026-12-28):** ✅ built, in `src/server/reading-list/` and `journal/reading-list/`, with its own query (`reading-list.model.ts`), since `stats.model.listFinishedReads` leaves out reads with only a year. The stars are made up from the read's id (`dummyRating`), as the user chose, and aren't read out by screen readers: **don't deploy them to other readers without knowing they're made up.** `sortByEnd` and `shortDate`, shared with the graveyard, moved to `server/library/`. The card's colors are tokens (`--card-*`, `--stamp-*`, `--star`). No migration.
 
 ## 11m — Themes
 
-Different looks for the notebook, asked by the user on 2026-12-27. Question 16 first. A theme changes how the notebook looks, never what's in it or where it is. Last before closing, so every section exists to be checked in each one.
-
-### 11m1 — What a theme is
-
-- **Build:** `src/lib/journal-themes.ts`: the list of themes, each with a name, its cover (color, spine, band, text), its paper (color, pattern and its color), its font and its colors for text, accents and charts. Today's look is the first one, and the default.
-- **How:** each theme is a set of the tokens `.notebook` already has in `globals.css`, chosen with `data-theme` on the notebook. `Cover.tsx` takes its colors from tokens too, instead of naming them. No section's code knows about themes.
-- **The matrix (11h4)** already takes its colors from `--matrix-month-1` to `-12`, with `--matrix-text-*` for the names on them, so another palette only sets those. The user chose shades of one color with this in mind.
-- **What must follow it:** anything built with a fixed color since 11a, such as the mosaic's bands, the tracker's segments, and later the collage's papers (11.2k). Those that carry a meaning keep it in every theme.
-- **Tests:** `paper-contrast.test.ts` run over every theme and its cover: 4.5:1 for text, 3:1 for large text, borders and charts.
-- **Done when:** the notebook looks exactly as before, with all of its colors coming from the theme.
-
-### 11m2 — The themes
-
-- **Build:** the themes answered in question 16, one at a time, each shown to the user before the next.
-- **Papers:** dotted, lined, squared or plain, in CSS with no images. Lines sit under the writing.
-- **Tape (asked by the user on 2026-12-27):** the night-sky strip down a page's outer side, as in their journal, comes back here. The drawing is in [journal-tape.tsx](journal-tape.tsx), ready to use: it needs the page's text and year moved in from that side.
-- **Fonts:** loaded only for the theme in use. Each is checked with accents, numbers and long reviews, and has its own size, since handwriting runs small.
-- **Looked at** with every section in it, at 320, 390 and 1280.
-- **Tests:** each theme has every token, and the mosaic's and charts' neighbors can still be told apart.
-- **Done when:** the user likes each theme on their phone and laptop.
-
-### 11m3 — Choosing one
-
-- **Build:** the theme picker, from the cover's pencil: a small cover and page for each theme, seen on the notebook at once, kept with Save and undone with Cancel.
-- **Data:** `Notebook.theme`, a name, or empty for the default, in a migration that only adds. Each year has its own, or as answered in question 16. A name that no longer exists shows the default.
-- **Also in the sidebar:** the small notebooks of the narrow sidebar take their theme's color.
-- **Accessibility:** a group of radio buttons, each named in words and marked with more than color.
-- **Later plans:** Phase 15 may keep some themes for a paid plan, so a locked one can be shown disabled, as the dashboard's sections are (`plan.rules.ts`).
-- **Tests:** a theme that doesn't exist refused, Cancel, another year's theme left alone, and the cover, pages and page turn all in the same theme.
-- **Done when:** two years' notebooks can look different, and still do after a reload.
+Moved to the mobile app's phase, as [14f](phase-14-mobile-app.md#14f--the-notebooks-themes) (asked by the user on 2026-12-28).
 
 ## 11n — Closing
 
 ### 11n1 — Browser tests
 
-- **Build:** `e2e/journal.spec.ts`: every page with a library and for a new reader, on desktop and phone, with axe, the keyboard, and reduced motion. Axe runs in every theme.
+- **Build:** `e2e/journal.spec.ts`: every page with a library and for a new reader, on desktop and phone, with axe, the keyboard, and reduced motion.
 - **Also:** 320px, 200% zoom, a past year, and the library given picks and a matrix in the test setup.
 - **Done when:** `npm run test:a11y` passes with the journal in it.
 
@@ -889,7 +863,7 @@ Asked when their step starts.
 13. **Book matrix (11h):** what is the second kind, A to L, for: any 12 books the reader picks (recommended), or something specific, such as a season? How many can a year have?
 14. **Mosaic genres (11f):** the app has 28 genres and the key 9, and LGBT isn't one of the app's. A color for each of the reader's most read genres with one for "Other" (recommended), a color for all 28, or the reader picks which genres have one? And is LGBT added to the app's genres? **Answered (2026-12-28): the genres are picked from the owned books, the colors don't have to match the photo, and LGBT isn't added.**
 15. **Mosaic size (11f):** past the goal, do extra squares appear (recommended)? With no yearly goal, does the page ask for one (recommended) or show only the finished books? **Answered (2026-12-28): the mosaic isn't related to goals. It's a whole page of squares, with a second page once its first square can be filled.**
-16. **Themes (11m):** which looks: a few ready-made ones (recommended: today's, a dark one, a plain lined one and a floral or pastel one), or can the reader also mix their own cover color, paper and font? Is the theme chosen for each year (recommended) or for all notebooks at once?
+16. **Themes:** moved with their steps to [Phase 14](phase-14-mobile-app.md#14f--the-notebooks-themes).
 17. **Notes on a day (11e3):** dropped on 2026-12-28.
 
 ### Answered (2026-12-26)

@@ -85,7 +85,7 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
 
 ## 11.2h — From the reading list
 
-- **Build:** each line of the reading list (11k) shows its stars, and choosing it turns the notebook to that review, and Back returns to the same page with the focus on that line.
+- **Build:** each line of the reading list (11k) shows its real stars, in place of the made-up ones it has had since 11k1 (`dummyRating` in `reading-list.rules.ts`, to remove, and `Stars.tsx`, to read out), and choosing it turns the notebook to that review, and Back returns to the same page with the focus on that line.
 - **The whole line is the target,** with the title as the link's name.
 - **Tests:** no stars yet, a line on a further page, Back, and the keyboard.
 - **Done when:** the list can be read review by review, going back each time without losing the place.
@@ -162,7 +162,7 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
 
 ## 11.2q — Closing
 
-- **Build:** `e2e/journal.spec.ts` with ratings, quotes and a collage in the test setup: every review page with axe, the keyboard, 320px and every theme.
+- **Build:** `e2e/journal.spec.ts` with ratings, quotes and a collage in the test setup: every review page with axe, the keyboard and 320px.
 - **On the user's phone:** a review, a collage and a photo.
 - **Then** the plan, its README and `AGENTS.md` are updated, with the Supabase migrations to apply before the deploy, and the phase is closed.
 - **Done when:** a finished book can be rated and reviewed, and is reached from the reading list, and all checks pass.

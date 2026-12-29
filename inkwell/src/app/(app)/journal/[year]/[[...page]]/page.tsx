@@ -17,6 +17,8 @@ import { getTrackerDays } from "@/server/journal/journal.service";
 import { getMatrix, getYearFavorites } from "@/server/matrix/matrix.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { describeJournals, getCoverMessage } from "@/server/notebook/notebook.service";
+import { readingListPageCount } from "@/server/reading-list/reading-list.rules";
+import { getReadingList } from "@/server/reading-list/reading-list.service";
 import { SERIES_PER_YEAR, seriesPages } from "@/server/series/series.rules";
 import {
   countUnfinished,
@@ -74,6 +76,7 @@ const open = async (params: JournalRouteProps["params"]) => {
     series: seriesCount,
     mosaic: mosaicPageCount(finished),
     graveyard: graveyardPageCount(graves.length),
+    "reading-list": readingListPageCount(finished),
   });
   return {
     user,
@@ -157,6 +160,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
     yearRecords,
     thenVsNow,
     yearFavorites,
+    readingList,
   ] = await Promise.all([
       nearby.some(({ isCover }) => isCover)
         ? getCoverMessage(user.id, known)
@@ -200,6 +204,9 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       nearby.some(({ section }) => section?.slug === "statistics")
         ? getYearFavorites(user.id, [known - 1, known])
         : undefined,
+      nearby.some(({ section }) => section?.slug === "reading-list")
+        ? getReadingList(user.id, known)
+        : undefined,
     ]);
   return (
     <Journal
@@ -225,6 +232,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
       thenVsNow={thenVsNow}
       yearFavorites={yearFavorites}
       graves={graves}
+      readingList={readingList}
       isWide={isWide}
     />
   );

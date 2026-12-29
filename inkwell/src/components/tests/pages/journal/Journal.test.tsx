@@ -6,6 +6,7 @@ import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...p
 import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
 import { getGraves } from "@/server/graveyard/graveyard.service";
+import { getReadingList } from "@/server/reading-list/reading-list.service";
 import { getMatrix, getYearFavorites } from "@/server/matrix/matrix.service";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { getChallenges, getStartedCards } from "@/server/challenges/challenge.service";
@@ -38,6 +39,7 @@ vi.mock("@/server/challenges/challenge.controller", () => ({}));
 vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
 vi.mock("@/server/graveyard/graveyard.controller", () => ({ saveEpitaph: vi.fn() }));
 vi.mock("@/server/graveyard/graveyard.service", () => ({ getGraves: vi.fn() }));
+vi.mock("@/server/reading-list/reading-list.service", () => ({ getReadingList: vi.fn() }));
 vi.mock("@/server/matrix/matrix.service", () => ({ getMatrix: vi.fn(), getYearFavorites: vi.fn() }));
 vi.mock("@/server/matrix/matrix.controller", () => ({ chooseBook: vi.fn() }));
 vi.mock("@/server/favorites/favorites.controller", () => ({ pickMonthBook: vi.fn() }));
@@ -88,6 +90,7 @@ beforeEach(() => {
   vi.mocked(getBooksAdded).mockResolvedValue([{ year: 2026, total: 1, formats: { EBOOK: 1, PHYSICAL: 0, AUDIO: 0 } }]);
   vi.mocked(getYearFavorites).mockResolvedValue([]);
   vi.mocked(getGraves).mockResolvedValue([]);
+  vi.mocked(getReadingList).mockResolvedValue([]);
   vi.mocked(getYearRecords).mockResolvedValue({ ...yearRecords([], [], 2026), pagesPerDay: 38 });
   vi.mocked(getThenVsNow).mockResolvedValue({
     books: { now: 2, before: 1, whole: 3 },
@@ -380,6 +383,16 @@ describe("the journal", () => {
     await show("2026", "reviews");
     expect(papers()).toEqual(["Reading list", "Book reviews"]);
     expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
+  });
+
+  it("has a library card for every eight finished reads", async () => {
+    vi.mocked(getFinishedCount).mockResolvedValue(9);
+    vi.mocked(getReadingList).mockResolvedValue(Array.from({ length: 9 }, (_, index) => ({ id: `r${index}`, bookId: `b${index}`, title: `Book ${index}`, authors: ["Ann"], started: null, finished: "3 Jan", rating: 8 })));
+    await show("2026", "reading-list", "2");
+    expect(getReadingList).toHaveBeenCalledWith("user-1", 2026);
+    expect(screen.getByText("Card no. 2").parentElement?.textContent).toContain("9 books");
+    expect(within(screen.getByRole("list", { name: "Finished books" })).getAllByRole("link").map((line) => line.getAttribute("href"))).toEqual(["/books/b8"]);
+    await expect(JournalPage(props("2026", "reading-list", "3"))).rejects.toThrow();
   });
 
   it("has as many graveyard pages as the graves take", async () => {
