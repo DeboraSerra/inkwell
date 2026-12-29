@@ -8,10 +8,11 @@ import { sortReads } from "@/server/library/read-order.rules";
 import { booksAdded } from "./books-added.rules";
 import { mosaicBands, mosaicGenres } from "./mosaic.rules";
 import * as statsModel from "./stats.model";
-import type { AddedYear, AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FinishedYear, FormatBreakdown, GenreBreakdown, MonthDates, Mosaic, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, ThenVsNow, YearNumbers, YearProgress } from "@/types/stats.type";
+import type { AddedYear, AuthorBreakdown, CurrentlyReadingList, FinishedMonth, FinishedYear, FormatBreakdown, GenreBreakdown, MonthDates, Mosaic, PageTotal, ReadingMonth, ReadingStreak, RecentProgress, ThenVsNow, YearNumbers, YearProgress, YearRecords } from "@/types/stats.type";
 import { authorBreakdown, bestStreak, calendarDays, dayText, finishedByMonth, finishedByYear, firstLogYear, formatBreakdown, genreBreakdown, journalYears, latestStreak, pageTotal, sortByLatestStart, yearOptions } from "./stats.rules";
 import { comparedReads, thenVsNow } from "./then-vs-now.rules";
 import { yearNumbers } from "./year-numbers.rules";
+import { yearRecords } from "./year-records.rules";
 
 // How many books the dashboard's "Currently reading" shows; "See all" opens the shelf.
 const READING_NOW_LIMIT = 6;
@@ -243,4 +244,26 @@ export async function getThenVsNow(userId: string, year: number, now = new Date(
     genre: cardGenre(userBook),
   }));
   return thenVsNow(comparedReads(reads, year, now));
+}
+
+// A year's fastest read, longest book and the like (11i8), the reader's own details over the
+// catalog's.
+export async function getYearRecords(userId: string, year: number): Promise<YearRecords> {
+  const { startDate, endDate } = goalYear(year);
+  const [reads, books] = await Promise.all([
+    statsModel.listRecordReads(userId, startDate, endDate),
+    statsModel.listRecordBooks(userId, startDate, endDate),
+  ]);
+  return yearRecords(
+    reads.map(({ id, userBook, ...read }) => ({
+      ...read,
+      ...pagesOf(userBook),
+      authors: userBook.authors.length ? userBook.authors : userBook.book.authors,
+      acquiredAt: userBook.acquiredAt,
+      acquiredAtPrecision: userBook.acquiredAtPrecision,
+      otherReads: userBook.readThroughs.filter((other) => other.id !== id),
+    })),
+    books.map(({ sessions, ...userBook }) => ({ ...pagesOf(userBook), sessions })),
+    year,
+  );
 }

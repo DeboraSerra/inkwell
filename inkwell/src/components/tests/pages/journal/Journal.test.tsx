@@ -15,7 +15,8 @@ import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { describeJournals, getCoverMessage } from "@/server/notebook/notebook.service";
 import { countUnfinished, getTrackedSeries } from "@/server/series/series.service";
-import { getBooksAdded, getThenVsNow, getFinishedCount, getFinishedYears, getJournalYears, getMosaic, getYearNumbers } from "@/server/stats/stats.service";
+import { getBooksAdded, getThenVsNow, getFinishedCount, getFinishedYears, getJournalYears, getMosaic, getYearNumbers, getYearRecords } from "@/server/stats/stats.service";
+import { yearRecords } from "@/server/stats/year-records.rules";
 import { getTbrYears } from "@/server/tbr/tbr.service";
 import { expectAccessible } from "../../a11y";
 
@@ -30,7 +31,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
-vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedCount: vi.fn(), getFinishedYears: vi.fn(), getMosaic: vi.fn(), getYearNumbers: vi.fn(), getBooksAdded: vi.fn(), getThenVsNow: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedCount: vi.fn(), getFinishedYears: vi.fn(), getMosaic: vi.fn(), getYearNumbers: vi.fn(), getBooksAdded: vi.fn(), getThenVsNow: vi.fn(), getYearRecords: vi.fn() }));
 vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedCards: vi.fn(), getTropeGenres: vi.fn() }));
 vi.mock("@/server/challenges/challenge.controller", () => ({}));
 vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
@@ -83,6 +84,7 @@ beforeEach(() => {
   vi.mocked(getFinishedYears).mockResolvedValue([]);
   vi.mocked(getBooksAdded).mockResolvedValue([{ year: 2026, total: 1, formats: { EBOOK: 1, PHYSICAL: 0, AUDIO: 0 } }]);
   vi.mocked(getYearFavorites).mockResolvedValue([]);
+  vi.mocked(getYearRecords).mockResolvedValue({ ...yearRecords([], [], 2026), pagesPerDay: 38 });
   vi.mocked(getThenVsNow).mockResolvedValue({
     books: { now: 2, before: 1, whole: 3 },
     pages: { now: 500, before: 300, whole: 900 },
@@ -341,7 +343,8 @@ describe("the journal", () => {
       ["Books by month 14", "/journal/2026/statistics/2"],
       ["The year in numbers 15", "/journal/2026/statistics/3"],
       ["Books added 16", "/journal/2026/statistics/4"],
-      ["Then vs now 17", "/journal/2026/statistics/5"],
+      ["The year's records 17", "/journal/2026/statistics/5"],
+      ["Then vs now 18", "/journal/2026/statistics/6"],
     ]);
     expect(screen.queryByRole("button", { name: "All statistics" })).toBeNull();
     await expectAccessible();
@@ -355,15 +358,21 @@ describe("the journal", () => {
     await expectAccessible();
     numbers.unmount();
     const compared = await show("2026", "statistics", "4");
-    expect(papers()).toEqual(["Books added", "Then vs now"]);
+    expect(papers()).toEqual(["Books added", "The year's records"]);
     expect(screen.getByRole("list", { name: "Years" })).toBeTruthy();
+    expect(getYearRecords).toHaveBeenCalledWith("user-1", 2026);
+    expect(screen.getByRole("list", { name: "Records" })).toBeTruthy();
+    await expectAccessible();
+    compared.unmount();
+    const last = await show("2026", "statistics", "6");
+    expect(papers()).toEqual(["Then vs now", "Reading list"]);
     expect(getThenVsNow).toHaveBeenCalledWith("user-1", 2026);
     expect(getYearFavorites).toHaveBeenCalledWith("user-1", [2025, 2026]);
     expect(screen.getByRole("list", { name: "Books and pages" })).toBeTruthy();
     await expectAccessible();
-    compared.unmount();
+    last.unmount();
     await show("2026", "reviews");
-    expect(papers()).toEqual(["Reading list", "Book reviews"]);
+    expect(papers()).toEqual(["Book reviews"]);
     expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
   });
 

@@ -59,8 +59,8 @@ export const shownPercent = (percent: number) => (percent < 100 ? Math.min(whole
 // day before it did, within the same read, so a reread starts from zero. Going
 // back (a correction) counts as nothing read rather than less. Each read's day
 // is rounded down before they're added up, so a total is always the sum of the
-// percentages shown (the user's choice).
-export function readingDays(sessions: readonly SessionPosition[]): ReadingDay[] {
+// percentages shown (the user's choice), unless another `round` is given.
+export function readingDays(sessions: readonly SessionPosition[], round = wholePercent): ReadingDay[] {
   const ordered = [...sessions].sort(
     (a, b) => a.date.getTime() - b.date.getTime() || a.createdAt.getTime() - b.createdAt.getTime(),
   );
@@ -75,7 +75,7 @@ export function readingDays(sessions: readonly SessionPosition[]): ReadingDay[] 
     let before = 0;
     for (const [day, percent] of ends) {
       const sum = days.get(day) ?? null;
-      days.set(day, percent > before ? (sum ?? 0) + wholePercent(percent - before) : sum);
+      days.set(day, percent > before ? (sum ?? 0) + round(percent - before) : sum);
       before = percent;
     }
   }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
-import { getAuthorBreakdown, getBestStreak, getBooksAdded, getDashboardYears, getFinishedByMonth, getFinishedCount, getFinishedYears, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getThenVsNow, getYearNumbers, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
+import { getAuthorBreakdown, getBestStreak, getBooksAdded, getDashboardYears, getFinishedByMonth, getFinishedCount, getFinishedYears, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getThenVsNow, getYearRecords, getYearNumbers, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
@@ -392,5 +392,34 @@ describe("getFinishedYears", () => {
       { year: 2020, months: none, undated: 1 },
     ]);
     expect(model.listFinishedDates).toHaveBeenCalledWith("user-1");
+  });
+});
+
+describe("getYearRecords", () => {
+  it("compares this reader's reads and progress, their own details over the catalog's", async () => {
+    const day = (text: string) => new Date(text);
+    const own = { id: "own", coverUrl: "https://own", pageCount: 300, book: { title: "Emma", coverUrl: null, pageCount: 200, authors: ["Catalog"] } };
+    const dates = { startedAt: day("2026-02-01"), startedAtPrecision: "DAY" as const, endedAt: day("2026-02-03"), endedAtPrecision: "DAY" as const };
+    const userBook = { ...own, authors: ["Reader"], acquiredAt: day("2026-01-30"), acquiredAtPrecision: "DAY" as const };
+    const self = (id: string) => ({ id, startedAt: dates.startedAt, endedAt: dates.endedAt });
+    model.listRecordReads.mockResolvedValue([
+      { id: "r1", ...dates, userBook: { ...userBook, readThroughs: [self("r1")] } },
+      { id: "r2", ...dates, userBook: { ...userBook, readThroughs: [self("r2")] } },
+    ]);
+    model.listRecordBooks.mockResolvedValue([{ ...own, sessions: [{ readThroughId: "r1", date: day("2026-02-02"), percent: 50, createdAt: day("2026-02-02") }] }]);
+    const book = { id: "own", title: "Emma", coverUrl: "https://own" };
+    expect(await getYearRecords("user-1", 2026)).toEqual({
+      fastest: { book, days: 3 },
+      longest: null,
+      longestBook: { book, pages: 300 },
+      wait: { book, days: 2 },
+      biggestDay: { book, day: "2026-02-02", pages: 150 },
+      busiestMonth: { month: 1, books: 2 },
+      author: { name: "Reader", books: 2 },
+      pagesPerDay: 150,
+    });
+    for (const list of [model.listRecordReads, model.listRecordBooks]) {
+      expect(list).toHaveBeenCalledWith("user-1", day("2026-01-01"), day("2026-12-31"));
+    }
   });
 });

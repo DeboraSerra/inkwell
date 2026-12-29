@@ -145,6 +145,16 @@ describe("stats.model", () => {
     expect(calls[0].args.where).toEqual({ userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } });
   });
 
+  it("lists only this reader's finished reads, and books with progress, for the year's records", async () => {
+    const [from, to] = [new Date("2026-01-01"), new Date("2026-12-31")];
+    await model.listRecordReads("user-1", from, to);
+    await model.listRecordBooks("user-1", from, to);
+    expect(calls.map(({ args }) => args.where)).toEqual([
+      { userBook: { userId: "user-1" }, outcome: "FINISHED", endedAt: { gte: from, lte: to } },
+      { userId: "user-1", sessions: { some: { date: { gte: from, lte: to } } } },
+    ]);
+  });
+
   it("finds only this reader's first finished read", async () => {
     await model.findFirstFinished("user-1");
     expect(calls[0].method).toBe("findFirst");

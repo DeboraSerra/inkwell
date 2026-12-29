@@ -210,6 +210,10 @@
   --pencil: color-mix(in oklab, var(--color-abbey-600) 10%, var(--color-abbey-500));
   --shelf: var(--color-merino-700);
   --band: var(--color-anzac-200);
+  /* Sticky notes (11i8). */
+  --note-1: #f3dc7a;
+  --note-2: #b9d6e8;
+  --note-3: #eec39a;
   /* The matrix's months (11h4), from light to dark in one color, each with its text's.
      There's a jump in the middle, where neither text could be read. */
   --matrix-month-1: var(--color-big-stone-100);

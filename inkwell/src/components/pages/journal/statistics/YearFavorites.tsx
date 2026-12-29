@@ -26,10 +26,9 @@ const Favorite = ({
       <>
         <BookCover
           src={favorite.coverUrl}
-          title={favorite.title}
-          className='h-15 w-10 shadow-md @xs:h-18 @xs:w-12'
-          width={48}
-          height={72}
+          className='h-16.5 w-11 shadow-md @xs:h-18.75 @xs:w-12.5 @4xl:h-22.5 @4xl:w-15'
+          width={60}
+          height={90}
         />
         <span
           className={cn(
@@ -48,7 +47,7 @@ const Favorite = ({
             {favorite.authors.join(", ")}
           </span>{" "}
           <span className='truncate'>{favorite.genre}</span>{" "}
-          <span className='line-clamp-2 @xs:line-clamp-1'>{favorite.trope}</span>
+          <span className='line-clamp-2 @xs:line-clamp-1 @4xl:line-clamp-2'>{favorite.trope}</span>
         </span>
       </>
     ) : (

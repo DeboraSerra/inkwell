@@ -717,45 +717,36 @@ Asked by the user on 2026-12-28: a spread that counts the year, month by month.
 - **Asked by the user on 2026-12-28:** the favorite of this year and the year before, with its cover, title, author, genre and trope, on "Then vs now" itself, only when there is one. Chosen from three drawings: at the end of the page, the covers meeting in the middle.
 - **A year's favorite is its matrix's winner,** by the same rule as the fireworks (`matrix.rules.hasWinner`): every pair chosen, and every month with a book or the year over (kept so by the user). So this year's shows only once it's final.
 - **Outcome (2026-12-28):** ✅ built. `matrix.service.getYearFavorites` and `statistics/YearFavorites.tsx`. With a book to show, the rest of the page gets a little smaller so it all still fits; without one, the page is as before. A year without one says "Not decided yet" or "None chosen".
+- **Changed by the user (2026-12-28):** the piles are shorter, 9rem at most instead of 14, to leave more room for the rest, which has more space between its sections and bigger covers. A cover with no picture has no title on it, since it's beside it.
 
 ### 11i8 — The year's records
 
 Asked by the user on 2026-12-28: a page of the year's extremes, such as the fastest read, the longest read and the longest book. In the notebook it's after "Books added" and before "Then vs now", which stays last.
 
-**The records.** The first three are the user's, the others are proposed:
+**The records** (the first three, and the average, are the user's; chosen by them on 2026-12-28):
 
 | Record | What it is | Needs |
 |---|---|---|
 | Fastest read | the fewest days from start to finish | both days known |
 | Longest read | the most days from start to finish | both days known |
 | Longest book | the most pages | a page count |
-| Shortest book | the fewest pages | a page count |
-| Longest audiobook | the most hours | the audiobook's length |
-| Longest wait | the most days between getting a book and starting it | the day it was acquired, and the day started |
-| Biggest reading day | the most pages read in one day, with the day and its books | logged progress, and page counts |
+| Longest wait | the most days between getting a book and first starting it | the day it was acquired, and the day started |
+| Biggest day | the most pages read in one day, with the day and its most read book | logged progress, and page counts |
 | Busiest month | the most books finished, with the month | the month finished |
-| Longest gap | the most days between finishing one book and the next | the days finished |
-| First and last book | the first and last finished in the year | the days finished |
 | Most read author | the most finished books, 2 or more, as on the dashboard | nothing |
-| On average | days for a book, and pages in a book | the same as the first four |
+| Average day | pages a day, over the days read | logged progress, and page counts |
 
-- **Left out:** the oldest book, since the year stored is the edition's, not when the book was first published ([Phase 11.2](phase-11-2-reviews.md) adds that one). The best streak is already on the reading calendar. The highest rated waits for the ratings of 11.2.
-- **Which reads:** those finished in the year, rereads included. DNF books are in the graveyard (11j).
+- **Not chosen:** shortest book, longest audiobook, longest gap, first and last book, and averages per book. The oldest book was left out since the year stored is the edition's, not when the book was first published ([Phase 11.2](phase-11-2-reviews.md) adds that one). The best streak is already on the reading calendar. The highest rated waits for the ratings of 11.2.
+- **Which reads:** those finished in the year, rereads included. DNF books are in the graveyard (11j). The two about pages in a day count all the progress logged in the year, whatever became of the book.
 - **Days** count the first and the last, as in the reading mosaic, so a book started and finished on the same day took 1 day.
-- **Nothing is guessed:** a read missing what a record needs isn't in it, and a record nobody has is left out rather than shown empty. A record and its opposite need two different books.
-- **Ties** go to the one finished first.
-- **This year** counts up to today, so its records can still change, and "Last book" waits for the year to end.
+- **Nothing is guessed:** a read missing what a record needs isn't in it, and a record nobody has is left out rather than shown empty. With one read, or all as long, there's no longest read. A reread has no wait.
+- **Ties** go to the one finished first. The most read author's go by name, as on the dashboard.
+- **This year** counts up to today, so its records can still change.
 - **Choosing a book** opens its page.
-- **Data:** nothing stored, no migration. Pure rules in `stats/year-records.rules.ts`, and `stats.service.getYearRecords` with one query for the reads and one for the progress.
-- **Fits** on one page at 320px with no scrolling, with "All statistics" in the corner. The section's list gets its line.
+- **Look (chosen by the user from drawings):** a sticky note for each, two by two, in yellow, blue and orange (`--note-1` to `-3`, for 11m), slightly tilted.
 - **Tests:** partial dates, the same day, a reread, ties, one book only, no page counts, no progress logged, an acquired date after the start, and a year with nothing.
 - **Done when:** every record shown can be checked against the books' own pages and the dashboard.
-
-Asked when it starts:
-
-1. Which of the proposed records stay? All twelve are too many for one phone page. Recommended: the user's three, shortest book, longest wait, biggest reading day, busiest month and most read author.
-2. Is the fastest read the one with the fewest days (recommended, easy to check), or the most pages a day, so a short book doesn't always win?
-3. Its look, from mocks.
+- **Outcome (2026-12-28):** ✅ built. `stats.service.getYearRecords` and `year-records.rules.ts` find the records, `lib/record-notes.ts` writes them and `statistics/RecordNotes.tsx` draws the notes. Pages in a day come from the exact percentages logged, not the rounded ones shown elsewhere (`progress.rules.readingDays` takes the rounding). A book first logged halfway counts all of it on that day, as in the reading tracker. No migration.
 
 ## 11j — DNF graveyard
 

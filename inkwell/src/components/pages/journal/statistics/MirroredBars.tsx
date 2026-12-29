@@ -3,7 +3,7 @@ import { cn } from "cn";
 
 // The heading of a comparison, and how it is with less room.
 export const BARS_TITLE = "mt-2 mb-1 border-b text-center text-lg leading-5.5 font-bold";
-export const BARS_TITLE_TIGHT = "mt-1 mb-0.5 text-base leading-4.5";
+export const BARS_TITLE_TIGHT = "mt-2 mb-0.5 text-base leading-4.5 @4xl:mt-3";
 
 const Side = ({
   count,

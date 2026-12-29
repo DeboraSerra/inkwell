@@ -3,7 +3,7 @@ import type { BookFormat, DatePrecision } from "@/generated/prisma/enums";
 import type { ReadDates } from "./dates.type";
 import type { DatedRead } from "./library.type";
 import type { YearGoals } from "./goals.type";
-import type { TrackedBook } from "./journal.type";
+import type { SessionPosition, TrackedBook } from "./journal.type";
 
 // A book on the dashboard's "Currently reading": the reader's details over the
 // catalog's, with how far into it they are (9a1).
@@ -161,3 +161,36 @@ export type ThenVsNow = {
 
 // A line of the mirrored bars.
 export type ComparedBar = { name: string; now: number; before: number };
+
+// A finished read as the year's records see it (11i8), with the other reads of its book.
+export type RecordRead = {
+  startedAt: Date | null;
+  startedAtPrecision: DatePrecision;
+  endedAt: Date | null;
+  endedAtPrecision: DatePrecision;
+  acquiredAt: Date | null;
+  acquiredAtPrecision: DatePrecision;
+  book: ListedBook;
+  pageCount: number | null;
+  authors: string[];
+  otherReads: { startedAt: Date | null; endedAt: Date | null }[];
+};
+
+// A book with progress logged in the year, and all of it up to the year's end.
+export type RecordBook = { book: ListedBook; pageCount: number | null; sessions: SessionPosition[] };
+
+// The year's records, null for those nobody has. The month is from 0.
+export type YearRecords = {
+  fastest: { book: ListedBook; days: number } | null;
+  longest: { book: ListedBook; days: number } | null;
+  longestBook: { book: ListedBook; pages: number } | null;
+  wait: { book: ListedBook; days: number } | null;
+  biggestDay: { book: ListedBook; day: string; pages: number } | null;
+  busiestMonth: { month: number; books: number } | null;
+  author: { name: string; books: number } | null;
+  // On the days with progress logged.
+  pagesPerDay: number | null;
+};
+
+// A record as it's written on its note.
+export type RecordNote = { name: string; value: string; book?: ListedBook; detail?: string };

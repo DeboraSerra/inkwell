@@ -8,7 +8,7 @@ import type { MonthFavorite } from "@/types/favorites.type";
 import type { JournalPage, TrackerDay } from "@/types/journal.type";
 import type { Matrix, YearFavorite } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
-import type { AddedYear, FinishedYear, Mosaic, ThenVsNow as Comparison, YearNumbers } from "@/types/stats.type";
+import type { AddedYear, FinishedYear, Mosaic, ThenVsNow as Comparison, YearNumbers, YearRecords } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
 import { BackToList } from "./BackToList";
 import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
@@ -26,6 +26,7 @@ import { SeriesTracker } from "./series/SeriesTracker";
 import { BooksAdded } from "./statistics/BooksAdded";
 import { BooksPerMonth } from "./statistics/BooksPerMonth";
 import { NumbersTable } from "./statistics/NumbersTable";
+import { RecordNotes } from "./statistics/RecordNotes";
 import { ThenVsNow } from "./statistics/ThenVsNow";
 import { TbrTracker } from "./tbr/TbrTracker";
 
@@ -50,6 +51,7 @@ const PageContent = ({
   finishedYears,
   yearNumbers,
   addedYears,
+  yearRecords,
   thenVsNow,
   yearFavorites = [],
   isWide,
@@ -71,6 +73,7 @@ const PageContent = ({
   finishedYears?: FinishedYear[];
   yearNumbers?: YearNumbers;
   addedYears?: AddedYear[];
+  yearRecords?: YearRecords;
   thenVsNow?: Comparison;
   yearFavorites?: YearFavorite[];
   isWide: boolean;
@@ -121,14 +124,15 @@ const PageContent = ({
   if (page.section.slug === "favorites" && favorites) {
     return <MonthFavorites year={year} favorites={favorites} matrix={matrix} />;
   }
-  if (page.section.slug === "statistics" && finishedYears && yearNumbers && addedYears && thenVsNow) {
+  if (page.section.slug === "statistics" && finishedYears && yearNumbers && addedYears && yearRecords && thenVsNow) {
     if (page.number === 1) return <Contents pages={pages} of={page.section.slug} />;
     return (
       <>
         {page.number === 2 && <BooksPerMonth year={year} finished={finishedYears} />}
         {page.number === 3 && <NumbersTable year={year} numbers={yearNumbers} />}
         {page.number === 4 && <BooksAdded year={year} years={addedYears} />}
-        {page.number === 5 && <ThenVsNow year={year} compared={thenVsNow} favorites={yearFavorites} />}
+        {page.number === 5 && <RecordNotes year={year} records={yearRecords} />}
+        {page.number === 6 && <ThenVsNow year={year} compared={thenVsNow} favorites={yearFavorites} />}
         <BackToList year={year} slug={page.section.slug}>
           All statistics
         </BackToList>
@@ -162,6 +166,7 @@ export const Journal = ({
   finishedYears,
   yearNumbers,
   addedYears,
+  yearRecords,
   thenVsNow,
   yearFavorites = [],
   isWide = false,
@@ -188,6 +193,7 @@ export const Journal = ({
   finishedYears?: FinishedYear[];
   yearNumbers?: YearNumbers;
   addedYears?: AddedYear[];
+  yearRecords?: YearRecords;
   thenVsNow?: Comparison;
   yearFavorites?: YearFavorite[];
   isWide?: boolean;
@@ -218,6 +224,7 @@ export const Journal = ({
         finishedYears={finishedYears}
         yearNumbers={yearNumbers}
         addedYears={addedYears}
+        yearRecords={yearRecords}
         thenVsNow={thenVsNow}
         yearFavorites={yearFavorites}
         isWide={isWide}

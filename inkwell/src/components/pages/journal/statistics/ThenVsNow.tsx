@@ -16,8 +16,10 @@ import { YearFavorites } from "./YearFavorites";
 // More in one pile would be too thin to tell apart.
 const MOST_IN_PILE = 25;
 
-// A book's height when there's room, and the room its year's text needs.
-const BOOK_REM = 0.75;
+// A book's height when there's room, the most a pile takes from the rest of the page (asked
+// by the user), and the room its year's text needs.
+const BOOK_REM = 0.5;
+const PILE_REM = 9;
 const TEXT_REM = 7.5;
 const TIGHT_TEXT_REM = 5.75;
 
@@ -177,9 +179,9 @@ export const ThenVsNow = ({
         aria-label='Books and pages'
         // No taller than the piles, so they start right under the title.
         style={{
-          maxHeight: `${Math.min(14, Math.max(isTight ? TIGHT_TEXT_REM : TEXT_REM, tallest * BOOK_REM + 0.25))}rem`,
+          maxHeight: `${Math.min(PILE_REM, Math.max(isTight ? TIGHT_TEXT_REM : TEXT_REM, tallest * BOOK_REM + 0.25))}rem`,
         }}
-        className='grid min-h-0 grow grid-cols-2 grid-rows-1 border-b-4 border-(--shelf)'
+        className='grid min-h-23 grow grid-cols-2 grid-rows-1 border-b-4 border-(--shelf)'
       >
         <YearPile
           year={years.before}

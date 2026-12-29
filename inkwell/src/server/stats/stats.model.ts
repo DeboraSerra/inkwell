@@ -214,6 +214,52 @@ export function listNumberedReads(userId: string, from: Date, to: Date, db: Db =
   });
 }
 
+// What the year's records compare of each finished read (11i8), the first finished first, with
+// every read of its book, to tell the first. The same reads as countFinishedReads.
+export function listRecordReads(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.readThrough.findMany({
+    where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
+    orderBy: [{ endedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      startedAt: true,
+      startedAtPrecision: true,
+      endedAt: true,
+      endedAtPrecision: true,
+      userBook: {
+        select: {
+          id: true,
+          coverUrl: true,
+          pageCount: true,
+          authors: true,
+          acquiredAt: true,
+          acquiredAtPrecision: true,
+          book: { select: { title: true, coverUrl: true, pageCount: true, authors: true } },
+          readThroughs: { select: { id: true, startedAt: true, endedAt: true } },
+        },
+      },
+    },
+  });
+}
+
+// The books with progress logged in a year, with every update up to its end: how much was
+// read on a day depends on the updates before it.
+export function listRecordBooks(userId: string, from: Date, to: Date, db: Db = prisma) {
+  return db.userBook.findMany({
+    where: { userId, sessions: { some: { date: { gte: from, lte: to } } } },
+    select: {
+      id: true,
+      coverUrl: true,
+      pageCount: true,
+      book: { select: { title: true, coverUrl: true, pageCount: true } },
+      sessions: {
+        where: { date: { lte: to } },
+        select: { readThroughId: true, date: true, percent: true, createdAt: true },
+      },
+    },
+  });
+}
+
 // What the mosaic colors of each finished read, in the order they were finished.
 // The same reads as countFinishedReads.
 export function listMosaicReads(userId: string, from: Date, to: Date, db: Db = prisma) {
