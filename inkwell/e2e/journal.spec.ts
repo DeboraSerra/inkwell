@@ -54,13 +54,21 @@ const expectLanded = async (page: Page, name: string) => {
   await expect(title(page)).toBeFocused();
 };
 
+// Until React has the page, a key or a click does nothing, and the notebook the server
+// sent is replaced, with its focus. CI's machines are slow enough for the tests to get there first.
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await expect(title(page)).toBeVisible();
+  await page.waitForFunction(() => Object.keys(document.querySelector("h1") ?? {}).some((key) => key.startsWith("__reactFiber$")));
+}
+
 // Every page's problems at once, rather than only the first's.
 async function visit(page: Page, year: number, pages: readonly (readonly [string, string])[], check: (page: Page) => Promise<unknown>) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   for (const [path, name] of pages) {
     try {
-      await page.goto(`/journal/${year}/${path}`);
+      await open(page, `/journal/${year}/${path}`);
       await expect(title(page)).toHaveText(name);
       await check(page);
     } catch (error) {
@@ -112,13 +120,13 @@ test.describe("journal", () => {
 
   test("sends a section last year never used to its contents", async ({ page }) => {
     for (const path of ["reading-tracker", "challenges", "graveyard"]) {
-      await page.goto(`/journal/${LAST_YEAR}/${path}`);
+      await open(page, `/journal/${LAST_YEAR}/${path}`);
       await expect(page).toHaveURL(new RegExp(`/journal/${LAST_YEAR}/contents$`));
     }
   });
 
   test("picks the book of the month", async ({ page }) => {
-    await page.goto(`/journal/${THIS_YEAR}/favorites`);
+    await open(page, `/journal/${THIS_YEAR}/favorites`);
     const month = page.getByRole("button", { name: /: choose a book$/ });
     const name = (await month.locator(".sr-only").textContent())?.split(":")[0];
     await month.focus();
@@ -133,7 +141,7 @@ test.describe("journal", () => {
   });
 
   test("fills last year's matrix, which has its book of the year", async ({ page }) => {
-    await page.goto(`/journal/${LAST_YEAR}/matrix`);
+    await open(page, `/journal/${LAST_YEAR}/matrix`);
     const matrix = page.getByRole("grid", { name: `Matrix of ${LAST_YEAR}` });
     const chosen = matrix.getByRole("button", { name: "March, Glass Harbour, or July, The Ninth Bell: July" });
     await matrix.getByRole("button", { name: "March: Glass Harbour" }).focus();
@@ -156,13 +164,13 @@ test.describe("journal", () => {
     await expect(matrix.getByRole("button", { name: /: not chosen yet$/ })).toHaveCount(0);
     await expect(page.getByRole("list", { name: "Wins", exact: true })).toBeVisible();
     await expectAccessible(page);
-    await page.goto(`/journal/${LAST_YEAR}/favorites`);
+    await open(page, `/journal/${LAST_YEAR}/favorites`);
     await expect(page.getByRole("button", { name: "July: The Ninth Bell, the book of the year" })).toBeVisible();
     await expectAccessible(page);
   });
 
   test("writes an epitaph and removes it", async ({ page }) => {
-    await page.goto(`/journal/${THIS_YEAR}/graveyard`);
+    await open(page, `/journal/${THIS_YEAR}/graveyard`);
     const stone = page.getByRole("list", { name: "Graves" }).getByRole("button", { name: /^Winter Ledger/ });
     await stone.focus();
     await page.keyboard.press("Enter");
@@ -181,7 +189,7 @@ test.describe("journal", () => {
   });
 
   test("lists the finished books, each opening its page", async ({ page }) => {
-    await page.goto(`/journal/${THIS_YEAR}/reading-list`);
+    await open(page, `/journal/${THIS_YEAR}/reading-list`);
     const lines = page.getByRole("list", { name: "Finished books" }).getByRole("link");
     await expect(lines).toHaveCount(2);
     await lines.filter({ hasText: "The Tenth Bell" }).press("Enter");
@@ -193,7 +201,7 @@ test.describe("journal", () => {
     test(`opens ${year === THIS_YEAR ? "this" : "last"} year's notebook and closes it`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
-      await page.goto(`/journal/${year}`);
+      await open(page, `/journal/${year}`);
       await expect(title(page)).toHaveText("My year in books");
       await expectAccessible(page);
 
@@ -212,22 +220,22 @@ test.describe("journal", () => {
   }
 
   test("has the TBR tracker, on this year's page and on its own address", async ({ page }) => {
-    await page.goto(`/journal/${THIS_YEAR}/contents`);
+    await open(page, `/journal/${THIS_YEAR}/contents`);
     await page.getByRole("link", { name: "TBR tracker" }).first().click();
     await expectLanded(page, "TBR tracker");
     await expect(page.getByRole("row", { name: /^December/ }).first()).toBeVisible();
     await expectAccessible(page);
-    await page.goto(`/journal/${THIS_YEAR}/tbr/2`);
+    await open(page, `/journal/${THIS_YEAR}/tbr/2`);
     await expect(title(page)).toHaveText("Ebook TBR");
     await expectAccessible(page);
     // Nothing was on it last year, so that notebook doesn't have it.
-    await page.goto(`/journal/${LAST_YEAR}/tbr`);
+    await open(page, `/journal/${LAST_YEAR}/tbr`);
     await expect(title(page)).toHaveText("Contents");
     await expect(page.getByRole("link", { name: "TBR tracker" })).toHaveCount(0);
   });
 
   test("adds a series to the tracker, changes it and removes it", async ({ page }) => {
-    await page.goto(`/journal/${THIS_YEAR}/series`);
+    await open(page, `/journal/${THIS_YEAR}/series`);
     await page.getByRole("button", { name: "Add a series" }).click();
     await expectAccessible(page);
     await page.getByLabel(/^Name/).fill("Harry Potter");
@@ -256,12 +264,12 @@ test.describe("journal", () => {
   });
 
   test("brings last year's unfinished series to an empty tracker", async ({ page }) => {
-    await page.goto(`/journal/${LAST_YEAR}/series`);
+    await open(page, `/journal/${LAST_YEAR}/series`);
     // A year that's over is only to look at.
     await expect(page.getByRole("list", { name: /^Discworld: 5 books/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add a series" })).toHaveCount(0);
     await expectAccessible(page);
-    await page.goto(`/journal/${THIS_YEAR}/series`);
+    await open(page, `/journal/${THIS_YEAR}/series`);
     await expectAccessible(page);
     await page.getByRole("button", { name: `Bring 1 unfinished from ${LAST_YEAR}` }).click();
     await expect(page.getByRole("list", { name: /^Discworld: 5 books/ })).toBeVisible();
@@ -272,23 +280,23 @@ test.describe("journal", () => {
   });
 
   test("shows how much was read each day in the reading tracker", async ({ page }) => {
-    await page.goto(`/journal/${THIS_YEAR}/reading-tracker`);
+    await open(page, `/journal/${THIS_YEAR}/reading-tracker`);
     await expect(title(page)).toHaveText("Reading tracker");
     await expectAccessible(page);
   });
 
   test("has the mosaic's key, and its squares", async ({ page }) => {
-    await page.goto(`/journal/${THIS_YEAR}/mosaic`);
+    await open(page, `/journal/${THIS_YEAR}/mosaic`);
     await expect(title(page)).toHaveText("Reading mosaic");
     await expectAccessible(page);
-    await page.goto(`/journal/${THIS_YEAR}/mosaic/2`);
+    await open(page, `/journal/${THIS_YEAR}/mosaic/2`);
     await expect(title(page)).toHaveText("Reading mosaic, page 2");
     await expect(page.getByLabel(/^Mosaic of/)).toBeVisible();
     await expectAccessible(page);
   });
 
   test("offers the challenges", async ({ page }) => {
-    await page.goto(`/journal/${THIS_YEAR}/challenges`);
+    await open(page, `/journal/${THIS_YEAR}/challenges`);
     await expect(title(page)).toHaveText("Reading challenges");
     await expect(page.getByRole("button", { name: "Alphabet challenge Start" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Trope challenge Start" })).toBeVisible();
@@ -320,7 +328,7 @@ test.describe("journal", () => {
     ],
   ] as const) {
     test(`starts the ${kind} challenge and removes it`, async ({ page }) => {
-      await page.goto(`/journal/${THIS_YEAR}/challenges`);
+      await open(page, `/journal/${THIS_YEAR}/challenges`);
       await start(page);
       await expect(page).toHaveURL(new RegExp(`/journal/${THIS_YEAR}/challenges/2$`));
       await expect(page.locator("[data-strip]")).toHaveCount(0);
@@ -348,7 +356,7 @@ test.describe("journal", () => {
 
   test("changes the page at once with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`/journal/${THIS_YEAR}`);
+    await open(page, `/journal/${THIS_YEAR}`);
     await page.getByRole("button", { name: "Next: Contents" }).click();
     await expectLanded(page, "Contents");
   });
@@ -363,7 +371,7 @@ test.describe("journal of a new reader", () => {
   });
 
   test("has only this year", async ({ page }) => {
-    await page.goto("/journal");
+    await open(page, "/journal");
     await expect(page).toHaveURL(new RegExp(`/journal/${THIS_YEAR}$`));
     await expect(title(page)).toHaveText("My year in books");
     const response = await page.goto(`/journal/${LAST_YEAR}`);
