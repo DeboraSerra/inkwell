@@ -34,8 +34,10 @@ const Stone = ({
       SHAPES[place % SHAPES.length],
     )}
   >
-    {/* Behind the words, so its worn edges leave them alone. */}
-    <span aria-hidden style={{ filter: `url(#${wear})` }} className={cn("absolute inset-0 -z-10 rounded-[inherit] stone", COLORS[place % COLORS.length])} />
+    {/* Its shadow on the ground. */}
+    <span aria-hidden className='absolute -right-1.5 -bottom-1 left-1 -z-20 h-3 rounded-full bg-big-stone-950/45 blur-xs' />
+    {/* Behind the words, so its worn edges leave them alone, and down into the earth. */}
+    <span aria-hidden style={{ filter: `url(#${wear})` }} className={cn("absolute inset-x-0 top-0 -bottom-0.5 -z-10 rounded-[inherit] stone", COLORS[place % COLORS.length])} />
     <span className='line-clamp-2 shrink-0 px-1 text-[1.0625rem] leading-4.5 font-bold wrap-anywhere underline-offset-2 group-hover/stone:underline @4xl:text-xl @4xl:leading-5'>
       {title}
     </span>{" "}
@@ -81,18 +83,17 @@ export const Graveyard = ({
       <ul
         aria-label='Graves'
         // Three rows fill the page, up to a stone's own size.
-        className='grid auto-rows-[min(11.5rem,calc((27.5rem+var(--page-extra))/3))] grid-cols-2'
+        className='isolate grid auto-rows-[min(11.5rem,calc((28.5rem+var(--page-extra))/3))] grid-cols-2'
       >
         {graves.map((grave, place) => (
           <li key={grave.id} className='flex min-h-0 flex-col items-center pt-1'>
             <Stone grave={grave} place={place} wear={wear} onOpen={(from) => open(grave.id, from)} />
-            <Grass
-              className={cn(
-                "pointer-events-none relative -mt-1.5 h-[0.8125rem] shrink-0 self-start",
-                // One alone in its row has all of the row's ground.
-                place === graves.length - 1 && place % 2 === 0 ? "w-[200%]" : "w-full",
-              )}
-            />
+            {/* The first of each row grows the whole row's, so it has no seam. */}
+            {place % 2 === 0 ? (
+              <Grass className='pointer-events-none relative z-10 -mt-4.25 w-[200%] shrink-0 self-start mask-b-from-75%' />
+            ) : (
+              <span aria-hidden className='h-2.75 shrink-0' />
+            )}
           </li>
         ))}
       </ul>

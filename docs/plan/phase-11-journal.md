@@ -786,7 +786,7 @@ Asked by the user on 2026-12-28: the books given up on in the year, each with it
 - **Private:** never sent to the AI. `/privacy` lists it.
 - **Tests:** the limit, text that looks like HTML, another reader's read and one that isn't DNF refused, removing it, and a failed save keeping what was typed.
 - **Done when:** an epitaph written on a phone shows after a reload.
-- **Outcome (2026-12-28):** ✅ built (`GraveDialog.tsx`, `epitaph.model.ts`, `graveyard.controller.ts`). Saving it blank removes it. The stone's speckles are the `stone` utility in `globals.css`, and its worn edges an SVG filter in `Graveyard.tsx`. Migration `20261231010000_add_epitaphs`, applied locally; Supabase needs it before the next deploy. Still to check signed in: writing one on a phone.
+- **Outcome (2026-12-28):** ✅ built (`GraveDialog.tsx`, `epitaph.model.ts`, `graveyard.controller.ts`). Saving it blank removes it. The stone's speckles are the `stone` utility in `globals.css`, and its worn edges an SVG filter in `Graveyard.tsx`. The grass and earth they stand in are drawn by `lib/grass-blades.ts`. Migration `20261231010000_add_epitaphs`, applied locally; Supabase needs it before the next deploy. Still to check signed in: writing one on a phone.
 
 ## 11k — Reading list
 
