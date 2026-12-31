@@ -1,5 +1,7 @@
+import { BookFormat } from "@/generated/prisma/enums";
+import { FORMAT_LABELS } from "@/lib/formats";
 import { notYet } from "@/lib/year-text";
-import { READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
+import { cardBooks, READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
 import type { ListedRead } from "@/types/reading-list.type";
 import { cn } from "cn";
 import Link from "next/link";
@@ -20,6 +22,23 @@ const INKS = ["text-(--stamp-1)", "text-(--stamp-3)", "text-(--stamp-2)"];
 const ROW = "flex border-b border-(--card-line)";
 const DATE_CELL = "w-20 shrink-0 border-r border-(--card-rule)/60 @4xl:w-22";
 
+// Above the stars, chosen by the user (F14), always in the same order.
+const Formats = ({ formats }: Readonly<{ formats: ListedRead["formats"] }>) => {
+  const owned = Object.values(BookFormat).filter((format) => formats.includes(format));
+  return (
+    owned.length > 0 && (
+      <span className='flex shrink-0 gap-0.5 pr-px text-muted-foreground -mt-3 -mr-2 @4xl:-mt-5 [&_svg]:size-2.5 @4xl:[&_svg]:size-3'>
+        {owned.map((format) => (
+          <span key={format} aria-hidden>
+            {FORMAT_LABELS[format].label}
+          </span>
+        ))}
+        <span className='sr-only'>{owned.map((format) => FORMAT_LABELS[format].title).join(", ")}</span>
+      </span>
+    )
+  );
+};
+
 const Line = ({ read, place, ink }: Readonly<{ read: ListedRead; place: number; ink: string }>) => (
   <li className={ROW}>
     <Link href={`/books/${read.bookId}`} prefetch={false} className='group/line flex min-w-0 grow focus-ring focus-visible:ring-inset'>
@@ -34,8 +53,9 @@ const Line = ({ read, place, ink }: Readonly<{ read: ListedRead; place: number; 
         {read.started && <span>from {read.started}</span>}
       </span>{" "}
       <span className='flex min-w-0 grow flex-col justify-center px-1.5 @xs:px-2'>
-        <span className='truncate pr-1 text-lg leading-5.5 font-bold underline-offset-2 group-hover/line:underline @4xl:text-xl @4xl:leading-6'>
-          {read.title}
+        <span className='flex items-center justify-between gap-1 text-lg leading-5.5 @xs:gap-2 @4xl:text-xl @4xl:leading-6'>
+          <span className='min-w-0 truncate pr-1 font-bold underline-offset-2 group-hover/line:underline'>{read.title}</span>{" "}
+          <Formats formats={read.formats} />
         </span>{" "}
         <span className='flex items-center justify-between gap-1 text-base leading-4.5 @xs:gap-2 text-muted-foreground'>
           <span className='min-w-0 truncate pr-1'>{read.authors.join(", ")}</span>
@@ -45,6 +65,21 @@ const Line = ({ read, place, ink }: Readonly<{ read: ListedRead; place: number; 
     </Link>
   </li>
 );
+
+// "1–8 of 71", or "71 of 71" with a single book on the card (F30).
+const CardCount = ({ card, total }: Readonly<{ card: number; total: number }>) => {
+  if (total === 0) return <span>0 books</span>;
+  const { first, last } = cardBooks(card, total);
+  const isOne = first === last;
+  return (
+    <span>
+      <span aria-hidden>
+        {isOne ? first : `${first}–${last}`} of {total}
+      </span>
+      <span className='sr-only'>{isOne ? `Book ${first} of ${total}` : `Books ${first} to ${last} of ${total}`}</span>
+    </span>
+  );
+};
 
 // A card of the year's finished reads (11k1), as a library's borrowing card: the day each
 // was finished stamped on it, its lines ruled down to the last.
@@ -70,9 +105,7 @@ export const ReadingList = ({
       <div className='px-2.5 pt-1.5 pb-1 font-typed'>
         <div className='flex justify-between text-[0.6875rem] leading-3'>
           <span>Card no. {card}</span>
-          <span>
-            {total} {total === 1 ? "book" : "books"}
-          </span>
+          <CardCount card={card} total={total} />
         </div>
         <p className='text-center text-[0.9375rem] leading-5 font-bold tracking-[0.2em] uppercase'>Inkwell Library</p>
       </div>

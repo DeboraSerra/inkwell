@@ -30,7 +30,7 @@
 | F11 | One year open at a time in the sidebar | ✅ built (2026-12-31) |
 | F12 | No matrix message on the book of the month | ✅ built (2026-12-31) |
 | F13 | Rows of 10 squares on the mosaic | ✅ built (2026-12-31) |
-| F14 | The format's icon on the reading list | question 22 |
+| F14 | The format's icon on the reading list | ✅ built (2026-12-31) |
 | F15 | No message on an empty matrix | question 23 |
 | F16 | Close the notebook in one click | questions 24 and 25 |
 | F17 | Books by month: bars as long as their covers | question 26 |
@@ -46,7 +46,7 @@
 | F27 | Publisher tracker in the journal | question 40 |
 | F28 | Edit a percentage already saved | question 41 |
 | F29 | Booktris | question 42 |
-| F30 | The books on each card of the reading list | question 43 |
+| F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | questions 47 and 48 |
 | F32 | A public home page (last) | questions 44 to 46 |
 
@@ -351,7 +351,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F14 — The format's icon on the reading list
 
-⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: each line of the reading list shows an icon of the book's format.
+✅ Built (2026-12-31). Asked by the user on 2026-12-29, for the next round of fixes: each line of the reading list shows an icon of the book's format.
 
 1. **The icons** are the app's own (`FORMAT_LABELS` in `lib/formats.tsx`): a phone for an ebook, a book for a physical one, headphones for an audiobook. A book in several formats shows each, and one with none shows nothing.
 2. **Which format:** those owned, until the reviews say which was read (11.2b). `reading-list.model.listReadsFinished` has to select them.
@@ -359,6 +359,11 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 4. **Read out** as words ("Ebook") in the line's link, since an icon alone says nothing.
 5. **Tests:** each format, all three on one line at 320px with a long author, none, and axe.
 6. **Done when:** the format can be told at a glance on a phone, with every line still the same height.
+
+**Outcome (F14)**
+
+- The icons are above the stars, small and in the line's top right corner (placed by the user), on the title's line, so it's the title that gives them room, not the author.
+- They're the formats owned now, always in the same order, and said in words after the title.
 
 ## F15 — No message on an empty matrix
 
@@ -528,7 +533,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F30 — The books on each card of the reading list
 
-⏳ Not started. Asked by the user on 2026-12-31: each card says which books are on it, not only the year's total.
+✅ Built (2026-12-31). Asked by the user on 2026-12-31: each card says which books are on it, not only the year's total.
 
 **Now:** every card has the year's total in its corner ("71 books", `reading-list/ReadingList.tsx`).
 
@@ -536,6 +541,10 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 2. **The last card** says what it has: "65–71 of 71", and "71 of 71" with one book. A year with none keeps "0 books".
 3. **Tests:** none, one, exactly 8, 9, 71, a past year, 320px beside "Card no. 9", and axe.
 4. **Done when:** the number on a card is always the lines it has.
+
+**Outcome (F30)**
+
+- "1–8 of 71" (`reading-list.rules.cardBooks`), and "9 of 9" with one book on the card.
 
 ## F31 — Portuguese titles in the challenges
 
@@ -593,7 +602,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 19. **F12:** does the warning when changing a month's book stay (recommended, since that change sets aside choices already made), or go too? **Answered by the user's change on 2026-12-31: it stays.**
 20. **F13:** what decides between 5 and 10: the screen (recommended: 5 on a phone, 10 on a laptop), the reader's choice, or one of them everywhere? **Answered on 2026-12-31: 10 everywhere.**
 21. **F13:** 5 across fills a page every 35 books, with fireworks each time, and 10 across only at 140. Is that fine (recommended), or should the page have fewer rows of 10? **Answered on 2026-12-31: 140, with no rows of 5.**
-22. **F14:** where does the icon go: beside the stars (recommended), before the title, or under the date's stamp?
+22. **F14:** where does the icon go: beside the stars (recommended), before the title, or under the date's stamp? **Answered on 2026-12-31: above the stars, at the top right of the line.**
 23. **F15:** a past year with no months to show has no squares either. Does its page stay blank, or say "No books finished in 2025." as the reading list does (recommended)?
 24. **F16:** does closing it show the cover (recommended), or leave the journal, for the dashboard or a list of the notebooks?
 25. **F16:** what does it look like: a small button by the page arrows (recommended), a ribbon bookmark hanging from the notebook, or the edge of the cover showing behind the pages? A mock of each can be made first.
@@ -614,7 +623,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 40. **F27:** publishers of the books finished that year (recommended), or of every book owned? A list with covers, or squares to fill as in the series tracker?
 41. **F28:** is it the percentage of an earlier day in the streak log (recommended, and how it's written here), today's in the progress form, or one with decimals, which the form refuses now?
 42. **F29:** a picture of the year that builds itself (recommended), or a game to play, with pieces to move and turn? In the journal, or on a page of its own?
-43. **F30:** "1–8 of 71" (recommended), or "Books 1 to 8", without the total?
+43. **F30:** "1–8 of 71" (recommended), or "Books 1 to 8", without the total? **Answered on 2026-12-31: "1–8 of 71".**
 44. **F32:** what are "the public books": some of the catalog's covers chosen by the user (recommended, since today's catalog is mostly the user's own library), all of the catalog with a search, or a reader's shelves they choose to make public?
 45. **F32:** is the journal example a few chosen spreads (recommended), or the whole notebook?
 46. **F32:** can anyone create an account from it, or is it only to look at for now?

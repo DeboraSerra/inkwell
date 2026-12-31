@@ -388,10 +388,10 @@ describe("the journal", () => {
 
   it("has a library card for every eight finished reads", async () => {
     vi.mocked(getFinishedCount).mockResolvedValue(9);
-    vi.mocked(getReadingList).mockResolvedValue(Array.from({ length: 9 }, (_, index) => ({ id: `r${index}`, bookId: `b${index}`, title: `Book ${index}`, authors: ["Ann"], started: null, finished: "3 Jan", rating: 8 })));
+    vi.mocked(getReadingList).mockResolvedValue(Array.from({ length: 9 }, (_, index) => ({ id: `r${index}`, bookId: `b${index}`, title: `Book ${index}`, authors: ["Ann"], formats: [], started: null, finished: "3 Jan", rating: 8 })));
     await show("2026", "reading-list", "2");
     expect(getReadingList).toHaveBeenCalledWith("user-1", 2026);
-    expect(screen.getByText("Card no. 2").parentElement?.textContent).toContain("9 books");
+    expect(screen.getByText("Card no. 2").parentElement?.textContent).toContain("9 of 9");
     expect(within(screen.getByRole("list", { name: "Finished books" })).getAllByRole("link").map((line) => line.getAttribute("href"))).toEqual(["/books/b8"]);
     await expect(JournalPage(props("2026", "reading-list", "3"))).rejects.toThrow();
   });

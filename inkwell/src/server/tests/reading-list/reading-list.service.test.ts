@@ -11,7 +11,7 @@ const read = (id: string, started: string | null, ended: string, endedAtPrecisio
   startedAtPrecision: "DAY",
   endedAt: new Date(ended),
   endedAtPrecision,
-  userBook: { id: `book-${id}`, authors, book: { title: id, authors: ["Catalog"] } },
+  userBook: { id: `book-${id}`, authors, formats: ["EBOOK"], book: { title: id, authors: ["Catalog"] } },
 });
 
 beforeEach(() => vi.resetAllMocks());
@@ -34,9 +34,10 @@ it("lists the year's reads as they were finished, those with less of a date afte
 });
 
 it("has a line for a reread, the reader's authors first, and one date for a one-day read", async () => {
-  const again = { ...read("r2", "2026-05-01", "2026-05-01", "DAY", ["Mine"]), userBook: { id: "book-r1", authors: ["Mine"], book: { title: "Emma", authors: ["Catalog"] } } };
+  const again = { ...read("r2", "2026-05-01", "2026-05-01", "DAY", ["Mine"]), userBook: { id: "book-r1", authors: ["Mine"], formats: ["PHYSICAL" as const, "AUDIO" as const], book: { title: "Emma", authors: ["Catalog"] } } };
   vi.mocked(listReadsFinished).mockResolvedValue([read("r1", null, "2026-01-02"), again]);
   const list = await getReadingList("user-1", 2026);
   expect(list.map(({ bookId, authors }) => [bookId, authors])).toEqual([["book-r1", ["Catalog"]], ["book-r1", ["Mine"]]]);
+  expect(list.map(({ formats }) => formats)).toEqual([["EBOOK"], ["PHYSICAL", "AUDIO"]]);
   expect(list[1]).toMatchObject({ started: null, finished: "1 May" });
 });

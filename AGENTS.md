@@ -109,7 +109,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F11 built (2026-12-31): one year open at a time in the sidebar's journal (`layout/Sidebar/JournalYears.tsx`).
 - ✅ F12 built (2026-12-31): the book of the month's page no longer has a line about the matrix.
 - ✅ F13 built (2026-12-31): the mosaic has rows of 10 squares on every screen, 140 to a page, and a color for what isn't known.
-- ⏭️ Next: the fixes from F14 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F14 and F30 built (2026-12-31): the reading list has each book's format icons, and which books are on each card.
+- ⏭️ Next: the fixes from F15 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

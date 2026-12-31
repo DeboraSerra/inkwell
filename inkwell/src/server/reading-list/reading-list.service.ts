@@ -18,6 +18,8 @@ export async function getReadingList(userId: string, year: number): Promise<List
       bookId: userBook.id,
       title: userBook.book.title,
       authors: userBook.authors.length ? userBook.authors : userBook.book.authors,
+      // Those owned, until the reviews say which one was read (11.2b).
+      formats: userBook.formats,
       started: read.startedAt && started !== finished ? started : null,
       finished,
       rating: dummyRating(id),
