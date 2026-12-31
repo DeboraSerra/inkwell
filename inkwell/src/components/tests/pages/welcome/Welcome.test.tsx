@@ -14,6 +14,12 @@ it("shows the library, with a room of its own for a tall window", async () => {
   await expectAccessible();
 });
 
+it("has a closed journal by the window of each room", () => {
+  render(<Welcome books={[]} />);
+  const journals = screen.getAllByRole("img", { name: /closed reading journal/ });
+  expect(journals.map((image) => image.getAttribute("src"))).toEqual(["/assets/library/journal.webp", "/assets/library/journal-sill.webp"]);
+});
+
 it("names every book on the shelves, with its authors", () => {
   render(<Welcome books={books} />);
   const [wide, tall] = screen.getAllByRole("list", { name: "Books on the shelves" });

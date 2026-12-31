@@ -24,3 +24,7 @@ export type RoomShelves = { middle: number; width: number; height: number; shelv
 // A book in its place, in the room's units: its shelf's height, its bottom left corner (`y` above
 // the shelf), its size, and how many degrees it leans.
 export type PlacedBook = { book: PublicBook; look: "spine" | "lying" | "cover"; shelf: number; x: number; y: number; width: number; height: number; lean: number };
+
+// The closed journal's picture, its size, and where it goes on a room's picture: its top
+// left corner and its share of the width, in percentages.
+export type JournalPlace = { src: string; width: number; height: number; left: number; top: number; share: number };

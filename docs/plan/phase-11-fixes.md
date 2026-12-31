@@ -48,7 +48,7 @@
 | F29 | Booktris | ✅ built (2026-12-31) |
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | ✅ built (2026-12-31) |
-| F32 | A public home page (last), the shelves first | F32a ✅ built and F32b ✅ decided (2026-12-31); next, F32c |
+| F32 | A public home page (last), the shelves first | F32a to F32c ✅ (2026-12-31); next, F32d |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -741,7 +741,7 @@ A first version was built and removed the same day, at the user's request. What 
 |---|---|---|
 | F32a | **The shelves:** the room and its empty bookcase, on a computer and on a phone. Examples first, then the page with the one picked | ✅ built (2026-12-31) |
 | F32b | **What fills them:** decided with the user, on the finished shelves (questions 52 to 54). Nothing is built | ✅ decided (2026-12-31) |
-| F32c | **Filling them:** the books and objects on the shelves, and the journal on the seat or the windowsill, still closed | 🚧 The objects and the books are in (2026-12-31); next, the journal |
+| F32c | **Filling them:** the books and objects on the shelves, and the journal on the seat or the windowsill, still closed | ✅ built (2026-12-31) |
 | F32d | **Opening a book:** how it leaves the shelf, and what's inside it | After F32c |
 | F32e | **Opening the journal:** the real notebook, turning between its fun pages, with made-up data | After F32c |
 | F32f | **Going public:** "Create an account" beside "Sign in", search engines and sharing, `/privacy`, `AGENTS.md` and the browser tests | Last |
@@ -777,6 +777,11 @@ A first version was built and removed the same day, at the user's request. What 
 - **Picked by** `books/public-books.service.ts`, never the same title twice. There are 40 picks, each made again at most once an hour, and a visit gets one of them.
 - **Typewriter lettering** on the spines (asked by the user), turned with a rotation: Safari writes vertical text across the spine when it's also cut to two lines.
 - A cover facing out isn't one of Google's when there's another, as Google has a "no image available" picture that can't be told from a cover.
+
+**F32c, the journal (2026-12-31):**
+
+- **One closed notebook,** lying on the window seat on a computer, and on the windowsill, between the candles, on a phone. It's navy with a gold elastic band and a ribbon, as the app's own. The foot of its pages faces the room, since its cover can hardly be seen lying down. On a phone it's turned at an angle, so its spine shows too (asked by the user).
+- **A piece of its own** (`welcome/Journal.tsx`, placed by `lib/journal-places.ts`): it was drawn in the room, then cut out with its shadow, so F32e can take it from there. The rooms' pictures don't have it.
 
 **Rules, whatever fills the shelves:**
 
