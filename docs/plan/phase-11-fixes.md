@@ -33,7 +33,7 @@
 | F14 | The format's icon on the reading list | ✅ built (2026-12-31) |
 | F15 | No matrix until two months have a book | ✅ built (2026-12-31) |
 | F16 | Close the notebook in one click | ✅ built (2026-12-31) |
-| F17 | Books by month: bars as long as their covers | question 26 |
+| F17 | Books by month: bars as long as their covers | ✅ built (2026-12-31) |
 | F18 | The extension's guide in the settings | question 27 |
 | F19 | Merge two books by hand | questions 28 to 31 |
 | F20 | 12 random tropes on a trope card | question 32 |
@@ -404,7 +404,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F17 — Books by month: bars as long as their covers
 
-⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: in the dashboard's "Books finished by month", a bar grows by its covers, so 12 books in November end exactly 2 covers ahead of 10 in December.
+✅ Built (2026-12-31), as in Fable's chart rather than as planned below. Asked by the user on 2026-12-29, for the next round of fixes: in the dashboard's "Books finished by month", a bar grows by its covers, so 12 books in November end exactly 2 covers ahead of 10 in December.
 
 **Now:** the bar and its covers are measured apart (`dashboard/BooksByMonth/MonthBar.tsx`). The bar is a share of the row, by its number of books. The covers inside are pushed to its right end, at most 14px from one to the next, and closer together when they don't fit, by a different amount in each month. So the covers of two months don't line up, and a bar can be much longer than its covers.
 
@@ -415,6 +415,13 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 5. **Many books in a month** make the step small, but never hide a book: to be checked with 30 in one month at 320px.
 6. **Tests:** 12 and 10 books being 2 steps apart, a month with one book, months with the same number being the same length, a full month at 320px, and axe. Checked in Chromium by measuring the covers.
 7. **Done when:** the covers of all the months line up in columns, and counting them gives the difference between two bars.
+
+**Outcome (F17)**
+
+- **As Fable's chart** (asked by the user with a picture, 2026-12-31, instead of points 1 to 3): a bar's length is its number of books, and its covers are at its right end, the same distance apart in every month. The rest of the bar is plain.
+- **The fullest month still reaches the edge** (asked by the user), in a year with 5 books or more in a month. Below that a full bar is still 5 books, as before.
+- **The distance is 1rem**, or less where the fullest month wouldn't fit, in CSS from the track's width (`MonthBar.tsx`, `stepOf`). A bar too short for its covers grows to hold them, which only happens in small months of a very full year or on a narrow phone.
+- Measured in Chromium at 1000, 375 and 320px, with up to 30 books in a month, and seen in Safari's engine at 375px.
 
 ## F18 — The extension's guide in the settings
 
@@ -618,7 +625,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 23. **F15:** a past year with no months to show has no squares either. Does its page stay blank, or say "No books finished in 2025." as the reading list does (recommended)? **Doesn't arise since 2026-12-31: a year with no books has no matrix.**
 24. **F16:** does closing it show the cover (recommended), or leave the journal, for the dashboard or a list of the notebooks? **Answered 2026-12-31: its cover.**
 25. **F16:** what does it look like: a small button by the page arrows (recommended), a ribbon bookmark hanging from the notebook, or the edge of the cover showing behind the pages? A mock of each can be made first. **Answered 2026-12-31: an X above the notebook, from mocks.**
-26. **F17:** in a year with few books a month, do the bars stay short, with the covers at a normal distance (recommended), or spread out until the fullest month fills its row?
+26. **F17:** in a year with few books a month, do the bars stay short, with the covers at a normal distance (recommended), or spread out until the fullest month fills its row? **Answered 2026-12-31: as in Fable's chart, with the fullest month reaching the edge.**
 27. **F18:** is the tab still called "Extension tokens", or "Extension" now that it has the guide (recommended)?
 28. **F19:** does "saving the config in both" mean one entry with what both had (recommended, and how it's written here), or two entries that stay and are linked, each with the same reads and status?
 29. **F19:** when they differ, are status, cover, genre and the rest those of the book that stays, filling its blanks from the other (recommended), or chosen one by one?

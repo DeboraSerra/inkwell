@@ -4,9 +4,15 @@ import { BookCover } from "@/components/common/BookCover";
 import { BookList } from "@/components/common/BookList";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import type { FinishedMonth } from "@/types/stats.type";
+import type { CSSProperties } from "react";
 
 const label = (month: string, options: Intl.DateTimeFormatOptions) =>
   new Date(month).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+
+// From one cover to the next, the same in every month (F17, after Fable's): most of a
+// cover, or less where the fullest month wouldn't fit its track. 1.625rem is the last
+// cover, which is whole, with the bar's padding and border.
+const stepOf = (scale: number) => `min(1rem, (100cqw - 1.625rem) / ${scale - 1})`;
 
 // A month's name and its bar. The whole track opens the month's
 // books, since the bar of a single one is small to press.
@@ -31,18 +37,18 @@ export function MonthBar({
           <PopoverTrigger
             aria-label={`${name}: ${count}`}
             // The focus ring is gold too, so it stands off the bar.
-            className='h-full min-w-0 grow cursor-pointer rounded-md bg-muted/50 hover:bg-muted focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+            className='@container h-full min-w-0 grow cursor-pointer rounded-md bg-muted/50 hover:bg-muted focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
           >
             <span
-              className='flex h-full min-w-6.5 items-center justify-end overflow-hidden rounded-md border border-anzac-600 bg-anzac-400 px-0.5'
-              style={{ width: `${(books.length / scale) * 100}%` }}
+              className='flex h-full min-w-fit items-center justify-end overflow-hidden rounded-md border border-anzac-600 bg-anzac-400 px-0.5'
+              style={{ width: `${(books.length / scale) * 100}%`, "--step": stepOf(scale) } as CSSProperties}
             >
               {books.map((book) => (
-                // Each lies over the one before, closer together the fuller the month; the
-                // last is whole. The bar is never narrower than it.
+                // Each lies over the one before, up to the end of the bar, which is never
+                // narrower than its covers.
                 <span
                   key={book.readId}
-                  className='max-w-3.5 min-w-0 flex-1 last:max-w-none last:flex-none'
+                  className='w-(--step) flex-none last:w-auto'
                 >
                   <BookCover
                     src={book.coverUrl}
