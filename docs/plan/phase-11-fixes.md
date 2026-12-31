@@ -48,7 +48,7 @@
 | F29 | Booktris | ✅ built (2026-12-31) |
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | ✅ built (2026-12-31) |
-| F32 | A public home page (last), the shelves first | F32a ✅ built (2026-12-31); then questions 52 to 54 |
+| F32 | A public home page (last), the shelves first | F32a ✅ built and F32b ✅ decided (2026-12-31); next, F32c |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -740,10 +740,10 @@ A first version was built and removed the same day, at the user's request. What 
 | Step | What | Status |
 |---|---|---|
 | F32a | **The shelves:** the room and its empty bookcase, on a computer and on a phone. Examples first, then the page with the one picked | ✅ built (2026-12-31) |
-| F32b | **What fills them:** decided with the user, on the finished shelves (questions 52 to 54). Nothing is built | After F32a |
-| F32c | **Filling them:** the books and the journals in their places, still closed | After F32b |
+| F32b | **What fills them:** decided with the user, on the finished shelves (questions 52 to 54). Nothing is built | ✅ decided (2026-12-31) |
+| F32c | **Filling them:** the books and objects on the shelves, and the journal on the seat or the windowsill, still closed | 🚧 The objects are in (2026-12-31); next, the books, then the journal |
 | F32d | **Opening a book:** how it leaves the shelf, and what's inside it | After F32c |
-| F32e | **Opening a journal:** the real notebook's pages, with made-up data | After F32c |
+| F32e | **Opening the journal:** the real notebook, turning between its fun pages, with made-up data | After F32c |
 | F32f | **Going public:** "Create an account" beside "Sign in", search engines and sharing, `/privacy`, `AGENTS.md` and the browser tests | Last |
 
 **F32a, outcome (2026-12-31):**
@@ -752,16 +752,29 @@ A first version was built and removed the same day, at the user's request. What 
 - It's shown at `/` to anyone not signed in, from now on (asked by the user), with only a "Sign in" button. `proxy.ts` rewrites `/` to `/welcome` when there's no session cookie; with an expired one, `/` still goes to `/login`.
 - **It moves** (asked by the user): clouds drift behind the window's bars, three stars twinkle, and the phone room's candles flicker (`welcome/Night.tsx`, placed by `lib/night-scenes.ts`). Still with reduced motion. For everyone else there's no way to pause it, which WCAG 2.2.2 may ask for: to settle in F32f.
 - **Signing out goes to `/`,** so to the library (asked by the user).
-- The rooms are two pictures (`public/assets/library/night.jpg` and `night-tall.jpg`; a changed picture needs a new name, or the old one stays cached), drawn for this page by a small ray tracer that isn't in the repository. Seen straight from the front, so every shelf is a rectangle that books can be placed on in F32c.
+- The rooms are two pictures (`public/assets/library/objects.jpg` and `shelves-tall.jpg`; a changed picture needs a new name, or the old one stays cached), drawn for this page by a small ray tracer that isn't in the repository. Seen straight from the front, so every shelf is a rectangle that books can be placed on in F32c.
 - `components/pages/welcome/Library.tsx` fills the window with the picture at any size.
 
-**From before, to confirm in F32b:** 30 books of the shared catalog, picked at random; the journals on the top shelf, "since this is the charm"; and in them the most fun pages, playing their animations: the mosaic with the goal reached, Booktris full, the matrix with a winner, a bingo completed.
+**F32b, decided by the user (2026-12-31):**
+
+- **The books:** 30 of the shared catalog, picked at random, only among those with a synopsis, a cover, an author and a genre: 125 of the 1,410 in the local catalog. Supabase's weren't counted.
+- **No erotica:** none with that genre, or with words like erotic, smut or BDSM in the title or tags. Steamy romances can show.
+- **Objects between the books,** such as a globe, a plant, an hourglass and an ink bottle. Some books stand, some lean and some are stacked. All of them open.
+- **One journal,** not on the top shelf any more: it lies on the window seat on a computer, and on the windowsill, between the candles, on a phone. It has all the fun pages, playing their animations: the mosaic with the goal reached, Booktris full, the matrix with a winner, a bingo completed.
+- **To settle in F32c:** a phone's 2 shelves hold about 24 books with no objects, so it shows fewer than 30.
+
+**F32c, the objects (2026-12-31):**
+
+- **Drawn into the room's pictures,** so the lamps light them and they cast shadows. They're not separate elements, and can't be clicked.
+- **On a computer:** a globe, an hourglass, an ink bottle with a quill, a porcelain jar, a clock and an aloe, one to a shelf, with a trailing plant whose vines hang over the shelf below. The last of the 8 whole shelves has none, for books only. A jar and another trailing plant are on the shelves cut off at the sides.
+- **On a phone:** only a globe, on the right of the top shelf, and an ink bottle, on the left of the bottom one. The user had the aloe and the hourglass taken out.
+- The books go around them, and must not cover the vines.
 
 **Rules, whatever fills the shelves:**
 
 1. **Where:** `/` for those not signed in; signed in, `/` stays the dashboard, whose layout requires a reader. So the home page needs a route of its own that the proxy shows at `/`. An expired cookie must not send anyone round in circles.
 2. **Public books** only come from the shared catalog (`ownerId` null): never a private document, one an older import saved as shared (`prisma/claim-shared-docs.ts`), who has a book, how many do, or their status.
-3. **Journals** use the real notebook's components with made-up data in the repository: never a real reader's, and nothing in them saves.
+3. **The journal** uses the real notebook's components with made-up data in the repository: never a real reader's, and nothing in it saves.
 4. **Security:** the page's service takes no `userId` and returns only what's shown. Visits are cached or limited, so they can't load the database.
 5. **An opened book's pages** are smaller than its cover, and never look empty when little is known about the book.
 6. **Tests:** signed out, signed in and with an expired cookie; no private book or reader's details; 320px, the keyboard, reduced motion and axe.
@@ -820,9 +833,9 @@ A first version was built and removed the same day, at the user's request. What 
 49. **F33:** are the books of all the shelves added together, Wishlist and DNF included (recommended, and how it's written here), or must an author have more than two on the same shelf? **Answered on 2026-12-31, once built: neither: only the books finished in the year.**
 50. **F33:** what does a past year's notebook show, since the shelves are only known as they are today: no author tracker (recommended), or the same one as this year's? **Answered on 2026-12-31, once built: its own, by that year's reads.**
 51. **F33:** does a drawer's number count every book on the shelves (recommended), or only those already read? **Answered on 2026-12-31, once built: those finished in the year.**
-52. **F32b:** are the books 30 random ones of the shared catalog, as first thought, or only those with a synopsis (128 of the 1,410 in the local catalog), so an opened one has something to say? Is erotica left out, since anyone can open the page?
-53. **F32b:** is there a journal for each fun page, or one notebook with all of them? Are they still on the top shelf?
-54. **F32b:** what else is on the shelves besides books and journals, if anything?
+52. **F32b:** which books, and is erotica left out? **Answered on 2026-12-31: 30 random ones with a synopsis, without erotica.**
+53. **F32b:** a journal for each fun page, or one with all of them, and where? **Answered on 2026-12-31: one, lying on the window seat, or on the windowsill on a phone.**
+54. **F32b:** what else is on the shelves? **Answered on 2026-12-31: objects between the books.**
 
 ### Answered (2026-12-28)
 
