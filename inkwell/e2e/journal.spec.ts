@@ -125,6 +125,16 @@ test.describe("journal", () => {
     }
   });
 
+  test("closes the notebook from any page, and opens it again on going back", async ({ page }) => {
+    await open(page, `/journal/${LAST_YEAR}/reading-list`);
+    await page.getByRole("button", { name: "Close notebook" }).press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/journal/${LAST_YEAR}$`));
+    await expectLanded(page, "My year in books");
+    await expect(page.getByRole("button", { name: "Close notebook" })).toHaveCount(0);
+    await page.goBack();
+    await expectLanded(page, "Reading list");
+  });
+
   test("picks the book of the month", async ({ page }) => {
     await open(page, `/journal/${THIS_YEAR}/favorites`);
     const month = page.getByRole("button", { name: /: choose a book$/ });

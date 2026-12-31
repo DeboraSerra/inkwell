@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotebookProvider } from "@/components/contexts/NotebookContext";
 import { Journal } from "@/components/pages/journal";
-import { journalPages, nearbyPages } from "@/lib/journal-pages";
+import { journalPages } from "@/lib/journal-pages";
 import { expectAccessible } from "../../a11y";
 
 const push = vi.hoisted(() => vi.fn());
@@ -29,11 +29,10 @@ const pathOf = (index: number) => pages[index].path;
 // The cover, the contents, then the list's pages from 2.
 const page = (index: number) => {
   const path = pathOf(index);
-  const hasCover = nearbyPages(pages, path).some(({ isCover }) => isCover);
   return (
     <NotebookProvider>
       {/* A new copy each time, as the server sends. */}
-      <Journal key={path} year={2026} pages={structuredClone(pages)} path={path} coverMessage={hasCover ? "Dragons" : undefined} />
+      <Journal key={path} year={2026} pages={structuredClone(pages)} path={path} coverMessage="Dragons" />
     </NotebookProvider>
   );
 };
@@ -118,6 +117,79 @@ describe("the links under the notebook", () => {
     openAt(1);
     expect(texts()).toEqual(expect.arrayContaining(["Cover", "List"]));
   });
+});
+
+describe("closing the notebook", () => {
+  const cover = () => screen.getByRole("heading", { level: 1, name: "Dragons" });
+
+  it.each([
+    ["the contents", 1, false],
+    ["a page in the middle", 5, false],
+    ["the last page", 9, false],
+    ["the contents", 1, true],
+    ["a page in the middle", 5, true],
+    ["the last page", 9, true],
+  ])("shuts the cover in one turn from %s (%i, wide: %s)", (_name, index, isWide) => {
+    setWide(isWide);
+    openAt(index);
+    press("Close notebook");
+    expect(push).toHaveBeenCalledExactlyOnceWith(pathOf(0));
+    // One stiff board, over whatever was open.
+    expect(document.querySelectorAll("[data-strip]")).toHaveLength(1);
+    arrive(0);
+    pass(1000);
+    expect(leaf()).toBeNull();
+    expect(document.activeElement).toBe(cover());
+    expect(screen.getByRole("button", { name: "Close notebook" }).className).toContain("invisible");
+  });
+
+  it("opens again where it was on going back", () => {
+    openAt(5);
+    press("Close notebook");
+    arrive(0);
+    pass(1000);
+    arrive(5);
+    expect(document.querySelectorAll("[data-strip]")).toHaveLength(1);
+    pass(1000);
+    expect(title()).toBe("List, page 4");
+    expect(leaf()).toBeNull();
+  });
+
+  it("lands a page still turning, and closes from there", () => {
+    openAt(3);
+    press("Next: List, page 3");
+    pass(100);
+    press("Close notebook");
+    arrive(4);
+    arrive(0);
+    pass(1000);
+    expect(document.activeElement).toBe(cover());
+    expect(leaf()).toBeNull();
+  });
+
+  it("closes without turning when motion is reduced", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    openAt(5);
+    press("Close notebook");
+    expect(leaf()).toBeNull();
+    expect(document.activeElement).toBe(cover());
+  });
+
+  it("stays open when the cover opens in a new tab", async () => {
+    openAt(5);
+    const close = screen.getByRole("button", { name: "Close notebook" });
+    expect(close.getAttribute("href")).toBe(pathOf(0));
+    fireEvent.click(close, { metaKey: true });
+    expect(title()).toBe("List, page 4");
+    vi.useRealTimers();
+    await expectAccessible();
+  });
+});
+
+it.each([0, 1, 5])("has the button to save images above the notebook, on page %i", (index) => {
+  openAt(index);
+  const save = screen.getByRole("button", { name: "Save pages as images" });
+  expect(save.nextElementSibling?.getAttribute("aria-label")).toBe("Close notebook");
 });
 
 describe("turning a page with a link", () => {

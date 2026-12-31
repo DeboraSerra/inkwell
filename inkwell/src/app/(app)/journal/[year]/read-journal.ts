@@ -104,9 +104,8 @@ export const readSections = async (
     yearFavorites,
     readingList,
   ] = await Promise.all([
-      pages.some(({ isCover }) => isCover)
-        ? getCoverMessage(userId, year)
-        : undefined,
+      // On every page, so the notebook closes at once from any of them (F16).
+      getCoverMessage(userId, year),
       pages.some(({ section }) => section?.slug === "tbr")
         ? getTbrYears(userId, year)
         : undefined,

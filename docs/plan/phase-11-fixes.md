@@ -32,7 +32,7 @@
 | F13 | Rows of 10 squares on the mosaic | ✅ built (2026-12-31) |
 | F14 | The format's icon on the reading list | ✅ built (2026-12-31) |
 | F15 | No matrix until two months have a book | ✅ built (2026-12-31) |
-| F16 | Close the notebook in one click | questions 24 and 25 |
+| F16 | Close the notebook in one click | ✅ built (2026-12-31) |
 | F17 | Books by month: bars as long as their covers | question 26 |
 | F18 | The extension's guide in the settings | question 27 |
 | F19 | Merge two books by hand | questions 28 to 31 |
@@ -384,7 +384,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F16 — Close the notebook in one click
 
-⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: from any page, one click closes the notebook, back to its cover.
+✅ Built (2026-12-31). Asked by the user on 2026-12-29, for the next round of fixes: from any page, one click closes the notebook, back to its cover.
 
 **Now:** the cover is `/journal/<year>`, reached from the contents by turning back, or from the sidebar once the year is opened there. Nothing on a page goes straight to it.
 
@@ -394,6 +394,13 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 4. **The focus** goes where it does after any turn, and the page's title is read out.
 5. **Tests:** from the contents, a page in the middle and the last one, in a past year, in the middle of another turn, Back, the keyboard, 320px, reduced motion and axe.
 6. **Done when:** any page is one click away from the closed notebook.
+
+**Outcome (F16)**
+
+- **An X above the notebook, at its top right** (chosen by the user from mocks, over a button by the arrows, a ribbon and the cover's edge or corner), on every page but the cover: `journal/CloseNotebook.tsx`, a link to the cover. It moves the notebook down about 30px, and keeps its place on the cover so nothing jumps.
+- **The cover shuts in one turn from any page**, with the turning there already was. The cover's message is now read on every page (`read-journal.ts`), so it starts at once.
+- `e2e/journal.spec.ts` closes last year's notebook and goes back; not run yet.
+- **The button to save images is above the notebook too**, at its top left, across from the X (asked by the user, 2026-12-31, who first tried it inside the page).
 
 ## F17 — Books by month: bars as long as their covers
 
@@ -609,8 +616,8 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 21. **F13:** 5 across fills a page every 35 books, with fireworks each time, and 10 across only at 140. Is that fine (recommended), or should the page have fewer rows of 10? **Answered on 2026-12-31: 140, with no rows of 5.**
 22. **F14:** where does the icon go: beside the stars (recommended), before the title, or under the date's stamp? **Answered on 2026-12-31: above the stars, at the top right of the line.**
 23. **F15:** a past year with no months to show has no squares either. Does its page stay blank, or say "No books finished in 2025." as the reading list does (recommended)? **Doesn't arise since 2026-12-31: a year with no books has no matrix.**
-24. **F16:** does closing it show the cover (recommended), or leave the journal, for the dashboard or a list of the notebooks?
-25. **F16:** what does it look like: a small button by the page arrows (recommended), a ribbon bookmark hanging from the notebook, or the edge of the cover showing behind the pages? A mock of each can be made first.
+24. **F16:** does closing it show the cover (recommended), or leave the journal, for the dashboard or a list of the notebooks? **Answered 2026-12-31: its cover.**
+25. **F16:** what does it look like: a small button by the page arrows (recommended), a ribbon bookmark hanging from the notebook, or the edge of the cover showing behind the pages? A mock of each can be made first. **Answered 2026-12-31: an X above the notebook, from mocks.**
 26. **F17:** in a year with few books a month, do the bars stay short, with the covers at a normal distance (recommended), or spread out until the fullest month fills its row?
 27. **F18:** is the tab still called "Extension tokens", or "Extension" now that it has the guide (recommended)?
 28. **F19:** does "saving the config in both" mean one entry with what both had (recommended, and how it's written here), or two entries that stay and are linked, each with the same reads and status?

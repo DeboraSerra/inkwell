@@ -331,11 +331,11 @@
    width is worked out as in Notebook.tsx. What fills a page grows by it, so the
    page is as full on a big screen. */
 @utility page-extra {
-  --notebook: min(100cqw, 36rem, max(24rem, (100svh - 10rem) * 0.75));
+  --notebook: min(100cqw, 36rem, max(24rem, (100svh - 12rem) * 0.75));
   --page-extra: max(0rem, (var(--notebook) - 1rem) * 4 / 3 - 33rem);
 
   @container (min-width: 56rem) {
-    --notebook: min(100cqw, 72rem, max(56rem, (100svh - 10rem) * 1.5));
+    --notebook: min(100cqw, 72rem, max(56rem, (100svh - 12rem) * 1.5));
     --page-extra: calc((var(--notebook) - 56rem) * 2 / 3);
   }
 }

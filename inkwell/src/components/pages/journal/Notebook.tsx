@@ -10,6 +10,7 @@ import type {
 } from "@/types/journal.type";
 import { cn } from "cn";
 import { type MouseEvent, type ReactNode, useState } from "react";
+import { CloseNotebook } from "./CloseNotebook";
 import { Corner } from "./Corner";
 import { Cover } from "./Cover";
 import { ImagesDialog } from "./images/ImagesDialog";
@@ -124,7 +125,11 @@ export const Notebook = ({
   return (
     <div className='@container'>
       {/* As wide as lets all of it be seen at once, but not tiny on a short screen. */}
-      <div className='mx-auto flex w-full max-w-[min(36rem,max(24rem,(100svh-10rem)*0.75))] flex-col gap-2 @4xl:max-w-[min(72rem,max(56rem,(100svh-10rem)*1.5))]'>
+      <div className='mx-auto flex w-full max-w-[min(36rem,max(24rem,(100svh-12rem)*0.75))] flex-col gap-2 @4xl:max-w-[min(72rem,max(56rem,(100svh-12rem)*1.5))]'>
+        <div className='-mb-2 flex justify-between'>
+          <ImagesDialog year={year} path={current.path} />
+          <CloseNotebook path={pages[0].path} isClosed={current.isCover} onOpen={open} />
+        </div>
         <div
           ref={frame}
           className={cn(
@@ -176,8 +181,8 @@ export const Notebook = ({
           </div>
         </div>
         <div ref={setFormPlace} className='empty:hidden' />
-        <div className='flex items-center gap-1'>
-          <div className='min-w-0 grow @4xl:hidden'>
+        <div>
+          <div className='@4xl:hidden'>
             <PageLinks
               current={current}
               previous={previous}
@@ -185,7 +190,7 @@ export const Notebook = ({
               onOpen={open}
             />
           </div>
-          <div className='hidden min-w-0 grow @4xl:block'>
+          <div className='hidden @4xl:block'>
             <PageLinks
               current={current}
               previous={besideSpread.previous}
@@ -193,7 +198,6 @@ export const Notebook = ({
               onOpen={open}
             />
           </div>
-          <ImagesDialog year={year} path={current.path} />
         </div>
       </div>
     </div>

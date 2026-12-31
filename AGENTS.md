@@ -111,7 +111,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F13 built (2026-12-31): the mosaic has rows of 10 squares on every screen, 140 to a page, and a color for what isn't known.
 - ✅ F14 and F30 built (2026-12-31): the reading list has each book's format icons, and which books are on each card.
 - ✅ F15 built (2026-12-31): a year's notebook has the book matrix only once two months have a book of the month.
-- ⏭️ Next: the fixes from F16 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F16 built (2026-12-31): an X above the notebook closes it from any page (`journal/CloseNotebook.tsx`).
+- ⏭️ Next: the fixes from F17 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

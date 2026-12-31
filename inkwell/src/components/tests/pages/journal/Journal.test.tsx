@@ -144,12 +144,11 @@ describe("the journal", () => {
     expect(papers()).toEqual(["Contents"]);
   });
 
-  it("reads the cover's message only when the cover is nearby", async () => {
+  it("reads the cover's message on every page, to close at once", async () => {
     vi.mocked(getCoverMessage).mockClear();
     await show("2026", "contents");
-    expect(getCoverMessage).toHaveBeenCalledTimes(1);
     await show("2026", "reviews");
-    expect(getCoverMessage).toHaveBeenCalledTimes(1);
+    expect(getCoverMessage).toHaveBeenCalledTimes(2);
   });
 
   it("reads the TBR only when its page is nearby", async () => {
