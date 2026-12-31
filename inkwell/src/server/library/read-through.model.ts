@@ -86,3 +86,16 @@ export function updateReadDates(
 ) {
   return db.readThrough.updateMany({ where: { id: readId, userBook: { userId } }, data: dates });
 }
+
+// Gives every read of a book, and the days read, to another entry of the same reader's (F8).
+// The caller must have checked that `toId` is theirs.
+export async function moveReads(userId: string, fromId: string, toId: string, db: Db = prisma) {
+  await db.readThrough.updateMany({ where: { userBookId: fromId, userBook: { userId } }, data: { userBookId: toId } });
+  await db.readingSession.updateMany({ where: { userBookId: fromId, userBook: { userId } }, data: { userBookId: toId } });
+}
+
+// Makes one read of two: the days of the first go to the second, and the first goes.
+export async function joinReads(userId: string, fromId: string, toId: string, db: Db = prisma) {
+  await db.readingSession.updateMany({ where: { readThroughId: fromId, userBook: { userId } }, data: { readThroughId: toId } });
+  await db.readThrough.deleteMany({ where: { id: fromId, userBook: { userId } } });
+}

@@ -1,7 +1,9 @@
 import "server-only";
 import { BookFormat, UserBookSource } from "@/generated/prisma/enums";
 import { findOrCreateAmazonBook, findOrCreateAmazonDoc } from "@/server/books/book.service";
+import { dedupeKey } from "@/server/books/dedupe";
 import { transaction } from "@/server/db";
+import { findReplacement } from "@/server/library/editions.service";
 import { addBookToLibrary } from "@/server/library/library.service";
 import type { AmazonBookDetails, AmazonDocDetails } from "@/types/books.type";
 import type { Acquired } from "@/types/imports.type";
@@ -20,7 +22,10 @@ async function importEach<T>(
   const sharedBookIds: string[] = [];
   for (const { acquired, ...details } of rows) {
     const added = await transaction(async (tx) => {
-      const book = await findOrCreate(details as T, tx);
+      const found = await findOrCreate(details as T, tx);
+      // One the reader replaced with another edition (F8) goes to that edition.
+      const replacementId = await findReplacement(userId, { bookId: found.id }, tx);
+      const book = replacementId ? { id: replacementId, ownerId: null } : found;
       const result = await addBookToLibrary(
         userId,
         { bookId: book.id, formats: [BookFormat.EBOOK], source: UserBookSource.AMAZON_IMPORT, acquired },
@@ -41,5 +46,10 @@ export function importAmazonBooks(userId: string, books: (AmazonBookDetails & Ac
 
 // Personal documents stay private to the user who imports them.
 export function importAmazonDocs(userId: string, docs: (AmazonDocDetails & Acquired)[]) {
-  return importEach(userId, docs, (doc, tx) => findOrCreateAmazonDoc(userId, doc, tx));
+  return importEach(userId, docs, async (doc, tx) => {
+    // A replaced document was deleted, so it's found by its key, before it's made again.
+    const key = dedupeKey(doc.title, doc.authors);
+    const replacementId = await findReplacement(userId, { bookId: null, dedupeKey: key }, tx);
+    return replacementId ? { id: replacementId, ownerId: null } : findOrCreateAmazonDoc(userId, doc, tx);
+  });
 }

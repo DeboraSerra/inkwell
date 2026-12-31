@@ -19,6 +19,8 @@ export type BookMetadata = {
   publishedYear?: number;
   // The edition's publisher; a search result with no matched edition has none.
   publisher?: string;
+  // A code from LANGUAGE_NAMES.
+  language?: string;
   description?: string;
 };
 

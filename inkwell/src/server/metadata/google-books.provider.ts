@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { cleanLanguage } from "@/server/books/language.rules";
 import { fetchProviderJson } from "./http";
 import {
   cleanAuthors,
@@ -32,6 +33,7 @@ const volume = z.object({
     publishedDate: field,
     publisher: field,
     description: field,
+    language: field,
     pageCount: field,
     industryIdentifiers: z.array(z.object({ type: field, identifier: field })).catch([]),
     imageLinks: z.object({ thumbnail: field, smallThumbnail: field }).partial().catch({}),
@@ -67,6 +69,7 @@ function toMetadata(item: unknown): BookMetadata | null {
     pageCount: cleanPageCount(info.pageCount),
     publishedYear: cleanYear(info.publishedDate),
     publisher: cleanText(info.publisher, LIMITS.publisher),
+    language: cleanLanguage(info.language),
     description: cleanDescription(info.description),
   };
 }

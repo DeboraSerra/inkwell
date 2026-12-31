@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { type DatePrecision, type ProgressMeasure, ReadingStatus, ReadOutcome, type UserBookSource } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
-import type { ReadingState, UserBookFilter, UserBookQuery } from "@/types/library.type";
+import type { MergedEntry, ReadingState, UserBookFilter, UserBookQuery } from "@/types/library.type";
 import type { Db, Tx } from "@/types/server.type";
 import type { FinishedYear } from "@/types/shelf.type";
 
@@ -21,8 +21,9 @@ const withCatalog = {
   readThroughs: { orderBy: { createdAt: "desc" } },
 } satisfies Prisma.UserBookInclude;
 
+// Whether it's the entry's main edition or another (F8): a book is only ever in one entry.
 export function findUserBookByBookId(userId: string, bookId: string, db: Db = prisma) {
-  return db.userBook.findUnique({ where: { userId_bookId: { userId, bookId } } });
+  return db.userBook.findFirst({ where: { userId, OR: [{ bookId }, { editions: { some: { bookId } } }] } });
 }
 
 // This user's books matching any of these ISBNs or dedupe keys, for marking
@@ -32,9 +33,11 @@ export function findUserBooksMatching(
   { isbn13s, dedupeKeys }: { isbn13s: string[]; dedupeKeys: string[] },
   db: Db = prisma,
 ) {
+  const book = { OR: [{ isbn13: { in: isbn13s } }, { dedupeKey: { in: dedupeKeys } }] };
+  const known = { select: { isbn13: true, dedupeKey: true, ownerId: true } };
   return db.userBook.findMany({
-    where: { userId, book: { OR: [{ isbn13: { in: isbn13s } }, { dedupeKey: { in: dedupeKeys } }] } },
-    select: { status: true, book: { select: { isbn13: true, dedupeKey: true, ownerId: true } } },
+    where: { userId, OR: [{ book }, { editions: { some: { book } } }] },
+    select: { status: true, book: known, editions: { select: { book: known } } },
   });
 }
 
@@ -49,7 +52,7 @@ const documentFields = {
   acquiredAt: true,
   acquiredAtPrecision: true,
   book: { select: { title: true, authors: true, dedupeKey: true } },
-  _count: { select: { readThroughs: true, sessions: true } },
+  readThroughs: { select: { outcome: true, startedAt: true, startedAtPrecision: true, endedAt: true, endedAtPrecision: true } },
 } satisfies Prisma.UserBookSelect;
 
 // This reader's own documents (private books) whose title holds one
@@ -75,6 +78,29 @@ export function changeUserBookBook(userId: string, userBookId: string, bookId: s
   return db.userBook.update({ where: { id: userBookId, userId }, data: { bookId } });
 }
 
+// The entry and what replacing its book needs to know (F8).
+export function findEntryToReplace(userId: string, userBookId: string, db: Db = prisma) {
+  return db.userBook.findFirst({
+    where: { id: userBookId, userId },
+    include: {
+      book: true,
+      readThroughs: { select: { outcome: true, startedAt: true, startedAtPrecision: true, endedAt: true, endedAtPrecision: true } },
+    },
+  });
+}
+
+// Takes the reader's own cover, authors and pages off, so the catalog's show.
+export function clearOwnDetails(userId: string, userBookId: string, db: Db = prisma) {
+  return db.userBook.update({
+    where: { id: userBookId, userId },
+    data: { authors: [], authorSearch: "", pageCount: null, coverUrl: null },
+  });
+}
+
+export function updateMergedUserBook(userId: string, userBookId: string, data: MergedEntry, db: Db = prisma) {
+  return db.userBook.update({ where: { id: userBookId, userId }, data: { ...data, ...heartFor(data.status) } });
+}
+
 export function findUserBook(userId: string, userBookId: string, db: Db = prisma) {
   return db.userBook.findFirst({ where: { id: userBookId, userId } });
 }
@@ -84,7 +110,7 @@ export function findUserBook(userId: string, userBookId: string, db: Db = prisma
 export function lockUserBook(userId: string, { id, bookId }: { id: string; bookId?: never } | { id?: never; bookId: string }, tx: Tx) {
   return id
     ? tx.$queryRaw`SELECT 1 FROM "UserBook" WHERE "id" = ${id} AND "userId" = ${userId} FOR UPDATE`
-    : tx.$queryRaw`SELECT 1 FROM "UserBook" WHERE "bookId" = ${bookId} AND "userId" = ${userId} FOR UPDATE`;
+    : tx.$queryRaw`SELECT 1 FROM "UserBook" WHERE ("bookId" = ${bookId} OR "id" IN (SELECT "userBookId" FROM "BookEdition" WHERE "bookId" = ${bookId})) AND "userId" = ${userId} FOR UPDATE`;
 }
 
 // The same for many. Always in the same order, so two moves of the same books
@@ -194,6 +220,19 @@ const userBookWhere = (userId: string, query: UserBookFilter) => {
                 ...(search.normalized ? [{ dedupeKey: { contains: search.normalized } }] : []),
                 ...authorMatches,
               ],
+            },
+          },
+          // A translation is found by its own title (F8).
+          {
+            editions: {
+              some: {
+                book: {
+                  OR: [
+                    { title: insensitive(search.text) },
+                    ...(search.normalized ? [{ dedupeKey: { contains: search.normalized } }] : []),
+                  ],
+                },
+              },
             },
           },
           ...topicMatches(search),

@@ -63,12 +63,15 @@ export function TitleSearchField({
   defaultValue = "",
   invalid,
   onFound,
+  pickOnly = false,
 }: Readonly<{
   id: string;
   defaultValue?: string;
   invalid: boolean;
   // The title as typed, so a blank form can start from it again.
   onFound: (preview: IsbnPreview, title: string) => void;
+  // Only for finding a book: a typed title isn't added by hand.
+  pickOnly?: boolean;
 }>) {
   const labelId = useId();
   const [query, setQuery] = useState(defaultValue);
@@ -100,13 +103,14 @@ export function TitleSearchField({
     <Field>
       <FieldLabel htmlFor={id}>
         <span id={labelId}>Title</span>
-        <span className='font-normal text-muted-foreground'>*</span>
+        {!pickOnly && <span className='font-normal text-muted-foreground'>*</span>}
         <TapTooltip
           label='About the title search'
           content={
             <p>
-              Type a title or author to search Open Library and Google Books,
-              or just the title to add it by hand.
+              {pickOnly
+                ? "Type a title or author to search Open Library and Google Books."
+                : "Type a title or author to search Open Library and Google Books, or just the title to add it by hand."}
             </p>
           }
         >
@@ -146,7 +150,7 @@ export function TitleSearchField({
           // Only the label's text, without the ⓘ button's name.
           aria-labelledby={labelId}
           autoComplete='off'
-          required
+          required={!pickOnly}
           aria-invalid={invalid || error ? true : undefined}
           showTrigger={false}
           className='w-full'
@@ -169,8 +173,9 @@ export function TitleSearchField({
           )}
           {search.kind === "results" && results.length === 0 && (
             <p className='p-3 text-sm text-muted-foreground' role='status'>
-              No books found. Try the author's surname, or fill in the rest by
-              hand.
+              {pickOnly
+                ? "No books found. Try the author's surname, or the ISBN."
+                : "No books found. Try the author's surname, or fill in the rest by hand."}
             </p>
           )}
           <ComboboxList>

@@ -21,10 +21,12 @@ const recorder = () =>
     },
   );
 
-vi.mock("@/server/db", () => ({ prisma: { userBook: recorder(), readThrough: recorder() } }));
+vi.mock("@/server/db", () => ({ prisma: { userBook: recorder(), readThrough: recorder(), bookEdition: recorder(), replacedBook: recorder(), readingSession: recorder() } }));
 
 const model = await import("@/server/library/library.model");
 const reads = await import("@/server/library/read-through.model");
+const editions = await import("@/server/library/book-edition.model");
+const replaced = await import("@/server/library/replaced-book.model");
 
 const USER = "user-1";
 const state = { status: ReadingStatus.TO_READ, formats: [BookFormat.PHYSICAL] };
@@ -42,7 +44,8 @@ describe("lockUserBook", () => {
     await model.lockUserBook(USER, which as { id: string }, { $queryRaw: raw } as never);
     const [sql, ...values] = raw.mock.calls[0];
     expect(sql.join("?")).toContain('"userId" = ? FOR UPDATE');
-    expect(values).toEqual([Object.values(which)[0], USER]);
+    expect(new Set(values)).toEqual(new Set([Object.values(which)[0], USER]));
+    expect(values.at(-1)).toBe(USER);
   });
 });
 
@@ -58,6 +61,9 @@ describe("every model function is scoped by userId", () => {
   it.each([
     ["findUserBookByBookId", () => model.findUserBookByBookId(USER, "b")],
     ["findUserBook", () => model.findUserBook(USER, "ub")],
+    ["findEntryToReplace", () => model.findEntryToReplace(USER, "ub")],
+    ["clearOwnDetails", () => model.clearOwnDetails(USER, "ub")],
+    ["updateMergedUserBook", () => model.updateMergedUserBook(USER, "ub", { ...state, hearted: true } as never)],
     ["findUserBooks", () => model.findUserBooks(USER, ["ub"])],
     ["findUserBookWithCatalog", () => model.findUserBookWithCatalog(USER, "ub")],
     ["findOwnDocuments", () => model.findOwnDocuments(USER, ["dune", "dunes"])],
@@ -333,13 +339,52 @@ describe("read history safety", () => {
   });
 });
 
+describe("editions and replaced books", () => {
+  it("only reads and changes this user's", async () => {
+    await editions.findEditions(USER, "ub");
+    await editions.findEditionsWithBooks(USER, "ub");
+    await editions.setEditions(USER, "ub", []);
+    await replaced.moveReplacedBooks(USER, "a", "b");
+    await replaced.findReplacedBook(USER, { bookId: null, dedupeKey: "k" });
+    expect(calls).toHaveLength(5);
+    for (const { args } of calls) expect(args.where?.userId).toBe(USER);
+    calls.length = 0;
+    await reads.moveReads(USER, "a", "b");
+    await reads.joinReads(USER, "r1", "r2");
+    expect(calls).toHaveLength(4);
+    for (const { args } of calls) expect(args.where?.userBook?.userId).toBe(USER);
+  });
+
+  it("saves the editions in order, as the user's own", async () => {
+    await editions.setEditions(USER, "ub", [
+      { bookId: "b1", formats: ["EBOOK"], language: null },
+      { bookId: "b2", formats: [], language: "pt" },
+    ]);
+    expect(calls.map(({ method }) => method)).toEqual(["deleteMany", "createMany"]);
+    expect(calls[1].args.data).toEqual([
+      { userId: USER, userBookId: "ub", bookId: "b1", formats: ["EBOOK"], language: null, position: 0 },
+      { userId: USER, userBookId: "ub", bookId: "b2", formats: [], language: "pt", position: 1 },
+    ]);
+  });
+
+  it("records a replaced book as the user's", async () => {
+    await replaced.createReplacedBook(USER, { userBookId: "ub", bookId: null, dedupeKey: "k" });
+    expect(calls[0].args.data).toEqual({ userId: USER, userBookId: "ub", bookId: null, dedupeKey: "k" });
+  });
+
+  it("finds a book on the shelf by another edition's title", async () => {
+    await model.listUserBooks(USER, { take: 10, search: { text: "Reino", normalized: "reino" } as never });
+    const where = calls[0].args.where as unknown as { userId: string; OR: unknown[] };
+    expect(where.userId).toBe(USER);
+    expect(JSON.stringify(where.OR)).toContain('"editions":{"some":{"book"');
+  });
+});
+
 describe("the rest of the queries", () => {
   it("matches search results against this user's books only", async () => {
     await model.findUserBooksMatching(USER, { isbn13s: ["978"], dedupeKeys: ["k"] });
-    expect(calls[0].args.where).toEqual({
-      userId: USER,
-      book: { OR: [{ isbn13: { in: ["978"] } }, { dedupeKey: { in: ["k"] } }] },
-    });
+    const book = { OR: [{ isbn13: { in: ["978"] } }, { dedupeKey: { in: ["k"] } }] };
+    expect(calls[0].args.where).toEqual({ userId: USER, OR: [{ book }, { editions: { some: { book } } }] });
   });
 
   it("changes only the acquired date of the user's own book", async () => {

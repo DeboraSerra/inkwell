@@ -6,6 +6,7 @@ import * as topicModel from "./topic.model";
 import { catalogBlanksFrom } from "./catalog-blanks.rules";
 import { authorSearchText, dedupeKey } from "./dedupe";
 import { findDescription, findDescriptionById, findDescriptionByIsbn } from "@/server/metadata/metadata.service";
+import { canBeEdition } from "./edition.rules";
 import { cleanIsbn, toIsbn13 } from "./isbn";
 import type { AmazonBookDetails, AmazonDocDetails, BookIdentity, CatalogBookIds, CatalogDetails, DescribedBook, ManualBookDetails } from "@/types/books.type";
 import type { BookMetadata } from "@/types/metadata.type";
@@ -117,22 +118,46 @@ const METADATA_SOURCE = {
   GOOGLE_BOOKS: MetadataSource.GOOGLE_BOOKS,
 } as const;
 
+const metadataBook = ({ source, sourceId, ...details }: BookMetadata) => ({
+  ...details,
+  openLibraryId: source === "OPEN_LIBRARY" ? sourceId : undefined,
+  googleBooksId: source === "GOOGLE_BOOKS" ? sourceId : undefined,
+  dedupeKey: dedupeKey(details.title, details.authors),
+  authorSearch: authorSearchText(details.authors),
+  metadataSource: METADATA_SOURCE[source],
+});
+
 // A book found on Open Library or Google Books. Like every other path into
 // the catalog, an existing match is reused as it is.
 export function findOrCreateMetadataBook(metadata: BookMetadata, tx?: Tx) {
-  const { source, sourceId, ...details } = metadata;
-  return findOrCreateBook(
-    { isbn13: details.isbn13, isbn10: details.isbn10, title: details.title, authors: details.authors },
-    {
-      ...details,
-      openLibraryId: source === "OPEN_LIBRARY" ? sourceId : undefined,
-      googleBooksId: source === "GOOGLE_BOOKS" ? sourceId : undefined,
-      dedupeKey: dedupeKey(details.title, details.authors),
-      authorSearch: authorSearchText(details.authors),
-      metadataSource: METADATA_SOURCE[source],
-    },
+  const { isbn13, isbn10, title, authors } = metadata;
+  return findOrCreateBook({ isbn13, isbn10, title, authors }, metadataBook(metadata), tx);
+}
+
+// The catalog's book for exactly this edition (F8), for replacing `currentId` with it.
+// Unlike an add, a title and authors aren't enough: they'd find the book being replaced.
+export async function findEdition(metadata: BookMetadata, currentId: string, tx?: Tx) {
+  const { source, sourceId, isbn13, isbn10 } = metadata;
+  const byIsbn =
+    (isbn13 && (await bookModel.findBookByIsbn13(isbn13, tx))) || (isbn10 && (await bookModel.findBookByIsbn10(isbn10, tx))) || null;
+  if (byIsbn && !byIsbn.ownerId) return byIsbn;
+  const byRecord = await bookModel.findBookByProviderId(
+    source === "OPEN_LIBRARY" ? { openLibraryId: sourceId } : { googleBooksId: sourceId },
     tx,
   );
+  if (byRecord && canBeEdition(byRecord, metadata)) return byRecord;
+  const editions = await bookModel.findBooksByDedupeKey(dedupeKey(metadata.title, metadata.authors), tx);
+  return editions.find((book) => book.id !== currentId && canBeEdition(book, metadata)) ?? null;
+}
+
+export async function findOrCreateEdition(metadata: BookMetadata, currentId: string, tx?: Tx) {
+  const book =
+    (await findEdition(metadata, currentId, tx)) ??
+    (await bookModel.createBook(metadataBook(metadata), tx)) ??
+    // Another request created it at the same moment.
+    (await findEdition(metadata, currentId, tx));
+  if (!book) throw new NotFoundError("Book not found");
+  return book;
 }
 
 // A book matched by title and author may have no ISBN yet. Filling that blank

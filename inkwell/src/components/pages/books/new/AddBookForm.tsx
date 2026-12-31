@@ -44,8 +44,8 @@ import {
 } from "./BookPreview";
 import { CloseMatchDialog } from "./CloseMatchDialog";
 import { FormatsField } from "./FormatsField";
-import { IsbnLookupField } from "./IsbnLookupField";
-import { TitleSearchField } from "./TitleSearchField";
+import { IsbnLookupField } from "@/components/common/FormFields/IsbnLookupField";
+import { TitleSearchField } from "@/components/common/FormFields/TitleSearchField";
 import { TopicsField } from "./TopicsField";
 
 const REQUIRED_FIELDS = [

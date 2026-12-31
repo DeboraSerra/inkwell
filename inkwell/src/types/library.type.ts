@@ -1,12 +1,14 @@
 import type { PartialDate, ReadDates } from "./dates.type";
 import type { FinishedYear, ShelfSort } from "./shelf.type";
 import type { BookFormat, DatePrecision, ReadOutcome, ReadingStatus, TagSource, UserBookSource } from "@/generated/prisma/enums";
+import type { BookEdition, UserBook } from "@/generated/prisma/client";
 import type { choiceFields } from "@/server/library/isbn-book.schema";
 import type { readDateFields } from "@/server/library/manual-book.schema";
+import type { findEditionsWithBooks } from "@/server/library/book-edition.model";
 import type * as libraryModel from "@/server/library/library.model";
 import type * as libraryService from "@/server/library/library.service";
 import type { lookupIsbn } from "@/server/metadata/metadata.service";
-import type { EnrichableBook, IsbnPreview } from "./books.type";
+import type { EnrichableBook, IsbnPreview, ProviderRef, EditionPreview } from "./books.type";
 import type { BookMetadata } from "./metadata.type";
 import type { z } from "zod";
 
@@ -65,6 +67,25 @@ export type IsbnLookupResult = {
 export type AddIsbnBookState = AddManualBookState;
 
 export type SearchPreviewResult = { preview?: IsbnPreview; error?: string };
+
+// How the reader found the edition to replace a book with (F8).
+export type EditionChoice = ProviderRef | { isbn: string };
+
+// What to do with a found edition: put it in place of the main one, or keep it beside it.
+export type EditionChange =
+  | { mode: "REPLACE"; keepEdits: boolean }
+  | { mode: "ADD"; formats: BookFormat[]; main: boolean; keepEdits: boolean };
+
+export type EditionPreviewResult = { preview?: EditionPreview; error?: string };
+
+export type SaveEditionResult = { userBookId?: string; error?: string };
+
+export type EditionResult = { error?: string };
+
+// One edition of a library entry, as it's stored.
+export type EntryEdition = Pick<BookEdition, "bookId" | "formats" | "language">;
+
+export type BookEditionRow = Awaited<ReturnType<typeof findEditionsWithBooks>>[number];
 
 export type BookChangeResult = {
   error?: string;
@@ -263,6 +284,34 @@ export type AddedBook = {
 
 // A reader's library entry, without its catalog book.
 export type UserBookEntry = NonNullable<Awaited<ReturnType<typeof libraryModel.findUserBookByBookId>>>;
+
+// A library entry with its book and reads, for replacing the book (F8).
+export type EntryToReplace = NonNullable<Awaited<ReturnType<typeof libraryModel.findEntryToReplace>>>;
+
+export type MergedRead = EntryToReplace["readThroughs"][number];
+
+export type OwnDetails = Pick<UserBook, "authors" | "authorSearch" | "pageCount" | "coverUrl">;
+
+// What the entry that stays holds once another is merged into it.
+export type MergedEntry = ReadingState &
+  OwnDetails &
+  Pick<
+    UserBook,
+    | "acquiredAt"
+    | "acquiredAtPrecision"
+    | "audioMinutes"
+    | "trackBy"
+    | "hearted"
+    | "genreId"
+    | "genreEdited"
+    | "tropeId"
+    | "tropeEdited"
+    | "tags"
+    | "tagsEdited"
+    | "tagSearch"
+  >;
+
+export type MergingEntry = MergedEntry & { readThroughs: readonly MergedRead[] };
 
 // A book just added, with the provider record it was found with, if any.
 export type JustAddedBook = { book: EnrichableBook; metadata?: BookMetadata };

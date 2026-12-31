@@ -13,8 +13,10 @@ describe("findLibraryBookByDedupeKey", () => {
     expect(findFirst).toHaveBeenCalledWith({
       where: {
         dedupeKey: "my notes|",
-        OR: [{ ownerId: null }, { ownerId: "user-1" }],
-        userBooks: { some: { userId: "user-1" } },
+        AND: [
+          { OR: [{ ownerId: null }, { ownerId: "user-1" }] },
+          { OR: [{ userBooks: { some: { userId: "user-1" } } }, { editions: { some: { userId: "user-1" } } }] },
+        ],
       },
       orderBy: [{ ownerId: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     });
@@ -24,7 +26,7 @@ describe("findLibraryBookByDedupeKey", () => {
 describe("deletePrivateBook", () => {
   it("only deletes this owner's book, once nobody has it", async () => {
     await expect(model.deletePrivateBook("user-1", "doc-1")).resolves.toBe(true);
-    expect(deleteMany).toHaveBeenCalledWith({ where: { id: "doc-1", ownerId: "user-1", userBooks: { none: {} } } });
+    expect(deleteMany).toHaveBeenCalledWith({ where: { id: "doc-1", ownerId: "user-1", userBooks: { none: {} }, editions: { none: {} } } });
     deleteMany.mockResolvedValueOnce({ count: 0 });
     await expect(model.deletePrivateBook("user-1", "doc-1")).resolves.toBe(false);
   });

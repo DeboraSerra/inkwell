@@ -27,6 +27,7 @@ describe("parseIsbnResponse", () => {
       pageCount: 528,
       publishedYear: 2005,
       publisher: "Ace",
+      language: "en",
       description: "Set on the desert planet Arrakis , a story of politics & ecology. Second paragraph.",
     });
   });

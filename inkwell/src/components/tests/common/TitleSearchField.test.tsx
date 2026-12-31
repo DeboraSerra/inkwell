@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TitleSearchField } from "@/components/pages/books/new/TitleSearchField";
+import { TitleSearchField } from "@/components/common/FormFields/TitleSearchField";
 import { previewSearchResult } from "@/server/library/library.controller";
 import type { IsbnPreview, SearchResult } from "@/types/books.type";
-import { expectAccessible } from "../../../a11y";
+import { expectAccessible } from "../a11y";
 
 vi.mock("@/server/library/library.controller", () => ({ previewSearchResult: vi.fn() }));
 vi.mock("@/components/common/BookCover", () => ({ BookCover: () => null }));

@@ -29,11 +29,14 @@ export function IsbnLookupField({
   id,
   defaultValue,
   onFound,
+  pickOnly = false,
 }: Readonly<{
   id: string;
   defaultValue?: string;
   // The ISBN as looked up, so a blank form can start from it again.
   onFound: (preview: IsbnPreview, isbn: string) => void;
+  // Only for finding a book, with no form to fill in by hand.
+  pickOnly?: boolean;
 }>) {
   const [result, setResult] = useState<IsbnLookupResult | null>(null);
   const [isLooking, startLookup] = useTransition();
@@ -149,7 +152,7 @@ export function IsbnLookupField({
       {notFound && (
         <FieldDescription>
           We couldn’t find ISBN {formatIsbn(notFound.isbn13)} on Open Library or
-          Google Books. Fill in the rest by hand.
+          Google Books. {pickOnly ? "Try its title." : "Fill in the rest by hand."}
         </FieldDescription>
       )}
     </div>

@@ -43,6 +43,8 @@ model User {
   challenges Challenge[]
   monthPicks MonthPick[]
   matrixChoices MatrixChoice[]
+  replacedBooks ReplacedBook[]
+  bookEditions  BookEdition[]
 }
 
 // What a reading goal counts, and over how long. Phase 11 adds the others.
@@ -170,6 +172,8 @@ model Book {
   publishedYear  Int?
   // The publisher of the edition a provider record described (Phase 8.2c).
   publisher      String?
+  // The edition's language, a code from LANGUAGE_NAMES (F8).
+  language       String?
   description    String?
   // When a synopsis was last looked for and not found, so it isn't retried.
   descriptionCheckedAt DateTime?
@@ -184,6 +188,8 @@ model Book {
   genres         BookGenre[]
   tropes         BookTrope[]
   userBooks      UserBook[]
+  replacedIn     ReplacedBook[]
+  editions       BookEdition[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
@@ -333,9 +339,54 @@ model UserBook {
   sessions     ReadingSession[]
   tbrEvents    TbrEvent[]
   seriesBooks  TrackedSeriesBook[]
+  replaced     ReplacedBook[]
+  editions     BookEdition[]
 
   @@unique([userId, bookId])
   @@index([userId, status])
+}
+
+// The editions of one book in the library (F8), such as a translation. Only kept once there's
+// more than one, or the reader set a language: then every edition has a row, the entry's own
+// book (the main edition, which is shown) included, and `UserBook.formats` is all of theirs.
+model BookEdition {
+  id         String       @id @default(uuid())
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  userBook   UserBook     @relation(fields: [userBookId], references: [id], onDelete: Cascade)
+  userBookId String
+  book       Book         @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  bookId     String
+  formats    BookFormat[]
+  // The reader's own, over the catalog's.
+  language   String?
+  // Their order on the book's page.
+  position   Int
+
+  @@unique([userId, bookId])
+  @@index([userBookId])
+  @@index([bookId])
+}
+
+// A book the reader replaced with another edition (F8), so importing it from Amazon
+// again finds the edition they chose instead of adding the old one back.
+model ReplacedBook {
+  id         String   @id @default(uuid())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  // The library entry it became.
+  userBook   UserBook @relation(fields: [userBookId], references: [id], onDelete: Cascade)
+  userBookId String
+  // The shared book that was replaced. Null for a document of the reader's own, which is
+  // deleted: it's known by its dedupe key instead.
+  book       Book?    @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookId     String?
+  dedupeKey  String
+  createdAt  DateTime @default(now())
+
+  @@index([userId, dedupeKey])
+  @@index([userBookId])
+  @@index([bookId])
 }
 
 // How much of a read date is known. The date itself holds the first day of that

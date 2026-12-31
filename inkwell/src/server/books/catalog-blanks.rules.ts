@@ -3,8 +3,21 @@
 // detail that's already there stays, whoever set it, so one reader's add never
 // changes what others see. The title is never a blank.
 import { authorSearchText, dedupeKey } from "./dedupe";
-import type { CatalogBlanks, CatalogDetails } from "@/types/books.type";
+import type { CatalogBlanks, CatalogDetails, FoundDetails } from "@/types/books.type";
 import type { BookMetadata } from "@/types/metadata.type";
+
+// A catalog book as adding it would leave it: its blanks show what the record would fill
+// them with.
+export const withBlanksFilled = (book: CatalogDetails & { title: string }, metadata?: BookMetadata | null): FoundDetails => ({
+  title: book.title,
+  subtitle: book.subtitle || metadata?.subtitle,
+  authors: book.authors.length ? book.authors : (metadata?.authors ?? []),
+  coverUrl: book.coverUrl || metadata?.coverUrl,
+  pageCount: book.pageCount ?? metadata?.pageCount,
+  publishedYear: book.publishedYear ?? metadata?.publishedYear,
+  publisher: book.publisher || metadata?.publisher,
+  language: book.language ?? metadata?.language,
+});
 
 // Each field that's blank on the book and known on the record. Authors bring
 // the dedupe key and author search with them, since both are built from them.
@@ -21,6 +34,7 @@ export function catalogBlanksFrom(book: CatalogDetails, metadata: BookMetadata):
     pageCount: book.pageCount ?? metadata.pageCount,
     publishedYear: book.publishedYear ?? metadata.publishedYear,
     publisher: book.publisher ? undefined : metadata.publisher,
+    language: book.language ?? metadata.language,
     openLibraryId: book.openLibraryId ?? (metadata.source === "OPEN_LIBRARY" ? metadata.sourceId : undefined),
     googleBooksId: book.googleBooksId ?? (metadata.source === "GOOGLE_BOOKS" ? metadata.sourceId : undefined),
   };

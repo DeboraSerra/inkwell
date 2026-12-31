@@ -24,8 +24,31 @@
 
 | Step | What | Needs an answer first |
 |---|---|---|
-| F8 | Replace a book with another edition | questions 9 to 12 |
+| F8 | Replace a book with another edition, or keep several | ✅ built (2026-12-31), not yet checked in a browser |
 | F9 | Filter by book length | questions 13 and 14 |
+| F10 | Export the journal's spreads as images | questions 15 to 17 |
+| F11 | One year open at a time in the sidebar | none |
+| F12 | No matrix message on the book of the month | questions 18 and 19 |
+| F13 | Rows of 5 or 10 squares on the mosaic | questions 20 and 21 |
+| F14 | The format's icon on the reading list | question 22 |
+| F15 | No message on an empty matrix | question 23 |
+| F16 | Close the notebook in one click | questions 24 and 25 |
+| F17 | Books by month: bars as long as their covers | question 26 |
+| F18 | The extension's guide in the settings | question 27 |
+| F19 | Merge two books by hand | questions 28 to 31 |
+| F20 | 12 random tropes on a trope card | question 32 |
+| F21 | Author challenge | questions 33 and 34 |
+| F22 | Genre challenge | questions 33 and 35 |
+| F23 | A book from every decade | questions 33 and 36 |
+| F24 | Bookopoly | questions 33 and 37 |
+| F25 | Previous book challenge | questions 33 and 38 |
+| F26 | Custom challenge | questions 33 and 39 |
+| F27 | Publisher tracker in the journal | question 40 |
+| F28 | Edit a percentage already saved | question 41 |
+| F29 | Booktris | question 42 |
+| F30 | The books on each card of the reading list | question 43 |
+| F31 | Portuguese titles in the challenges | questions 47 and 48 |
+| F32 | A public home page (last) | questions 44 to 46 |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -170,7 +193,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F8 — Replace a book with another edition
 
-⏳ Not started. Asked by the user on 2026-12-28, for the next round of fixes: a document or book imported from Amazon can be replaced without losing what the reader has recorded about it, as with "The Turnout" and "Kingdom of Ash".
+✅ Built (2026-12-31). Not yet checked in a browser. Asked by the user on 2026-12-28, for the next round of fixes: a document or book imported from Amazon can be replaced without losing what the reader has recorded about it, as with "The Turnout" and "Kingdom of Ash".
 
 **Now:** only a personal document can be replaced, and only while adding the published book (8.3b). A book from Amazon's Books tab can't be, and nothing on a book's page starts it.
 
@@ -181,6 +204,31 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 5. **Importing from Amazon again** must not bring the old one back. A replaced book's ASIN isn't the new one's, so the import has to remember it, which probably needs a migration.
 6. **Tests:** a document, a shared book, one with reads and progress, the new one already in the library, another reader's book refused, importing again, the keyboard and axe.
 7. **Done when:** both of the user's books can be replaced, with their reads and dates as they were.
+
+**Decided by the user (2026-12-31)**
+
+- Every book can be replaced. When the new edition is in the library too, the two entries become one with the reads, days read and dates of both.
+- When the reader edited the cover, authors or pages, the dialog asks each time whether to keep theirs, and shows what will change.
+- **Several editions in one book** (added to F8 on 2026-12-31): one entry with one status and one set of reads, a main edition that is shown everywhere, and others under it. Each has its own formats and language. Reads don't say which edition was read; that goes with the reviews (11.2).
+
+**What was wrong with the user's two books**
+
+- A document with reads was silently left alone when its published book was already in the library. Fixed: they're merged.
+- "Kingdom of Ash" (a document) was found and replaced correctly on the local database. "The Turnout" is a shared book there, which nothing could replace before.
+- The deployed version most likely has no document replacement at all: it isn't in `origin/main` as last fetched (2026-12-28). To be confirmed with the user.
+- The publisher wasn't added to the dedupe key, as the user suggested: documents have none, so they would never match. The dialog shows the publisher instead, and two publishers, ISBNs or languages count as two editions (`books/edition.rules.ts`).
+
+**Outcome (F8)**
+
+- "Editions" on every book's page (`details/Editions.tsx`), with "Add or replace": find by title, ISBN or scan, see only what's different side by side, then keep both or replace. Each edition can be edited (language, formats), made the main one, or removed.
+- `BookEdition` has rows only once a book has a second edition or a language set by the reader (`library/edition-list.rules.ts`). `UserBook.bookId` is always the main edition, and `UserBook.formats` the formats of all. A format taken off the book goes from every edition, and a new one goes to the main edition.
+- A book is in one entry only, as its main edition or another, so adds, imports, search and the shelf's search all find it by any of its editions.
+- `Book.language` (`books/language.rules.ts`) comes from Open Library and Google Books. Books already in the catalog have none until they're looked up again or the reader sets it. An Open Library lookup by ISBN makes one more request for it.
+- `ReplacedBook` remembers what was replaced or removed, so importing again adds the format to the entry instead of bringing the old book back.
+- `TitleSearchField`, `IsbnLookupField` and the two scan buttons moved to `components/common/FormFields/`, since two pages use them.
+- Every change was also run on the local database in a transaction that was rolled back.
+
+**To do when deploying:** run the migration `20261231020000_add_book_editions` on Supabase, before the new code goes live.
 
 ## F9 — Filter by book length
 
@@ -193,6 +241,276 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 5. **Tests:** 149, 150, 249, 250, 500 and 501 pages, the reader's own count over the catalog's, no pages, two lengths at once, with another filter, another reader's books, the keyboard and axe.
 6. **Done when:** the five together show every book on the shelf, each in one of them.
 
+## F10 — Export the journal's spreads as images
+
+⏳ Not started. Asked by the user on 2026-12-28, for the next round of fixes: a spread of the notebook can be saved as an image.
+
+1. **Where:** a button on the open notebook, for what is open. Its name says which page it saves.
+2. **The image** is the paper and what's on it, without the app around it, the arrows or anything open over it. It's the same size and sharpness from a phone and a laptop.
+3. **How:** to be decided when the step starts, with a small trial on the hardest pages: the handwriting, the covers, the stones' and stamps' SVG filters, and the bent and tilted papers. Drawing the page in the browser needs a new dependency, which the user approves; drawing it on the server needs a browser there.
+4. **Covers from other sites** can't be drawn into an image unless they come through the app's own address, as `BookCover` does for Open Library and Google. Those that can't show their title instead.
+5. **Finished pages:** nothing is caught halfway through an animation.
+6. **Privacy:** the image is made for the reader only, and nothing is uploaded. If that changes, `/privacy` says so.
+7. **Tests:** each section, a past year, an empty page, covers that can't be loaded, a failed export saying so, the keyboard and axe.
+8. **Done when:** every spread can be saved from a phone and a laptop, and looks as it does in the notebook.
+
+## F11 — One year open at a time in the sidebar
+
+⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: when a year's sections are opened in the sidebar's journal, the other years close.
+
+**Now:** each year keeps its own open state (`layout/Sidebar/JournalYear.tsx`), so several can be open at once.
+
+1. **One open year,** kept by the list of years instead of by each of them. Opening a year closes the one that was open; pressing the open one closes it, so none may be open.
+2. **Going to another year's notebook,** by a link or a page turn, opens that year and closes the others.
+3. **The focus** stays on the year that was pressed, also when a longer list above it closes.
+4. **Tests:** opening a second year, closing the open one, moving to another year's notebook, the phone's menu, the keyboard and axe.
+5. **Done when:** no more than one year is ever open.
+
+## F12 — No matrix message on the book of the month
+
+⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: the message about the matrix is removed from the book of the month's page.
+
+**Now:** a line on the page (`journal/favorites/YearBook.tsx`) links to the matrix and says "3 pairs left on the matrix", "See the matrix", or "Book of the year:" and its title once there's a winner. Changing a month's book that has choices on the matrix also warns that the matrix starts again for that month (`MonthChoice.tsx`).
+
+1. **Remove** "pairs left on the matrix" and "See the matrix" from the page. The matrix still opens from the sidebar, the contents and by turning the page.
+2. **The gold ribbon** on the book of the year stays, so the page still needs the matrix's winner.
+3. **Tests:** the page with pairs left, with none left, with a winner, and in a past year.
+4. **Done when:** the page no longer asks the reader to go to the matrix.
+
+## F13 — Rows of 5 or 10 squares on the mosaic
+
+⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: the reading mosaic's page fits either 5 or 10 squares across, in place of 8, so they're easy to count.
+
+**Now:** rows of 8 and 11 of them, so 88 squares a page, at every width (`MOSAIC_COLUMNS` and `MOSAIC_PER_PAGE` in `stats/mosaic.rules.ts`).
+
+1. **The rows:** 5 across and 7 down (35 squares) or 10 across and 14 down (140 squares). Both have almost the shape the page has now, so it's filled the same way.
+2. **What follows the number of columns:** the drawing (`mosaic/MosaicPage.tsx`), the arrow keys (`lib/mosaic-key.ts`), how many pages the mosaic takes, the goal's square and the full page's fireworks. With 10 across, a page is full at 140 books instead of 88; with 5, at 35.
+3. **If it depends on the screen,** the same address has other books on a phone than on a laptop, so the page count comes from the cookie the series tracker already uses (`notebook.request.ts`), and an address past the last page goes to the last one.
+4. **On a phone,** 10 across at 320px makes each square under 30px wide: to be checked against the 24px touch target.
+5. **Tests:** none, some, a full page and one more, for each size; the arrow keys at the ends of a row; the goal's square on a second page; 320px, and axe.
+6. **Done when:** every row has 5 or 10 squares, and the filled ones are still the year's finished count.
+
+## F14 — The format's icon on the reading list
+
+⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: each line of the reading list shows an icon of the book's format.
+
+1. **The icons** are the app's own (`FORMAT_LABELS` in `lib/formats.tsx`): a phone for an ebook, a book for a physical one, headphones for an audiobook. A book in several formats shows each, and one with none shows nothing.
+2. **Which format:** those owned, until the reviews say which was read (11.2b). `reading-list.model.listReadsFinished` has to select them.
+3. **Room:** the line is already full at 320px, with the author cut short before the stars. The icons never shrink; the author does.
+4. **Read out** as words ("Ebook") in the line's link, since an icon alone says nothing.
+5. **Tests:** each format, all three on one line at 320px with a long author, none, and axe.
+6. **Done when:** the format can be told at a glance on a phone, with every line still the same height.
+
+## F15 — No message on an empty matrix
+
+⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: the message under a matrix with nothing to compare is removed.
+
+**Now:** with fewer than two months picked, `journal/matrix/MatrixPage.tsx` says "Pick the books of two months first", with a link to the book of the month.
+
+1. **Remove** the message and its link. The empty squares stay, and the book of the month still opens from the sidebar, the contents and by turning the page.
+2. **"0 of 3 chosen"** stays: it's for a matrix that can be filled.
+3. **A past year** only has rows for months with a finished book, so one with none would be a blank page (question 23).
+4. **Tests:** no month picked, one picked, two picked, a past year with no books, and axe.
+5. **Done when:** an empty matrix has only its squares.
+
+## F16 — Close the notebook in one click
+
+⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: from any page, one click closes the notebook, back to its cover.
+
+**Now:** the cover is `/journal/<year>`, reached from the contents by turning back, or from the sidebar once the year is opened there. Nothing on a page goes straight to it.
+
+1. **"Close notebook"** on every page but the cover, on a phone and a laptop: a link to the cover, so it also works in a new tab and before the page has loaded its scripts.
+2. **The turn:** the cover closes over the pages in a single turn from any page, never page by page (`hooks/use-page-turn.ts`, `Leaf.tsx`), and at once with reduced motion.
+3. **Back** in the browser opens the notebook again where it was.
+4. **The focus** goes where it does after any turn, and the page's title is read out.
+5. **Tests:** from the contents, a page in the middle and the last one, in a past year, in the middle of another turn, Back, the keyboard, 320px, reduced motion and axe.
+6. **Done when:** any page is one click away from the closed notebook.
+
+## F17 — Books by month: bars as long as their covers
+
+⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: in the dashboard's "Books finished by month", a bar grows by its covers, so 12 books in November end exactly 2 covers ahead of 10 in December.
+
+**Now:** the bar and its covers are measured apart (`dashboard/BooksByMonth/MonthBar.tsx`). The bar is a share of the row, by its number of books. The covers inside are pushed to its right end, at most 14px from one to the next, and closer together when they don't fit, by a different amount in each month. So the covers of two months don't line up, and a bar can be much longer than its covers.
+
+1. **One step for the whole chart:** each cover starts the same distance after the one before, in every month. It's the widest that lets the fullest month fit its row, up to a limit.
+2. **Covers start at the left,** so the third book of every month is in the same place.
+3. **The bar ends at its last cover.** Each book more makes it one step longer, and nothing else does.
+4. **No JavaScript to measure it:** the step comes from the row's width and the fullest month, in CSS.
+5. **Many books in a month** make the step small, but never hide a book: to be checked with 30 in one month at 320px.
+6. **Tests:** 12 and 10 books being 2 steps apart, a month with one book, months with the same number being the same length, a full month at 320px, and axe. Checked in Chromium by measuring the covers.
+7. **Done when:** the covers of all the months line up in columns, and counting them gives the difference between two bars.
+
+## F18 — The extension's guide in the settings
+
+⏳ Not started. Asked by the user on 2026-12-31. **Started by the user:** the change to `settings/Tokens.tsx` is in the git stash "settings token page". The step starts by applying it (with the user's OK) and builds on it.
+
+**In the stash:** the dashboard's `ExtensionGuide` above the token form, in place of the sentence about the extension.
+
+1. **Left to fit the guide to this page:** its X hides the dashboard's guide, not this one; "Create a token" links to the page it's on; and it needs the store address (`extensionStoreUrl`), as on the dashboard, or it always says to load the extension unpacked.
+2. **On the dashboard** the guide stays as it is, with its X and the link in the settings that brings it back.
+3. **Tests:** `Tokens.test.tsx` expects no list when there are no tokens, but the guide's steps are one, and its mock has no `hideExtensionGuide`. Also the guide with and without a store address, its headings' order, and axe.
+4. **Done when:** the extension can be installed and connected from the settings alone, also after hiding the dashboard's guide.
+
+## F19 — Merge two books by hand
+
+⏳ Not started. Asked by the user on 2026-12-31: two entries of the same book, such as one in each language, can be made into one that keeps what was recorded on both.
+
+**Now:** only a personal document is merged into a published book, and only when it has no reads (`library.service.replaceDocument`, 8.3b). The dedupe key uses the title, so a translation is never matched.
+
+1. **Where:** "Merge with another book" on the book's page, then choosing the other from the library with the search the dialogs share (`BookSearch.tsx`).
+2. **Before saving,** both side by side, the reader choosing which one stays, and a summary of the result. It can't be undone, so it asks first.
+3. **What the result keeps from both:** formats, reads with their dates, progress and days read, the earlier acquired date, and through the reads their books of the month, matrix choices, bingo squares and epitaphs. Series squares move too, one being freed when both are in the same series.
+4. **What can only be one:** status, cover, title, pages, audiobook length, genre, trope and tags (question 29).
+5. **How:** in one transaction, with both entries locked (`lockUserBook`), and `recordTbrChanges` for both. A shared `Book` is never changed or deleted; the reader's own private one goes once nothing uses it.
+6. **Importing from Amazon again** must not bring the merged one back: the same need as F8 (its item 5), so one solution for both, which probably needs a migration.
+7. **Shared with F8 (built 2026-12-31):** the merge itself is there (`editions.service.addEdition`, which takes in the entry the reader has for the other book and keeps both editions). What's left is choosing the other book from the library, for books no provider has.
+8. **Tests:** reads on both, on one and on none; two reads still going; different statuses; the same series; both on one challenge card; the TBR count before and after; another reader's book refused; a failure halfway changing nothing; the keyboard and axe.
+9. **Done when:** two languages of a book are one entry, with every read and day of both, and importing again adds nothing.
+
+## F20 — 12 random tropes on a trope card
+
+⏳ Not started. Asked by the user on 2026-12-31: a genre with more than 12 tropes gives 12 at random.
+
+**Now:** a card already has 12, but they are the genre's most common in the reader's TBR, and chance only decides between equals (`challenge.rules.cardTropes`, 11g3). So the same genre gives nearly the same card each time.
+
+1. **Build:** `cardTropes` picks any 12 of the genre's tropes with `pickSome`, without looking at the TBR.
+2. **The menu's "8/12"** says how many a TBR book would fill, which can't be known before a random draw (question 32).
+3. **Cards already started** keep their tropes.
+4. **Tests:** a genre with exactly 12, one with more, no trope twice, two draws being different, and the menu.
+5. **Done when:** removing a card and starting it again gives other tropes.
+
+## F21 to F26 — New challenges
+
+⏳ Not started. Asked by the user on 2026-12-31. One step each, in this order.
+
+**Applies to all six:**
+
+- **Built on 11g:** a new `ChallengeKind`, its rule in `FITS` (`challenge.rules.ts`), its name in `lib/challenge-kinds.ts`, and its page in `journal/challenges/`. Squares fill by themselves from the year's finished reads, a book once per card, with the shared popup, suggestions, "Remove challenge" and fireworks.
+- **Each adds a kind to the enum,** so each needs a migration. New kinds go last, since the enum's order is the order of the pages.
+- **Its look** is chosen by the user from examples when the step starts.
+- **Tests:** what fits and what doesn't, a card with none and with all filled, a reread, a past year, 320px, the keyboard and axe.
+
+### F21 — Author challenge
+
+- **First idea:** a card of authors, each square filled by a book of theirs.
+- **Needs** the authors' names in `ChallengeBook`, which only has how many there are, with the reader's own over the catalog's, compared without accents or case.
+- **Done when:** finishing a book by an author on the card fills their square.
+
+### F22 — Genre challenge
+
+- **First idea:** a square for each genre on the curated list, filled by a book whose shown genre it is. One card, unlike the trope challenge, which is one for each genre.
+- **Done when:** a year's card shows which genres were read and which are left.
+
+### F23 — A book from every decade
+
+- **First idea:** a square for each decade, filled by a book first published in it.
+- **Needs the year first published,** which comes with 11.2e: `publishedYear` is often the edition's, so a classic in a new edition would count as recent, and most imported books have none. Recommended after 11.2e.
+- **A book with no year** fits no square, and the page says how many there are, with a way to add it.
+- **Done when:** a classic in a new edition fills its own decade.
+
+### F24 — Bookopoly
+
+- **First idea:** a board like Monopoly's, whose spaces are reading prompts in color groups. The reader rolls the dice, moves, and reads a book that fits the space.
+- **Unlike the others,** it has turns, so the place on the board and each roll have to be stored, and a space is only filled once landed on. The prompts can be the bingo's (`PROMPTS`), and the dice the Librarian's.
+- **The name and look** are its own, never Monopoly's board, logo or characters.
+- **On a phone,** a board of 40 spaces doesn't fit 320px: fewer spaces, or a path to scroll.
+- **The largest of the six:** split into the rules, the board and the playing when it starts.
+- **Done when:** a game can be played from the first roll to the end, and goes on where it was after a reload.
+
+### F25 — Previous book challenge
+
+- **First idea:** a chain, where each book has something in common with the one finished before it: author, genre, trope, a tag, or a word in the title.
+- **Needs** the order the reads ended in. One with only a month or a year known has no sure place in it.
+- **Done when:** each link of the chain says what joins its two books.
+
+### F26 — Custom challenge
+
+- **First idea:** the reader names a challenge and writes its squares, so there can be several a year.
+- **What Inkwell can't check** can't fill by itself: free text is filled by the reader choosing a finished book (`ChallengeSquare.readId`, as in the bingo's "Change book").
+- **Text** is the reader's own: limited in length and number, shown as plain text, never sent to the AI.
+- **Then** `/privacy` lists it.
+- **Done when:** a challenge from outside the app can be copied into the notebook and followed there.
+
+## F27 — Publisher tracker in the journal
+
+⏳ Not started. Asked by the user on 2026-12-31: a page of the notebook with the publishers of the year's books.
+
+1. **First idea:** the year's finished reads by publisher, most read first, with their covers. A new section in `JOURNAL_SECTIONS` (`lib/journal-pages.ts`), in the contents and the sidebar.
+2. **Many books have no publisher:** `Book.publisher` is only filled by an ISBN or search add since 8.2c, never by an Amazon import. So the step also looks up those missing, a few at a time, filling blanks only, or most books would be under "No publisher".
+3. **The same publisher under several names** ("Penguin", "Penguin Books Ltd") is joined by a pure rule. Imprints stay apart.
+4. **A publisher typed by the reader** doesn't exist: it's catalog only (8.2c). For books no provider knows, that would need a field in `AddBookForm` and a migration.
+5. **Tests:** names joined and kept apart, none known, a reread, another reader's private book, a past year, more than a page, 320px and axe.
+6. **Done when:** every book finished in the year is under a publisher, or counted as having none.
+
+## F28 — Edit a percentage already saved
+
+⏳ Not started. Asked by the user on 2026-12-31.
+
+**Now:** a wrong position can only be corrected by saving a new one on top, for today. On an earlier day it can't be changed: the streak log only adds or takes off the whole day.
+
+1. **Build:** in the streak log's day, each book logged shows where it was that day, and the reader can change it, by any of the ways the book is tracked (`TrackProgress.tsx`'s fields).
+2. **Data:** the day's last `ReadingSession` is the one that counts, so it's changed, and the others of that day go. Nothing new is stored, and no migration.
+3. **Limits:** 0 to 100, not under the day before nor over the day after in the same read, saying which day is in the way. 100% on a day doesn't finish the book.
+4. **What follows by itself,** since it's computed: that day's amount and the next one's, the daily goal, the calendar and the reading tracker.
+5. **Tests:** the first and last day of a read, a day with two updates, a reread, a finished book, both limits, another reader's day refused, the keyboard and axe.
+6. **Done when:** a wrong percentage on an earlier day can be corrected, and both days' amounts are right after it.
+
+## F29 — Booktris
+
+⏳ Not started. Asked by the user on 2026-12-31: Tetris made of books.
+
+1. **First idea:** a page of the notebook where each book finished in the year is a piece that has fallen into place, its shape by the book's length and its color by genre, as on the mosaic. Finishing a book drops the next piece.
+2. **The same books always give the same board:** it's computed from the reads in the order they ended (a pure rule), and nothing is stored.
+3. **Books with no pages** use the length category, and with neither, one set shape.
+4. **The name and look** are its own, never Tetris's logo.
+5. **Screen readers** get a list of the books. Nothing falls with reduced motion.
+6. **Tests:** none, one, a full row, more than a page holds, a reread, a book removed from the middle, 320px and axe.
+7. **Done when:** the year's books can be seen stacked, and a new one falls the first time the page is opened after it.
+
+## F30 — The books on each card of the reading list
+
+⏳ Not started. Asked by the user on 2026-12-31: each card says which books are on it, not only the year's total.
+
+**Now:** every card has the year's total in its corner ("71 books", `reading-list/ReadingList.tsx`).
+
+1. **Build:** "1–8 of 71" in that corner, from the card's number and `READS_PER_CARD`, in a pure rule in `reading-list.rules.ts`. Read out as "Books 1 to 8 of 71".
+2. **The last card** says what it has: "65–71 of 71", and "71 of 71" with one book. A year with none keeps "0 books".
+3. **Tests:** none, one, exactly 8, 9, 71, a past year, 320px beside "Card no. 9", and axe.
+4. **Done when:** the number on a card is always the lines it has.
+
+## F31 — Portuguese titles in the challenges
+
+⏳ Not started. Asked by the user on 2026-12-31: the challenges match Portuguese titles as they do English ones, the bingo above all.
+
+**Now:** everything read from a title is in English. So "O Amor nos Tempos do Cólera" isn't "Love in the title", and is under O in the alphabet instead of A.
+
+1. **The bingo's words** (`bingo.rules.ts`): `NUMBERS`, `COLORS`, `LOVE`, `DEATH` and `NIGHT` get their Portuguese words, with their genders and plurals ("vermelho, vermelha, vermelhos, vermelhas"). They're compared without accents, so "coração" and "coracao" are the same.
+2. **Left out,** as they'd match too much: "um" and "uma" as a number, since they're also "a", and "segunda", also Monday.
+3. **"Starts with “The”":** question 47.
+4. **The alphabet** (`challenge.rules.titleLetter`): skips "O", "Os", "As", "Um" and "Uma" too, as it does "The" ("A" is already skipped). No book's language is stored, so "As I Lay Dying" and "O Pioneers!" need an answer (question 48).
+5. **Not titles, but the same problem:** the other prompts go by genre, trope and tags. A tag in Portuguese ("natal", "bruxas") fits none, whether the reader wrote it or the AI did, which isn't told what language to use (`enrichment.rules.ts`). So the prompts' tags get the common Portuguese ones too.
+6. **Only for the challenges:** the dedupe key and the search keep their own rules, since changing those would touch books already saved.
+7. **Cards already started change,** since squares fill by themselves: a Portuguese book can fill an empty square, or move to another. Books the reader chose stay. No migration.
+8. **Tests:** each word list with accents, genders and plurals; a word inside another ("amora") not matching; each article; a title that is only an article; English titles as they were; and a card already started.
+9. **Done when:** a finished Portuguese book fills the same squares its English edition would, by its title's words and its first letter.
+
+## F32 — A public home page
+
+⏳ Not started. Asked by the user on 2026-12-31, as the last of the fixes: a home page anyone can open, with the public books and an example of the journal.
+
+**Now:** `/` is the dashboard, and `proxy.ts` sends anyone not signed in to `/login`. Only `/login`, `/privacy` and shared wishlists are public.
+
+1. **Where:** `/` for those not signed in; signed in, `/` stays the dashboard. The dashboard's layout requires a reader, so the home page needs a route of its own that the proxy shows at `/`. A cookie that has expired must not make the two send each other round in circles.
+2. **What it says:** what Inkwell is, the public books, the journal example, and "Sign in".
+3. **The public books** (question 44) only ever come from the shared catalog (`ownerId` null), never a private document, nor who has a book, how many do, or their status. They're chosen or cached, so a visit costs no lookup. **A document saved as shared** by an older import would show here, so `prisma/claim-shared-docs.ts` is checked first.
+4. **The journal example** is the real notebook's components, with made-up data in the repository: never a real reader's, and nothing in it saves. Its pages turn.
+5. **Security:** this page's service takes no `userId` and returns only the fields shown. Requests are limited, as on the public wishlist.
+6. **Search engines and sharing:** a title, a description and an image, in place of today's "Inkwell" alone.
+7. **Then** `/privacy` and the public pages listed in `AGENTS.md` are updated.
+8. **Last,** so the example shows the notebook as it is after the other steps.
+9. **Tests:** signed out, signed in and with an expired cookie; no private book or reader's details in the page; the example at 320px, with the keyboard, reduced motion and axe, in `e2e/`.
+10. **Done when:** someone with no account can see what Inkwell is, turn the example's pages, and sign in.
+
 ## Open questions
 
 1. **F1:** answered, below.
@@ -203,12 +521,46 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 6. **F7:** answered, below.
 7. **F5:** answered, below.
 8. **F5:** answered, below.
-9. **F8:** what is wrong with "The Turnout" and "Kingdom of Ash" now: the wrong edition, wrong details, or a document that never matched?
-10. **F8:** is it offered for every book, or only for those imported from Amazon (recommended: every book, since a wrong edition can be added by hand too)?
-11. **F8:** when the new one is already in the library with reads of its own, are the reads of both kept on it (recommended), or is the replacement refused?
-12. **F8:** do the reader's own cover, authors and page count stay over the new edition's (recommended: ask when there are any), or go?
+9. **F8:** what is wrong with "The Turnout" and "Kingdom of Ash" now: the wrong edition, wrong details, or a document that never matched? **Answered on 2026-12-31, see F8.**
+10. **F8:** is it offered for every book, or only for those imported from Amazon (recommended: every book, since a wrong edition can be added by hand too)? **Answered on 2026-12-31, see F8.**
+11. **F8:** when the new one is already in the library with reads of its own, are the reads of both kept on it (recommended), or is the replacement refused? **Answered on 2026-12-31, see F8.**
+12. **F8:** do the reader's own cover, authors and page count stay over the new edition's (recommended: ask when there are any), or go? **Answered on 2026-12-31, see F8.**
 13. **F9:** the app says "Long" on a book's page and in the Librarian. Is it "Large" only in the filter, or everywhere?
 14. **F9:** a book with no pages can have a length guessed by the AI. Is it under "No pages" (recommended, since it shows which books still need their pages), or under its guessed length?
+15. **F10:** one image for the two pages of a spread, or one for each page (recommended: the spread on a laptop, the page on a phone, as they're seen)?
+16. **F10:** only what is open (recommended to start with), or also the whole year at once?
+17. **F10:** what are they for: keeping, printing, or sharing, such as on Instagram, which would want its own shapes? Until the reviews are built, the reading list's image would have made-up stars.
+18. **F12:** does the line stay when it says "Book of the year:" and its title, without the link (recommended, since only the ribbon would say it otherwise), or go too?
+19. **F12:** does the warning when changing a month's book stay (recommended, since that change sets aside choices already made), or go too?
+20. **F13:** what decides between 5 and 10: the screen (recommended: 5 on a phone, 10 on a laptop), the reader's choice, or one of them everywhere?
+21. **F13:** 5 across fills a page every 35 books, with fireworks each time, and 10 across only at 140. Is that fine (recommended), or should the page have fewer rows of 10?
+22. **F14:** where does the icon go: beside the stars (recommended), before the title, or under the date's stamp?
+23. **F15:** a past year with no months to show has no squares either. Does its page stay blank, or say "No books finished in 2025." as the reading list does (recommended)?
+24. **F16:** does closing it show the cover (recommended), or leave the journal, for the dashboard or a list of the notebooks?
+25. **F16:** what does it look like: a small button by the page arrows (recommended), a ribbon bookmark hanging from the notebook, or the edge of the cover showing behind the pages? A mock of each can be made first.
+26. **F17:** in a year with few books a month, do the bars stay short, with the covers at a normal distance (recommended), or spread out until the fullest month fills its row?
+27. **F18:** is the tab still called "Extension tokens", or "Extension" now that it has the guide (recommended)?
+28. **F19:** does "saving the config in both" mean one entry with what both had (recommended, and how it's written here), or two entries that stay and are linked, each with the same reads and status?
+29. **F19:** when they differ, are status, cover, genre and the rest those of the book that stays, filling its blanks from the other (recommended), or chosen one by one?
+30. **F19:** does the merged book keep a list of its editions, with their languages, or only the one that stays (recommended to start with, since no language is stored yet)? **Answered with F8 on 2026-12-31: it keeps its editions, with their languages.**
+31. **F19:** if both have a read still going, which goes on: the one with the latest day read (recommended), or is the merge refused until one is finished?
+32. **F20:** all 12 at random, so a card may have tropes no TBR book fits (recommended, as asked), or some always from the TBR? And does the menu's "8/12" become "14 of 22 tropes in your TBR" (recommended), or go?
+33. **F21 to F26:** one of each a year, except the custom ones (recommended), or more? Do all fill by themselves, as those there now?
+34. **F21:** which authors: chosen by the reader (recommended), picked from the TBR, or a new one in each square? How many?
+35. **F22:** every genre on the list, 12 at random, or chosen by the reader? Every genre includes "Children" and "True Crime".
+36. **F23:** from which decade: the 1900s (recommended, 13 squares), or earlier, with one for "before 1900"? Does it wait for 11.2e (recommended)?
+37. **F24:** what are its rules: dice or a free choice of space, how many spaces, one lap or the whole year, and are there money, properties or chance cards?
+38. **F25:** is this what "previous book" means: each book sharing something with the one before? If so, does Inkwell find what they share (recommended), or does it ask for one thing each time, such as a title starting with the last letter of the one before?
+39. **F26:** only free text, filled by hand (recommended to start with), or also squares Inkwell can check, chosen from the bingo's prompts? How many squares at most?
+40. **F27:** publishers of the books finished that year (recommended), or of every book owned? A list with covers, or squares to fill as in the series tracker?
+41. **F28:** is it the percentage of an earlier day in the streak log (recommended, and how it's written here), today's in the progress form, or one with decimals, which the form refuses now?
+42. **F29:** a picture of the year that builds itself (recommended), or a game to play, with pieces to move and turn? In the journal, or on a page of its own?
+43. **F30:** "1–8 of 71" (recommended), or "Books 1 to 8", without the total?
+44. **F32:** what are "the public books": some of the catalog's covers chosen by the user (recommended, since today's catalog is mostly the user's own library), all of the catalog with a search, or a reader's shelves they choose to make public?
+45. **F32:** is the journal example a few chosen spreads (recommended), or the whole notebook?
+46. **F32:** can anyone create an account from it, or is it only to look at for now?
+47. **F31:** does "Starts with “The”" also take "O", "A", "Os" and "As"? "A" can't be told from the English one, so "A Court of Thorns and Roses" would fit too. Recommended: only "O", "Os" and "As", or a prompt of its own.
+48. **F31:** is an article skipped in every title (recommended, simple, with a few English ones such as "As I Lay Dying" under the wrong letter), or only when the title has another sign of being Portuguese, such as an accent or "de"?
 
 ### Answered (2026-12-28)
 

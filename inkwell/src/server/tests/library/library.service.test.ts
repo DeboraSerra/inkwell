@@ -13,6 +13,7 @@ import { deletePrivateBook } from "@/server/books/book.model";
 import { dedupeKey } from "@/server/books/dedupe";
 import { enrichBook } from "@/server/enrichment/enrichment.service";
 import { NotFoundError, RateLimitError, ValidationError } from "@/server/errors";
+import * as editionModel from "@/server/library/book-edition.model";
 import * as libraryModel from "@/server/library/library.model";
 import * as readThroughModel from "@/server/library/read-through.model";
 import { InvalidTransitionError } from "@/server/library/status.rules";
@@ -27,6 +28,8 @@ vi.mock("@/server/books/book.service");
 vi.mock("@/server/books/book.model");
 vi.mock("@/server/library/library.model");
 vi.mock("@/server/library/read-through.model");
+vi.mock("@/server/library/book-edition.model");
+vi.mock("@/server/library/replaced-book.model");
 vi.mock("@/server/metadata/metadata.service");
 vi.mock("@/server/enrichment/enrichment.service");
 vi.mock("@/server/enrichment/enrichment.model");
@@ -40,6 +43,7 @@ vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => f
 const service = await import("@/server/library/library.service");
 const model = vi.mocked(libraryModel);
 const reads = vi.mocked(readThroughModel);
+const editionRows = vi.mocked(editionModel);
 
 const USER = "user-1";
 const AT = new Date("2026-03-01T00:00:00Z");
@@ -92,6 +96,13 @@ beforeEach(() => {
   vi.resetAllMocks();
   reads.findChangeableReads.mockResolvedValue([]);
   model.findOwnDocuments.mockResolvedValue([]);
+  editionRows.findEditions.mockResolvedValue([]);
+  editionRows.findEditionsWithBooks.mockResolvedValue([]);
+  // The same entry as the lookup by book, with its book and reads.
+  model.findEntryToReplace.mockImplementation((async (userId: string, id: string) => {
+    const entry = await model.findUserBookByBookId(userId, "any");
+    return entry?.id === id ? ({ ...entry, book: { id: entry.bookId, ownerId: null, dedupeKey: "" }, readThroughs: [] }) : null;
+  }) as never);
 });
 
 describe("addBookToLibrary", () => {
@@ -1341,16 +1352,26 @@ describe("add by ISBN", () => {
 
   describe("replacing the reader's own document (8.3b)", () => {
     const DOC = "ub-doc";
+    const FINISHED_READ = { outcome: "FINISHED", startedAt: null, startedAtPrecision: "DAY", endedAt: AT, endedAtPrecision: "DAY" };
+    // The document as an entry, and the reader's own for the public book, if any.
+    const inLibrary = (doc: unknown, published: ReturnType<typeof book> | null = null) => {
+      model.findOwnDocument.mockResolvedValue(doc as never);
+      model.findUserBookByBookId.mockResolvedValue(published);
+      model.findEntryToReplace.mockImplementation((async (_userId: string, id: string) => {
+        if (id === DOC) return doc;
+        return published && ({ ...published, book: { id: "book-1", ownerId: null, dedupeKey: "" }, readThroughs: [] });
+      }) as never);
+    };
     const document = (title: string, authors: string[], overrides: Record<string, unknown> = {}) =>
       ({
         ...book(FINISHED, [EBOOK], DOC),
         bookId: "doc-1",
-        book: { title, authors, dedupeKey: dedupeKey(title, authors) },
-        _count: { readThroughs: 1, sessions: 0 },
+        book: { id: "doc-1", ownerId: USER, title, authors, dedupeKey: dedupeKey(title, authors) },
+        readThroughs: [FINISHED_READ],
         ...overrides,
       }) as never;
     const dune = (overrides?: Record<string, unknown>) => document("Dune", ["Frank Herbert"], overrides);
-    const unread = { _count: { readThroughs: 0, sessions: 0 } };
+    const unread = { readThroughs: [] };
     const early = { acquiredAt: new Date("2020-05-01T00:00:00Z"), acquiredAtPrecision: "DAY" };
     const previewOf = async () => {
       const result = await service.previewIsbn(USER, ISBN);
@@ -1406,16 +1427,19 @@ describe("add by ISBN", () => {
       model.findUserBookByBookId.mockResolvedValue(book(WISHLIST, []));
       model.findOwnDocuments.mockResolvedValue([dune({ ...unread, ...early })]);
       expect(await previewOf()).toMatchObject({
-        inLibrary: { status: TO_READ, formats: [EBOOK], acquiredValues: { acquiredYear: "2020" } },
+        inLibrary: { status: FINISHED, formats: [EBOOK], acquiredValues: { acquiredYear: "2020" } },
         replaces: { id: DOC },
       });
     });
 
-    it("doesn't offer to merge a document with reads of its own", async () => {
+    it("offers a document with reads too, which are kept", async () => {
       vi.mocked(findExistingBook).mockResolvedValue(catalogBook());
       model.findUserBookByBookId.mockResolvedValue(book(TO_READ));
       model.findOwnDocuments.mockResolvedValue([dune()]);
-      expect(await previewOf()).toMatchObject({ replaces: undefined, inLibrary: { formats: [PHYSICAL] } });
+      expect(await previewOf()).toMatchObject({
+        replaces: { id: DOC },
+        inLibrary: { status: FINISHED, formats: [PHYSICAL, EBOOK] },
+      });
     });
 
     it("looks for no document when the title has no words", async () => {
@@ -1425,7 +1449,7 @@ describe("add by ISBN", () => {
     });
 
     it("moves the document's entry to the public book, adding only the new formats", async () => {
-      model.findOwnDocument.mockResolvedValue(dune());
+      inLibrary(dune());
       model.findUserBookByBookId.mockResolvedValueOnce(null).mockResolvedValue(book(FINISHED, [EBOOK], DOC));
       model.updateUserBookState.mockResolvedValue(book(FINISHED, [EBOOK, PHYSICAL], DOC));
       const result = await service.addBookByIsbn(USER, ISBN, { formats: [PHYSICAL], documentId: DOC });
@@ -1452,7 +1476,7 @@ describe("add by ISBN", () => {
 
     it("does the same for a search result", async () => {
       vi.mocked(lookupById).mockResolvedValue(metadata);
-      model.findOwnDocument.mockResolvedValue(dune());
+      inLibrary(dune());
       model.findUserBookByBookId.mockResolvedValueOnce(null).mockResolvedValue(book(FINISHED, [EBOOK], DOC));
       const ref = { source: "OPEN_LIBRARY" as const, sourceId: "OL1W" };
       const result = await service.addBookFromProvider(USER, ref, { formats: [], documentId: DOC });
@@ -1460,38 +1484,23 @@ describe("add by ISBN", () => {
       expect(model.changeUserBookBook).toHaveBeenCalledWith(USER, DOC, "book-1", "tx");
     });
 
-    it("merges the document into the public book's own entry", async () => {
-      model.findOwnDocument.mockResolvedValue(dune({ ...unread, ...early, status: TO_READ }));
-      model.findUserBookByBookId.mockResolvedValue(book(TO_READ, [PHYSICAL]));
-      model.updateAcquired.mockResolvedValue(book(TO_READ, [PHYSICAL]));
+    it("merges the document, reads and all, into the public book's own entry", async () => {
+      inLibrary(dune(early), book(TO_READ, [PHYSICAL]));
       const result = await service.addBookByIsbn(USER, ISBN, { formats: [], documentId: DOC });
 
       expect(result.replaced).toBe(true);
       expect(moveSeriesBook).toHaveBeenCalledWith(USER, DOC, "ub-1", "tx");
-      expect(model.deleteUserBook).toHaveBeenCalledWith(USER, DOC, "tx");
-      expect(model.updateAcquired).toHaveBeenCalledWith(USER, "ub-1", early, "tx");
-      expect(model.updateUserBookState).toHaveBeenCalledWith(
+      expect(reads.moveReads).toHaveBeenCalledWith(USER, DOC, "ub-1", "tx");
+      expect(model.updateMergedUserBook).toHaveBeenCalledWith(
         USER,
         "ub-1",
-        { status: TO_READ, formats: [PHYSICAL, EBOOK] },
+        expect.objectContaining({ status: FINISHED, formats: [PHYSICAL, EBOOK], ...early }),
         "tx",
       );
+      expect(model.deleteUserBook).toHaveBeenCalledWith(USER, DOC, "tx");
+      expect(reads.moveReads.mock.invocationCallOrder[0]).toBeLessThan(model.deleteUserBook.mock.invocationCallOrder[0]);
       expect(deletePrivateBook).toHaveBeenCalledWith(USER, "doc-1", "tx");
       expect(model.changeUserBookBook).not.toHaveBeenCalled();
-      // The document leaves the TBR, and the book already there gains its format.
-      expect(vi.mocked(createTbrEvents).mock.calls.flatMap(([, events]) => events)).toEqual([
-        expect.objectContaining({ userBookId: null, reason: "REMOVED", formatsBefore: [EBOOK], formatsAfter: [] }),
-        expect.objectContaining({ userBookId: "ub-1", reason: "FORMATS", formatsBefore: [PHYSICAL], formatsAfter: [EBOOK, PHYSICAL] }),
-      ]);
-    });
-
-    it("never merges away a document with reads of its own", async () => {
-      model.findOwnDocument.mockResolvedValue(dune());
-      model.findUserBookByBookId.mockResolvedValue(book(TO_READ));
-      const result = await service.addBookByIsbn(USER, ISBN, { formats: [], documentId: DOC });
-      expect(result.replaced).toBe(false);
-      expect(model.deleteUserBook).not.toHaveBeenCalled();
-      expect(deletePrivateBook).not.toHaveBeenCalled();
     });
 
     it("refuses a document that isn't the reader's, adding nothing", async () => {
@@ -1514,8 +1523,8 @@ describe("add by ISBN", () => {
     it("marks the results already in the reader's library, by ISBN or by title and authors", async () => {
       vi.mocked(searchBooks).mockResolvedValue([metadata, old, { ...old, sourceId: "g2", title: "Other" }]);
       model.findUserBooksMatching.mockResolvedValue([
-        { status: FINISHED, book: { isbn13: ISBN, dedupeKey: "something else|x", ownerId: null } },
-        { status: TO_READ, book: { isbn13: null, dedupeKey: "old book|author", ownerId: null } },
+        { status: FINISHED, book: { isbn13: ISBN, dedupeKey: "something else|x", ownerId: null }, editions: [] },
+        { status: TO_READ, book: { isbn13: null, dedupeKey: "old book|author", ownerId: null }, editions: [] },
       ]);
       const results = await service.searchForLibrary(USER, "dune");
       expect(model.findUserBooksMatching).toHaveBeenCalledWith(USER, {
@@ -1539,13 +1548,22 @@ describe("add by ISBN", () => {
 
     it("tells a document of the reader's from the published book, which comes first", async () => {
       vi.mocked(searchBooks).mockResolvedValue([old]);
-      const document = { status: TO_READ, book: { isbn13: null, dedupeKey: "old book|author", ownerId: USER } };
+      const document = { status: TO_READ, book: { isbn13: null, dedupeKey: "old book|author", ownerId: USER }, editions: [] };
       model.findUserBooksMatching.mockResolvedValue([document]);
       expect(await service.searchForLibrary(USER, "old")).toMatchObject([{ inLibrary: TO_READ, isDocument: true }]);
 
-      const published = { status: FINISHED, book: { ...document.book, ownerId: null } };
+      const published = { status: FINISHED, book: { ...document.book, ownerId: null }, editions: [] };
       model.findUserBooksMatching.mockResolvedValue([document, published]);
       expect(await service.searchForLibrary(USER, "old")).toMatchObject([{ inLibrary: FINISHED, isDocument: false }]);
+    });
+
+    it("marks another edition of a book in the library", async () => {
+      vi.mocked(searchBooks).mockResolvedValue([old]);
+      const known = { isbn13: null, dedupeKey: "old book|author", ownerId: null };
+      model.findUserBooksMatching.mockResolvedValue([
+        { status: FINISHED, book: { ...known, dedupeKey: "livro velho|author" }, editions: [{ book: known }] },
+      ]);
+      expect(await service.searchForLibrary(USER, "old")).toMatchObject([{ inLibrary: FINISHED }]);
     });
 
     it("doesn't query the library when nothing is found", async () => {

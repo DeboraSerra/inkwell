@@ -3,9 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prepareReader, readVideoFrame } from "@/lib/barcode-scan";
 import { useCameraSupported } from "@/hooks/use-camera-supported";
-import { LiveScanButton } from "@/components/pages/books/new/LiveScanButton";
+import { LiveScanButton } from "@/components/common/FormFields/LiveScanButton";
 import { CAMERA_REFUSED, NO_CAMERA, NOT_A_BOOK, SCANNER_FAILED } from "@/server/books/barcode.rules";
-import { expectAccessible } from "../../../a11y";
+import { expectAccessible } from "../a11y";
 
 vi.mock("@/lib/barcode-scan", () => ({ prepareReader: vi.fn(), readVideoFrame: vi.fn() }));
 
