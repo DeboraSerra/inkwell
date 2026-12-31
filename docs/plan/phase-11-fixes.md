@@ -29,7 +29,7 @@
 | F10 | Save the journal's pages as images | ✅ built (2026-12-31) |
 | F11 | One year open at a time in the sidebar | ✅ built (2026-12-31) |
 | F12 | No matrix message on the book of the month | ✅ built (2026-12-31) |
-| F13 | Rows of 5 or 10 squares on the mosaic | questions 20 and 21 |
+| F13 | Rows of 10 squares on the mosaic | ✅ built (2026-12-31) |
 | F14 | The format's icon on the reading list | question 22 |
 | F15 | No message on an empty matrix | question 23 |
 | F16 | Close the notebook in one click | questions 24 and 25 |
@@ -330,9 +330,9 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 - The whole line is gone (`YearBook.tsx`), "Book of the year:" and its title too. The gold ribbon alone marks the winner, and a screen reader still hears "the book of the year" on its month.
 - The warning when changing a month's book that has choices on the matrix stays.
 
-## F13 — Rows of 5 or 10 squares on the mosaic
+## F13 — Rows of 10 squares on the mosaic
 
-⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: the reading mosaic's page fits either 5 or 10 squares across, in place of 8, so they're easy to count.
+✅ Built (2026-12-31). Asked by the user on 2026-12-29, for the next round of fixes: the reading mosaic's page fits either 5 or 10 squares across, in place of 8, so they're easy to count.
 
 **Now:** rows of 8 and 11 of them, so 88 squares a page, at every width (`MOSAIC_COLUMNS` and `MOSAIC_PER_PAGE` in `stats/mosaic.rules.ts`).
 
@@ -342,6 +342,12 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 4. **On a phone,** 10 across at 320px makes each square under 30px wide: to be checked against the 24px touch target.
 5. **Tests:** none, some, a full page and one more, for each size; the arrow keys at the ends of a row; the goal's square on a second page; 320px, and axe.
 6. **Done when:** every row has 5 or 10 squares, and the filled ones are still the year's finished count.
+
+**Outcome (F13)**
+
+- **Rows of 10 on every screen and in saved images,** 14 to a page, so 140 books (`stats/mosaic.rules.ts`). Built first with rows of 5 on a phone, which the user didn't like once seen (2026-12-31), so a book is on the same page everywhere and steps 1 to 3 above don't apply.
+- Squares are 24px wide on a 320px phone, the smallest a target may be, 31px at 390px and 38px on a 1280px laptop.
+- **What isn't known has a color of its own** (asked by the user, 2026-12-31), a warm grey (`--mosaic-unknown`) in any triangle, and a line in the key: "1–4. Not known". Only a square with no book is blank now.
 
 ## F14 — The format's icon on the reading list
 
@@ -585,8 +591,8 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 17. **F10:** what are they for: keeping, printing, or sharing, such as on Instagram, which would want its own shapes? Until the reviews are built, the reading list's image would have made-up stars. **15 to 17 were answered on 2026-12-31, see F10.**
 18. **F12:** does the line stay when it says "Book of the year:" and its title, without the link (recommended, since only the ribbon would say it otherwise), or go too? **Answered by the user's change on 2026-12-31: the whole line goes.**
 19. **F12:** does the warning when changing a month's book stay (recommended, since that change sets aside choices already made), or go too? **Answered by the user's change on 2026-12-31: it stays.**
-20. **F13:** what decides between 5 and 10: the screen (recommended: 5 on a phone, 10 on a laptop), the reader's choice, or one of them everywhere?
-21. **F13:** 5 across fills a page every 35 books, with fireworks each time, and 10 across only at 140. Is that fine (recommended), or should the page have fewer rows of 10?
+20. **F13:** what decides between 5 and 10: the screen (recommended: 5 on a phone, 10 on a laptop), the reader's choice, or one of them everywhere? **Answered on 2026-12-31: 10 everywhere.**
+21. **F13:** 5 across fills a page every 35 books, with fireworks each time, and 10 across only at 140. Is that fine (recommended), or should the page have fewer rows of 10? **Answered on 2026-12-31: 140, with no rows of 5.**
 22. **F14:** where does the icon go: beside the stars (recommended), before the title, or under the date's stamp?
 23. **F15:** a past year with no months to show has no squares either. Does its page stay blank, or say "No books finished in 2025." as the reading list does (recommended)?
 24. **F16:** does closing it show the cover (recommended), or leave the journal, for the dashboard or a list of the notebooks?

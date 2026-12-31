@@ -220,11 +220,11 @@ describe("the journal", () => {
   });
 
   it("adds a page to the mosaic once there's a book for its first square", async () => {
-    const squares = Array.from({ length: 89 }, (_, index) => ({ id: `${index}`, bands: { month: 0, days: 0, pages: 0, genre: 0 }, book: { id: "b", title: "Emma" }, days: 1, pages: 90, genre: "Fantasy" }));
+    const squares = Array.from({ length: 141 }, (_, index) => ({ id: `${index}`, bands: { month: 0, days: 0, pages: 0, genre: 0 }, book: { id: "b", title: "Emma" }, days: 1, pages: 90, genre: "Fantasy" }));
     vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares });
-    vi.mocked(getFinishedCount).mockResolvedValue(88);
+    vi.mocked(getFinishedCount).mockResolvedValue(140);
     await expect(JournalPage(props("2026", "mosaic", "3"))).rejects.toThrow("not found");
-    vi.mocked(getFinishedCount).mockResolvedValue(89);
+    vi.mocked(getFinishedCount).mockResolvedValue(141);
     await show("2026", "mosaic", "3");
     expect(getFinishedCount).toHaveBeenLastCalledWith("user-1", 2026);
     const paper = screen.getByRole("region", { name: "Reading mosaic, page 3" });

@@ -13,6 +13,9 @@ it("lists every band of each triangle, and says which one it is", async () => {
   expect([days.length, days[0], days[1], days[11]]).toEqual([12, "1 day", "2 days", "12 or more"]);
   expect(lines("3. Pages, the right triangle")).toEqual(["Up to 100", "101–150", "151–200", "201–250", "251–300", "301–350", "351–400", "401–450", "Over 450"]);
   expect(lines("4. Genre, the bottom triangle")).toEqual(["Romance", "Fantasy", "Other"]);
+  const unknown = screen.getByText(/Not known/).closest("p");
+  expect(unknown?.textContent).toBe("1–4. Not known, in any triangle");
+  expect(unknown?.querySelector("span")?.style.backgroundColor).toBe("var(--mosaic-unknown)");
   await expectAccessible();
 });
 

@@ -56,9 +56,6 @@ const BLANK = [
   ),
 ].join("");
 
-const colorOf = (detail: keyof MosaicBands, band: number | null) =>
-  band === null ? "var(--background)" : bandColor(detail, band);
-
 // The same color, stronger, for the book that reached the goal.
 const stronger = (color: string) =>
   `oklch(from ${color} calc(l - 0.05) calc(c * 1.4) h)`;
@@ -96,7 +93,7 @@ const SquareInfo = ({
             {value}
             <span
               aria-hidden
-              style={{ backgroundColor: colorOf(detail, square.bands[detail]) }}
+              style={{ backgroundColor: bandColor(detail, square.bands[detail]) }}
               className='size-3.5 border border-foreground'
             />
           </dd>
@@ -113,7 +110,7 @@ const SquareInfo = ({
 );
 
 // A page of the mosaic (11f3): always full of squares, and each book finished
-// colors the next one, by the key. A detail that isn't known stays blank. On a
+// colors the next one, by the key. On a
 // phone it's no taller than the page, which its width alone could make it.
 // Hovering or tapping a square says which book it is and its details (11f4). The
 // squares are one stop for the keyboard, moved through with the arrows, so they
@@ -169,7 +166,7 @@ export const MosaicPage = ({
       <div
         ref={drawing}
         data-celebration={phase}
-        className='group/mosaic relative mx-auto aspect-804/1104 w-[min(100%,calc((28rem+var(--page-extra))*804/1104))] @4xl:w-full'
+        className='group/mosaic relative mx-auto aspect-1004/1404 w-[min(100%,calc((28rem+var(--page-extra))*1004/1404))] @4xl:w-full'
       >
         <svg
           aria-hidden
@@ -179,7 +176,7 @@ export const MosaicPage = ({
             finale === "fireworks" &&
               "group-data-[celebration=playing]/mosaic:animate-mosaic-fade",
           )}
-          strokeWidth='2'
+          strokeWidth='2.5'
           strokeLinejoin='round'
         >
           <rect
@@ -204,8 +201,8 @@ export const MosaicPage = ({
                     style={{
                       fill:
                         index === goalIndex && square.bands[detail] !== null
-                          ? stronger(colorOf(detail, square.bands[detail]))
-                          : colorOf(detail, square.bands[detail]),
+                          ? stronger(bandColor(detail, square.bands[detail]))
+                          : bandColor(detail, square.bands[detail]),
                     }}
                   />
                 ))}

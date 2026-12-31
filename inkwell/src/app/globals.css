@@ -312,6 +312,8 @@
   --mosaic-genre-8: #b4d77b;
   --mosaic-genre-9: #eba8dd;
   --mosaic-genre-10: #d4d0c5;
+  /* What isn't known, in any triangle (F13). */
+  --mosaic-unknown: #77736b;
 }
 
 /* Four dots to every three lines of text (18px and 24px), the spacing the user

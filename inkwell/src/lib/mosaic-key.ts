@@ -5,8 +5,10 @@ const MONTHS = Array.from({ length: 12 }, (_, month) =>
   new Date(Date.UTC(2026, month)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }),
 );
 
-// The colors are in globals.css.
-export const bandColor = (detail: keyof MosaicBands, band: number) => `var(--mosaic-${detail}-${band + 1})`;
+// The colors are in globals.css. What isn't known has the same one in every triangle, so
+// only a square with no book is blank.
+export const bandColor = (detail: keyof MosaicBands, band: number | null) =>
+  band === null ? "var(--mosaic-unknown)" : `var(--mosaic-${detail}-${band + 1})`;
 
 // The mosaic's four triangles in their order, clockwise from the left, with every
 // band of each.

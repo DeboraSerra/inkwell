@@ -108,7 +108,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F10 built (2026-12-31): the journal's pages saved as images, drawn in the browser by a hidden copy of the notebook (`app/journal-images/[year]`, `lib/page-image.ts`, `components/pages/journal/images/`).
 - ✅ F11 built (2026-12-31): one year open at a time in the sidebar's journal (`layout/Sidebar/JournalYears.tsx`).
 - ✅ F12 built (2026-12-31): the book of the month's page no longer has a line about the matrix.
-- ⏭️ Next: the fixes from F13 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F13 built (2026-12-31): the mosaic has rows of 10 squares on every screen, 140 to a page, and a color for what isn't known.
+- ⏭️ Next: the fixes from F14 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 
