@@ -44,9 +44,10 @@ const NO_DETAILS: OwnDetails = {
   authorSearch: "",
   pageCount: null,
   coverUrl: null,
+  publisher: null,
 };
 
-// The reader's own cover, authors and pages after a replacement. `edits` is what they chose
+// The reader's own cover, authors, publisher and pages after a replacement. `edits` is what they chose
 // for those on the book replaced: true keeps them, false takes them off. An edition already
 // in the library has its own, which show where nothing else is kept.
 export function detailsAfter(
@@ -61,6 +62,7 @@ export function detailsAfter(
     authorSearch: authors.authorSearch,
     pageCount: replaced.pageCount ?? existing.pageCount,
     coverUrl: replaced.coverUrl ?? existing.coverUrl,
+    publisher: replaced.publisher ?? existing.publisher,
   };
 }
 
@@ -73,7 +75,7 @@ export function mergedEntry(
   const genre = keep.genreEdited ? keep : drop;
   const trope = keep.tropeEdited ? keep : drop;
   const tags = keep.tagsEdited ? keep : drop;
-  const { authors, authorSearch, pageCount, coverUrl } = detailsAfter(
+  const { authors, authorSearch, pageCount, coverUrl, publisher } = detailsAfter(
     drop,
     edits,
     keep,
@@ -89,6 +91,7 @@ export function mergedEntry(
     authorSearch,
     pageCount,
     coverUrl,
+    publisher,
     audioMinutes: keep.audioMinutes ?? drop.audioMinutes,
     trackBy: keep.trackBy ?? drop.trackBy,
     hearted: keep.hearted || drop.hearted,

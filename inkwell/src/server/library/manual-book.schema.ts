@@ -161,12 +161,15 @@ export const coverUrlField = optional(
   z.string().trim().max(2000, "That cover URL is too long.").refine(isHttpsUrl, "The cover URL must start with https://."),
 );
 
+export const publisherField = optional(z.string().trim().max(200, "That publisher is too long."));
+
 const manualBookSchema = z.object({
   title: z.string().trim().min(1, "Enter a title.").max(300, "That title is too long."),
   authors: typedAuthorsField,
   subtitle: optional(z.string().trim().max(300, "That subtitle is too long.")),
   coverUrl: coverUrlField,
   pageCount: pageCountField,
+  publisher: publisherField,
   isbn: optional(z.string().trim().refine((value) => toIsbn13(value) !== null, "That ISBN isn't valid.")),
   formats: z.array(z.enum(BookFormat, "Choose a valid format.")),
   // Not started is left out: formats decide between Wishlist and TBR.
@@ -226,6 +229,7 @@ export const manualBookValues = (formData: FormData): ManualBookValues => ({
   subtitle: text(formData, "subtitle"),
   coverUrl: text(formData, "coverUrl"),
   pageCount: text(formData, "pageCount"),
+  publisher: text(formData, "publisher"),
   isbn: text(formData, "isbn"),
   formats: formData.getAll("formats").filter((value) => typeof value === "string"),
   status: text(formData, "status"),

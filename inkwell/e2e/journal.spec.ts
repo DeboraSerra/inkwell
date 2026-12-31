@@ -27,6 +27,7 @@ const THIS_YEARS = [
   ["tbr/4", "Audiobook TBR"],
   ["series", "Series tracker"],
   ["reading-tracker", "Reading tracker"],
+  ["publishers", "Publisher tracker"],
   ["mosaic", "Reading mosaic"],
   ["challenges", "Reading challenges"],
   ["favorites", "Book of the month"],
@@ -38,6 +39,7 @@ const THIS_YEARS = [
 const LAST_YEARS = [
   ["contents", "Contents"],
   ["series", "Series tracker"],
+  ["publishers", "Publisher tracker"],
   ["mosaic", "Reading mosaic"],
   ["mosaic/2", "Reading mosaic, page 2"],
   ["favorites", "Book of the month"],

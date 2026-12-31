@@ -1,4 +1,5 @@
 import { authorSearchText } from "@/server/books/dedupe";
+import { shownPublisher } from "@/server/books/publisher.rules";
 import type { EntryEdition, LibraryCatalogRow, MergeBook, MergeChoices, MergeDetail, MergeDetails, MergeSide, OwnDetails } from "@/types/library.type";
 import { catalogTopics, readerTopics, shownTopics } from "./book-topics.rules";
 
@@ -20,7 +21,7 @@ export function mergeBook(row: LibraryCatalogRow, editions: readonly EntryEditio
     title: book.title,
     subtitle: book.subtitle,
     language: editions.find(({ bookId }) => bookId === row.bookId)?.language ?? book.language ?? undefined,
-    publisher: book.publisher ?? undefined,
+    publisher: shownPublisher(row.publisher, book) ?? undefined,
     publishedYear: book.publishedYear ?? undefined,
     isbn13: book.isbn13 ?? undefined,
     coverUrl: row.coverUrl ?? book.coverUrl,
@@ -56,7 +57,7 @@ export function chosenDetails(books: Record<MergeSide, MergeBook>, { details }: 
 
 // Stored as the reader's own only where they aren't what the main edition's book has, so
 // later fixes to the catalog still reach it.
-export function ownDetailsFor(chosen: MergeDetails, book: Pick<MergeDetails, "authors" | "pageCount" | "coverUrl">): OwnDetails {
+export function ownDetailsFor(chosen: MergeDetails, book: Pick<MergeDetails, "authors" | "pageCount" | "coverUrl">): Omit<OwnDetails, "publisher"> {
   const authors = isSame(chosen.authors, book.authors) ? [] : chosen.authors;
   return {
     authors,

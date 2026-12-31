@@ -57,6 +57,8 @@ export function mergeBooks(userId: string, userBookId: string, otherId: string, 
     const details = {
       ...mergedEntry(keep, drop, true),
       ...ownDetailsFor(chosen, main.book),
+      // Not asked: it's of the edition shown.
+      publisher: main.publisher,
       ...(await readerTopicFields(chosen, main.book, tx)),
       audioMinutes: chosen.audioMinutes,
     };

@@ -172,6 +172,11 @@ model Book {
   publishedYear  Int?
   // The publisher of the edition a provider record described (Phase 8.2c).
   publisher      String?
+  // The publisher of an edition with the same title and authors (F27), for a book no ISBN
+  // finds. Kept apart, since `publisher` tells editions from each other.
+  guessedPublisher   String?
+  // When a publisher was last looked for and not found, so it isn't retried for a while.
+  publisherCheckedAt DateTime?
   // The edition's language, a code from LANGUAGE_NAMES (F8).
   language       String?
   description    String?
@@ -303,6 +308,7 @@ model UserBook {
   pageCount    Int?
   authors      String[]
   coverUrl     String?
+  publisher    String?
   // An audiobook's length in minutes, per reader: providers don't give it and
   // editions differ. Null when unknown or not owned as an audiobook.
   audioMinutes Int?

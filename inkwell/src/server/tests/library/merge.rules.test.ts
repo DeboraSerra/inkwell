@@ -17,6 +17,7 @@ const entry = (overrides: Partial<MergingEntry> = {}): MergingEntry => ({
   authorSearch: "",
   pageCount: null,
   coverUrl: null,
+  publisher: null,
   acquiredAt: null,
   acquiredAtPrecision: "DAY",
   audioMinutes: null,
@@ -59,13 +60,13 @@ describe("mergedState", () => {
 });
 
 describe("the reader's own details", () => {
-  const mine = { authors: ["A"], authorSearch: " a|", pageCount: 10, coverUrl: null };
-  const theirs = { authors: [], authorSearch: "", pageCount: 20, coverUrl: "c" };
+  const mine = { authors: ["A"], authorSearch: " a|", pageCount: 10, coverUrl: null, publisher: "P" };
+  const theirs = { authors: [], authorSearch: "", pageCount: 20, coverUrl: "c", publisher: null };
 
   it("keeps theirs over the other entry's, or takes them off", () => {
     expect(detailsAfter(mine, true, theirs)).toEqual({ ...mine, coverUrl: "c" });
     expect(detailsAfter(mine, false, theirs)).toEqual(theirs);
-    expect(detailsAfter(mine, false)).toEqual({ authors: [], authorSearch: "", pageCount: null, coverUrl: null });
+    expect(detailsAfter(mine, false)).toEqual({ authors: [], authorSearch: "", pageCount: null, coverUrl: null, publisher: null });
   });
 });
 

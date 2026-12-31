@@ -11,6 +11,7 @@ import {
   manualBookValues,
   optional,
   pageCountField,
+  publisherField,
   parseAcquired,
   parsePastReads,
   parseReadDates,
@@ -41,6 +42,7 @@ export const choiceFields = {
   authors: optional(typedAuthorsField),
   pageCount: pageCountField,
   coverUrl: coverUrlField,
+  publisher: publisherField,
   // The library entry of the document this book replaces (8.3b). Whether it's
   // the reader's own document is checked by the service.
   documentId: z.uuid("Choose a document from your library.").optional(),

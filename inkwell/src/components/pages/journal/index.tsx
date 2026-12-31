@@ -17,6 +17,7 @@ import { TropesChallenge } from "./challenges/tropes/TropesChallenge";
 import { Contents } from "./Contents";
 import { MonthFavorites } from "./favorites/MonthFavorites";
 import { Graveyard } from "./graveyard/Graveyard";
+import { PublisherTracker } from "./publishers/PublisherTracker";
 import { ReadingList } from "./reading-list/ReadingList";
 import { ImagePage } from "./images/ImagePage";
 import { PageDrawer } from "./images/PageDrawer";
@@ -61,6 +62,7 @@ const PageContent = ({
   yearFavorites = [],
   graves = [],
   readingList = [],
+  publishers = [],
 }: Readonly<{ year: number; pages: JournalPage[]; page: JournalPage; isWide: boolean; isReadOnly?: boolean } & JournalData>) => {
   const isPast = isReadOnly || isPastYear(year);
   if (!page.section) return <Contents pages={pages} />;
@@ -125,6 +127,9 @@ const PageContent = ({
   }
   if (page.section.slug === "reading-list") {
     return <ReadingList year={year} reads={linesByPage(readingList, READS_PER_CARD)[page.number - 1] ?? []} card={page.number} total={readingList.length} />;
+  }
+  if (page.section.slug === "publishers") {
+    return <PublisherTracker year={year} rows={publishers} />;
   }
   if (page.section.slug === "graveyard") {
     return <Graveyard year={year} graves={linesByPage(graves, GRAVES_PER_PAGE)[page.number - 1] ?? []} />;

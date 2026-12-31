@@ -10,13 +10,14 @@ import { enrichBook } from "@/server/enrichment/enrichment.service";
 import { lookupById, lookupIsbn, searchBooks } from "@/server/metadata/metadata.service";
 import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
 import { recordTbrChanges } from "@/server/tbr/tbr.service";
+import { firstPublisher, shownPublisher } from "@/server/books/publisher.rules";
 import type { BookChange } from "@/types/tbr.type";
 import * as libraryModel from "./library.model";
 import * as readModel from "./read-through.model";
 import { readerTopicFields } from "./reader-topics.service";
 import { canTransition, changeFormats, initialState, notStartedStatusFor, readChangeFor } from "./status.rules";
 import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.rules";
-import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, ReplaceableDocument, SearchResult, ShelfBook, ShelfRead, LibraryCopy } from "@/types/books.type";
+import type { CatalogPublisher, BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, ReplaceableDocument, SearchResult, ShelfBook, ShelfRead, LibraryCopy } from "@/types/books.type";
 import { matchDocuments, titleSpellings } from "./document-match.rules";
 import { catalogTopics, readerTopics, shownTopics, topicsInUse } from "./book-topics.rules";
 import { acquiredFields, acquiredOf, isEarlierAcquired } from "./acquired.rules";
@@ -124,7 +125,7 @@ async function applyReadChanges(
 // Only real differences from what the reader was shown are kept as theirs, so
 // later catalog fixes still reach the book. Empty means the catalog's.
 function readerDetails(
-  edit: { authors?: string[]; pageCount?: number; coverUrl?: string },
+  edit: { authors?: string[]; pageCount?: number; coverUrl?: string; publisher?: string },
   shown: ShownDetails,
 ): ReaderDetails {
   const authors = edit.authors && !sameList(edit.authors, shown.authors) ? edit.authors : [];
@@ -133,15 +134,17 @@ function readerDetails(
     authorSearch: authorSearchText(authors),
     pageCount: edit.pageCount === undefined || edit.pageCount === shown.pageCount ? null : edit.pageCount,
     coverUrl: edit.coverUrl === undefined || edit.coverUrl === shown.coverUrl ? null : edit.coverUrl,
+    publisher: edit.publisher === undefined || edit.publisher === shown.publisher ? null : edit.publisher,
   };
 }
 
 // What a looked-up book's preview showed: the catalog's details, with its
 // blanks filled from the provider's record (see previewLookup).
-const shownDetails = (book: ShownDetails, metadata?: BookMetadata): ShownDetails => ({
+const shownDetails = (book: ShownDetails & CatalogPublisher, metadata?: BookMetadata): ShownDetails => ({
   authors: book.authors.length ? book.authors : (metadata?.authors ?? []),
   pageCount: book.pageCount ?? metadata?.pageCount ?? null,
   coverUrl: book.coverUrl || metadata?.coverUrl || null,
+  publisher: firstPublisher([book.publisher, metadata?.publisher, book.guessedPublisher], book.authors.length ? book.authors : (metadata?.authors ?? [])),
 });
 
 // Adding a book already in the library only ever adds formats, and an
@@ -208,10 +211,11 @@ async function replaceDocument(userId: string, documentId: string, bookId: strin
 }
 
 // Adds a typed-in book, reusing the catalog entry if the book is already known.
-// Dates are only the ones the user gave, so a read can have none.
+// Dates are only the ones the user gave, so a read can have none. A publisher typed is only
+// theirs, as the user decided (F27).
 export function addManualBook(
   userId: string,
-  details: ManualBookDetails,
+  { publisher, ...details }: ManualBookDetails & { publisher?: string },
   formats: BookFormat[],
   status?: ReadingStatus,
   dates?: ReadDates,
@@ -223,7 +227,18 @@ export function addManualBook(
     const book = await findOrCreateManualBook(details, tx);
     const added = await addBookToLibrary(
       userId,
-      { bookId: book.id, formats, source: UserBookSource.MANUAL, status, at: null, dates, audioMinutes, pastReads, acquired },
+      {
+        bookId: book.id,
+        formats,
+        source: UserBookSource.MANUAL,
+        status,
+        at: null,
+        dates,
+        audioMinutes,
+        pastReads,
+        acquired,
+        details: publisher ? readerDetails({ publisher }, shownDetails(book)) : undefined,
+      },
       tx,
     );
     return { ...added, book };
@@ -287,7 +302,7 @@ async function previewLookup(userId: string, lookup: FoundLookup): Promise<IsbnP
     coverUrl: mine?.coverUrl ?? details.coverUrl,
     pageCount: mine?.pageCount ?? details.pageCount,
     publishedYear: details.publishedYear,
-    publisher: details.publisher,
+    publisher: mine?.publisher ?? firstPublisher([details.publisher, catalog?.guessedPublisher], details.authors) ?? undefined,
     from: catalog ? "CATALOG" : (metadata?.source ?? "CATALOG"),
     inLibrary: replaces?.copy ?? (userBook ? libraryCopy(userBook) : undefined),
     replaces,
@@ -615,13 +630,13 @@ export async function getBookDetails(userId: string, userBookId: string): Promis
     ...toShelfBook(row, await pendingEnrichmentIds([row])),
     description: book.description ?? undefined,
     publishedYear: book.publishedYear ?? undefined,
-    publisher: book.publisher ?? undefined,
+    publisher: shownPublisher(row.publisher, book) ?? undefined,
     lengthCategory: book.lengthCategory ?? undefined,
     source: row.source,
     addedAt: row.addedAt,
     acquired: row.acquiredAt ? { date: row.acquiredAt, precision: row.acquiredAtPrecision } : undefined,
     editions: await listEditions(userId, row),
-    hasOwnDetails: row.authors.length > 0 || row.pageCount !== null || row.coverUrl !== null,
+    hasOwnDetails: row.authors.length > 0 || row.pageCount !== null || row.coverUrl !== null || row.publisher !== null,
     reads: sortReadsByTime(row.readThroughs).map((read) => ({ id: read.id, outcome: read.outcome, ...toShelfRead(read) })),
   };
 }
@@ -789,7 +804,7 @@ export function editUserBook(userId: string, userBookId: string, edit: BookEdit)
       {
         status,
         formats: owned.formats,
-        ...readerDetails(edit, current.book),
+        ...readerDetails(edit, shownDetails(current.book)),
         audioMinutes: edit.audioMinutes ?? null,
         ...acquiredFields(edit.acquired),
         ...(edit.topics ? await readerTopicFields(edit.topics, current.book, tx) : {}),

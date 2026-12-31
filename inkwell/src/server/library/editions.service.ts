@@ -5,6 +5,7 @@ import { fillMissingDetails, fillMissingIsbn, findEdition, findOrCreateEdition }
 import { withBlanksFilled } from "@/server/books/catalog-blanks.rules";
 import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
+import { shownPublisher } from "@/server/books/publisher.rules";
 import { lookupById, lookupIsbn } from "@/server/metadata/metadata.service";
 import { moveSeriesBook } from "@/server/series/tracked-series.model";
 import { recordTbrChanges } from "@/server/tbr/tbr.service";
@@ -106,7 +107,7 @@ async function holdEntries(userId: string, userBookId: string, bookId: string, t
 
 // Swaps the book behind a library entry. The entry itself moves, so its list, reads, dates
 // and squares stay. When the reader has the new book too, that entry stays instead, with
-// what both had. `edits` is what happens to their own cover, authors and pages; without a
+// what both had. `edits` is what happens to their own cover, authors, publisher and pages; without a
 // choice they stay, except over those of an entry they already have. Returns the id of the
 // entry that has it all.
 export async function replaceBook(userId: string, userBookId: string, bookId: string, tx: Tx, edits?: boolean) {
@@ -197,6 +198,7 @@ export async function listEditions(
         authors: entry.authors.length ? entry.authors : details.authors,
         coverUrl: entry.coverUrl ?? details.coverUrl,
         pageCount: entry.pageCount ?? details.pageCount,
+        publisher: shownPublisher(entry.publisher, book) ?? undefined,
       }),
       language: language ?? details.language,
       isbn13: book.isbn13 ?? undefined,
@@ -228,6 +230,7 @@ async function lookUpEdition(edition: EditionChoice): Promise<FoundLookup> {
 const text = (value?: string | number | null) => (value === undefined || value === null ? "" : String(value));
 
 const shownWith = (own: OwnDetails, details: FoundDetails) => ({
+  publisher: text(own.publisher ?? details.publisher),
   authors: (own.authors.length ? own.authors : details.authors).join("; "),
   pageCount: text(own.pageCount ?? details.pageCount),
   coverUrl: text(own.coverUrl ?? details.coverUrl),
@@ -259,7 +262,7 @@ export async function previewEdition(userId: string, userBookId: string, edition
     ...sides,
     // The same edition, with the reader's own details from now.
     nextWithEdits: { ...sides.next, ...shownWith(detailsAfter(entry, true, existing ?? undefined), details) },
-    hasEdits: entry.authors.length > 0 || entry.pageCount !== null || entry.coverUrl !== null,
+    hasEdits: entry.authors.length > 0 || entry.pageCount !== null || entry.coverUrl !== null || entry.publisher !== null,
     status,
     formats,
     reads: entry.readThroughs.length + (existing?.readThroughs.length ?? 0),
@@ -272,7 +275,6 @@ const describe = (details: FoundDetails, isbn13?: string | null) => ({
   title: details.title,
   subtitle: text(details.subtitle),
   publishedYear: text(details.publishedYear),
-  publisher: text(details.publisher),
   language: text(details.language),
   isbn13: text(isbn13),
 });

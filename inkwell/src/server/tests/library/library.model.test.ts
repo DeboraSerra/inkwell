@@ -109,6 +109,7 @@ describe("hearts (8.3c)", () => {
     authors: [],
     authorSearch: "",
     coverUrl: null,
+    publisher: null,
     audioMinutes: null,
     acquiredAt: null,
     acquiredAtPrecision: "DAY" as const,
@@ -370,6 +371,7 @@ describe("removing and editing a book", () => {
       authors: [],
       authorSearch: "",
       coverUrl: null,
+      publisher: null,
     });
     expect(calls[0].args.where).toEqual({ id: "ub", userId: USER });
   });

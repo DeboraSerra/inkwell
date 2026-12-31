@@ -1,5 +1,6 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
+import { ReadOutcome } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { CatalogBlanks } from "@/types/books.type";
 import type { Db } from "@/types/server.type";
@@ -130,5 +131,33 @@ export async function fillBookIsbn(
 // Deletes one of this user's own private books, once no library entry uses it.
 export async function deletePrivateBook(ownerId: string, bookId: string, db: Db = prisma) {
   const { count } = await db.book.deleteMany({ where: { id: bookId, ownerId, userBooks: { none: {} }, editions: { none: {} } } });
+  return count === 1;
+}
+
+// Shared books someone finished that have no publisher and weren't looked up since then,
+// those never looked up first.
+export function listBooksWithoutPublisher(checkedBefore: Date, take: number, db: Db = prisma) {
+  return db.book.findMany({
+    where: {
+      ownerId: null,
+      AND: [
+        { OR: [{ publisher: null }, { publisher: "" }] },
+        { OR: [{ publisherCheckedAt: null }, { publisherCheckedAt: { lt: checkedBefore } }] },
+      ],
+      guessedPublisher: null,
+      userBooks: { some: { readThroughs: { some: { outcome: ReadOutcome.FINISHED } } } },
+    },
+    orderBy: [{ publisherCheckedAt: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }, { id: "asc" }],
+    take,
+    select: { id: true, title: true, authors: true, dedupeKey: true, isbn13: true, language: true },
+  });
+}
+
+// What a lookup found, never over a publisher set in the meantime, and when it was made.
+export async function savePublisherCheck(bookId: string, found: { publisher?: string; guessedPublisher?: string }, at: Date, db: Db = prisma) {
+  const { count } = await db.book.updateMany({
+    where: { id: bookId, ownerId: null, OR: [{ publisher: null }, { publisher: "" }] },
+    data: { ...found, publisherCheckedAt: at },
+  });
   return count === 1;
 }

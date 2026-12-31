@@ -282,3 +282,11 @@ describe("a custom challenge", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 });
+
+it("starts no more of those that add a line once the page is full", async () => {
+  const tropes = Array.from({ length: 12 }, (_, index) => ({ id: `t${index}`, kind: "TROPES" as const, look: "COVERS" as const, genre: `Genre ${index}`, squares: [{ place: 1, asks: "First Love", read: null }], filled: 0 }));
+  render(<PickChallenge year={2026} challenges={tropes} tropeGenres={GENRES} />);
+  expect(screen.getAllByText("Page is full")).toHaveLength(3);
+  expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Alphabet challenge Start", "Author challenge Start", "Genre challenge Start"]);
+  await expectAccessible();
+});

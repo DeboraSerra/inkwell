@@ -42,6 +42,7 @@ beforeEach(() => {
   vi.setSystemTime("2026-06-15");
   vi.mocked(getJournalYears).mockResolvedValue([2025, 2026]);
   vi.mocked(model.listChallenges).mockResolvedValue([alphabet]);
+  vi.mocked(model.listStarted).mockResolvedValue([]);
   vi.mocked(model.findChallenge).mockResolvedValue(alphabet);
   vi.mocked(model.listFinishedReads).mockResolvedValue([read("r1", "Dune"), read("r2", "Dracula"), read("r3", "Emma")]);
 });
@@ -439,6 +440,13 @@ describe("the genre challenge", () => {
     expect(squares[0].read?.ended).toEqual({ date: new Date("2026-05-01"), precision: "DAY" });
     expect(filled).toBe(2);
   });
+});
+
+it("starts none once the page that lists them is full", async () => {
+  vi.mocked(model.listStarted).mockResolvedValue(Array.from({ length: 12 }, (_, index) => ({ id: `t${index}`, kind: "TROPES" as const, genre: `Genre ${index}`, name: null })));
+  await expect(startCustom("user-1", 2026, { name: "Mine", format: "CHECKLIST", prompts: ["One"] })).rejects.toThrow("no room left");
+  expect(model.listStarted).toHaveBeenCalledWith("user-1", 2026);
+  expect(model.createChallenge).not.toHaveBeenCalled();
 });
 
 describe("a custom challenge", () => {

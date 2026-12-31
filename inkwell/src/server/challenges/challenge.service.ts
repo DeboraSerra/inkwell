@@ -13,6 +13,7 @@ import { bingoSquares, canStartBingo, dealPrompts, hasPromptsLeft, isBingoCard }
 import { readBook, waitingBook } from "./challenge-book.rules";
 import * as challengeModel from "./challenge.model";
 import { AUTHORS_PER_CARD, cardTropes, chosenReads, countFillable, fillSquares, fits, GENRES_PER_CARD, genresOf, isDrawnCard, newAuthors, newSquares, tropeGenres } from "./challenge.rules";
+import { hasLineLeft } from "./challenge-lines.rules";
 import { canStartCustom } from "./custom.rules";
 import { pickSome } from "./pick.rules";
 
@@ -153,6 +154,7 @@ async function requireJournal(userId: string, year: number) {
 
 // Its place among the year's challenges, from 1.
 async function addChallenge(userId: string, challenge: Parameters<typeof challengeModel.createChallenge>[1], squares: StoredSquare[]) {
+  if (!hasLineLeft(await challengeModel.listStarted(userId, challenge.year), challenge.kind)) throw new ValidationError("The challenges page has no room left for another this year.");
   const created = await transaction((tx) => challengeModel.createChallenge(userId, challenge, squares, tx));
   if (!created) throw new ValidationError("You already have this challenge this year.");
   return (await challengeModel.listStarted(userId, challenge.year)).findIndex(({ id }) => id === created.id) + 1;

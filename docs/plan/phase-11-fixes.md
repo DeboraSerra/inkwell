@@ -42,11 +42,12 @@
 | F23 | A book from every decade | ⏸️ after 11.2e |
 | F25 | Previous book challenge | ⏸️ after 11.2 |
 | F26 | Custom challenge | ✅ built (2026-12-31) |
-| F27 | Publisher tracker in the journal | question 40 |
+| F27 | Publisher tracker in the journal | ✅ built (2026-12-31) |
 | F28 | Edit a percentage already saved | question 41 |
 | F29 | Booktris | question 42 |
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | questions 47 and 48 |
+| F33 | Author tracker in the journal | questions 49 to 51 |
 | F32 | A public home page (last) | questions 44 to 46 |
 
 ## F1 — Filter the Finished shelf by year
@@ -588,7 +589,7 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F27 — Publisher tracker in the journal
 
-⏳ Not started. Asked by the user on 2026-12-31: a page of the notebook with the publishers of the year's books.
+✅ Built on 2026-12-31. Asked by the user on 2026-12-31: a page of the notebook with the publishers of the year's books.
 
 1. **First idea:** the year's finished reads by publisher, most read first, with their covers. A new section in `JOURNAL_SECTIONS` (`lib/journal-pages.ts`), in the contents and the sidebar.
 2. **Many books have no publisher:** `Book.publisher` is only filled by an ISBN or search add since 8.2c, never by an Amazon import. So the step also looks up those missing, a few at a time, filling blanks only, or most books would be under "No publisher".
@@ -596,6 +597,20 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 4. **A publisher typed by the reader** doesn't exist: it's catalog only (8.2c). For books no provider knows, that would need a field in `AddBookForm` and a migration.
 5. **Tests:** names joined and kept apart, none known, a reread, another reader's private book, a past year, more than a page, 320px and axe.
 6. **Done when:** every book finished in the year is under a publisher, or counted as having none.
+
+**Decided by the user (2026-12-31):** the books finished in the year; squares to fill, as in the series tracker (later changed to a card catalogue); missing publishers looked up by ISBN, then by exact title and author; and a publisher the reader can type, kept only for them.
+
+**Outcome:**
+
+- **The page** (`journal/publishers/`, `src/server/publishers/`) is before the mosaic, with the other trackers. It's a card catalogue of 18 drawers, each with a publisher and its number of books, most read first. It went from squares to bars, and the user picked the drawers from six looks. It's always one page: with more publishers, the last drawer says "Other" and how many there are, and on hover or a tap lists them with their books. The books with no publisher have a drawer of their own, after the rest. Hovering or tapping any drawer says its whole name. A reread counts again, as in the reading list.
+- **Spellings are joined** by `books/publisher.rules.ts` ("Penguin", "Penguin Books Ltd"), without what says the kind of company or the country. Imprints with a name of their own stay apart.
+- **An author's name is never the publisher** (asked by the user), as providers have for books published by their authors: `isAuthorsName` in `books/publisher.rules.ts` skips it in the lookup and wherever a publisher is shown, unless the reader typed it.
+- **The lookup** (`books/publisher.service.ts`) is part of the daily job (`api/cron/enrichment`): 40 finished books a day, never documents, preferring a real publisher to a reprint's (LibriVox, "Independently Published"), and one not found is tried again after 30 days. `prisma/backfill-publishers.ts` does them all at once.
+- **One found by title is only likely,** so it's in `Book.guessedPublisher`, not in `Book.publisher`, which tells editions from each other.
+- **The reader's own** is `UserBook.publisher`, a field of `AddBookForm`, and goes with their cover, authors and pages when an edition changes. Merging two books keeps the one of the main edition.
+- **Every page is as tall as the others** (asked by the user): the contents and the list of challenges share their page's height among their lines, and the alphabet challenge has less space under it.
+- **A year has as many challenges as its page has lines** (asked by the user): 18 on the smallest notebook (`challenges/challenge-lines.rules.ts`), so 12 trope, bingo and custom challenges together, as each kind has a line of its own.
+- **To do when deploying:** run the migration `20261231070000_add_publishers` on Supabase, then `prisma/backfill-publishers.ts`.
 
 ## F28 — Edit a percentage already saved
 
@@ -652,6 +667,19 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 7. **Cards already started change,** since squares fill by themselves: a Portuguese book can fill an empty square, or move to another. Books the reader chose stay. No migration.
 8. **Tests:** each word list with accents, genders and plurals; a word inside another ("amora") not matching; each article; a title that is only an article; English titles as they were; and a card already started.
 9. **Done when:** a finished Portuguese book fills the same squares its English edition would, by its title's words and its first letter.
+
+## F33 — Author tracker in the journal
+
+⏳ Not started. Asked by the user on 2026-12-31: an author tracker that looks just like the publisher tracker, right before it.
+
+1. **Same look:** the card catalogue of F27, always one page of 18 drawers, most books first. `Drawer` and the cabinet in `journal/publishers/` become shared by both, and so does `fillDrawers`. Hovering or tapping a drawer says the author's whole name and how many books.
+2. **Who has a drawer:** an author with more than two books (3 or more) in the reader's shelves. Unlike the publishers, it isn't about the books finished in the year.
+3. **The last drawer** says "Other" and how many authors it has, and on hover or a tap lists them with their books, most first. It has everyone with one or two books, and those with more when the drawers run out. That can be hundreds of names, so its list scrolls, and only its first part may need loading with the page.
+4. **Counting:** each `UserBook` once, however many editions or reads it has, with the reader's own authors before the catalog's. A book by two authors counts for both. Spellings of a name are joined with `normalizeAuthorName`, as in the author challenge. Books with no author, or "Unknown", are left out.
+5. **Where:** a new section in `JOURNAL_SECTIONS` right before `publishers`, so also in the contents, the sidebar and the saved images. With one more page before it, the mosaic's key and squares face each other again when the series take 1 or 3 pages.
+6. **Data:** computed, nothing stored, no migration. Every query is by `userId`.
+7. **Tests:** two books and three, more authors than drawers, no author with three, an empty library, co-authors, spellings, the reader's own authors, several editions, another reader's books, a very long list, the page's height on a phone and a laptop, the keyboard and axe.
+8. **Done when:** every author with more than two books has a drawer while there's room, everyone else is in "Other", and the page is as tall as the rest.
 
 ## F32 — A public home page
 
@@ -720,6 +748,9 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 46. **F32:** can anyone create an account from it, or is it only to look at for now?
 47. **F31:** does "Starts with “The”" also take "O", "A", "Os" and "As"? "A" can't be told from the English one, so "A Court of Thorns and Roses" would fit too. Recommended: only "O", "Os" and "As", or a prompt of its own.
 48. **F31:** is an article skipped in every title (recommended, simple, with a few English ones such as "As I Lay Dying" under the wrong letter), or only when the title has another sign of being Portuguese, such as an accent or "de"?
+49. **F33:** are the books of all the shelves added together, Wishlist and DNF included (recommended, and how it's written here), or must an author have more than two on the same shelf?
+50. **F33:** what does a past year's notebook show, since the shelves are only known as they are today: no author tracker (recommended), or the same one as this year's?
+51. **F33:** does a drawer's number count every book on the shelves (recommended), or only those already read?
 
 ### Answered (2026-12-28)
 

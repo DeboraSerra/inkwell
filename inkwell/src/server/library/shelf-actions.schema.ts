@@ -15,6 +15,7 @@ import {
   pastReadsField,
   pastReadValues,
   pageCountField,
+  publisherField,
   parseReadDates,
   readDateFields,
   readStatusField,
@@ -74,6 +75,7 @@ const editBookSchema = z
     formats: z.array(z.enum(BookFormat, "Choose a valid format.")).max(3),
     status: readStatusField,
     pageCount: pageCountField,
+    publisher: publisherField,
     authors: optional(typedAuthorsField),
     coverUrl: coverUrlField,
     ...readDateFields,
@@ -114,7 +116,7 @@ const editBookSchema = z
       ctx.addIssue({ code: "custom", message: parsedTags.error });
       return z.NEVER;
     }
-    const { userBookId, formats, status, pageCount, authors, coverUrl } = data;
+    const { userBookId, formats, status, pageCount, authors, coverUrl, publisher } = data;
     return {
       topics: sentTopics
         ? { genre: data.genre || null, trope: data.trope || null, tags: parsedTags.tags ?? [] }
@@ -126,6 +128,7 @@ const editBookSchema = z
       pageCount,
       authors,
       coverUrl,
+      publisher,
       dates,
       audioMinutes: length.minutes,
       pastReads: past.pastReads,

@@ -290,14 +290,18 @@ describe("AddBookForm: lookups", () => {
     expect(field(/^Title/).disabled).toBe(true);
     expect(field(/^ISBN/).disabled).toBe(true);
     expect(field(/^Authors/).disabled).toBe(false);
-    // No publisher known, so none is shown.
-    expect(screen.queryByLabelText("Publisher")).toBeNull();
+    expect(field("Publisher").value).toBe("");
   });
 
-  it("shows the edition's publisher locked, and never sends it", async () => {
+  it("starts from the edition's publisher, which the reader can change for them", async () => {
+    actions.addBookByIsbn.mockResolvedValue({ message: "Added." });
     await lookUp({ ...preview, publisher: "Ace" });
     expect(field("Publisher").value).toBe("Ace");
-    expect(field("Publisher").disabled).toBe(true);
+    await userEvent.clear(field("Publisher"));
+    await userEvent.type(field("Publisher"), "Orbit");
+    await userEvent.click(screen.getByRole("button", { name: "Add book" }));
+    await waitFor(() => expect(actions.addBookByIsbn).toHaveBeenCalled());
+    expect((actions.addBookByIsbn.mock.calls[0][1] as FormData).get("publisher")).toBe("Orbit");
   });
 
   it("adds a looked-up book by its ISBN", async () => {

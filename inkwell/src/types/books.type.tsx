@@ -60,7 +60,7 @@ export type BookDetails = ShelfBook & {
   acquired?: PartialDate;
   // The main one first; always at least one.
   editions: BookEditionDetails[];
-  // The reader edited its cover, authors or pages.
+  // The reader edited its cover, authors, publisher or pages.
   hasOwnDetails: boolean;
   reads: BookDetailsRead[];
 };
@@ -112,7 +112,7 @@ export type EditionSide = Record<
 export type EditionPreview = {
   now: EditionSide;
   next: EditionSide;
-  // `next` with the reader's own cover, authors and pages kept.
+  // `next` with the reader's own cover, authors, publisher and pages kept.
   nextWithEdits: EditionSide;
   hasEdits: boolean;
   // What the reader has after it.
@@ -175,7 +175,6 @@ export type BookFormBook = {
   coverUrl?: string | null;
   pageCount?: number | null;
   isbn13?: string;
-  // Shown locked, never sent: the catalog's alone (8.2c).
   publisher?: string;
   formats?: string[];
   status?: ReadingStatus;
@@ -233,6 +232,12 @@ export type DescribedBook = CatalogBookIds & {
 };
 
 export type EnrichableBook = DescribedBook & { aiEnrichedAt: Date | null };
+
+// What a book's publisher can be known by, besides the reader's own.
+export type CatalogPublisher = { publisher: string | null; guessedPublisher: string | null; authors: string[] };
+
+// A finished book to find the publisher of.
+export type UnpublishedBook = { id: string; title: string; authors: string[]; dedupeKey: string; isbn13: string | null; language: string | null };
 
 export type CatalogDetails = {
   ownerId: string | null;

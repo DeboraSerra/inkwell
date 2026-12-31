@@ -70,7 +70,7 @@ export const AlphabetChallenge = ({
         </Label>
       </div>
       <AlphabetCard challenge={{ ...challenge, look }} isPast={isPast} />
-      <div className="mt-8 flex gap-2 justify-center align-center">
+      <div className="mt-2 flex gap-2 justify-center align-center">
         <BackToList year={year} slug='challenges'>
           All challenges
         </BackToList>

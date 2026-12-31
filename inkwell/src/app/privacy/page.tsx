@@ -50,14 +50,15 @@ export default function PrivacyPage() {
         <p>
           Inkwell stores the books you add, and for each one the list it’s on, the formats you own,
           your read dates, the days you read it, how far you got and how you track it, when you got it, when it entered or left your TBR, an audiobook’s
-          length, and any cover, authors, page
+          length, and any cover, authors, publisher, page
           count, genre, trope or tags you edit. It also stores the reading goals you set for each year, the message on each year’s journal cover, the series you track in it, the challenges you start and those you write yourself, the books you pick for each month and which of them you liked more, the epitaphs you write for books you gave up on and which dashboard sections you hide. Only you can see your library, goals and journal.
         </p>
         <p>
           When you look up a book by ISBN or search for one, the ISBN or the words you typed are sent
           to Open Library and Google Books to find its details and cover. To find a synopsis for a
           book that doesn’t have one, its ISBN or its Open Library or Google Books identifier is sent
-          to them too. Nothing about you is sent with them.
+          to them too. To find the publisher of a book that was finished, its ISBN, or its title and
+          author, are sent to them, except for your personal documents. Nothing about you is sent with them.
         </p>
       </Section>
 

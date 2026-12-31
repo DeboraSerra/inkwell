@@ -50,6 +50,7 @@ const documentFields = {
   authors: true,
   coverUrl: true,
   pageCount: true,
+  publisher: true,
   acquiredAt: true,
   acquiredAtPrecision: true,
   book: { select: { title: true, authors: true, dedupeKey: true } },
@@ -90,11 +91,11 @@ export function findEntryToReplace(userId: string, userBookId: string, db: Db = 
   });
 }
 
-// Takes the reader's own cover, authors and pages off, so the catalog's show.
+// Takes the reader's own cover, authors, publisher and pages off, so the catalog's show.
 export function clearOwnDetails(userId: string, userBookId: string, db: Db = prisma) {
   return db.userBook.update({
     where: { id: userBookId, userId },
-    data: { authors: [], authorSearch: "", pageCount: null, coverUrl: null },
+    data: { authors: [], authorSearch: "", pageCount: null, coverUrl: null, publisher: null },
   });
 }
 
@@ -143,6 +144,7 @@ export async function createUserBook(
     authorSearch?: string;
     pageCount?: number | null;
     coverUrl?: string | null;
+    publisher?: string | null;
   } & ReadingState,
   db: Db = prisma,
 ) {
@@ -454,6 +456,7 @@ export function updateEditedUserBook(
     authors: string[];
     authorSearch: string;
     coverUrl: string | null;
+    publisher: string | null;
     audioMinutes: number | null;
     acquiredAt: Date | null;
     acquiredAtPrecision: DatePrecision;

@@ -7,6 +7,7 @@ import JournalImagesPage from "@/app/journal-images/[year]/page";
 import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
 import { getGraves } from "@/server/graveyard/graveyard.service";
+import { getPublishers } from "@/server/publishers/publishers.service";
 import { getReadingList } from "@/server/reading-list/reading-list.service";
 import { getMatrix, getYearFavorites } from "@/server/matrix/matrix.service";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
@@ -40,6 +41,7 @@ vi.mock("@/server/challenges/challenge.controller", () => ({ dealAuthors: vi.fn(
 vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
 vi.mock("@/server/graveyard/graveyard.controller", () => ({ saveEpitaph: vi.fn() }));
 vi.mock("@/server/graveyard/graveyard.service", () => ({ getGraves: vi.fn() }));
+vi.mock("@/server/publishers/publishers.service", () => ({ getPublishers: vi.fn() }));
 vi.mock("@/server/reading-list/reading-list.service", () => ({ getReadingList: vi.fn() }));
 vi.mock("@/server/matrix/matrix.service", () => ({ getMatrix: vi.fn(), getYearFavorites: vi.fn() }));
 vi.mock("@/server/matrix/matrix.controller", () => ({ chooseBook: vi.fn() }));
@@ -92,6 +94,7 @@ beforeEach(() => {
   vi.mocked(getYearFavorites).mockResolvedValue([]);
   vi.mocked(getGraves).mockResolvedValue([]);
   vi.mocked(getReadingList).mockResolvedValue([]);
+  vi.mocked(getPublishers).mockResolvedValue([]);
   vi.mocked(getYearRecords).mockResolvedValue({ ...yearRecords([], [], 2026), pagesPerDay: 38 });
   vi.mocked(getThenVsNow).mockResolvedValue({
     books: { now: 2, before: 1, whole: 3 },
@@ -130,7 +133,7 @@ describe("the journal", () => {
     await show("2025", "contents");
     const paper = screen.getByRole("region", { name: "Contents" });
     expect(paper.className).toContain("notebook");
-    expect(within(paper).getAllByRole("link")).toHaveLength(11);
+    expect(within(paper).getAllByRole("link")).toHaveLength(12);
     expect(link("Reading mosaic")).toBe("/journal/2025/mosaic");
     expect(getJournalYears).toHaveBeenCalledWith("user-1");
     await expectAccessible();
@@ -340,48 +343,50 @@ describe("the journal", () => {
   it("shows two pages where they fit, and moves by two", async () => {
     setNotebookWidth(WIDE);
     const { unmount } = await show("2026", "matrix");
-    expect(papers()).toEqual(["Book matrix", "Reading statistics"]);
+    expect(papers()).toEqual(["Book of the month", "Book matrix"]);
     expect(getMatrix).toHaveBeenCalledWith("user-1", []);
-    expect(getFinishedYears).toHaveBeenCalledWith("user-1");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Book matrix");
-    expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
-    expect(pageLink("Next: Books by month")).toBe("/journal/2026/statistics/2");
-    expect(within(screen.getByRole("region", { name: "Reading statistics" })).getAllByRole("link").map((line) => [line.textContent, line.getAttribute("href")])).toEqual([
-      ["Books by month 14", "/journal/2026/statistics/2"],
-      ["The year in numbers 15", "/journal/2026/statistics/3"],
-      ["Books added 16", "/journal/2026/statistics/4"],
-      ["The year's records 17", "/journal/2026/statistics/5"],
-      ["Then vs now 18", "/journal/2026/statistics/6"],
-    ]);
-    expect(screen.queryByRole("button", { name: "All statistics" })).toBeNull();
-    await expectAccessible();
+    expect(pageLink("Previous: Reading mosaic, page 2")).toBe("/journal/2026/mosaic/2");
+    expect(pageLink("Next: Reading statistics")).toBe("/journal/2026/statistics");
     unmount();
-    const numbers = await show("2026", "statistics", "2");
-    expect(papers()).toEqual(["Books by month", "The year in numbers"]);
+    const list = await show("2026", "statistics");
+    expect(papers()).toEqual(["Reading statistics", "Books by month"]);
+    expect(getFinishedYears).toHaveBeenCalledWith("user-1");
+    expect(within(screen.getByRole("region", { name: "Reading statistics" })).getAllByRole("link").map((line) => [line.textContent, line.getAttribute("href")])).toEqual([
+      ["Books by month 15", "/journal/2026/statistics/2"],
+      ["The year in numbers 16", "/journal/2026/statistics/3"],
+      ["Books added 17", "/journal/2026/statistics/4"],
+      ["The year's records 18", "/journal/2026/statistics/5"],
+      ["Then vs now 19", "/journal/2026/statistics/6"],
+    ]);
+    expect(screen.getAllByRole("button", { name: "All statistics" })).toHaveLength(1);
+    await expectAccessible();
+    list.unmount();
+    const numbers = await show("2026", "statistics", "3");
+    expect(papers()).toEqual(["The year in numbers", "Books added"]);
     expect(getYearNumbers).toHaveBeenCalledWith("user-1", 2026);
     expect(getBooksAdded).toHaveBeenCalledWith("user-1", 2026);
     expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(screen.getByRole("list", { name: "Years" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "All statistics" }).map((back) => back.getAttribute("href"))).toEqual(["/journal/2026/statistics", "/journal/2026/statistics"]);
     await expectAccessible();
     numbers.unmount();
-    const compared = await show("2026", "statistics", "4");
-    expect(papers()).toEqual(["Books added", "The year's records"]);
-    expect(screen.getByRole("list", { name: "Years" })).toBeTruthy();
+    const compared = await show("2026", "statistics", "5");
+    expect(papers()).toEqual(["The year's records", "Then vs now"]);
     expect(getYearRecords).toHaveBeenCalledWith("user-1", 2026);
     expect(screen.getByRole("list", { name: "Records" })).toBeTruthy();
-    await expectAccessible();
-    compared.unmount();
-    const last = await show("2026", "statistics", "6");
-    expect(papers()).toEqual(["Then vs now", "DNF graveyard"]);
-    expect(getGraves).toHaveBeenCalledWith("user-1", 2026);
-    expect(screen.getByText(/^Nothing rests here/)).toBeTruthy();
     expect(getThenVsNow).toHaveBeenCalledWith("user-1", 2026);
     expect(getYearFavorites).toHaveBeenCalledWith("user-1", [2025, 2026]);
     expect(screen.getByRole("list", { name: "Books and pages" })).toBeTruthy();
     await expectAccessible();
+    compared.unmount();
+    const last = await show("2026", "graveyard");
+    expect(papers()).toEqual(["DNF graveyard", "Reading list"]);
+    expect(getGraves).toHaveBeenCalledWith("user-1", 2026);
+    expect(screen.getByText(/^Nothing rests here/)).toBeTruthy();
     last.unmount();
     await show("2026", "reviews");
-    expect(papers()).toEqual(["Reading list", "Book reviews"]);
+    expect(papers()).toEqual(["Book reviews"]);
     expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
   });
 
@@ -393,6 +398,17 @@ describe("the journal", () => {
     expect(screen.getByText("Card no. 2").parentElement?.textContent).toContain("9 of 9");
     expect(within(screen.getByRole("list", { name: "Finished books" })).getAllByRole("link").map((line) => line.getAttribute("href"))).toEqual(["/books/b8"]);
     await expect(JournalPage(props("2026", "reading-list", "3"))).rejects.toThrow();
+  });
+
+  it("has all the publishers on one page, with the other trackers", async () => {
+    vi.mocked(getPublishers).mockResolvedValue(Array.from({ length: 40 }, (_, index) => ({ name: `Press ${index}`, count: 1 })));
+    await show("2026", "publishers");
+    expect(getPublishers).toHaveBeenCalledWith("user-1", 2026);
+    expect(screen.getByRole("button", { name: "Other 23" })).toBeTruthy();
+    expect(pageLink("Previous: Reading tracker")).toBe("/journal/2026/reading-tracker");
+    expect(pageLink("Next: Reading mosaic")).toBe("/journal/2026/mosaic");
+    cleanup();
+    await expect(JournalPage(props("2026", "publishers", "2"))).rejects.toThrow();
   });
 
   it("has as many graveyard pages as the graves take", async () => {

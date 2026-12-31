@@ -64,6 +64,7 @@ const book = (status: ReadingStatus, formats: BookFormat[] = [PHYSICAL], id = "u
   acquiredAtPrecision: "DAY" as const,
   authors: [] as string[],
   coverUrl: null,
+  publisher: null,
   authorSearch: "",
   genreId: null as string | null,
   genreEdited: false,
@@ -283,6 +284,14 @@ describe("audiobook length when adding", () => {
 
 describe("addManualBook", () => {
   const details = { title: "The Hobbit", authors: ["J.R.R. Tolkien"] };
+
+  it("keeps a typed publisher for this reader, never in the catalog", async () => {
+    vi.mocked(findOrCreateManualBook).mockResolvedValue({ id: "book-1", authors: ["J.R.R. Tolkien"], pageCount: null, coverUrl: null, publisher: null, guessedPublisher: null } as never);
+    model.createUserBook.mockResolvedValue(book(WISHLIST, []));
+    await service.addManualBook(USER, { ...details, publisher: "Allen & Unwin" }, []);
+    expect(findOrCreateManualBook).toHaveBeenCalledWith(details, "tx");
+    expect(model.createUserBook).toHaveBeenCalledWith(expect.objectContaining({ publisher: "Allen & Unwin", authors: [], pageCount: null }), "tx");
+  });
 
   it("creates the catalog book and library row in one transaction", async () => {
     vi.mocked(findOrCreateManualBook).mockResolvedValue({ id: "book-1" } as never);
@@ -934,11 +943,23 @@ describe("editUserBook", () => {
       authors: ["Ann Lee", "Bo Kim"],
       authorSearch: "|ann lee|bo kim|",
       coverUrl: "https://example.test/mine.jpg",
+      publisher: null,
       audioMinutes: null,
       acquiredAt: null,
       acquiredAtPrecision: "DAY",
     });
     expect(reads.updateBookReadDates).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Orbit", "Orbit"],
+    ["Tor", null],
+    [undefined, null],
+  ])("keeps the publisher %j only when it isn't the one shown", async (publisher, kept) => {
+    const row = stored(TO_READ) as unknown as { book: object };
+    model.findUserBookWithCatalog.mockResolvedValue({ ...row, book: { ...row.book, publisher: null, guessedPublisher: "Tor" } } as never);
+    await service.editUserBook(USER, "ub-1", { formats: [EBOOK], publisher, dates: {} });
+    expect(saved()).toMatchObject({ publisher: kept });
   });
 
   it("leaves the genre, trope and tags alone when the form doesn't send them", async () => {

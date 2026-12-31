@@ -30,12 +30,12 @@ const read = (outcome: string | null, endedAt: Date | null = null) => ({
   outcome, startedAt: null, startedAtPrecision: "DAY", endedAt, endedAtPrecision: "DAY",
 });
 const entry = (id: string, bookId: string, overrides = {}, book = {}) => ({
-  id, bookId, status: "TO_READ", formats: ["EBOOK"], authors: [], authorSearch: "", pageCount: null, coverUrl: null, audioMinutes: null,
+  id, bookId, status: "TO_READ", formats: ["EBOOK"], authors: [], authorSearch: "", pageCount: null, coverUrl: null, publisher: null, audioMinutes: null,
   acquiredAt: null, acquiredAtPrecision: "DAY", trackBy: null, hearted: false,
   genre: null, genreId: null, genreEdited: false, trope: null, tropeId: null, tropeEdited: false, tags: [], tagsEdited: false, tagSearch: "",
   book: {
     id: bookId, ownerId: null, title: bookId, subtitle: null, authors: ["Author"], coverUrl: `${bookId}.jpg`, pageCount: 100,
-    publishedYear: null, publisher: null, language: null, isbn13: null, genres: [], tropes: [], tags: [], ...book,
+    publishedYear: null, publisher: null, guessedPublisher: null, language: null, isbn13: null, genres: [], tropes: [], tags: [], ...book,
   },
   readThroughs: [], ...overrides,
 });
@@ -61,6 +61,15 @@ beforeEach(() => {
 const merged = () => library.updateMergedUserBook.mock.calls[0];
 
 describe("mergeBooks", () => {
+  it.each([
+    ["this", "Mine"],
+    ["other", null],
+  ] as const)("keeps the reader's publisher of the main edition only: %s", async (main, publisher) => {
+    entries = [entry("ub", "en", { publisher: "Mine" }), entry("ub-pt", "pt")];
+    await service.mergeBooks(USER, "ub", "ub-pt", choices(main));
+    expect(merged()[2]).toMatchObject({ publisher });
+  });
+
   it("makes one entry with both editions, and what was recorded on both", async () => {
     entries[1].status = "FINISHED";
     await service.mergeBooks(USER, "ub", "ub-pt", choices("this"));

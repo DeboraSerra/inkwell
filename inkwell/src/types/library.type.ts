@@ -31,6 +31,7 @@ export type ManualBookValues = {
   subtitle?: string;
   coverUrl?: string;
   pageCount?: string;
+  publisher?: string;
   isbn?: string;
   formats?: string[];
   status?: string;
@@ -199,7 +200,7 @@ export type AddBookInput = {
   details?: ReaderDetails;
 };
 
-export type ReaderDetails = { authors: string[]; authorSearch: string; pageCount: number | null; coverUrl: string | null };
+export type ReaderDetails = OwnDetails;
 
 // What matching a document to a found book looks at (8.3b).
 export type MatchedDocument = { book: { title: string; dedupeKey: string } };
@@ -208,7 +209,7 @@ export type MatchedDocument = { book: { title: string; dedupeKey: string } };
 // about.
 export type DocumentMatches<T> = { perfect?: T; close: T[] };
 
-export type ShownDetails = { authors: string[]; pageCount: number | null; coverUrl: string | null };
+export type ShownDetails = { authors: string[]; pageCount: number | null; coverUrl: string | null; publisher: string | null };
 
 // One of the reader's own documents, as the library holds it.
 export type OwnDocument = Awaited<ReturnType<typeof libraryModel.findOwnDocuments>>[number];
@@ -230,6 +231,7 @@ export type LookupChoices = {
   authors?: string[];
   pageCount?: number;
   coverUrl?: string;
+  publisher?: string;
 };
 
 export type UserBookFilters = {
@@ -278,6 +280,7 @@ export type BookEdit = {
   pageCount?: number;
   authors?: string[];
   coverUrl?: string;
+  publisher?: string;
   // Left out means no length, which clears a stored one.
   audioMinutes?: number;
   dates: ReadDates;
@@ -305,7 +308,7 @@ export type EntryToReplace = NonNullable<Awaited<ReturnType<typeof libraryModel.
 
 export type MergedRead = EntryToReplace["readThroughs"][number];
 
-export type OwnDetails = Pick<UserBook, "authors" | "authorSearch" | "pageCount" | "coverUrl">;
+export type OwnDetails = Pick<UserBook, "authors" | "authorSearch" | "pageCount" | "coverUrl" | "publisher">;
 
 // What the entry that stays holds once another is merged into it.
 export type MergedEntry = ReadingState &
