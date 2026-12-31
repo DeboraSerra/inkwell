@@ -30,6 +30,8 @@ const FITS: Record<ChallengeKind, (card: ChallengeCard, asks: string, book: Chal
   BINGO: (_, asks, book) => fitsPrompt(asks, book),
   AUTHORS: (_, asks, { authors }) => authors.some((name) => normalizeAuthorName(name) === normalizeAuthorName(asks)),
   GENRES: (_, asks, { genre }) => genre === asks,
+  // Free text can't be checked: the reader chooses every book.
+  CUSTOM: () => false,
 };
 
 export const fits = (card: ChallengeCard, asks: string, book: ChallengeBook) => FITS[card.kind](card, asks, book);

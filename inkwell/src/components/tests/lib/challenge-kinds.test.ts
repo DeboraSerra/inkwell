@@ -16,3 +16,9 @@ it("numbers only the trope challenges, among themselves", () => {
   expect(challengeNumbers([trope("Horror"), bingo])).toEqual([1, undefined]);
   expect(challengeNumbers([trope("Horror"), bingo, bingo])).toEqual([1, 1, 2]);
 });
+
+it("calls a custom challenge what the reader did, without a number", () => {
+  const custom = { kind: "CUSTOM" as const, genre: "", name: "My summer" };
+  expect(challengeName(custom)).toBe("My summer");
+  expect(challengeNumbers([custom, custom])).toEqual([undefined, undefined]);
+});

@@ -29,7 +29,7 @@ it("has a note for each record, with a link to its book", async () => {
     "Biggest day 212 pages Emma 6 June",
     "Busiest month 6 books July",
     "Most read author 4 books Jane Austen",
-    "Average day 38 pages when you read",
+    "Average 38 pages per day",
   ]);
   expect(within(notes()[3]).getByRole("link", { name: "Circe" }).getAttribute("href")).toBe("/books/circe");
   await expectAccessible();

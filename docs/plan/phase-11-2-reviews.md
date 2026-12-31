@@ -89,6 +89,7 @@ Asked by the user on 2026-12-31. Question 5 first.
 - **Books already there:** a one-time script fills in what Open Library knows, a few at a time to respect its limits, and never writes over a value.
 - **Tests:** the lookup with recorded answers, blanks only, the reader's value first, and a year in the future refused.
 - **Done when:** an old classic in a new edition shows the right year.
+- **Next:** F23, the challenge of a book from every decade ([fixes](phase-11-fixes.md)), waits for this step.
 
 ## 11.2f — Original language
 
@@ -189,6 +190,7 @@ Asked by the user on 2026-12-31. Question 5 first.
 - **On the user's phone:** a review, a collage and a photo.
 - **Then** the plan, its README and `AGENTS.md` are updated, with the Supabase migrations to apply before the deploy, and the phase is closed.
 - **Done when:** a finished book can be rated and reviewed, and is reached from the reading list, and all checks pass.
+- **Next:** F25, the previous book challenge ([fixes](phase-11-fixes.md)), waits for this phase.
 
 ## Open questions
 

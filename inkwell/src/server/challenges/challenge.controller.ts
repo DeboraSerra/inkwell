@@ -5,8 +5,8 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/server/auth/auth.guard";
 import { DomainError } from "@/server/errors";
-import type { ChallengeResult, ChoicesResult, DealNamesResult, DealResult, SuggestionsResult } from "@/types/challenges.type";
-import { bingoDealInput, cardNamesInput, challengeGenreInput, challengeIdInput, challengeKindInput, challengeLookInput, challengeYearInput, newReadInput, squareInput } from "./challenge.schema";
+import type { ChallengeResult, ChoicesResult, DealNamesResult, DealResult, StartCustomResult, SuggestionsResult } from "@/types/challenges.type";
+import { bingoDealInput, cardNamesInput, challengeGenreInput, challengeIdInput, challengeKindInput, challengeLookInput, challengeYearInput, newReadInput, parseCustom, squareInput } from "./challenge.schema";
 import * as challengeService from "./challenge.service";
 
 const INVALID_REQUEST = "That challenge couldn't be read. Reload the page and try again.";
@@ -33,6 +33,20 @@ export async function startChallenge(year: unknown, kind: unknown, genre: unknow
   let place: number | undefined;
   const { error } = await save(async () => {
     place = await challengeService.startChallenge(user.id, parsedYear.data, parsedKind.data, parsedGenre.data, parsedBingo.data, parsedNames.data);
+  });
+  return error ? { error } : { place };
+}
+
+// `typed` is the name, and the prompts as text, one on each line.
+export async function startCustom(year: unknown, typed: unknown): Promise<StartCustomResult> {
+  const user = await requireUser();
+  const parsedYear = challengeYearInput.safeParse(year);
+  if (!parsedYear.success) return { error: INVALID_REQUEST };
+  const { card, ...refused } = parseCustom(typed);
+  if (!card) return refused;
+  let place: number | undefined;
+  const { error } = await save(async () => {
+    place = await challengeService.startCustom(user.id, parsedYear.data, card);
   });
   return error ? { error } : { place };
 }

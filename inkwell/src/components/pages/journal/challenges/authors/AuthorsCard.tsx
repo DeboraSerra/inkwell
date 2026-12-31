@@ -1,5 +1,5 @@
 import { BookCover } from "@/components/common/BookCover";
-import type { Challenge, ChallengeSquare } from "@/types/challenges.type";
+import type { Challenge, ChallengeSquare, SquarePopupContent } from "@/types/challenges.type";
 import { cn } from "cn";
 import { SquaresCard } from "../SquaresCard";
 
@@ -13,7 +13,8 @@ const NameTag = ({
   asks,
   read,
   band,
-}: Readonly<Pick<ChallengeSquare, "asks" | "read"> & { band: string }>) => (
+  greeting,
+}: Readonly<Pick<ChallengeSquare, "asks" | "read"> & { band: string; greeting: string }>) => (
   <>
     <span
       className={cn(
@@ -21,7 +22,7 @@ const NameTag = ({
         read ? cn(band, "text-white") : "bg-muted text-muted-foreground",
       )}
     >
-      Hello, my name is
+      {greeting}
     </span>
     <span className='flex min-h-0 flex-1 items-center gap-1.5 px-1.5 py-1'>
       {read && (
@@ -57,11 +58,14 @@ const NameTag = ({
   </>
 );
 
-// A card's authors as name tags (F21), chosen by the user.
+// A card's authors as name tags (F21), chosen by the user. Also a custom challenge's
+// prompts (F26), with a `greeting` and an `info` of their own.
 export const AuthorsCard = ({
   challenge,
   isPast,
-}: Readonly<{ challenge: Challenge; isPast?: boolean }>) => (
+  greeting = "Hello, my name is",
+  info,
+}: Readonly<{ challenge: Challenge; isPast?: boolean; greeting?: string; info?: SquarePopupContent }>) => (
   <SquaresCard
     challenge={challenge}
     isPast={isPast}
@@ -72,10 +76,11 @@ export const AuthorsCard = ({
         read ? "border-foreground" : "border-dashed border-muted-foreground",
       )
     }
+    info={info}
     nothing={(asks) => `Nothing in your TBR is by ${asks}.`}
   >
     {({ asks, read }, index) => (
-      <NameTag asks={asks} read={read} band={BANDS[index % BANDS.length]} />
+      <NameTag asks={asks} read={read} greeting={greeting} band={BANDS[index % BANDS.length]} />
     )}
   </SquaresCard>
 );

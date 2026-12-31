@@ -1,4 +1,5 @@
-import type { BingoShape, BookFormat, ChallengeKind, ChallengeLook, DatePrecision, LengthCategory } from "@/generated/prisma/enums";
+import type { BingoShape, BookFormat, ChallengeFormat, ChallengeKind, ChallengeLook, DatePrecision, LengthCategory } from "@/generated/prisma/enums";
+import type { ReactNode } from "react";
 import type { ListedBook } from "./books.type";
 import type { PartialDate } from "./dates.type";
 import type { TopicRows } from "./library.type";
@@ -68,8 +69,8 @@ export type DealResult = { card?: DealtBingo; error?: string };
 export type BingoLine = { id: string; name: string; places: number[] };
 
 // The card a square is on: its kind, and its genre, empty for
-// all but the tropes.
-export type ChallengeCard = { kind: ChallengeKind; genre: string };
+// all but the tropes. Only a custom one has a name.
+export type ChallengeCard = { kind: ChallengeKind; genre: string; name?: string | null };
 
 // A curated trope with its genres.
 export type GenreTropes = { name: string; genres: string[] };
@@ -94,6 +95,18 @@ export type ChallengeInfo = { kind: ChallengeKind; name: string };
 // `place` is where a new one is among the year's, from 1.
 export type ChallengeResult = { error?: string; place?: number };
 
+// A challenge the reader wrote (F26), and what's wrong with one that can't be started.
+export type CustomCard = { name: string; format: ChallengeFormat; prompts: string[] };
+export type StartCustomResult = ChallengeResult & { field?: "name" | "prompts" };
+
+// How many prompts a format takes, and how long each can be.
+export type CustomLimits = { prompts: number; length: number };
+
+export type CustomFormatInfo = { format: ChallengeFormat; name: string };
+
+// What a square's popup says, in place of its usual. `close` closes it.
+export type SquarePopupContent = (square: ChallengeSquare, close: () => void) => ReactNode;
+
 // Books waiting in the TBR that would fill a square.
 export type SuggestionsResult = { suggestions?: ListedBook[]; error?: string };
 
@@ -108,7 +121,10 @@ export type Challenge = {
   kind: ChallengeKind;
   look: ChallengeLook;
   genre: string;
-  // Only the bingo has one.
+  // Only a custom one has a name and a format.
+  name?: string | null;
+  format?: ChallengeFormat | null;
+  // Only a bingo has one.
   shape?: BingoShape | null;
   squares: ChallengeSquare[];
   filled: number;

@@ -313,6 +313,7 @@ test.describe("journal", () => {
     await expect(page.getByRole("button", { name: "Bingo challenge Start" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Author challenge Start" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Genre challenge Start" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Custom challenge Start" })).toBeVisible();
     await expectAccessible(page);
   });
 

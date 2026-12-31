@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
-import { changeChallengeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, loadSquareChoices, loadSuggestions, removeChallenge, startChallenge } from "@/server/challenges/challenge.controller";
+import { changeChallengeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, loadSquareChoices, loadSuggestions, removeChallenge, startChallenge, startCustom } from "@/server/challenges/challenge.controller";
 import * as service from "@/server/challenges/challenge.service";
 import { ValidationError } from "@/server/errors";
 
@@ -70,6 +70,8 @@ it("refuses what isn't a year, a challenge or a square", async () => {
     dealBingo("2026"),
     dealAuthors("2026"),
     dealGenres("2026"),
+    startCustom("2026", { name: "Summer", format: "TAGS", prompts: "A gift" }),
+    startCustom(2026, null),
     startChallenge(2026, "AUTHORS", "", undefined, Array(13).fill("Ann Lee")),
     startChallenge(2026, "AUTHORS", "", undefined, ["x".repeat(81)]),
     startChallenge(2026, "BINGO", "", { prompts: ["x".repeat(61)], shape: "CAT" }),
@@ -112,4 +114,13 @@ it("changes the book of the signed-in reader's square, and says why when it can'
   expect([await changeSquareBook(ID, 4, ID), await changeSquareBook(ID, 5, null)]).toEqual([{}, {}]);
   expect(vi.mocked(service.changeSquareBook).mock.calls).toEqual([["user-1", ID, 4, ID], ["user-1", ID, 5, null]]);
   expect(revalidatePath).toHaveBeenCalledTimes(2);
+});
+
+it("starts a challenge the signed-in reader wrote, and says what's wrong with one", async () => {
+  vi.mocked(service.startCustom).mockResolvedValueOnce(2).mockRejectedValueOnce(new ValidationError("Too many."));
+  const typed = { name: "Summer", format: "TAGS", prompts: "By the sea\nA gift" };
+  expect(await startCustom(2026, typed)).toEqual({ place: 2 });
+  expect(service.startCustom).toHaveBeenCalledExactlyOnceWith("user-1", 2026, { name: "Summer", format: "TAGS", prompts: ["By the sea", "A gift"] });
+  expect(await startCustom(2026, { ...typed, name: "" })).toEqual({ error: "Enter a name.", field: "name" });
+  expect(await startCustom(2026, typed)).toEqual({ error: "Too many." });
 });

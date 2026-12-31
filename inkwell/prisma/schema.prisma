@@ -552,12 +552,23 @@ enum ChallengeKind {
   BINGO
   AUTHORS
   GENRES
+  CUSTOM
 }
 
 // How the squares show their books, changed with a switch on its page (11g2).
 enum ChallengeLook {
   COVERS
   TITLES
+}
+
+// How a challenge the reader wrote is drawn (F26): as a checklist, or as one of the other
+// challenges' cards.
+enum ChallengeFormat {
+  CHECKLIST
+  PHOTOS
+  STAMPS
+  TAGS
+  BINGO
 }
 
 // What marks a bingo card's filled squares, picked at random for the whole card (11g4).
@@ -583,9 +594,14 @@ model Challenge {
   // The genre whose tropes the card has, by name (11g3). Empty for the other kinds,
   // not null, so the key below still allows only one of each.
   genre     String            @default("")
-  // Which of the year's bingos it is, from 1, so each has a key. 1 for the other kinds.
+  // What the reader called it: only a custom one has it (F26).
+  name      String?
+  // Only a custom one has it, chosen before starting.
+  format    ChallengeFormat?
+  // Which of the year's bingos or custom ones it is, from 1, so each has a key. 1 for the
+  // other kinds.
   number    Int               @default(1)
-  // Only the bingo has one.
+  // Only a bingo has one, also one the reader wrote.
   shape     BingoShape?
   squares   ChallengeSquare[]
   createdAt DateTime          @default(now())
@@ -595,7 +611,8 @@ model Challenge {
 }
 
 // Squares fill by themselves (challenge.rules.ts), so which read is in one isn't stored,
-// except on a bingo, where the reader can change each square's book once.
+// except on a bingo, where the reader can change each square's book once, and on a custom
+// one, where they choose every book.
 model ChallengeSquare {
   id          String       @id @default(uuid())
   challenge   Challenge    @relation(fields: [challengeId], references: [id], onDelete: Cascade)
@@ -603,8 +620,7 @@ model ChallengeSquare {
   // From 1, in the card's order.
   place       Int
   // What it wants: a letter in the alphabet, a trope's name, a bingo prompt, an
-  // author's name or a genre. The
-  // bingo's free square, place 13, isn't stored.
+  // author's name, a genre, or what the reader wrote. The bingo's free square, place 13, isn't stored.
   asks        String
   // The read the reader chose instead.
   read        ReadThrough? @relation(fields: [readId], references: [id], onDelete: SetNull)

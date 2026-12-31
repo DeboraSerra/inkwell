@@ -11,6 +11,7 @@ import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
 import { AuthorsChallenge } from "./challenges/authors/AuthorsChallenge";
 import { BingoChallenge } from "./challenges/bingo/BingoChallenge";
 import { PickChallenge } from "./challenges/PickChallenge";
+import { CustomChallenge } from "./challenges/custom/CustomChallenge";
 import { GenresChallenge } from "./challenges/genres/GenresChallenge";
 import { TropesChallenge } from "./challenges/tropes/TropesChallenge";
 import { Contents } from "./Contents";
@@ -32,7 +33,7 @@ import { RecordNotes } from "./statistics/RecordNotes";
 import { ThenVsNow } from "./statistics/ThenVsNow";
 import { TbrTracker } from "./tbr/TbrTracker";
 
-const CHALLENGE_PAGES = { ALPHABET: AlphabetChallenge, TROPES: TropesChallenge, BINGO: BingoChallenge, AUTHORS: AuthorsChallenge, GENRES: GenresChallenge };
+const CHALLENGE_PAGES = { ALPHABET: AlphabetChallenge, TROPES: TropesChallenge, BINGO: BingoChallenge, AUTHORS: AuthorsChallenge, GENRES: GenresChallenge, CUSTOM: CustomChallenge };
 
 // What's written on a page. `isReadOnly` leaves out what changes it.
 const PageContent = ({

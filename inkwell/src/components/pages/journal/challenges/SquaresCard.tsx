@@ -2,7 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useCelebration } from "@/hooks/use-celebration";
 import { squareLabel } from "@/lib/challenge-squares";
 import { popDelay, popsSooner } from "@/lib/goal-celebration";
-import type { Challenge, ChallengeSquare } from "@/types/challenges.type";
+import type { Challenge, ChallengeSquare, SquarePopupContent } from "@/types/challenges.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import { type ReactNode, useRef, useState } from "react";
@@ -11,20 +11,22 @@ import { SquareInfo } from "./SquareInfo";
 
 // A card's squares, each drawn by `children`. Clicking one says its book, or suggests some.
 // With all of them filled, they pop up one by one and end in fireworks, each time the page
-// opens. `nothing` is said when no TBR book fits one.
+// opens. `nothing` is said when no TBR book fits one, unless `info` says what the popup has.
 export const SquaresCard = ({
   challenge: { id, squares, filled },
   isPast,
   className,
   squareClass,
   nothing,
+  info,
   children,
 }: Readonly<{
   challenge: Challenge;
   isPast?: boolean;
   className: string;
   squareClass: (square: ChallengeSquare, index: number) => string;
-  nothing: (asks: string) => string;
+  nothing?: (asks: string) => string;
+  info?: SquarePopupContent;
   children: (square: ChallengeSquare, index: number) => ReactNode;
 }>) => {
   // One popup for all the squares.
@@ -66,7 +68,10 @@ export const SquaresCard = ({
           const square = squares.find(({ place }) => place === payload);
           return (
             <PopoverContent className='max-h-(--available-height) w-64 overflow-y-auto'>
-              {square && <SquareInfo challengeId={id} square={square} isPast={isPast} isCover={false} nothing={nothing(square.asks)} />}
+              {square &&
+                (info?.(square, () => popup.close()) ?? (
+                  <SquareInfo challengeId={id} square={square} isPast={isPast} isCover={false} nothing={nothing?.(square.asks) ?? ""} />
+                ))}
             </PopoverContent>
           );
         }}

@@ -6,7 +6,11 @@ import { Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
 // Takes a challenge off the journal, after asking. `name` is as in "the tropes challenge".
-export const RemoveChallenge = ({ id, name }: Readonly<{ id: string; name: string }>) => {
+export const RemoveChallenge = ({
+  id,
+  name,
+  leaves = "Its page leaves your journal.",
+}: Readonly<{ id: string; name: string; leaves?: string }>) => {
   const [isAsking, setIsAsking] = useState(false);
   const [, startRemoving] = useTransition();
   const remove = () =>
@@ -23,7 +27,7 @@ export const RemoveChallenge = ({ id, name }: Readonly<{ id: string; name: strin
         open={isAsking}
         onOpenChange={setIsAsking}
         heading={`Remove the ${name} challenge?`}
-        description='Its page leaves your journal. Your books stay where they are.'
+        description={`${leaves} Your books stay where they are.`}
         confirmText='Remove'
         btnVariant='destructive'
         onConfirm={remove}

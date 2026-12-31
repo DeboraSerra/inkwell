@@ -36,14 +36,21 @@ const Choices = ({ title, books }: Readonly<{ title: string; books: readonly Squ
 const readChoices = (challengeId: string, place: number): Promise<ChoicesResult> =>
   loadSquareChoices(challengeId, place).catch(() => ({ error: "Your books couldn't be read. Try again." }));
 
-// Those that seem to fit first. An empty square has no book to take out.
+const helpFor = (isEmpty: boolean, isFree: boolean) => {
+  if (isFree) return "You can change it later, as often as you like.";
+  return isEmpty ? "You can add a book only once, and can't change it after." : "You can change this square only once.";
+};
+
+// Those that seem to fit first. An empty square has no book to take out. `isFree` is a
+// custom challenge's, which can change any number of times and where nothing is known to fit.
 const ChooseBook = ({
   challengeId,
   place,
   choices,
   isEmpty,
+  isFree,
   onDone,
-}: Readonly<{ challengeId: string; place: number; choices: readonly SquareChoice[]; isEmpty: boolean; onDone: () => void }>) => {
+}: Readonly<{ challengeId: string; place: number; choices: readonly SquareChoice[]; isEmpty: boolean; isFree: boolean; onDone: () => void }>) => {
   const id = useId();
   const [choice, setChoice] = useState<string>();
   const [isChanging, startChanging] = useTransition();
@@ -60,7 +67,7 @@ const ChooseBook = ({
   return (
     <>
       <p id={`${id}-help`} className='text-muted-foreground'>
-        {isEmpty ? "You can add a book only once, and can't change it after." : "You can change this square only once."}
+        {helpFor(isEmpty, isFree)}
       </p>
       <RadioGroup
         aria-label='New book'
@@ -77,14 +84,14 @@ const ChooseBook = ({
           )}
         >
           {fitting.length > 0 && <Choices title='Fit this prompt' books={fitting} />}
-          {fitting.length === 0 && !isEmpty && <p className='text-muted-foreground'>No other book seems to fit.</p>}
-          {others.length > 0 && <Choices title={isEmpty ? "Books you finished" : "Others you finished"} books={others} />}
+          {fitting.length === 0 && !isEmpty && !isFree && <p className='text-muted-foreground'>No other book seems to fit.</p>}
+          {others.length > 0 && <Choices title={isEmpty || isFree ? "Books you finished" : "Others you finished"} books={others} />}
         </div>
         {!isEmpty && (
           // biome-ignore lint/a11y/noLabelWithoutControl: the radio inside is its control
           <label className={cn(CHOICE, "border-t pt-2")}>
             <RadioGroupItem value={EMPTY} />
-            Leave it empty until a new read fits
+            {isFree ? "Take its book out" : "Leave it empty until a new read fits"}
           </label>
         )}
       </RadioGroup>
@@ -96,13 +103,14 @@ const ChooseBook = ({
 };
 
 // Changes a bingo square's book, once, for one the reader thinks fits it better (asked
-// by the user): any finished that year that isn't on a bingo, or none.
-export const ChangeBook = ({ challengeId, place, onDone }: Readonly<{ challengeId: string; place: number; onDone: () => void }>) => {
+// by the user): any finished that year that isn't on a bingo, or none. Also a custom
+// challenge's (`isFree`), as often as they like.
+export const ChangeBook = ({ challengeId, place, isFree = false, onDone }: Readonly<{ challengeId: string; place: number; isFree?: boolean; onDone: () => void }>) => {
   const [result, setResult] = useState<ChoicesResult>();
   const [isLoading, startLoading] = useTransition();
   const load = () => startLoading(async () => setResult(await readChoices(challengeId, place)));
 
-  if (result?.choices) return <ChooseBook challengeId={challengeId} place={place} choices={result.choices} isEmpty={false} onDone={onDone} />;
+  if (result?.choices) return <ChooseBook challengeId={challengeId} place={place} choices={result.choices} isEmpty={false} isFree={isFree} onDone={onDone} />;
   return (
     <>
       <Button type='button' variant='outline' size='sm' aria-disabled={isLoading} onClick={() => !isLoading && load()}>
@@ -113,9 +121,9 @@ export const ChangeBook = ({ challengeId, place, onDone }: Readonly<{ challengeI
   );
 };
 
-// Puts one of the same books in an empty square, which is its one change. They're
+// Puts one of the same books in an empty square, which is a bingo square's one change. They're
 // read each time its tab opens.
-export const AddFinishedBook = ({ challengeId, place, onDone }: Readonly<{ challengeId: string; place: number; onDone: () => void }>) => {
+export const AddFinishedBook = ({ challengeId, place, isFree = false, onDone }: Readonly<{ challengeId: string; place: number; isFree?: boolean; onDone: () => void }>) => {
   const [result, setResult] = useState<ChoicesResult>();
   useEffect(() => {
     let isGone = false;
@@ -129,10 +137,10 @@ export const AddFinishedBook = ({ challengeId, place, onDone }: Readonly<{ chall
     };
   }, [challengeId, place]);
 
-  if (result?.choices?.length) return <ChooseBook challengeId={challengeId} place={place} choices={result.choices} isEmpty onDone={onDone} />;
+  if (result?.choices?.length) return <ChooseBook challengeId={challengeId} place={place} choices={result.choices} isEmpty isFree={isFree} onDone={onDone} />;
   return (
     <p role='status' className='text-muted-foreground'>
-      {result ? (result.error ?? "No finished book left to add. The others are on your bingo cards.") : "Looking for books…"}
+      {result ? (result.error ?? (isFree ? "No finished book left to add this year." : "No finished book left to add. The others are on your bingo cards.")) : "Looking for books…"}
     </p>
   );
 };

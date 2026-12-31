@@ -39,10 +39,9 @@
 | F20 | 12 random tropes on a trope card | ❌ cancelled (2026-12-31) |
 | F21 | Author challenge | ✅ built (2026-12-31) |
 | F22 | Genre challenge | ✅ built (2026-12-31) |
-| F23 | A book from every decade | questions 33 and 36 |
-| F24 | Bookopoly | questions 33 and 37 |
-| F25 | Previous book challenge | questions 33 and 38 |
-| F26 | Custom challenge | questions 33 and 39 |
+| F23 | A book from every decade | ⏸️ after 11.2e |
+| F25 | Previous book challenge | ⏸️ after 11.2 |
+| F26 | Custom challenge | ✅ built (2026-12-31) |
 | F27 | Publisher tracker in the journal | question 40 |
 | F28 | Edit a percentage already saved | question 41 |
 | F29 | Booktris | question 42 |
@@ -479,11 +478,11 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 4. **Tests:** a genre with exactly 12, one with more, no trope twice, two draws being different, and the menu.
 5. **Done when:** removing a card and starting it again gives other tropes.
 
-## F21 to F26 — New challenges
+## F21 to F26 — New challenges (without F24)
 
 ⏳ Not started. Asked by the user on 2026-12-31. One step each, in this order.
 
-**Applies to all six:**
+**Applies to all five:**
 
 - **Built on 11g:** a new `ChallengeKind`, its rule in `FITS` (`challenge.rules.ts`), its name in `lib/challenge-kinds.ts`, and its page in `journal/challenges/`. Squares fill by themselves from the year's finished reads, a book once per card, with the shared popup, suggestions, "Remove challenge" and fireworks.
 - **Each adds a kind to the enum,** so each needs a migration. New kinds go last, since the enum's order is the order of the pages.
@@ -528,25 +527,30 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ### F23 — A book from every decade
 
-- **First idea:** a square for each decade, filled by a book first published in it.
-- **Needs the year first published,** which comes with 11.2e: `publishedYear` is often the edition's, so a classic in a new edition would count as recent, and most imported books have none. Recommended after 11.2e.
+⏸️ **Deferred by the user on 2026-12-31 until 11.2e is built.** In the local library, 1,459 of 1,477 TBR books and 110 of 159 finished ones have no year.
+
+- **The card:** 14 squares, one for each decade from the 1900s to the 2020s and one for "Before 1900" (answered by the user), each filled by a book first published in it. Its look is still to be chosen.
+- **Needs the year first published,** which comes with 11.2e: `publishedYear` is often the edition's, so a classic in a new edition would count as recent, and most imported books have none.
 - **A book with no year** fits no square, and the page says how many there are, with a way to add it.
 - **Done when:** a classic in a new edition fills its own decade.
 
-### F24 — Bookopoly
-
-- **First idea:** a board like Monopoly's, whose spaces are reading prompts in color groups. The reader rolls the dice, moves, and reads a book that fits the space.
-- **Unlike the others,** it has turns, so the place on the board and each roll have to be stored, and a space is only filled once landed on. The prompts can be the bingo's (`PROMPTS`), and the dice the Librarian's.
-- **The name and look** are its own, never Monopoly's board, logo or characters.
-- **On a phone,** a board of 40 spaces doesn't fit 320px: fewer spaces, or a path to scroll.
-- **The largest of the six:** split into the rules, the board and the playing when it starts.
-- **Done when:** a game can be played from the first roll to the end, and goes on where it was after a reload.
-
 ### F25 — Previous book challenge
 
-- **First idea:** a chain, where each book has something in common with the one finished before it: author, genre, trope, a tag, or a word in the title.
-- **Needs** the order the reads ended in. One with only a month or a year known has no sure place in it.
-- **Done when:** each link of the chain says what joins its two books.
+⏸️ **Deferred by the user on 2026-12-31 until 11.2 is done,** so its prompts can include the star rating and the year first published.
+
+**Answered by the user on 2026-12-31,** with a page of a paper journal as the example:
+
+- **A winding path of 12 book frames** joined by arrows, each with its prompt under it, in rows of three that turn at each end. The first says "Start" and is a book of choice; each other compares its book with the one in the frame before.
+- **Filling, in order:** the reader picks the first book from the year's finished ones. Each next frame takes the next book finished that fits, and books that don't fit are skipped.
+- **Prompts:** only what Inkwell can check, drawn from a longer list, seen and shuffled before starting. From the example: starts with the last letter of its title, author with the same first letter, same genre, same author, as many words in the title, title with the same first letter, a similar title (a word in common), same star rating, same year published. Others Inkwell can check: same trope, a shared tag, same length, another genre.
+- **Not checkable, left out:** the author's country, the cover's color, the price, the setting.
+- **One a year.**
+
+**To build it:**
+
+- `FITS` looks at one book at a time, and this needs the one before, so its filling is its own rule beside `fillSquares`.
+- **Needs** the order the reads ended in. One with only a month or a year known has no sure place in it: to be asked when the step starts.
+- **Done when:** each frame's book fits its prompt against the book before it, and a book that doesn't fit leaves the path as it was.
 
 ### F26 — Custom challenge
 
@@ -555,6 +559,32 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 - **Text** is the reader's own: limited in length and number, shown as plain text, never sent to the AI.
 - **Then** `/privacy` lists it.
 - **Done when:** a challenge from outside the app can be copied into the notebook and followed there.
+
+✅ Built on 2026-12-31. **Answered by the user:** only the reader's own text, a checklist (chosen from three looks), at most 12 prompts, and once started only the books can change, not the name or the prompts.
+
+**Outcome (F26)**
+
+- `ChallengeKind.CUSTOM` and `Challenge.name`; `custom.rules.ts` (the limits, and a prompt on each line), `challenge.schema.parseCustom`, `challenge.service.startCustom` and `journal/challenges/custom/`. The prompts are typed or pasted into one field, one on each line.
+- **Written in two steps** (asked by the user the same day): the name and a format, picked by a miniature of each (`FormatMiniature.tsx`), then the prompts. The formats are the checklist and the cards of the other challenges, all but the alphabet, whose squares only have room for a letter (`ChallengeFormat`, `lib/custom-formats.ts`, `custom/CustomCard.tsx`).
+- **Limits** (`CUSTOM_LIMITS`): a name of 40 characters, and for each format as many prompts and letters as it has room for: checklist 12 of 60, photos 12 of 36, passport stamps 12 of 24, name tags 10 of 40, and bingo exactly 24 of 24, since a line with a blank square could never be made. The field can't be resized and takes no more lines than the format does (`limitLines`).
+- **One at a time,** as the bingo (asked by the user): another only once the year's are full, and at most 10 a year.
+- The reader chooses each book from the year's finished ones, changes it as often as they like, or takes it out. A book is once on a card, but can be on other challenges too.
+- `ChangeBook.tsx` moved from `bingo/` to `challenges/`, now shared, with `isFree` for a custom one. A bingo's square still changes only once.
+- `/privacy` says that the challenges a reader writes are stored. They're never sent to the AI.
+- The browser tests only check that it's offered.
+
+**To do when deploying:** run the migrations `20261231050000_add_custom_challenge` and `20261231060000_add_challenge_format` on Supabase, before the new code goes live.
+
+## F24 — Bookopoly
+
+A game, not a challenge, so it's done after them (the user, 2026-12-31).
+
+- **First idea:** a board like Monopoly's, whose spaces are reading prompts in color groups. The reader rolls the dice, moves, and reads a book that fits the space.
+- **Unlike the challenges,** it has turns, so the place on the board and each roll have to be stored, and a space is only filled once landed on. The prompts can be the bingo's (`PROMPTS`), and the dice the Librarian's.
+- **The name and look** are its own, never Monopoly's board, logo or characters.
+- **On a phone,** a board of 40 spaces doesn't fit 320px: fewer spaces, or a path to scroll.
+- **Large:** split into the rules, the board and the playing when it starts.
+- **Done when:** a game can be played from the first roll to the end, and goes on where it was after a reload.
 
 ## F27 — Publisher tracker in the journal
 
@@ -674,13 +704,13 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 30. **F19:** does the merged book keep a list of its editions, with their languages, or only the one that stays (recommended to start with, since no language is stored yet)? **Answered with F8 on 2026-12-31: it keeps its editions, with their languages.**
 31. **F19:** if both have a read still going, which goes on: the one with the latest day read (recommended), or is the merge refused until one is finished? **Answered on 2026-12-31: neither: the two become one read, with the days of both.**
 32. **F20 (cancelled, no answer needed):** all 12 at random, so a card may have tropes no TBR book fits (recommended, as asked), or some always from the TBR? And does the menu's "8/12" become "14 of 22 tropes in your TBR" (recommended), or go?
-33. **F21 to F26:** one of each a year, except the custom ones (recommended), or more? Do all fill by themselves, as those there now? **F21 and F22, answered on 2026-12-31: one a year.**
+33. **F21 to F26:** one of each a year, except the custom ones (recommended), or more? Do all fill by themselves, as those there now? **F21, F22 and F25, answered on 2026-12-31: one a year.**
 34. **F21:** which authors: chosen by the reader (recommended), picked from the TBR, or a new one in each square? How many? **Answered on 2026-12-31: drawn from the TBR, only authors new to the reader, 10.**
 35. **F22:** every genre on the list, 12 at random, or chosen by the reader? Every genre includes "Children" and "True Crime". **Answered on 2026-12-31: 12 at random from the genres in the TBR.**
-36. **F23:** from which decade: the 1900s (recommended, 13 squares), or earlier, with one for "before 1900"? Does it wait for 11.2e (recommended)?
+36. **F23:** from which decade: the 1900s (recommended, 13 squares), or earlier, with one for "before 1900"? Does it wait for 11.2e (recommended)? **Answered on 2026-12-31: from the 1900s, with one for "before 1900", and it waits for 11.2e.**
 37. **F24:** what are its rules: dice or a free choice of space, how many spaces, one lap or the whole year, and are there money, properties or chance cards?
-38. **F25:** is this what "previous book" means: each book sharing something with the one before? If so, does Inkwell find what they share (recommended), or does it ask for one thing each time, such as a title starting with the last letter of the one before?
-39. **F26:** only free text, filled by hand (recommended to start with), or also squares Inkwell can check, chosen from the bingo's prompts? How many squares at most?
+38. **F25:** is this what "previous book" means: each book sharing something with the one before? If so, does Inkwell find what they share (recommended), or does it ask for one thing each time, such as a title starting with the last letter of the one before? **Answered on 2026-12-31: a different thing for each frame, see F25.**
+39. **F26:** only free text, filled by hand (recommended to start with), or also squares Inkwell can check, chosen from the bingo's prompts? How many squares at most? **Answered on 2026-12-31: only free text, at most 12.**
 40. **F27:** publishers of the books finished that year (recommended), or of every book owned? A list with covers, or squares to fill as in the series tracker?
 41. **F28:** is it the percentage of an earlier day in the streak log (recommended, and how it's written here), today's in the progress form, or one with decimals, which the form refuses now?
 42. **F29:** a picture of the year that builds itself (recommended), or a game to play, with pieces to move and turn? In the journal, or on a page of its own?

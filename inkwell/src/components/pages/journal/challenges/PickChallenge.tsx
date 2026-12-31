@@ -13,6 +13,7 @@ import { CHALLENGES, challengeName, challengeNumbers, challengePage } from "@/li
 import { journalPath } from "@/lib/journal-pages";
 import { canStartBingo } from "@/server/challenges/bingo.rules";
 import { startChallenge } from "@/server/challenges/challenge.controller";
+import { canStartCustom } from "@/server/challenges/custom.rules";
 import type { BingoDeal, Challenge, ChallengeInfo, ChallengeResult, TropeGenre } from "@/types/challenges.type";
 import { cn } from "cn";
 import Link from "next/link";
@@ -20,9 +21,10 @@ import { useRouter } from "next/navigation";
 import { Fragment, useTransition } from "react";
 import { CONTENTS_LINE, ContentsLine } from "../ContentsLine";
 import { StartBingo } from "./bingo/StartBingo";
+import { StartCustom } from "./custom/StartCustom";
 import { StartNames } from "./StartNames";
 
-const isOnceAYear = (kind: ChallengeInfo["kind"]) => kind !== "TROPES" && kind !== "BINGO";
+const isOnceAYear = (kind: ChallengeInfo["kind"]) => kind !== "TROPES" && kind !== "BINGO" && kind !== "CUSTOM";
 
 // The first page of the challenges (11g2), drawn like the contents, as asked by
 // the user: a line starts its challenge and opens its page, or only opens it when the
@@ -30,7 +32,8 @@ const isOnceAYear = (kind: ChallengeInfo["kind"]) => kind !== "TROPES" && kind !
 // can be started once for each (11g3). The bingo shows its card first (11g4), and
 // offers another once those started are full. The authors (F21) and the genres (F22) are
 // shown first too.
-// The tropes and the bingo have those started listed under their
+// The reader writes a custom one, and another once it's full (F26).
+// The tropes, the bingo and the custom ones have those started listed under their
 // line, which always stays (asked by the user). A past year only lists those it started.
 export const PickChallenge = ({
   year,
@@ -94,7 +97,7 @@ export const PickChallenge = ({
       </ul>
     );
   }
-  const hasBingoToFill = challenges.some((one) => one.kind === "BINGO" && one.filled < one.squares.length);
+  const whyNotAnother = (kind: ChallengeInfo["kind"]) => (challenges.some((one) => one.kind === kind && one.filled < one.squares.length) ? "In progress" : "All started");
   return (
     <ul className='mx-auto max-w-md'>
       {CHALLENGES.map((info) => (
@@ -143,7 +146,7 @@ export const PickChallenge = ({
                   </ContentsLine>
                 </StartBingo>
               ) : (
-                lineSaying(info.name, hasBingoToFill ? "In progress" : "All started")
+                lineSaying(info.name, whyNotAnother("BINGO"))
               )}
               {startedUnder(info.kind)}
             </li>
@@ -155,6 +158,20 @@ export const PickChallenge = ({
                   <span>Start</span>
                 </ContentsLine>
               </StartNames>
+            </li>
+          )}
+          {info.kind === "CUSTOM" && (
+            <li>
+              {canStartCustom(challenges) ? (
+                <StartCustom key={challenges.length} year={year} className={cn(CONTENTS_LINE, "cursor-pointer")}>
+                  <ContentsLine name={info.name}>
+                    <span>Start</span>
+                  </ContentsLine>
+                </StartCustom>
+              ) : (
+                lineSaying(info.name, whyNotAnother("CUSTOM"))
+              )}
+              {startedUnder(info.kind)}
             </li>
           )}
           {info.kind === "ALPHABET" && !isStarted("ALPHABET") && (
