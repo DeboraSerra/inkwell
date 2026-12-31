@@ -1,9 +1,10 @@
 import type { BingoShape, BookFormat, ChallengeKind, ChallengeLook, DatePrecision, LengthCategory } from "@/generated/prisma/enums";
 import type { ListedBook } from "./books.type";
+import type { PartialDate } from "./dates.type";
 import type { TopicRows } from "./library.type";
 
 // A finished read of the challenge's year. `bookId` is the library book's.
-export type ChallengeRead = { id: string; bookId: string; title: string; coverUrl: string | null };
+export type ChallengeRead = { id: string; bookId: string; title: string; coverUrl: string | null; ended?: PartialDate };
 
 // What decides whether a book fits a square: its title, the genre, trope and tags it
 // shows, and for the bingo what else is known of it. `daysOwned` is how long it waited
@@ -58,8 +59,8 @@ export type BingoShapePath = { path: string; corner: number };
 // With how many of its squares the reader's TBR could fill, each book in only one.
 export type DealtBingo = BingoDeal & { fillable: number };
 
-// The authors of a new card, before it's started: new to the reader, from their TBR (F21).
-export type DealAuthorsResult = { card?: string[]; error?: string };
+// What a new card's squares ask for, before it's started: authors (F21) or genres (F22).
+export type DealNamesResult = { card?: string[]; error?: string };
 
 export type DealResult = { card?: DealtBingo; error?: string };
 

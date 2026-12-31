@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PickChallenge } from "@/components/pages/journal/challenges/PickChallenge";
-import { dealAuthors, dealBingo, startChallenge } from "@/server/challenges/challenge.controller";
+import { dealAuthors, dealBingo, dealGenres, startChallenge } from "@/server/challenges/challenge.controller";
 import { expectAccessible } from "../../../a11y";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@/server/challenges/challenge.controller", () => ({ startChallenge: vi.fn(), dealBingo: vi.fn(), dealAuthors: vi.fn() }));
+vi.mock("@/server/challenges/challenge.controller", () => ({ startChallenge: vi.fn(), dealBingo: vi.fn(), dealAuthors: vi.fn(), dealGenres: vi.fn() }));
 
 const line = () => screen.getByRole("button", { name: "Alphabet challenge Start" });
 
@@ -159,4 +159,17 @@ describe("the authors", () => {
     expect(screen.getByRole("link", { name: "Author challenge 0 of 1" }).getAttribute("href")).toBe("/journal/2026/challenges/2");
     expect(screen.queryByRole("button", { name: /Author/ })).toBeNull();
   });
+});
+
+it("shows the genres drawn before starting them", async () => {
+  const card = Array.from({ length: 12 }, (_, index) => `Genre ${index}`);
+  vi.mocked(dealGenres).mockResolvedValue({ card });
+  render(<PickChallenge year={2026} challenges={[]} tropeGenres={[]} />);
+  fireEvent.click(screen.getByRole("button", { name: "Genre challenge Start" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Your genres" }));
+  expect(await dialog.findByText("Genre 11")).toBeTruthy();
+  expect(dialog.getAllByRole("listitem")).toHaveLength(12);
+  await expectAccessible();
+  fireEvent.click(dialog.getByRole("button", { name: "Start" }));
+  await waitFor(() => expect(startChallenge).toHaveBeenCalledExactlyOnceWith(2026, "GENRES", "", undefined, card));
 });

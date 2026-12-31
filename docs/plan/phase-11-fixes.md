@@ -38,7 +38,7 @@
 | F19 | Merge two books by hand | ✅ built (2026-12-31) |
 | F20 | 12 random tropes on a trope card | ❌ cancelled (2026-12-31) |
 | F21 | Author challenge | ✅ built (2026-12-31) |
-| F22 | Genre challenge | questions 33 and 35 |
+| F22 | Genre challenge | ✅ built (2026-12-31) |
 | F23 | A book from every decade | questions 33 and 36 |
 | F24 | Bookopoly | questions 33 and 37 |
 | F25 | Previous book challenge | questions 33 and 38 |
@@ -514,6 +514,18 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 - **First idea:** a square for each genre on the curated list, filled by a book whose shown genre it is. One card, unlike the trope challenge, which is one for each genre.
 - **Done when:** a year's card shows which genres were read and which are left.
 
+✅ Built on 2026-12-31. **Answered by the user:** 12 genres drawn from those a TBR book has, not the whole list, seen and shuffled before starting; passport stamps, chosen from four looks; one card a year.
+
+**Outcome (F22)**
+
+- `ChallengeKind.GENRES`, `challenge.rules.genresOf`, `challenge.service.dealGenres` and `journal/challenges/genres/`. A stamp has the day its book was finished (`ChallengeRead.ended`).
+- How-To, Nonfiction and Textbook are never on a card (asked by the user); they stay in the app's genres.
+- A TBR with books of fewer than 12 of the other genres can't start one, and says so.
+- Shared with the author challenge: `challenges/SquaresCard.tsx` (the squares, popup and fireworks), `StartNames.tsx`, and `isDrawnCard`.
+- The browser tests only check that it's offered: their reader has too few genres to start one.
+
+**To do when deploying:** run the migration `20261231040000_add_genre_challenge` on Supabase, before the new code goes live.
+
 ### F23 — A book from every decade
 
 - **First idea:** a square for each decade, filled by a book first published in it.
@@ -662,9 +674,9 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 30. **F19:** does the merged book keep a list of its editions, with their languages, or only the one that stays (recommended to start with, since no language is stored yet)? **Answered with F8 on 2026-12-31: it keeps its editions, with their languages.**
 31. **F19:** if both have a read still going, which goes on: the one with the latest day read (recommended), or is the merge refused until one is finished? **Answered on 2026-12-31: neither: the two become one read, with the days of both.**
 32. **F20 (cancelled, no answer needed):** all 12 at random, so a card may have tropes no TBR book fits (recommended, as asked), or some always from the TBR? And does the menu's "8/12" become "14 of 22 tropes in your TBR" (recommended), or go?
-33. **F21 to F26:** one of each a year, except the custom ones (recommended), or more? Do all fill by themselves, as those there now? **F21, answered on 2026-12-31: one a year.**
+33. **F21 to F26:** one of each a year, except the custom ones (recommended), or more? Do all fill by themselves, as those there now? **F21 and F22, answered on 2026-12-31: one a year.**
 34. **F21:** which authors: chosen by the reader (recommended), picked from the TBR, or a new one in each square? How many? **Answered on 2026-12-31: drawn from the TBR, only authors new to the reader, 10.**
-35. **F22:** every genre on the list, 12 at random, or chosen by the reader? Every genre includes "Children" and "True Crime".
+35. **F22:** every genre on the list, 12 at random, or chosen by the reader? Every genre includes "Children" and "True Crime". **Answered on 2026-12-31: 12 at random from the genres in the TBR.**
 36. **F23:** from which decade: the 1900s (recommended, 13 squares), or earlier, with one for "before 1900"? Does it wait for 11.2e (recommended)?
 37. **F24:** what are its rules: dice or a free choice of space, how many spaces, one lap or the whole year, and are there money, properties or chance cards?
 38. **F25:** is this what "previous book" means: each book sharing something with the one before? If so, does Inkwell find what they share (recommended), or does it ask for one thing each time, such as a title starting with the last letter of the one before?

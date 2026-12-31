@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { BingoShape } from "@/generated/prisma/enums";
 import * as model from "@/server/challenges/challenge.model";
-import { changeLook, changeSquareBook, dealAuthors, dealBingo, getChallenges, getStartedCards, getTropeGenres, listSquareChoices, removeChallenge, startChallenge, suggestBooks } from "@/server/challenges/challenge.service";
+import { changeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, getChallenges, getStartedCards, getTropeGenres, listSquareChoices, removeChallenge, startChallenge, suggestBooks } from "@/server/challenges/challenge.service";
 import { bingoSquares, PROMPTS } from "@/server/challenges/bingo.rules";
 import type { SquareChange } from "@/types/challenges.type";
 import { NotFoundError, ValidationError } from "@/server/errors";
@@ -396,6 +396,47 @@ describe("the author challenge", () => {
     vi.mocked(model.listChallenges).mockResolvedValue([{ ...alphabet, kind: "AUTHORS", squares: [square(1, "Author 0"), square(2, "Author 1"), square(3, "Author 2")] }]);
     const [{ squares, filled }] = await getChallenges("user-1", 2026);
     expect(squares.map((one) => one.read?.title)).toEqual(["Plain", "Edited", undefined]);
+    expect(filled).toBe(2);
+  });
+});
+
+describe("the genre challenge", () => {
+  const GENRES = Array.from({ length: 13 }, (_, index) => `Genre ${index}`);
+  const waiting = (genre: string) => ({ id: genre, coverUrl: null, ...own, book: { title: genre, authors: [], coverUrl: null, ...catalog(genre) } });
+
+  beforeEach(() => {
+    vi.mocked(model.listTbrBooks).mockResolvedValue([...GENRES, "Genre 0"].map(waiting));
+  });
+
+  it("deals 12 genres of the TBR, none twice", async () => {
+    const card = await dealGenres("user-1", 2026);
+    expect(new Set(card).size).toBe(12);
+    expect(GENRES).toEqual(expect.arrayContaining(card));
+  });
+
+  it("deals none with too few, or for a closed year", async () => {
+    await expect(dealGenres("user-1", 2024)).rejects.toThrow(ClosedYearError);
+    vi.mocked(model.listTbrBooks).mockResolvedValue([...GENRES.slice(0, 11), "Genre 0"].map(waiting));
+    await expect(dealGenres("user-1", 2026)).rejects.toThrow("at least 12 genres");
+  });
+
+  it("starts with the genres shown, and refuses one the TBR doesn't have", async () => {
+    vi.mocked(model.createChallenge).mockResolvedValue({ id: "c9" });
+    vi.mocked(model.listStarted).mockResolvedValue([{ id: "c9", kind: "GENRES", genre: "" }]);
+    const card = GENRES.slice(0, 12);
+    expect(await startChallenge("user-1", 2026, "GENRES", "", undefined, card)).toBe(1);
+    expect(vi.mocked(model.createChallenge).mock.calls[0][2].map(({ asks }) => asks)).toEqual(card);
+    await expect(startChallenge("user-1", 2026, "GENRES", "", undefined, [...card.slice(1), "War"])).rejects.toThrow(ValidationError);
+    await expect(startChallenge("user-1", 2026, "GENRES")).rejects.toThrow(ValidationError);
+    expect(model.createChallenge).toHaveBeenCalledTimes(1);
+  });
+
+  it("fills a square with the first book of its genre, and says when it was finished", async () => {
+    vi.mocked(model.listFinishedReads).mockResolvedValue([read("r1", "Emma", "Romance"), read("r2", "It", "Horror"), read("r3", "Persuasion", "Romance")]);
+    vi.mocked(model.listChallenges).mockResolvedValue([{ ...alphabet, kind: "GENRES", squares: [square(1, "Horror"), square(2, "Romance"), square(3, "War")] }]);
+    const [{ squares, filled }] = await getChallenges("user-1", 2026);
+    expect(squares.map((one) => one.read?.title)).toEqual(["It", "Emma", undefined]);
+    expect(squares[0].read?.ended).toEqual({ date: new Date("2026-05-01"), precision: "DAY" });
     expect(filled).toBe(2);
   });
 });

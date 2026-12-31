@@ -116,7 +116,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F18 built (2026-12-31): the extension's guide is always in the settings too (`common/ExtensionGuide.tsx`).
 - ✅ F19 built (2026-12-31): merging two books of the library by hand, from "Editions" on a book's page (`library/merge.service.ts`).
 - ✅ F21 built (2026-12-31): the author challenge, 10 authors of the TBR new to the reader (`journal/challenges/authors/`). Supabase needs its migration before the next deploy.
-- ⏭️ Next: the fixes from F22 on (F20 is cancelled) (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F22 built (2026-12-31): the genre challenge, 12 genres of the TBR as passport stamps (`journal/challenges/genres/`). Supabase needs its migration before the next deploy.
+- ⏭️ Next: the fixes from F23 on (F20 is cancelled) (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

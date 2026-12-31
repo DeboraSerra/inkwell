@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
-import { changeChallengeLook, changeSquareBook, dealAuthors, dealBingo, loadSquareChoices, loadSuggestions, removeChallenge, startChallenge } from "@/server/challenges/challenge.controller";
+import { changeChallengeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, loadSquareChoices, loadSuggestions, removeChallenge, startChallenge } from "@/server/challenges/challenge.controller";
 import * as service from "@/server/challenges/challenge.service";
 import { ValidationError } from "@/server/errors";
 
@@ -47,6 +47,9 @@ it("deals the signed-in reader new authors, and starts with them", async () => {
   expect(service.dealAuthors).toHaveBeenCalledWith("user-1", 2026);
   expect(await dealAuthors(2026)).toEqual({ error: "Too few." });
   await expect(dealAuthors(2026)).rejects.toThrow("bug");
+  vi.mocked(service.dealGenres).mockResolvedValueOnce(["War"]);
+  expect(await dealGenres(2026)).toEqual({ card: ["War"] });
+  expect(service.dealGenres).toHaveBeenCalledWith("user-1", 2026);
   await startChallenge(2026, "AUTHORS", "", undefined, ["Ann Lee"]);
   expect(service.startChallenge).toHaveBeenCalledWith("user-1", 2026, "AUTHORS", "", undefined, ["Ann Lee"]);
 });
@@ -66,7 +69,8 @@ it("refuses what isn't a year, a challenge or a square", async () => {
     startChallenge(2026, "BINGO", "", { prompts: ["A classic"], shape: "GHOST" }),
     dealBingo("2026"),
     dealAuthors("2026"),
-    startChallenge(2026, "AUTHORS", "", undefined, Array(11).fill("Ann Lee")),
+    dealGenres("2026"),
+    startChallenge(2026, "AUTHORS", "", undefined, Array(13).fill("Ann Lee")),
     startChallenge(2026, "AUTHORS", "", undefined, ["x".repeat(81)]),
     startChallenge(2026, "BINGO", "", { prompts: ["x".repeat(61)], shape: "CAT" }),
     startChallenge(2026, "BINGO", "", { prompts: Array(25).fill("A classic"), shape: "CAT" }),

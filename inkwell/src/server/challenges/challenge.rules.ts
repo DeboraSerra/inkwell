@@ -29,6 +29,7 @@ const FITS: Record<ChallengeKind, (card: ChallengeCard, asks: string, book: Chal
   TROPES: (card, asks, { genre, trope }) => genre === card.genre && trope === asks,
   BINGO: (_, asks, book) => fitsPrompt(asks, book),
   AUTHORS: (_, asks, { authors }) => authors.some((name) => normalizeAuthorName(name) === normalizeAuthorName(asks)),
+  GENRES: (_, asks, { genre }) => genre === asks,
 };
 
 export const fits = (card: ChallengeCard, asks: string, book: ChallengeBook) => FITS[card.kind](card, asks, book);
@@ -65,6 +66,7 @@ export function cardTropes(genre: string, tropes: readonly GenreTropes[], books:
 }
 
 export const AUTHORS_PER_CARD = 10;
+export const GENRES_PER_CARD = 12;
 
 // Longer than any name: a whole list of authors scraped as one.
 const LONGEST_NAME = 80;
@@ -80,9 +82,16 @@ export function newAuthors(waiting: readonly string[], known: readonly string[])
   });
 }
 
-// A card as it was drawn: as many authors as it takes, each once and among those to draw from.
-export const isAuthorCard = (names: readonly string[], drawnFrom: readonly string[]) =>
-  names.length === AUTHORS_PER_CARD && new Set(names).size === names.length && names.every((name) => drawnFrom.includes(name));
+// Never on a genre card, as asked by the user.
+const LEFT_OUT_GENRES = new Set(["How-To", "Nonfiction", "Textbook"]);
+
+// The genres these books have that a card can ask for, each once (F22).
+export const genresOf = (books: readonly Pick<ChallengeBook, "genre">[]) =>
+  [...new Set(books.flatMap(({ genre }) => genre ?? []))].filter((genre) => !LEFT_OUT_GENRES.has(genre));
+
+// A card as it was drawn: `count` names, each once and among those to draw from.
+export const isDrawnCard = (names: readonly string[], count: number, drawnFrom: readonly string[]) =>
+  names.length === count && new Set(names).size === names.length && names.every((name) => drawnFrom.includes(name));
 
 // The reads the reader chose for squares, by place. One that's no longer among the
 // year's finished ones doesn't count, and its square fills by itself again.

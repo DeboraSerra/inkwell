@@ -75,6 +75,10 @@ describe("the notebook's colors", () => {
     expect(contrast("--star", paper)).toBeGreaterThanOrEqual(3);
   });
 
+  it.each(["--card-rule", "--stamp-1", "--stamp-3"])("a passport stamp in %s can be read", (ink) => {
+    expect(contrast(ink, "--background")).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each([1, 2, 3])("stone %i can be read", (stone) => {
     expect(contrast("--foreground", `--stone-${stone}`)).toBeGreaterThanOrEqual(4.5);
   });

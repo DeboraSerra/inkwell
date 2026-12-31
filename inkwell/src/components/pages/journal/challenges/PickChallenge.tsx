@@ -19,14 +19,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useTransition } from "react";
 import { CONTENTS_LINE, ContentsLine } from "../ContentsLine";
-import { StartAuthors } from "./authors/StartAuthors";
 import { StartBingo } from "./bingo/StartBingo";
+import { StartNames } from "./StartNames";
+
+const isOnceAYear = (kind: ChallengeInfo["kind"]) => kind !== "TROPES" && kind !== "BINGO";
 
 // The first page of the challenges (11g2), drawn like the contents, as asked by
 // the user: a line starts its challenge and opens its page, or only opens it when the
 // year has it. The tropes ask for a genre first, and
 // can be started once for each (11g3). The bingo shows its card first (11g4), and
-// offers another once those started are full. The authors are shown first too (F21).
+// offers another once those started are full. The authors (F21) and the genres (F22) are
+// shown first too.
 // The tropes and the bingo have those started listed under their
 // line, which always stays (asked by the user). A past year only lists those it started.
 export const PickChallenge = ({
@@ -78,7 +81,7 @@ export const PickChallenge = ({
       <ul className='mx-auto max-w-md'>
         {CHALLENGES.filter(({ kind }) => isStarted(kind)).map(({ kind, name }) => (
           <Fragment key={kind}>
-            {kind === "ALPHABET" || kind === "AUTHORS" ? (
+            {isOnceAYear(kind) ? (
               linesOf(kind)
             ) : (
               <li>
@@ -96,7 +99,7 @@ export const PickChallenge = ({
     <ul className='mx-auto max-w-md'>
       {CHALLENGES.map((info) => (
         <Fragment key={info.kind}>
-          {(info.kind === "ALPHABET" || info.kind === "AUTHORS") && linesOf(info.kind)}
+          {isOnceAYear(info.kind) && linesOf(info.kind)}
           {info.kind === "TROPES" && (
             <li>
               {genresLeft.length > 0 ? (
@@ -145,13 +148,13 @@ export const PickChallenge = ({
               {startedUnder(info.kind)}
             </li>
           )}
-          {info.kind === "AUTHORS" && !isStarted("AUTHORS") && (
+          {(info.kind === "AUTHORS" || info.kind === "GENRES") && !isStarted(info.kind) && (
             <li>
-              <StartAuthors year={year} isStarting={isStarting} onStart={(authors) => start(info, "", undefined, authors)} className={cn(CONTENTS_LINE, "cursor-pointer")}>
+              <StartNames kind={info.kind} year={year} isStarting={isStarting} onStart={(names) => start(info, "", undefined, names)} className={cn(CONTENTS_LINE, "cursor-pointer")}>
                 <ContentsLine name={info.name}>
                   <span>Start</span>
                 </ContentsLine>
-              </StartAuthors>
+              </StartNames>
             </li>
           )}
           {info.kind === "ALPHABET" && !isStarted("ALPHABET") && (
