@@ -37,7 +37,7 @@ describe("ExtensionGuide", () => {
     render(<ExtensionGuide />);
     await userEvent.click(screen.getByRole("button", { name: "Hide the extension guide" }));
     expect(hideExtensionGuide).toHaveBeenCalled();
-    await waitFor(() => expect(toast.add).toHaveBeenCalledWith({ description: "Guide hidden. You can still find it in Settings → Extension tokens." }));
+    await waitFor(() => expect(toast.add).toHaveBeenCalledWith({ description: "Guide hidden. You can still find it in Profile → Extension tokens." }));
   });
 
   it("can't be hidden in the settings, where the token is made on the same page", async () => {

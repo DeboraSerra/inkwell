@@ -9,7 +9,7 @@ import { lookupById, lookupIsbn } from "@/server/metadata/metadata.service";
 import { moveSeriesBook } from "@/server/series/tracked-series.model";
 import { recordTbrChanges } from "@/server/tbr/tbr.service";
 import type { BookEditionDetails, EditionPreview, FoundDetails } from "@/types/books.type";
-import type { BookEditionRow, EditionChange, EditionChoice, EntryEdition, EntryToReplace, FoundLookup, OwnDetails, UserBookEntry } from "@/types/library.type";
+import type { BookEditionRow, EditionChange, EditionChoice, EntryEdition, EntryToReplace, FoundLookup, MergedEntry, OwnDetails, UserBookEntry } from "@/types/library.type";
 import type { Tx } from "@/types/server.type";
 import { findEditions, findEditionsWithBooks, setEditions } from "./book-edition.model";
 import { addFormatsTo, allFormats, editionsOf, joinEditions, mainFirst, needsRows, swapEdition, withFormats } from "./edition-list.rules";
@@ -63,9 +63,10 @@ async function saveEditions(userId: string, before: UserBookEntry, editions: Ent
   await recordTbrChanges(userId, [{ userBookId: before.id, before, after }], tx);
 }
 
-// Makes one entry of two, with the reads, days read, squares and formats of both.
-async function mergeInto(userId: string, keep: EntryToReplace, drop: EntryToReplace, editions: EntryEdition[], edits: boolean, tx: Tx) {
-  const merged = { ...mergedEntry(keep, drop, edits), formats: allFormats(editions) };
+// Makes one entry of two, with the reads, days read, squares and formats of both. `details` is
+// everything else it holds.
+export async function mergeInto(userId: string, keep: EntryToReplace, drop: EntryToReplace, editions: EntryEdition[], details: MergedEntry, tx: Tx) {
+  const merged = { ...details, formats: allFormats(editions) };
   await moveSeriesBook(userId, drop.id, keep.id, tx);
   await joinOpenReads(userId, keep.id, drop.id, tx);
   await readModel.moveReads(userId, drop.id, keep.id, tx);
@@ -114,7 +115,7 @@ export async function replaceBook(userId: string, userBookId: string, bookId: st
 
   if (existing) {
     const joined = joinEditions(await loadEditions(userId, existing, tx), editions);
-    await mergeInto(userId, existing, entry, joined, edits ?? false, tx);
+    await mergeInto(userId, existing, entry, joined, mergedEntry(existing, entry, edits ?? false), tx);
   } else {
     await libraryModel.changeUserBookBook(userId, entry.id, bookId, tx);
     await storeEditions(userId, entry.id, mainFirst(editions, bookId), tx);
@@ -134,7 +135,7 @@ async function addEdition(userId: string, userBookId: string, bookId: string, fo
 
   if (existing) {
     const joined = joinEditions(editions, await loadEditions(userId, existing, tx));
-    await mergeInto(userId, entry, existing, addFormatsTo(joined, bookId, formats), false, tx);
+    await mergeInto(userId, entry, existing, addFormatsTo(joined, bookId, formats), mergedEntry(entry, existing, false), tx);
   } else {
     await saveEditions(userId, entry, [...editions, { bookId, formats, language: null }], tx);
   }

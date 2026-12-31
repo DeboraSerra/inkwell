@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { BookFormat } from "@/generated/prisma/enums";
-import { FORMAT_LABELS } from "@/lib/formats";
+import { keptSentence, repeatedSentence } from "@/lib/merge-outcome";
 import { previewEdition, saveEdition } from "@/server/library/editions.controller";
 import { LIST_NAMES } from "@/server/library/status.rules";
 import type { EditionPreview } from "@/types/books.type";
@@ -19,18 +19,11 @@ import { EditionComparison } from "./EditionComparison";
 import { EditionFormats } from "./EditionFormats";
 import { KeepEditsChoice } from "./KeepEditsChoice";
 
-const plural = (count: number, one: string) => (count === 1 ? `1 ${one}` : `${count} ${one}s`);
-
 // What the reader has once it's saved, in a sentence or two.
-function outcome({ merges, status, formats, reads }: EditionPreview) {
-  const owned = formats.map((format) => FORMAT_LABELS[format].title).join(", ") || "not owned";
-  const kept = `On ${LIST_NAMES[status]}, ${owned}, with ${plural(reads, "read")}.`;
+function outcome({ merges, ...after }: EditionPreview) {
+  const kept = keptSentence(after);
   if (!merges) return `Its list, reads and dates stay: ${kept}`;
-  const repeated =
-    merges.repeated > 0
-      ? ` ${plural(merges.repeated, "read")} ended on the same day in both; you can delete one in “Edit read dates”.`
-      : "";
-  return `You already have this edition, on ${LIST_NAMES[merges.status]}. The two become one book: ${kept}${repeated}`;
+  return `You already have this edition, on ${LIST_NAMES[merges.status]}. The two become one book: ${kept}${repeatedSentence(merges.repeated)}`;
 }
 
 // Finds another edition of a book, shows what's different, and replaces the main edition

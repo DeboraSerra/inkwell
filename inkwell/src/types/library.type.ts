@@ -326,6 +326,50 @@ export type MergedEntry = ReadingState &
     | "tagSearch"
   >;
 
+// The two books of a merge by hand (F19): the one whose page it's on, and the one chosen.
+export type MergeSide = "this" | "other";
+
+// What a book shows that only one of the two can give the merged one.
+export type MergeDetails = {
+  coverUrl: string | null;
+  authors: string[];
+  pageCount: number | null;
+  audioMinutes: number | null;
+  genre: string | null;
+  trope: string | null;
+  tags: string[];
+};
+
+export type MergeDetail = keyof MergeDetails;
+
+export type MergeBook = MergeDetails & {
+  title: string;
+  subtitle: string | null;
+  language?: string;
+  publisher?: string;
+  publishedYear?: number;
+  isbn13?: string;
+};
+
+// Whose title and edition is the main one, and whose each detail is.
+export type MergeChoices = { main: MergeSide; details: Record<MergeDetail, MergeSide> };
+
+export type MergePreview = {
+  books: Record<MergeSide, MergeBook>;
+  // The details both have and don't agree on, which the reader chooses.
+  asked: MergeDetail[];
+  // What the merged book is.
+  status: ReadingStatus;
+  formats: BookFormat[];
+  reads: number;
+  // Both have a read still going, which become one.
+  joinsReads: boolean;
+  // Reads that ended on the same day in both.
+  repeated: number;
+};
+
+export type MergePreviewResult = { preview?: MergePreview; error?: string };
+
 export type MergingEntry = MergedEntry & { readThroughs: readonly MergedRead[] };
 
 // A book just added, with the provider record it was found with, if any.

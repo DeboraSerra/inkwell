@@ -35,7 +35,7 @@ Key files in `inkwell/`:
 | `src/server/errors.ts` | Domain errors (`NotFoundError`, `ValidationError`, `UnauthorizedError`) and `domainErrorResponse()` for route handlers |
 | `src/server/books/` | Shared catalog: `isbn.ts`, `dedupe.ts` and `length.rules.ts` (pages to lengths; pure), `book.model.ts`, `book.service.ts` (`findExistingBook`) |
 | `src/server/library/` | Per-user library: `status.rules.ts` (statuses, formats and read changes; pure), `library.model.ts`, `read-through.model.ts`, `library.service.ts`, `library.controller.ts`, `manual-book.schema.ts` (zod) |
-| `src/server/library/editions.*`, `book-edition.model.ts`, `replaced-book.model.ts` | The editions of a book in the library (F8): keeping several in one entry, replacing one, and merging two entries (`editions.service.ts`; `edition-list.rules.ts` and `merge.rules.ts` are pure) |
+| `src/server/library/editions.*`, `book-edition.model.ts`, `replaced-book.model.ts` | The editions of a book in the library (F8): keeping several in one entry, replacing one, and merging two entries (`editions.service.ts`; `edition-list.rules.ts` and `merge.rules.ts` are pure). `merge.service.ts` merges two chosen by the reader (F19) |
 | `src/server/metadata/` | Book details from Open Library and Google Books (Phase 4a): `metadata.service.ts` (`lookupIsbn`, `searchBooks`, `lookupById`), one `*.provider.ts` per source, `sanitize.ts` (pure cleaners for untrusted fields), `http.ts` (timeout, size cap, day-long cache) |
 | `src/server/enrichment/` | AI enrichment (Phase 5b): `enrichment.rules.ts` (request and reply parsing; pure), `enrichment.schema.ts` (zod for the reply), `enrichment.model.ts`, `enrichment.service.ts` (`enrichBook`). The Anthropic client is `src/config/anthropic.ts` |
 | `src/server/journal/` | Reading progress (Phase 9a1): `progress.rules.ts` (measures, percentages, how much was read each day; pure), `tracker.rules.ts` (a year of those days for the notebook's reading tracker, Phase 11e; pure), `progress.schema.ts`, `reading-session.model.ts`, `journal.service.ts`, `journal.controller.ts` |
@@ -114,7 +114,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F16 built (2026-12-31): an X above the notebook closes it from any page (`journal/CloseNotebook.tsx`).
 - ✅ F17 built (2026-12-31): the dashboard's books by month have their covers the same distance apart in every month, at the end of the bar.
 - ✅ F18 built (2026-12-31): the extension's guide is always in the settings too (`common/ExtensionGuide.tsx`).
-- ⏭️ Next: the fixes from F19 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F19 built (2026-12-31): merging two books of the library by hand, from "Editions" on a book's page (`library/merge.service.ts`).
+- ⏭️ Next: the fixes from F20 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

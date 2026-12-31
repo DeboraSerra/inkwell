@@ -1,7 +1,7 @@
 import "server-only";
 import { type BookFormat, type DatePrecision, ReadingStatus, ReadOutcome, UserBookSource } from "@/generated/prisma/enums";
-import { fillMissingDescription, fillMissingDetails, fillMissingIsbn, findExistingBook, findOrCreateManualBook, findOrCreateMetadataBook, findTopicIds } from "@/server/books/book.service";
-import { authorSearchText, dedupeKey, normalizeAuthor, normalizeAuthorName, normalizeTagText, normalizeTitle, tagSearchText } from "@/server/books/dedupe";
+import { fillMissingDescription, fillMissingDetails, fillMissingIsbn, findExistingBook, findOrCreateManualBook, findOrCreateMetadataBook } from "@/server/books/book.service";
+import { authorSearchText, dedupeKey, normalizeAuthor, normalizeAuthorName, normalizeTagText, normalizeTitle } from "@/server/books/dedupe";
 import { transaction } from "@/server/db";
 import { withBlanksFilled } from "@/server/books/catalog-blanks.rules";
 import { NotFoundError, ValidationError } from "@/server/errors";
@@ -13,11 +13,12 @@ import { recordTbrChanges } from "@/server/tbr/tbr.service";
 import type { BookChange } from "@/types/tbr.type";
 import * as libraryModel from "./library.model";
 import * as readModel from "./read-through.model";
+import { readerTopicFields } from "./reader-topics.service";
 import { canTransition, changeFormats, initialState, notStartedStatusFor, readChangeFor } from "./status.rules";
 import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.rules";
 import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, ReplaceableDocument, SearchResult, ShelfBook, ShelfRead, LibraryCopy } from "@/types/books.type";
 import { matchDocuments, titleSpellings } from "./document-match.rules";
-import { catalogTopics, readerTopics, shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
+import { catalogTopics, readerTopics, shownTopics, topicsInUse } from "./book-topics.rules";
 import { acquiredFields, acquiredOf, isEarlierAcquired } from "./acquired.rules";
 import { sortByAcquired } from "./acquired-order.rules";
 import { finishedYears } from "./finished-years.rules";
@@ -30,7 +31,7 @@ import { addEditionFormats, listEditions, replaceBook, syncEditions } from "./ed
 import { parsePageSize } from "./shelf-filters";
 import type { ManualBookDetails } from "@/types/books.type";
 import type { PartialDate, ReadDates } from "@/types/dates.type";
-import type { ActedOn, AddBookInput, EntryToReplace, LibraryCatalogRow, JustAddedBook, ReadEdit, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, OwnDocument, PastRead, ReadChange, ReadingState, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookFilters } from "@/types/library.type";
+import type { ActedOn, AddBookInput, EntryToReplace, LibraryCatalogRow, JustAddedBook, ReadEdit, BookEdit, FoundLookup, LookupChoices, OwnDocument, PastRead, ReadChange, ReadingState, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookFilters } from "@/types/library.type";
 import type { BookMetadata } from "@/types/metadata.type";
 import type { Tx } from "@/types/server.type";
 import type { PageSize, ShelfSort } from "@/types/shelf.type";
@@ -521,26 +522,6 @@ const latestReadValues = (read?: {
         ...toDateValues("ended", read.endedAt, read.endedAtPrecision),
       }
     : {};
-
-// A reader's genre, trope and tags, stored only where they differ from what the
-// catalog shows (topicEdits). Names are checked against the curated lists.
-async function readerTopicFields(topics: TopicChoice, book: TopicRows, tx: Tx) {
-  const catalog = shownTopics(
-    { genre: null, genreEdited: false, trope: null, tropeEdited: false, tags: [], tagsEdited: false },
-    catalogTopics(book),
-  );
-  const edits = topicEdits(topics, catalog);
-  const { genreId, tropeId } = await findTopicIds({ genre: edits.genre.name, trope: edits.trope.name }, tx);
-  return {
-    genreId,
-    genreEdited: edits.genre.edited,
-    tropeId,
-    tropeEdited: edits.trope.edited,
-    tags: edits.tags.tags,
-    tagsEdited: edits.tags.edited,
-    tagSearch: tagSearchText(edits.tags.tags),
-  };
-}
 
 // Only the dates that are known, each with how much of it is known.
 const toShelfRead = (read?: StoredRead): ShelfRead | null =>

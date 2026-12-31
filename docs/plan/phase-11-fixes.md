@@ -35,7 +35,7 @@
 | F16 | Close the notebook in one click | ✅ built (2026-12-31) |
 | F17 | Books by month: bars as long as their covers | ✅ built (2026-12-31) |
 | F18 | The extension's guide in the settings | ✅ built (2026-12-31), question 27 open |
-| F19 | Merge two books by hand | questions 28 to 31 |
+| F19 | Merge two books by hand | ✅ built (2026-12-31) |
 | F20 | 12 random tropes on a trope card | question 32 |
 | F21 | Author challenge | questions 33 and 34 |
 | F22 | Genre challenge | questions 33 and 35 |
@@ -444,7 +444,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F19 — Merge two books by hand
 
-⏳ Not started. Asked by the user on 2026-12-31: two entries of the same book, such as one in each language, can be made into one that keeps what was recorded on both.
+✅ Built on 2026-12-31. Asked by the user the same day: two entries of the same book, such as one in each language, can be made into one that keeps what was recorded on both.
 
 **Now:** only a personal document is merged into a published book, and only when it has no reads (`library.service.replaceDocument`, 8.3b). The dedupe key uses the title, so a translation is never matched.
 
@@ -457,6 +457,15 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 7. **Shared with F8 (built 2026-12-31):** the merge itself is there (`editions.service.addEdition`, which takes in the entry the reader has for the other book and keeps both editions). What's left is choosing the other book from the library, for books no provider has.
 8. **Tests:** reads on both, on one and on none; two reads still going; different statuses; the same series; both on one challenge card; the TBR count before and after; another reader's book refused; a failure halfway changing nothing; the keyboard and axe.
 9. **Done when:** two languages of a book are one entry, with every read and day of both, and importing again adds nothing.
+
+**Outcome (F19)**
+
+- "Merge with another book" by "Editions" on every book's page: choose the other from the library, then see both side by side, pick the main edition and each detail they don't agree on (cover, authors, pages, audiobook length, genre, trope, tags), and confirm (`details/MergeDialog.tsx`, `MergeChoiceFields.tsx`). A detail follows the main edition until it's picked, and one only a single book has is kept without asking.
+- `library/merge.service.ts` (`previewMerge`, `mergeBooks`), `merge.controller.ts` and `merge-choice.rules.ts` (pure), on F8's merge (`editions.service.mergeInto`). The entry whose page it's on stays, with both books as its editions, so an import finds either and adds nothing.
+- The list is worked out as F8 does, and two reads still going become one, with the earlier start and the days of both.
+- The reader's own private document stays as an edition instead of going (item 5): it's what an import matches.
+- `readerTopicFields` moved to `library/reader-topics.service.ts`, since two services use it.
+- Tried on the local database in a transaction that was rolled back, with series, bingo squares, a book of the month, a matrix choice and an epitaph. No migration.
 
 ## F20 — 12 random tropes on a trope card
 
@@ -635,10 +644,10 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 25. **F16:** what does it look like: a small button by the page arrows (recommended), a ribbon bookmark hanging from the notebook, or the edge of the cover showing behind the pages? A mock of each can be made first. **Answered 2026-12-31: an X above the notebook, from mocks.**
 26. **F17:** in a year with few books a month, do the bars stay short, with the covers at a normal distance (recommended), or spread out until the fullest month fills its row? **Answered 2026-12-31: as in Fable's chart, with the fullest month reaching the edge.**
 27. **F18:** is the tab still called "Extension tokens", or "Extension" now that it has the guide (recommended)?
-28. **F19:** does "saving the config in both" mean one entry with what both had (recommended, and how it's written here), or two entries that stay and are linked, each with the same reads and status?
-29. **F19:** when they differ, are status, cover, genre and the rest those of the book that stays, filling its blanks from the other (recommended), or chosen one by one?
+28. **F19:** does "saving the config in both" mean one entry with what both had (recommended, and how it's written here), or two entries that stay and are linked, each with the same reads and status? **Answered on 2026-12-31: one entry with what both had.**
+29. **F19:** when they differ, are status, cover, genre and the rest those of the book that stays, filling its blanks from the other (recommended), or chosen one by one? **Answered on 2026-12-31: the details are chosen one by one; the status is worked out, as F8 does.**
 30. **F19:** does the merged book keep a list of its editions, with their languages, or only the one that stays (recommended to start with, since no language is stored yet)? **Answered with F8 on 2026-12-31: it keeps its editions, with their languages.**
-31. **F19:** if both have a read still going, which goes on: the one with the latest day read (recommended), or is the merge refused until one is finished?
+31. **F19:** if both have a read still going, which goes on: the one with the latest day read (recommended), or is the merge refused until one is finished? **Answered on 2026-12-31: neither: the two become one read, with the days of both.**
 32. **F20:** all 12 at random, so a card may have tropes no TBR book fits (recommended, as asked), or some always from the TBR? And does the menu's "8/12" become "14 of 22 tropes in your TBR" (recommended), or go?
 33. **F21 to F26:** one of each a year, except the custom ones (recommended), or more? Do all fill by themselves, as those there now?
 34. **F21:** which authors: chosen by the reader (recommended), picked from the TBR, or a new one in each square? How many?

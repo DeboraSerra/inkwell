@@ -15,11 +15,12 @@ import { FORMAT_LABELS } from "@/lib/formats";
 import { makeMainEdition, removeEdition } from "@/server/library/editions.controller";
 import type { BookDetails, BookEditionDetails } from "@/types/books.type";
 import type { EditionResult } from "@/types/library.type";
-import { EllipsisVertical, Plus } from "lucide-react";
+import { EllipsisVertical, Merge, Plus } from "lucide-react";
 import { useState, useTransition } from "react";
 import { EditEditionDialog } from "./EditEditionDialog";
 import { FindEditionDialog } from "./FindEditionDialog";
 import { KeepEditsChoice } from "./KeepEditsChoice";
+import { MergeDialog } from "./MergeDialog";
 
 // The editions of a book, the main one first, with what can be done to each (F8).
 // `onChanged` gets the id of the book's library entry, which is another once it's merged
@@ -29,6 +30,7 @@ export function Editions({
   onChanged,
 }: Readonly<{ book: BookDetails; onChanged: (userBookId: string) => void }>) {
   const [isFinding, setFinding] = useState(false);
+  const [isMerging, setMerging] = useState(false);
   const [editing, setEditing] = useState<BookEditionDetails | null>(null);
   const [choosing, setChoosing] = useState<BookEditionDetails | null>(null);
   const [removing, setRemoving] = useState<BookEditionDetails | null>(null);
@@ -51,9 +53,14 @@ export function Editions({
         <h2 id='book-editions-heading' className='text-lg font-semibold'>
           Editions
         </h2>
-        <Button variant='link' className='h-auto px-0' onClick={() => setFinding(true)}>
-          <Plus aria-hidden /> Add or replace
-        </Button>
+        <div className='flex flex-wrap justify-end gap-x-4 gap-y-1'>
+          <Button variant='link' className='h-auto px-0' onClick={() => setFinding(true)}>
+            <Plus aria-hidden /> Add or replace
+          </Button>
+          <Button variant='link' className='h-auto px-0' onClick={() => setMerging(true)}>
+            <Merge aria-hidden /> Merge with another book
+          </Button>
+        </div>
       </div>
       <ul className='flex flex-col gap-3'>
         {book.editions.map((edition) => (
@@ -100,6 +107,16 @@ export function Editions({
           onSaved={(userBookId) => {
             setFinding(false);
             onChanged(userBookId);
+          }}
+        />
+      )}
+      {isMerging && (
+        <MergeDialog
+          userBookId={book.id}
+          onClose={() => setMerging(false)}
+          onMerged={() => {
+            setMerging(false);
+            onChanged(book.id);
           }}
         />
       )}

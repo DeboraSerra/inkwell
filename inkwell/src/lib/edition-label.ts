@@ -4,7 +4,7 @@ import type { BookEditionDetails, EditionSide } from "@/types/books.type";
 const languageName = (code?: string) => (code ? (LANGUAGE_NAMES.get(code) ?? code) : "");
 
 // What tells an edition from the others, for its line on the book's page.
-export const editionLabel = ({ language, publisher, publishedYear, isbn13 }: BookEditionDetails) =>
+export const editionLabel = ({ language, publisher, publishedYear, isbn13 }: Pick<BookEditionDetails, "language" | "publisher" | "publishedYear" | "isbn13">) =>
   [languageName(language), publisher, publishedYear, isbn13 && `ISBN ${isbn13}`].filter(Boolean).join(" · ");
 
 const ROWS: [keyof EditionSide, string][] = [
