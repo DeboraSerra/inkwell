@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BooksShelves } from "@/components/pages/books/shelves";
 import { requireUser } from "@/server/auth/auth.guard";
 import { listTopics } from "@/server/books/book.service";
-import { listFinishedYears, listLibraryTopics } from "@/server/library/library.service";
+import { listFinishedYears, listLibraryLanguages, listLibraryTopics } from "@/server/library/library.service";
 import { showsAllTopics, TOPIC_SCOPE_COOKIE } from "@/server/library/shelf-filters";
 import { getWishlistShare } from "@/server/wishlist/wishlist.service";
 import { cookies } from "next/headers";
@@ -16,10 +16,11 @@ export const metadata: Metadata = { title: "Shelves · Inkwell" };
 // needs no request.
 export default async function ShelvesPage() {
   const user = await requireUser();
-  const [topics, libraryTopics, finishedYears, store, wishlistToken] = await Promise.all([
+  const [topics, libraryTopics, finishedYears, languages, store, wishlistToken] = await Promise.all([
     listTopics(),
     listLibraryTopics(user.id),
     listFinishedYears(user.id),
+    listLibraryLanguages(user.id),
     cookies(),
     getWishlistShare(user.id),
   ]);
@@ -28,6 +29,7 @@ export default async function ShelvesPage() {
       topics={topics}
       libraryTopics={libraryTopics}
       finishedYears={finishedYears}
+      libraryLanguages={languages}
       onlyMyTopics={!showsAllTopics(store.get(TOPIC_SCOPE_COOKIE)?.value)}
       wishlistToken={wishlistToken}
     />

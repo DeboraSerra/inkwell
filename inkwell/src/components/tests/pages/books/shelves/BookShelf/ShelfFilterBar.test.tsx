@@ -22,7 +22,7 @@ const searchBox = () => screen.getByRole("searchbox", { name: /Search by title/ 
 const type = (value: string) => fireEvent.change(searchBox(), { target: { value } });
 const enter = () => fireEvent.submit(searchBox().form as HTMLFormElement);
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
-const mount = (filters: ShelfFilters) => render(<ShelfFilterBar filters={filters} topics={topics} libraryTopics={{ genres: [], tropes: [] }} finishedYears={[2026, 2025, "none"]} onlyMyTopics={false} />);
+const mount = (filters: ShelfFilters) => render(<ShelfFilterBar filters={filters} topics={topics} libraryTopics={{ genres: [], tropes: [] }} finishedYears={[2026, 2025, "none"]} libraryLanguages={["en", "pt", "none"]} onlyMyTopics={false} />);
 
 beforeEach(() => {
   // Only the search delay: React and Base UI schedule their own work on the other timers.
@@ -87,14 +87,14 @@ describe("ShelfFilterBar search", () => {
 
   it("shows a search changed from outside", () => {
     const { rerender } = mount(filtersFor("shelf=tbr&q=dune"));
-    rerender(<ShelfFilterBar filters={filtersFor("shelf=tbr&q=emma")} topics={topics} libraryTopics={{ genres: [], tropes: [] }} finishedYears={[2026, 2025, "none"]} onlyMyTopics={false} />);
+    rerender(<ShelfFilterBar filters={filtersFor("shelf=tbr&q=emma")} topics={topics} libraryTopics={{ genres: [], tropes: [] }} finishedYears={[2026, 2025, "none"]} libraryLanguages={["en", "pt", "none"]} onlyMyTopics={false} />);
     expect(searchBox().value).toBe("emma");
   });
 
   it("runs a pending search on the filters showing when it fires", () => {
     const { rerender } = mount(filtersFor("shelf=tbr"));
     type("dune");
-    rerender(<ShelfFilterBar filters={filtersFor("shelf=tbr&format=AUDIO")} topics={topics} libraryTopics={{ genres: [], tropes: [] }} finishedYears={[2026, 2025, "none"]} onlyMyTopics={false} />);
+    rerender(<ShelfFilterBar filters={filtersFor("shelf=tbr&format=AUDIO")} topics={topics} libraryTopics={{ genres: [], tropes: [] }} finishedYears={[2026, 2025, "none"]} libraryLanguages={["en", "pt", "none"]} onlyMyTopics={false} />);
     wait(500);
     expect(shown()).toContain("/books/shelves?shelf=tbr&format=AUDIO&q=dune");
   });
@@ -189,6 +189,77 @@ describe("ShelfFilterBar year finished", () => {
     expect(shown()).toEqual([
       "/books/shelves?shelf=finished&format=EBOOK&year=2025",
       "/books/shelves?shelf=finished&year=2025&q=dune",
+    ]);
+  });
+});
+
+describe("ShelfFilterBar length and language", () => {
+  const open = async (query: string) => {
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    mount(filtersFor(query));
+    await user.click(screen.getByRole("button", { name: /^Filter books/ }));
+    await screen.findByRole("dialog", { name: "Filter books" });
+    return user;
+  };
+  const chip = (name: string) => screen.getByRole("button", { name });
+  const chipsIn = (name: string) =>
+    within(screen.getByRole("list", { name })).getAllByRole("button").map((it) => it.textContent?.trim());
+
+  it("lists the lengths, and the languages in the reader's books, on any shelf", async () => {
+    await open("shelf=tbr");
+    expect(chipsIn("Lengths")).toEqual(["Novella", "Short", "Medium", "Long", "No pages"]);
+    expect(chipsIn("Languages")).toEqual(["English", "Portuguese", "No language"]);
+    await expectAccessible();
+  });
+
+  it("adds a length and a language with the keyboard, back on page 1 with the other filters kept", async () => {
+    const user = await open("shelf=tbr&format=EBOOK&length=SHORT&q=dune&page=3");
+    chip("Long").focus();
+    await user.keyboard("{Enter}");
+    chip("Portuguese").focus();
+    await user.keyboard(" ");
+    expect(shown()).toEqual([
+      "/books/shelves?shelf=tbr&format=EBOOK&length=SHORT&length=LONG&q=dune",
+      "/books/shelves?shelf=tbr&format=EBOOK&length=SHORT&lang=pt&q=dune",
+    ]);
+  });
+
+  it("switches the AI's guesses off", async () => {
+    const user = await open("shelf=tbr&length=LONG");
+    await user.click(screen.getByRole("switch", { name: /^Only by page count/ }));
+    expect(shown()).toEqual(["/books/shelves?shelf=tbr&length=LONG&pages=only"]);
+  });
+
+  it("switches them back on", async () => {
+    const user = await open("shelf=tbr&length=LONG&pages=only");
+    await user.click(screen.getByRole("switch", { name: /^Only by page count/ }));
+    expect(shown()).toEqual(["/books/shelves?shelf=tbr&length=LONG"]);
+  });
+
+  it("still lists a language whose last book left it", async () => {
+    const user = await open("shelf=tbr&lang=fr");
+    await user.click(chip("French"));
+    expect(shown()).toEqual(["/books/shelves?shelf=tbr"]);
+  });
+
+  it("counts on the button, and is cleared with the rest", () => {
+    mount(filtersFor("shelf=tbr&length=LONG&length=none&pages=only&lang=en"));
+    expect(chip("Filter books, 3 selected")).toBeTruthy();
+    fireEvent.click(chip("Clear filters"));
+    expect(shown()).toEqual(["/books/shelves?shelf=tbr"]);
+  });
+
+  it("stays when a format is ticked, a genre is picked or a search runs", async () => {
+    const user = await open("shelf=tbr&length=LONG&pages=only&lang=en");
+    await user.click(chip("Fantasy"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ebook", hidden: true }));
+    type("dune");
+    enter();
+    expect(shown()).toEqual([
+      "/books/shelves?shelf=tbr&genre=Fantasy&length=LONG&pages=only&lang=en",
+      "/books/shelves?shelf=tbr&format=EBOOK&length=LONG&pages=only&lang=en",
+      "/books/shelves?shelf=tbr&length=LONG&pages=only&lang=en&q=dune",
     ]);
   });
 });

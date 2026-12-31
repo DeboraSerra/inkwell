@@ -11,6 +11,8 @@ describe("parseShelfFilters", () => {
       formats: [],
       genres: [],
       tropes: [],
+      lengths: [],
+      languages: [],
       search: "",
       page: 1,
       sort: "acquired-desc",
@@ -298,6 +300,8 @@ describe("the Owned shelf", () => {
       formats: [],
       genres: [],
       tropes: [],
+      lengths: [],
+      languages: [],
       search: "",
       page: 1,
       sort: "acquired-desc",
@@ -353,7 +357,29 @@ describe("the Owned shelf", () => {
   });
 });
 
+describe("lengths and languages", () => {
+  it("keeps only known ones, once each", () => {
+    expect(
+      parseShelfFilters({ length: ["none", "LONG", "EPIC", "LONG"], pages: "only", lang: ["pt", "xx", "none", "pt"] }),
+    ).toMatchObject({ lengths: ["LONG", "none"], onlyPages: true, languages: ["pt", "none"] });
+    expect(parseShelfFilters({ pages: "yes" })).not.toHaveProperty("onlyPages");
+  });
+
+  it("keeps them in the view", () => {
+    const filters = parseShelfFilters({ length: ["SHORT", "none"], pages: "only", lang: ["en", "none"] });
+    const href = shelfHref(filters);
+    expect(href).toBe("/books/shelves?shelf=tbr&length=SHORT&length=none&pages=only&lang=en&lang=none");
+    expect(parseShelfFilters(searchParamsRecord(new URL(href, "http://x").searchParams))).toEqual(filters);
+  });
+});
+
 describe("hasFilters", () => {
+  it("counts a length or a language, but not the switch alone", () => {
+    expect(hasFilters(parseShelfFilters({ length: "LONG" }))).toBe(true);
+    expect(hasFilters(parseShelfFilters({ lang: "none" }))).toBe(true);
+    expect(hasFilters(parseShelfFilters({ pages: "only" }))).toBe(false);
+  });
+
   it("is false on a bare shelf, whatever its sort, page or page size", () => {
     expect(hasFilters(parseShelfFilters({ shelf: "tbr", sort: "title-asc", page: "2", per: "20" }))).toBe(false);
   });

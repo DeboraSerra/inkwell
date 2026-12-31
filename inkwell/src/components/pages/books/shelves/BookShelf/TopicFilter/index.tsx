@@ -8,22 +8,25 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { LENGTH_LABELS } from "@/lib/length-labels";
+import { LANGUAGE_NAMES } from "@/server/books/language.rules";
 import { rememberTopicScope } from "@/server/library/library.controller";
 import {
   onlyInUse,
   tropesForGenres,
   shownTropes as tropesToShow,
 } from "@/server/library/topic-filter.rules";
-import type { FinishedYear, TopicLists, TopicNames } from "@/types/shelf.type";
+import { BOOK_LENGTHS } from "@/server/library/shelf-filters";
+import type { BookLength, FinishedYear, ShelfFilters, TopicLists, TopicNames } from "@/types/shelf.type";
 import { Funnel } from "lucide-react";
 import { useState } from "react";
-import { FilterChip, FilterList } from "./FilterList";
+import { FilterChip, FilterList, FilterSection } from "./FilterList";
 
-const toggled = (list: string[], name: string) =>
+const toggled = <T extends string>(list: T[], name: T) =>
   list.includes(name) ? list.filter((item) => item !== name) : [...list, name];
 
-// Genres and tropes, and the year on Finished, as toggle chips in a popover. A book matches any genre
-// ticked and any trope ticked; ticking genres narrows the tropes to theirs. A popover rather than a menu, since its
+// Lengths, languages, genres and tropes, and the year on Finished, as toggle chips in a popover. A book matches any
+// chip ticked in each section; ticking genres narrows the tropes to theirs. A popover rather than a menu, since its
 // content is buttons, not menu items.
 export function TopicFilter({
   topics,
@@ -33,8 +36,13 @@ export function TopicFilter({
   tropes,
   years,
   year,
+  lengths,
+  onlyPages = false,
+  libraryLanguages,
+  languages,
   onChange,
   onYearChange,
+  onDetailsChange,
   onClear,
 }: Readonly<{
   topics: TopicLists;
@@ -46,11 +54,19 @@ export function TopicFilter({
   // The years to pick one from; none but on Finished.
   years: FinishedYear[];
   year?: FinishedYear;
+  lengths: BookLength[];
+  onlyPages?: boolean;
+  // The languages in the reader's library.
+  libraryLanguages: string[];
+  languages: string[];
   onChange: (genres: string[], tropes: string[]) => void;
   onYearChange: (year?: FinishedYear) => void;
+  onDetailsChange: (change: Partial<Pick<ShelfFilters, "lengths" | "onlyPages" | "languages">>) => void;
   onClear: () => void;
 }>) {
-  const count = genres.length + tropes.length + (year ? 1 : 0);
+  const count = genres.length + tropes.length + lengths.length + languages.length + (year ? 1 : 0);
+  // As with the year below: what's ticked stays listed.
+  const shownLanguages = [...languages.filter((language) => !libraryLanguages.includes(language)), ...libraryLanguages];
   // The year picked stays listed when its last book leaves it, so it can be unticked.
   const shownYears = year && !years.includes(year) ? [year, ...years] : years;
   const [onlyMine, setOnlyMine] = useState(initialOnlyMine);
@@ -120,10 +136,7 @@ export function TopicFilter({
             </FieldLabel>
           </Field>
           {shownYears.length > 0 && (
-            <div className='flex flex-col gap-2 p-2 sm:flex-row'>
-              <p className='text-xs font-medium text-muted-foreground sm:w-14 sm:shrink-0 sm:pt-1'>
-                Year
-              </p>
+            <FilterSection name='Year'>
               <FilterList label='Years finished'>
                 {shownYears.map((it) => (
                   // One at a time: ticking another replaces it.
@@ -136,12 +149,50 @@ export function TopicFilter({
                   </FilterChip>
                 ))}
               </FilterList>
-            </div>
+            </FilterSection>
           )}
-          <div className='flex flex-col gap-2 p-2 sm:flex-row'>
-            <p className='text-xs font-medium text-muted-foreground sm:w-14 sm:shrink-0 sm:pt-1'>
-              Genre
-            </p>
+          <FilterSection name='Length'>
+            <div className='flex flex-col gap-2'>
+              <FilterList label='Lengths'>
+                {BOOK_LENGTHS.map((length) => (
+                  <FilterChip
+                    key={length}
+                    selected={lengths.includes(length)}
+                    onToggle={() => onDetailsChange({ lengths: toggled(lengths, length) })}
+                  >
+                    {length === "none" ? "No pages" : LENGTH_LABELS[length]}
+                  </FilterChip>
+                ))}
+              </FilterList>
+              <Field orientation='horizontal' className='w-auto'>
+                <Switch
+                  id='length-only-pages'
+                  checked={onlyPages}
+                  onCheckedChange={(checked) => onDetailsChange({ onlyPages: checked || undefined })}
+                  size='sm'
+                />
+                <FieldLabel htmlFor='length-only-pages' className='font-normal text-xs'>
+                  Only by page count, without the AI’s guesses
+                </FieldLabel>
+              </Field>
+            </div>
+          </FilterSection>
+          {shownLanguages.length > 0 && (
+            <FilterSection name='Language'>
+              <FilterList label='Languages'>
+                {shownLanguages.map((language) => (
+                  <FilterChip
+                    key={language}
+                    selected={languages.includes(language)}
+                    onToggle={() => onDetailsChange({ languages: toggled(languages, language) })}
+                  >
+                    {language === "none" ? "No language" : (LANGUAGE_NAMES.get(language) ?? language)}
+                  </FilterChip>
+                ))}
+              </FilterList>
+            </FilterSection>
+          )}
+          <FilterSection name='Genre'>
             <FilterList label='Genres'>
               {listed.genres.map((genre) => (
                 <FilterChip
@@ -153,11 +204,8 @@ export function TopicFilter({
                 </FilterChip>
               ))}
             </FilterList>
-          </div>
-          <div className='flex flex-col gap-2 p-2 sm:flex-row'>
-            <p className='text-xs font-medium text-muted-foreground sm:w-14 sm:shrink-0 sm:pt-1'>
-              Trope
-            </p>
+          </FilterSection>
+          <FilterSection name='Trope'>
             {shownTropes.length > 0 ? (
               <FilterList label='Tropes'>
                 {shownTropes.map(({ name }) => (
@@ -177,7 +225,7 @@ export function TopicFilter({
                   : "No genre selected"}
               </p>
             )}
-          </div>
+          </FilterSection>
         </PopoverContent>
       </Popover>
     </div>

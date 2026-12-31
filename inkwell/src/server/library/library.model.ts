@@ -1,10 +1,11 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { type DatePrecision, type ProgressMeasure, ReadingStatus, ReadOutcome, type UserBookSource } from "@/generated/prisma/enums";
+import { LENGTH_PAGES } from "@/server/books/length.rules";
 import { prisma } from "@/server/db";
 import type { MergedEntry, ReadingState, UserBookFilter, UserBookQuery } from "@/types/library.type";
 import type { Db, Tx } from "@/types/server.type";
-import type { FinishedYear } from "@/types/shelf.type";
+import type { BookLength, FinishedYear } from "@/types/shelf.type";
 
 // Every function takes the user's id and filters by it, so one user can never
 // read or change another user's books.
@@ -196,6 +197,39 @@ const finishedInFilter = (year: FinishedYear): Prisma.UserBookWhereInput => {
   return { readThroughs: { some: { outcome, endedAt } } };
 };
 
+const noPages = { pageCount: null, book: { pageCount: null } } satisfies Prisma.UserBookWhereInput;
+
+// The reader's own page count over the catalog's; with neither, the AI's guess.
+const lengthFilter = (lengths: BookLength[], onlyPages = false): Prisma.UserBookWhereInput => ({
+  OR: lengths.flatMap((length): Prisma.UserBookWhereInput[] => {
+    if (length === "none") return [noPages];
+    const pages = { gte: LENGTH_PAGES[length].min, lte: LENGTH_PAGES[length].max };
+    return [
+      { pageCount: pages },
+      { pageCount: null, book: { pageCount: pages } },
+      ...(onlyPages ? [] : [{ pageCount: null, book: { pageCount: null, lengthCategory: length } }]),
+    ];
+  }),
+});
+
+// A book has rows for its editions only once it has several or a language of the reader's,
+// which is over the catalog's (see BookEdition).
+const languageFilter = (languages: string[]): Prisma.UserBookWhereInput => {
+  const known = { in: languages.filter((language) => language !== "none") };
+  return {
+    OR: [
+      { editions: { none: {} }, book: { language: known } },
+      { editions: { some: { OR: [{ language: known }, { language: null, book: { language: known } }] } } },
+      ...(languages.includes("none")
+        ? [
+            { editions: { none: {} }, book: { language: null } },
+            { editions: { some: {}, every: { language: null, book: { language: null } } } },
+          ]
+        : []),
+    ],
+  };
+};
+
 const userBookWhere = (userId: string, query: UserBookFilter) => {
   const { search } = query;
   const authorMatches = search
@@ -242,6 +276,8 @@ const userBookWhere = (userId: string, query: UserBookFilter) => {
       ...(query.genres ? [genreFilter(query.genres)] : []),
       ...(query.tropes ? [tropeFilter(query.tropes)] : []),
       ...(query.finishedIn ? [finishedInFilter(query.finishedIn)] : []),
+      ...(query.lengths ? [lengthFilter(query.lengths, query.onlyPages)] : []),
+      ...(query.languages ? [languageFilter(query.languages)] : []),
     ],
   } satisfies Prisma.UserBookWhereInput;
 };
@@ -342,6 +378,11 @@ export function countUserBooks(userId: string, query: UserBookFilter, db: Db = p
 // (addedAt), status and reads stay as they are.
 // Every library book's genre and trope, edited and catalog, for the shelf
 // filter's "only genres in my books".
+export function listLanguages(userId: string, db: Db = prisma) {
+  const book = { select: { language: true } };
+  return db.userBook.findMany({ where: { userId }, select: { book, editions: { select: { language: true, book } } } });
+}
+
 export function listLibraryTopics(userId: string, db: Db = prisma) {
   return db.userBook.findMany({
     where: { userId },

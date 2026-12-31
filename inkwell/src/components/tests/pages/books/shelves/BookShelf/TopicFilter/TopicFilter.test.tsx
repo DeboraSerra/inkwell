@@ -17,7 +17,15 @@ const topics: TopicLists = {
   ],
 };
 
-const noYear = { years: [], onYearChange: vi.fn(), onClear: vi.fn() };
+const noYear = {
+  years: [],
+  lengths: [],
+  libraryLanguages: [],
+  languages: [],
+  onYearChange: vi.fn(),
+  onDetailsChange: vi.fn(),
+  onClear: vi.fn(),
+};
 
 // The reader's books have only Romance, with its one trope.
 const library = { genres: ["Romance"], tropes: ["Enemies to Lovers"] };

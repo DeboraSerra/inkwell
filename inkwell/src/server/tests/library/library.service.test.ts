@@ -1740,6 +1740,12 @@ it("listFinishedYears has the years of this reader's finished books", async () =
   expect(model.listFinishedDates).toHaveBeenCalledWith(USER);
 });
 
+it("listLibraryLanguages has the languages of this reader's books", async () => {
+  model.listLanguages.mockResolvedValue([{ book: { language: "pt" }, editions: [] }]);
+  await expect(service.listLibraryLanguages(USER)).resolves.toEqual(["pt"]);
+  expect(model.listLanguages).toHaveBeenCalledWith(USER);
+});
+
 describe("listLibraryTopics", () => {
   it("lists the genres and tropes in use in the reader's library", async () => {
     model.listLibraryTopics.mockResolvedValue([

@@ -514,7 +514,7 @@ describe("loadShelf", () => {
     expect(result).toEqual({ shelf: page });
     expect(service.listShelfPage).toHaveBeenCalledWith(
       "user-1",
-      { status: ReadingStatus.FINISHED, owned: false, formats: ["EBOOK"], genres: [], tropes: [], search: "dune", sort: "read-desc" },
+      { status: ReadingStatus.FINISHED, owned: false, formats: ["EBOOK"], genres: [], tropes: [], lengths: [], languages: [], search: "dune", sort: "read-desc" },
       2,
       30,
     );
@@ -526,12 +526,23 @@ describe("loadShelf", () => {
     expect(service.listShelfPage).toHaveBeenCalledWith("user-1", expect.objectContaining({ year: 2025 }), 1, 30);
   });
 
+  it("loads the lengths and languages picked", async () => {
+    service.listShelfPage.mockResolvedValue(page);
+    await loadShelf({ shelf: "tbr", length: "LONG", pages: "only", lang: ["pt", "none"] });
+    expect(service.listShelfPage).toHaveBeenCalledWith(
+      "user-1",
+      expect.objectContaining({ lengths: ["LONG"], onlyPages: true, languages: ["pt", "none"] }),
+      1,
+      30,
+    );
+  });
+
   it("loads the Owned shelf with no status and owned books only", async () => {
     service.listShelfPage.mockResolvedValue(page);
     await loadShelf({ shelf: "owned" });
     expect(service.listShelfPage).toHaveBeenCalledWith(
       "user-1",
-      { status: undefined, owned: true, formats: [], genres: [], tropes: [], search: "", sort: "acquired-desc" },
+      { status: undefined, owned: true, formats: [], genres: [], tropes: [], lengths: [], languages: [], search: "", sort: "acquired-desc" },
       1,
       30,
     );
@@ -540,7 +551,7 @@ describe("loadShelf", () => {
   it("falls back to TBR, page 1, for unknown values", async () => {
     service.listShelfPage.mockResolvedValue(page);
     await loadShelf({ shelf: "__proto__", page: "-4" });
-    expect(service.listShelfPage).toHaveBeenCalledWith("user-1", { status: ReadingStatus.TO_READ, owned: false, formats: [], genres: [], tropes: [], search: "", sort: "acquired-desc" }, 1, 30);
+    expect(service.listShelfPage).toHaveBeenCalledWith("user-1", { status: ReadingStatus.TO_READ, owned: false, formats: [], genres: [], tropes: [], lengths: [], languages: [], search: "", sort: "acquired-desc" }, 1, 30);
   });
 
   it.each([

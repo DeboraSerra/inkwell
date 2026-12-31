@@ -8,6 +8,8 @@ export const enrichmentReplySchema = z.object({
   tropes: z.array(z.string()).max(50),
   tags: z.array(z.string()).min(1).max(50),
   lengthCategory: z.enum(LengthCategory).optional(),
+  // Any but one of ours, "und" included, is dropped (cleanLanguage).
+  language: z.string().max(20).optional(),
 });
 
 // A reader's request to enrich books in their library (8.2e, 8.2l): the ids

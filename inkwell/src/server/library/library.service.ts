@@ -22,6 +22,7 @@ import { acquiredFields, acquiredOf, isEarlierAcquired } from "./acquired.rules"
 import { sortByAcquired } from "./acquired-order.rules";
 import { finishedYears } from "./finished-years.rules";
 import { heartedFirst } from "./hearted-order.rules";
+import { languagesInUse } from "./language-filter.rules";
 import { sortByLength } from "./length-order.rules";
 import { mergedState } from "./merge.rules";
 import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rules";
@@ -492,6 +493,9 @@ const toUserBookFilter = (filters: UserBookFilters) => {
     genres: filters.genres?.length ? filters.genres : undefined,
     tropes: filters.tropes?.length ? filters.tropes : undefined,
     finishedIn: filters.year,
+    lengths: filters.lengths?.length ? filters.lengths : undefined,
+    onlyPages: filters.onlyPages || undefined,
+    languages: filters.languages?.length ? filters.languages : undefined,
   };
 };
 
@@ -559,7 +563,7 @@ async function findInOrder(userId: string, ids: string[]) {
 // empties the page being viewed. Only the allowed page sizes are used.
 export async function listShelfPage(
   userId: string,
-  filters: Pick<UserBookFilters, "status" | "owned" | "formats" | "genres" | "tropes" | "year" | "search" | "sort">,
+  filters: Pick<UserBookFilters, "status" | "owned" | "formats" | "genres" | "tropes" | "year" | "lengths" | "onlyPages" | "languages" | "search" | "sort">,
   requestedPage = 1,
   requestedSize: number = DEFAULT_SHELF_PAGE_SIZE,
 ) {
@@ -851,6 +855,11 @@ export function removeUserBooks(userId: string, userBookIds: string[]) {
 // shelf filter. The same on every shelf.
 export async function listLibraryTopics(userId: string) {
   return topicsInUse(await libraryModel.listLibraryTopics(userId));
+}
+
+// The languages the shelves can be filtered by.
+export async function listLibraryLanguages(userId: string) {
+  return languagesInUse(await libraryModel.listLanguages(userId));
 }
 
 // The years the Finished shelf can be filtered by, newest first.

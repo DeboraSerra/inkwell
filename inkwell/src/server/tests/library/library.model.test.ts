@@ -288,6 +288,64 @@ describe("listUserBooks by year finished", () => {
   });
 });
 
+describe("listUserBooks by length and language", () => {
+  it("matches the reader's pages, then the catalog's, then the AI's guess", async () => {
+    await model.listUserBooks(USER, { take: 10, lengths: ["SHORT"] });
+    const pages = { gte: 150, lte: 249 };
+    expect(calls[0].args.where).toMatchObject({
+      userId: USER,
+      AND: [
+        {
+          OR: [
+            { pageCount: pages },
+            { pageCount: null, book: { pageCount: pages } },
+            { pageCount: null, book: { pageCount: null, lengthCategory: "SHORT" } },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("leaves the guesses out, and matches several lengths and no pages", async () => {
+    await model.countUserBooks(USER, { lengths: ["LONG", "none"], onlyPages: true });
+    const pages = { gte: 501, lte: undefined };
+    expect(calls[0].args.where).toMatchObject({
+      userId: USER,
+      AND: [{ OR: [{ pageCount: pages }, { pageCount: null, book: { pageCount: pages } }, { pageCount: null, book: { pageCount: null } }] }],
+    });
+  });
+
+  it("matches any edition's language, the reader's over the catalog's", async () => {
+    await model.listUserBooks(USER, { take: 10, languages: ["pt"] });
+    const known = { in: ["pt"] };
+    expect(calls[0].args.where).toMatchObject({
+      userId: USER,
+      AND: [
+        {
+          OR: [
+            { editions: { none: {} }, book: { language: known } },
+            { editions: { some: { OR: [{ language: known }, { language: null, book: { language: known } }] } } },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("matches books with no language in any edition", async () => {
+    await model.listUserBooks(USER, { take: 10, languages: ["none"] });
+    const where = calls[0].args.where as { AND: { OR: unknown[] }[] };
+    expect(where.AND[0].OR.slice(2)).toEqual([
+      { editions: { none: {} }, book: { language: null } },
+      { editions: { some: {}, every: { language: null, book: { language: null } } } },
+    ]);
+  });
+
+  it("lists only this reader's languages", async () => {
+    await model.listLanguages(USER);
+    expect(calls[0].args.where).toEqual({ userId: USER });
+  });
+});
+
 describe("removing and editing a book", () => {
   it("only deletes the user's own row", async () => {
     results.deleteMany = [{ count: 1 }];

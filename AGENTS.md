@@ -33,7 +33,7 @@ Key files in `inkwell/`:
 | `src/config/firebase.ts`, `src/config/firebase-admin.ts` | Firebase client SDK and Admin SDK |
 | `src/server/db.ts` | Prisma client singleton (pg driver adapter), the `Db`/`Tx` types and the `transaction()` helper |
 | `src/server/errors.ts` | Domain errors (`NotFoundError`, `ValidationError`, `UnauthorizedError`) and `domainErrorResponse()` for route handlers |
-| `src/server/books/` | Shared catalog: `isbn.ts` and `dedupe.ts` (pure), `book.model.ts`, `book.service.ts` (`findExistingBook`) |
+| `src/server/books/` | Shared catalog: `isbn.ts`, `dedupe.ts` and `length.rules.ts` (pages to lengths; pure), `book.model.ts`, `book.service.ts` (`findExistingBook`) |
 | `src/server/library/` | Per-user library: `status.rules.ts` (statuses, formats and read changes; pure), `library.model.ts`, `read-through.model.ts`, `library.service.ts`, `library.controller.ts`, `manual-book.schema.ts` (zod) |
 | `src/server/library/editions.*`, `book-edition.model.ts`, `replaced-book.model.ts` | The editions of a book in the library (F8): keeping several in one entry, replacing one, and merging two entries (`editions.service.ts`; `edition-list.rules.ts` and `merge.rules.ts` are pure) |
 | `src/server/metadata/` | Book details from Open Library and Google Books (Phase 4a): `metadata.service.ts` (`lookupIsbn`, `searchBooks`, `lookupById`), one `*.provider.ts` per source, `sanitize.ts` (pure cleaners for untrusted fields), `http.ts` (timeout, size cap, day-long cache) |
@@ -104,7 +104,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Phase 10 closed on 2026-12-27 (`docs/plan/phase-10-profile.md`): the editable profile, name and birthday at sign-up, password reset (`config/firebase-session.changePassword`, `auth.controller.renewSession`), and the dashboard's sections chosen in Settings → Dashboard (`User.hiddenSections`). Supabase needs its two migrations before the next deploy.
 - ✅ Phase 11 closed on 2026-12-28 (`docs/plan/phase-11-journal.md`): the journal, a notebook for each year at `/journal/<year>`, with the browser tests in `e2e/journal.spec.ts`. The migrations and the first TBR count to run on Supabase when deploying are in its 11n3. The reading list's ratings are made up until 11.2h.
 - ✅ F8 built (2026-12-31): replacing a book with another edition, or keeping several, from "Editions" on its page. Supabase needs its migration before the next deploy.
-- ⏭️ Next: the fixes from F9 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F9 built (2026-12-31): the shelf's filters by length (by pages, or the AI's guess unless "Only by page count" is on) and by language (any edition). `prisma/backfill-languages.ts` asks the AI for the languages of books already in the catalog; the user runs it.
+- ⏭️ Next: the fixes from F10 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

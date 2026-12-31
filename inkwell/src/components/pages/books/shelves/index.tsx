@@ -91,12 +91,14 @@ export const BooksShelves = ({
   topics,
   libraryTopics,
   finishedYears,
+  libraryLanguages,
   onlyMyTopics,
   wishlistToken,
 }: Readonly<{
   topics: TopicLists;
   libraryTopics: TopicNames;
   finishedYears: FinishedYear[];
+  libraryLanguages: string[];
   onlyMyTopics: boolean;
   wishlistToken: string | null;
 }>) => {
@@ -134,6 +136,7 @@ export const BooksShelves = ({
             topics={topics}
             libraryTopics={libraryTopics}
             finishedYears={finishedYears}
+            libraryLanguages={libraryLanguages}
             onlyMyTopics={onlyMyTopics}
           />
           <TabsContent

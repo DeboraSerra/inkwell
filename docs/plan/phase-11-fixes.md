@@ -25,7 +25,7 @@
 | Step | What | Needs an answer first |
 |---|---|---|
 | F8 | Replace a book with another edition, or keep several | ✅ built (2026-12-31), not yet checked in a browser |
-| F9 | Filter by book length | questions 13 and 14 |
+| F9 | Filter by book length and language | ✅ built (2026-12-31), not yet checked in a browser |
 | F10 | Export the journal's spreads as images | questions 15 to 17 |
 | F11 | One year open at a time in the sidebar | none |
 | F12 | No matrix message on the book of the month | questions 18 and 19 |
@@ -230,9 +230,9 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 **To do when deploying:** run the migration `20261231020000_add_book_editions` on Supabase, before the new code goes live.
 
-## F9 — Filter by book length
+## F9 — Filter by book length and language
 
-⏳ Not started. Asked by the user on 2026-12-28, for the next round of fixes: Novella, Short, Medium, Large and No pages, in the shelf's filter popup, on every shelf.
+✅ Built (2026-12-31). Not yet checked in a browser. The language section was added by the user on 2026-12-31. Asked by the user on 2026-12-28, for the next round of fixes: Novella, Short, Medium, Large and No pages, in the shelf's filter popup, on every shelf.
 
 1. **The lengths** are those the app has (`enrichment.rules.lengthFromPages`): Novella under 150 pages, Short under 250, Medium up to 500, Large over 500. "No pages" is a book with no page count.
 2. **By which pages:** the reader's own page count over the catalog's, as everywhere else. `Book.lengthCategory` can't be used alone: it comes from the catalog's pages, or is the AI's guess when there are none.
@@ -240,6 +240,24 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 4. **Query:** `library.model.userBookWhere`, together with the search, the other filters and the sort.
 5. **Tests:** 149, 150, 249, 250, 500 and 501 pages, the reader's own count over the catalog's, no pages, two lengths at once, with another filter, another reader's books, the keyboard and axe.
 6. **Done when:** the five together show every book on the shelf, each in one of them.
+
+**Decided by the user (2026-12-31)**
+
+- **Length:** one section with a switch, "Only by page count". Off, a book with no pages is under the length the AI guessed, and under "No pages" too. On, the guesses are left out.
+- It's "Long" everywhere, not "Large".
+- **Language:** a section of its own in the same popup, matching any edition of a book.
+- Books with no language get one from the AI, by title: a one-off run for those already in the catalog, and with the enrichment for new ones. A language already there is never changed, and documents are only sent when their reader asks.
+
+**Outcome (F9)**
+
+- `lengths`, `onlyPages` and `languages` are filters like the others, on every shelf, and "Clear filters" clears them. The page ranges are in `books/length.rules.ts`.
+- The popup lists the languages in the reader's library and "No language" (`library/language-filter.rules.ts`). A reader's own language for an edition counts over the catalog's.
+- The enrichment asks for a language only when the book has none. When the title doesn't tell, the book is left with none.
+- `prisma/backfill-languages.ts` asks for the books already in the catalog, 40 titles in each request. On the local database that's 1,406 books in 36 requests. It hasn't been run.
+- No migration. `/privacy` says languages are suggested too.
+- On the local library of 1,484 books, the four lengths together show all of them, and 108 with the switch on.
+
+**To do:** run `npx tsx --conditions=react-server prisma/backfill-languages.ts` from `inkwell/`, first with `--dry-run`, on the local database and, when deploying, on Supabase. It makes paid calls to the Claude API. Until then, almost every book is under "No language". Documents that were already enriched keep no language unless their reader sets one.
 
 ## F10 — Export the journal's spreads as images
 
@@ -525,8 +543,8 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 10. **F8:** is it offered for every book, or only for those imported from Amazon (recommended: every book, since a wrong edition can be added by hand too)? **Answered on 2026-12-31, see F8.**
 11. **F8:** when the new one is already in the library with reads of its own, are the reads of both kept on it (recommended), or is the replacement refused? **Answered on 2026-12-31, see F8.**
 12. **F8:** do the reader's own cover, authors and page count stay over the new edition's (recommended: ask when there are any), or go? **Answered on 2026-12-31, see F8.**
-13. **F9:** the app says "Long" on a book's page and in the Librarian. Is it "Large" only in the filter, or everywhere?
-14. **F9:** a book with no pages can have a length guessed by the AI. Is it under "No pages" (recommended, since it shows which books still need their pages), or under its guessed length?
+13. **F9:** the app says "Long" on a book's page and in the Librarian. Is it "Large" only in the filter, or everywhere? **Answered on 2026-12-31: "Long" everywhere.**
+14. **F9:** a book with no pages can have a length guessed by the AI. Is it under "No pages" (recommended, since it shows which books still need their pages), or under its guessed length? **Answered on 2026-12-31: both, with a switch, see F9.**
 15. **F10:** one image for the two pages of a spread, or one for each page (recommended: the spread on a laptop, the page on a phone, as they're seen)?
 16. **F10:** only what is open (recommended to start with), or also the whole year at once?
 17. **F10:** what are they for: keeping, printing, or sharing, such as on Instagram, which would want its own shapes? Until the reviews are built, the reading list's image would have made-up stars.

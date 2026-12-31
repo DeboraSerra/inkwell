@@ -15,6 +15,7 @@ const ENRICHMENT_FIELDS = {
   description: true,
   pageCount: true,
   publishedYear: true,
+  language: true,
   aiEnrichedAt: true,
   aiAttempts: true,
 } as const;
@@ -158,7 +159,7 @@ export async function findEnrichmentLists(db: Db = prisma) {
 }
 
 // Adds the AI's genres and tropes without touching a row that's already
-// there, USER or AI, and fills tags and length only while they're blank. Only
+// there, USER or AI, and fills tags, length and language only while they're blank. Only
 // on a shared book, unless `ownerId` names the owner of a private one that
 // they asked to enrich (8.2e). Returns whether the book was marked enriched.
 export async function saveEnrichment(
@@ -196,6 +197,9 @@ export async function saveEnrichment(
       where: { ...where, lengthCategory: null },
       data: { lengthCategory: enrichment.lengthCategory },
     });
+  }
+  if (enrichment.language) {
+    await db.book.updateMany({ where: { ...where, language: null }, data: { language: enrichment.language } });
   }
   return true;
 }

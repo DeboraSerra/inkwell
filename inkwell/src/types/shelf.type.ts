@@ -1,4 +1,4 @@
-import type { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
+import type { BookFormat, LengthCategory, ReadingStatus } from "@/generated/prisma/enums";
 import type { PAGE_SIZES, SHELF_SORTS, shelfHref } from "@/server/library/shelf-filters";
 
 export type PageSize = (typeof PAGE_SIZES)[number];
@@ -8,6 +8,9 @@ export type ShelfSort = (typeof SHELF_SORTS)[number];
 // A year the Finished shelf can be filtered by, or "none" for the books with no
 // finish date.
 export type FinishedYear = number | "none";
+
+// A length the shelf can be filtered by, or "none" for the books with no page count.
+export type BookLength = LengthCategory | "none";
 
 export type ShelfFilters = {
   shelf: string;
@@ -21,6 +24,11 @@ export type ShelfFilters = {
   tropes: string[];
   // Only on Finished: the books finished in this year.
   year?: FinishedYear;
+  // Any length ticked. The AI's guess counts for a book with no pages, unless `onlyPages`.
+  lengths: BookLength[];
+  onlyPages?: boolean;
+  // Language codes, or "none": a book matches by any of its editions.
+  languages: string[];
   search: string;
   page: number;
   // Only when the URL asks for one; otherwise the cookie or device decides.

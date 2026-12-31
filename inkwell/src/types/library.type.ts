@@ -1,5 +1,5 @@
 import type { PartialDate, ReadDates } from "./dates.type";
-import type { FinishedYear, ShelfSort } from "./shelf.type";
+import type { BookLength, FinishedYear, ShelfSort } from "./shelf.type";
 import type { BookFormat, DatePrecision, ReadOutcome, ReadingStatus, TagSource, UserBookSource } from "@/generated/prisma/enums";
 import type { BookEdition, UserBook } from "@/generated/prisma/client";
 import type { choiceFields } from "@/server/library/isbn-book.schema";
@@ -133,6 +133,18 @@ export type UserBookFilter = {
   tropes?: string[];
   // Finished in this year, or with no finish date.
   finishedIn?: FinishedYear;
+  // Any of these lengths, by pages, or by the AI's guess for a book with none unless
+  // `onlyPages`. "none" is a book with no page count.
+  lengths?: BookLength[];
+  onlyPages?: boolean;
+  // Any edition in one of these languages. "none" is a book with no known language.
+  languages?: string[];
+};
+
+// A book's languages, by edition, as the shelf's filter lists them.
+export type LanguageRow = {
+  book: { language: string | null };
+  editions: readonly { language: string | null; book: { language: string | null } }[];
 };
 
 // A book's finished reads, as the shelf's filter by year needs them.
@@ -235,6 +247,9 @@ export type UserBookFilters = {
   tropes?: string[];
   // Finished in this year, or with no finish date.
   year?: FinishedYear;
+  lengths?: BookLength[];
+  onlyPages?: boolean;
+  languages?: string[];
   sort?: ShelfSort;
   take?: number;
   // The id of the last row of the previous page.

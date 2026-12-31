@@ -1,10 +1,11 @@
 // The shelf page's filters, which live in the URL. Pure and shared with client
 // components. Input is untrusted, so anything unknown falls back to no filter.
-import { BookFormat, ReadingStatus } from "@/generated/prisma/enums";
+import { BookFormat, LengthCategory, ReadingStatus } from "@/generated/prisma/enums";
+import { LANGUAGE_NAMES } from "@/server/books/language.rules";
 import { toDateValues } from "./partial-date.rules";
 import { canTransition, LIST_NAMES, startsNewRead } from "./status.rules";
 import type { ReadingState } from "@/types/library.type";
-import type { FinishedYear, PageSize, ShelfFilters, ShelfParams, ShelfSort } from "@/types/shelf.type";
+import type { BookLength, FinishedYear, PageSize, ShelfFilters, ShelfParams, ShelfSort } from "@/types/shelf.type";
 
 const MAX_SEARCH_LENGTH = 200;
 const MAX_TOPICS = 10;
@@ -26,6 +27,15 @@ export const OWNED_SHELF = { slug: "owned", label: "Owned" } as const;
 
 // The shelf tabs, in order: the five lists, then Owned.
 export const SHELF_TABS: readonly { slug: string; label: string }[] = [...SHELVES, OWNED_SHELF];
+
+// The lengths to filter by, shortest first, then the books with no page count.
+export const BOOK_LENGTHS: readonly BookLength[] = [
+  LengthCategory.NOVELLA,
+  LengthCategory.SHORT,
+  LengthCategory.MEDIUM,
+  LengthCategory.LONG,
+  "none",
+];
 
 // The shelves a book's "Mark as" menu offers: only moves the status rules allow.
 export const moveTargets = (book: ReadingState) =>
@@ -143,6 +153,7 @@ export function parseShelfFilters(params: ShelfParams): ShelfFilters {
   const search = String(list(params.q)[0] ?? "").trim().slice(0, MAX_SEARCH_LENGTH);
   const page = Number(list(params.page)[0]);
   const year = parseYear(list(params.year)[0], shelf.status);
+  const lengths = list(params.length);
   return {
     shelf: shelf.slug,
     status: shelf.status,
@@ -151,6 +162,9 @@ export function parseShelfFilters(params: ShelfParams): ShelfFilters {
     genres: topics(params.genre),
     tropes: topics(params.trope),
     ...(year && { year }),
+    lengths: BOOK_LENGTHS.filter((length) => lengths.includes(length)),
+    ...(list(params.pages)[0] === "only" && { onlyPages: true }),
+    languages: topics(params.lang).filter((code) => code === "none" || LANGUAGE_NAMES.has(code)),
     search,
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
     perPage: parsePageSize(list(params.per)[0]),
@@ -178,8 +192,8 @@ export function moveDateValues(
 
 // Whether anything narrows the shelf, so an empty result is "no match" rather
 // than an empty shelf.
-export const hasFilters = ({ search, formats, genres, tropes, year }: ShelfFilters) =>
-  Boolean(search) || Boolean(year) || formats.length > 0 || genres.length > 0 || tropes.length > 0;
+export const hasFilters = ({ search, formats, genres, tropes, year, lengths, languages }: ShelfFilters) =>
+  Boolean(search) || Boolean(year) || [formats, genres, tropes, lengths, languages].some((ticked) => ticked.length > 0);
 
 // The shelf's address: only the shelf is in the URL, so a reload starts clear
 // of search, filters, order and page (they live in BooksContext).
@@ -194,17 +208,23 @@ export function shelfHref({
   genres = [],
   tropes = [],
   year,
+  lengths = [],
+  onlyPages,
+  languages = [],
   search,
   perPage,
   sort,
   page = 1,
 }: Pick<ShelfFilters, "shelf" | "formats" | "search"> &
-  Partial<Pick<ShelfFilters, "genres" | "tropes" | "year" | "perPage" | "sort">> & { page?: number }) {
+  Partial<Pick<ShelfFilters, "genres" | "tropes" | "year" | "lengths" | "onlyPages" | "languages" | "perPage" | "sort">> & { page?: number }) {
   const query = new URLSearchParams({ shelf });
   for (const format of formats) query.append("format", format);
   for (const genre of genres) query.append("genre", genre);
   for (const trope of tropes) query.append("trope", trope);
   if (year) query.set("year", String(year));
+  for (const length of lengths) query.append("length", length);
+  if (onlyPages) query.set("pages", "only");
+  for (const language of languages) query.append("lang", language);
   if (search) query.set("q", search);
   if (perPage) query.set("per", String(perPage));
   if (sort && sort !== defaultSortFor(statusOf(shelf))) query.set("sort", sort);
