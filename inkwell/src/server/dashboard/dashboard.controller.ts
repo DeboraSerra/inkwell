@@ -8,7 +8,6 @@ import type { SaveSectionResult } from "@/types/dashboard.type";
 import type { LoadYearResult } from "@/types/stats.type";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { createElement } from "react";
 import * as dashboardService from "./dashboard.service";
 import { EXTENSION_GUIDE_COOKIE } from "./extension-guide.rules";
@@ -26,13 +25,6 @@ export async function hideExtensionGuide(): Promise<void> {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
   });
-}
-
-// Brings the guide back, from settings, and opens the dashboard to show it.
-export async function showExtensionGuide(): Promise<void> {
-  await requireUser();
-  (await cookies()).delete(EXTENSION_GUIDE_COOKIE);
-  redirect("/");
 }
 
 // The dashboard's sections for another year, rendered here: the year is never in

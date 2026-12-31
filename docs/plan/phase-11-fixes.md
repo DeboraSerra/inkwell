@@ -34,7 +34,7 @@
 | F15 | No matrix until two months have a book | ✅ built (2026-12-31) |
 | F16 | Close the notebook in one click | ✅ built (2026-12-31) |
 | F17 | Books by month: bars as long as their covers | ✅ built (2026-12-31) |
-| F18 | The extension's guide in the settings | question 27 |
+| F18 | The extension's guide in the settings | ✅ built (2026-12-31), question 27 open |
 | F19 | Merge two books by hand | questions 28 to 31 |
 | F20 | 12 random tropes on a trope card | question 32 |
 | F21 | Author challenge | questions 33 and 34 |
@@ -425,7 +425,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F18 — The extension's guide in the settings
 
-⏳ Not started. Asked by the user on 2026-12-31. **Started by the user:** the change to `settings/Tokens.tsx` is in the git stash "settings token page". The step starts by applying it (with the user's OK) and builds on it.
+✅ Built (2026-12-31). Asked by the user on 2026-12-31. **Started by the user:** the change to `settings/Tokens.tsx` was in the git stash "settings token page". The step starts by applying it (with the user's OK) and builds on it.
 
 **In the stash:** the dashboard's `ExtensionGuide` above the token form, in place of the sentence about the extension.
 
@@ -433,6 +433,14 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 2. **On the dashboard** the guide stays as it is, with its X and the link in the settings that brings it back.
 3. **Tests:** `Tokens.test.tsx` expects no list when there are no tokens, but the guide's steps are one, and its mock has no `hideExtensionGuide`. Also the guide with and without a store address, its headings' order, and axe.
 4. **Done when:** the extension can be installed and connected from the settings alone, also after hiding the dashboard's guide.
+
+**Outcome (F18)**
+
+- The user applied the stash. The guide is always in the settings, **with no X** (asked by the user), whether or not the dashboard's is hidden. The dashboard's keeps its X.
+- **The link that brought the dashboard's guide back is gone** (asked by the user, 2026-12-31, instead of point 2), and the toast says the guide is still in the settings.
+- There, "Create a token" isn't a link but points to the form below, the store address is used once there is one, and its title is an h3, under "API tokens".
+- `ExtensionGuide.tsx` moved to `components/common/`, being on two pages (`isInSettings`).
+- The tab is still called "Extension tokens" (question 27).
 
 ## F19 — Merge two books by hand
 

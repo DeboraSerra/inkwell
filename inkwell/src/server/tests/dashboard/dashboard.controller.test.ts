@@ -2,10 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
 import { UnauthorizedError, ValidationError } from "@/server/errors";
 
-const jar = vi.hoisted(() => ({ set: vi.fn(), delete: vi.fn() }));
+const jar = vi.hoisted(() => ({ set: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => jar }));
-const redirect = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ redirect }));
 const revalidatePath = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ revalidatePath }));
 const service = vi.hoisted(() => ({ getShownSections: vi.fn(), setSectionShown: vi.fn() }));
@@ -15,7 +13,7 @@ vi.mock("@/server/auth/auth.guard");
 vi.mock("@/components/pages/dashboard/YearSections", () => ({ YearSections: () => null }));
 vi.mock("@/server/stats/stats.service", () => ({ getDashboardYears: vi.fn(async () => [2026, 2025]) }));
 
-const { hideExtensionGuide, loadDashboardYear, setSectionShown, showExtensionGuide } = await import("@/server/dashboard/dashboard.controller");
+const { hideExtensionGuide, loadDashboardYear, setSectionShown } = await import("@/server/dashboard/dashboard.controller");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -32,14 +30,6 @@ describe("hideExtensionGuide", () => {
     vi.mocked(requireUser).mockRejectedValue(new UnauthorizedError());
     await expect(hideExtensionGuide()).rejects.toThrow(UnauthorizedError);
     expect(jar.set).not.toHaveBeenCalled();
-  });
-});
-
-describe("showExtensionGuide", () => {
-  it("forgets the choice and opens the dashboard", async () => {
-    await showExtensionGuide();
-    expect(jar.delete).toHaveBeenCalledWith("extensionGuide");
-    expect(redirect).toHaveBeenCalledWith("/");
   });
 });
 

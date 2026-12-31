@@ -113,7 +113,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F15 built (2026-12-31): a year's notebook has the book matrix only once two months have a book of the month.
 - ✅ F16 built (2026-12-31): an X above the notebook closes it from any page (`journal/CloseNotebook.tsx`).
 - ✅ F17 built (2026-12-31): the dashboard's books by month have their covers the same distance apart in every month, at the end of the bar.
-- ⏭️ Next: the fixes from F18 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F18 built (2026-12-31): the extension's guide is always in the settings too (`common/ExtensionGuide.tsx`).
+- ⏭️ Next: the fixes from F19 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Tokens } from "@/components/pages/settings/Tokens";
@@ -10,20 +10,17 @@ import { expectAccessible } from "../../a11y";
 vi.mock("@/server/auth/auth.controller", () => ({ revokeApiToken: vi.fn() }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/auth/auth.service", () => ({ listApiTokens: vi.fn() }));
-vi.mock("@/server/dashboard/dashboard.controller", () => ({ showExtensionGuide: vi.fn() }));
-const guideCookie = vi.hoisted(() => ({ value: undefined as string | undefined }));
-vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => (guideCookie.value === undefined ? undefined : { value: guideCookie.value }) }),
-}));
+vi.mock("@/server/dashboard/dashboard.controller", () => ({ hideExtensionGuide: vi.fn() }));
 vi.mock("@/components/pages/settings/CreateTokenForm", () => ({ default: () => <p>Create form</p> }));
 
 // A Server Component: awaited, then rendered.
 const show = async () => render(await Tokens());
+// After the guide's steps.
+const tokenList = () => screen.getAllByRole("list")[1];
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
-  guideCookie.value = undefined;
 });
 
 describe("Tokens", () => {
@@ -34,7 +31,7 @@ describe("Tokens", () => {
     ]);
     await show();
     expect(listApiTokens).toHaveBeenCalledWith("user-1");
-    const items = screen.getAllByRole("listitem").map((item) => item.textContent);
+    const items = within(tokenList()).getAllByRole("listitem").map((item) => item.textContent);
     expect(items[0]).toContain("Laptop");
     expect(items[0]).toContain("ink_abcdef… · created Nov 1, 2026 · last used Nov 20, 2026");
     expect(items[1]).toContain("never used");
@@ -55,16 +52,23 @@ describe("Tokens", () => {
   it("shows no list without tokens", async () => {
     vi.mocked(listApiTokens).mockResolvedValue([]);
     await show();
-    expect(screen.queryByRole("list")).toBeNull();
+    // Only the guide's steps.
+    expect(screen.getAllByRole("list")).toHaveLength(1);
   });
 
-  it("offers the dashboard's extension guide back only once it's hidden", async () => {
+  it("has the extension's guide, with no way to hide it", async () => {
     vi.mocked(listApiTokens).mockResolvedValue([]);
-    const { unmount } = await show();
-    expect(screen.queryByRole("button", { name: "Show the extension guide on the dashboard" })).toBeNull();
-    unmount();
-    guideCookie.value = "hidden";
     await show();
-    expect(screen.getByRole("button", { name: "Show the extension guide on the dashboard" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Import your Kindle library" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Hide the extension guide" })).toBeNull();
+    await expectAccessible();
+  });
+
+  it("links to the store once there is one", async () => {
+    vi.mocked(listApiTokens).mockResolvedValue([]);
+    vi.stubEnv("NEXT_PUBLIC_EXTENSION_URL", "https://chromewebstore.google.com/detail/x");
+    await show();
+    vi.unstubAllEnvs();
+    expect(screen.getByRole("link", { name: "Install the extension" }).getAttribute("href")).toBe("https://chromewebstore.google.com/detail/x");
   });
 });

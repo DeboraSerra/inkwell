@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ExtensionGuide } from "@/components/pages/dashboard/ExtensionGuide";
+import { ExtensionGuide } from "@/components/common/ExtensionGuide";
 import { toast } from "@/components/ui/toast";
 import { hideExtensionGuide } from "@/server/dashboard/dashboard.controller";
-import { expectAccessible } from "../../a11y";
+import { expectAccessible } from "../a11y";
 
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 vi.mock("@/server/dashboard/dashboard.controller", () => ({ hideExtensionGuide: vi.fn() }));
@@ -33,10 +33,18 @@ describe("ExtensionGuide", () => {
     expect(screen.queryByText(/Load unpacked/)).toBeNull();
   });
 
-  it("hides itself, saying where to bring it back", async () => {
+  it("hides itself, saying where it still is", async () => {
     render(<ExtensionGuide />);
     await userEvent.click(screen.getByRole("button", { name: "Hide the extension guide" }));
     expect(hideExtensionGuide).toHaveBeenCalled();
-    await waitFor(() => expect(toast.add).toHaveBeenCalledWith({ description: expect.stringContaining("Settings") }));
+    await waitFor(() => expect(toast.add).toHaveBeenCalledWith({ description: "Guide hidden. You can still find it in Settings → Extension tokens." }));
+  });
+
+  it("can't be hidden in the settings, where the token is made on the same page", async () => {
+    render(<ExtensionGuide isInSettings />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Create a token" })).toBeNull();
+    expect(screen.getByText(/^Create a token below and paste it/)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Import your Kindle library" })).toBeTruthy();
   });
 });

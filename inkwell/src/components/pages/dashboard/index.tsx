@@ -1,3 +1,4 @@
+import { ExtensionGuide } from "@/components/common/ExtensionGuide";
 import { dashboardLayout } from "@/lib/dashboard-layout";
 import { requireUser } from "@/server/auth/auth.guard";
 import {
@@ -11,7 +12,6 @@ import { getDashboardYears } from "@/server/stats/stats.service";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { CurrentlyReading, ReadingNowSkeleton } from "./CurrentlyReading";
-import { ExtensionGuide } from "./ExtensionGuide";
 import { YearSections } from "./YearSections";
 import { YearView } from "./YearView";
 
