@@ -1,0 +1,25 @@
+import { TALL_NIGHT, WIDE_NIGHT } from "@/lib/night-scenes";
+import { getImageProps } from "next/image";
+import { Night } from "./Night";
+
+const shared = { alt: "A library at night: wooden bookcases, and the moon in an arched window", loading: "eager", fetchPriority: "high" } as const;
+
+// The library of the public home page (F32a), with nothing on its shelves yet. It always
+// fills the window, and what doesn't fit is below, or past both sides on a computer. A
+// tall window has a room of its own, with the shelves under the window.
+export const Library = () => {
+  const wide = getImageProps({ ...shared, src: "/assets/library/night.jpg", width: 2400, height: 1500, sizes: "max(100vw, 160svh)" }).props;
+  const tall = getImageProps({ ...shared, src: "/assets/library/night-tall.jpg", width: 1170, height: 2532, sizes: "100vw" }).props;
+  return (
+    <div className='flex justify-center overflow-x-clip'>
+      <div className='relative w-[max(100%,160svh)] shrink-0 [@media(max-aspect-ratio:4/5)]:w-full'>
+        <picture>
+          <source media='(max-aspect-ratio: 4/5)' srcSet={tall.srcSet} sizes={tall.sizes} width={tall.width} height={tall.height} />
+          <img {...wide} alt={shared.alt} className='h-auto w-full' />
+        </picture>
+        <Night scene={WIDE_NIGHT} className='[@media(max-aspect-ratio:4/5)]:hidden' />
+        <Night scene={TALL_NIGHT} className='hidden [@media(max-aspect-ratio:4/5)]:block' />
+      </div>
+    </div>
+  );
+};

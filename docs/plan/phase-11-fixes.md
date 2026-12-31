@@ -48,7 +48,7 @@
 | F29 | Booktris | ✅ built (2026-12-31) |
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | ✅ built (2026-12-31) |
-| F32 | A public home page (last) | questions 44 to 46 |
+| F32 | A public home page (last), the shelves first | F32a ✅ built (2026-12-31); then questions 52 to 54 |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -719,20 +719,53 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F32 — A public home page
 
-⏳ Not started. Asked by the user on 2026-12-31, as the last of the fixes: a home page anyone can open, with the public books and an example of the journal.
+🚧 F32a built. Asked by the user on 2026-12-31, as the last of the fixes: a home page anyone can open, with the public books and an example of the journal.
 
-**Now:** `/` is the dashboard, and `proxy.ts` sends anyone not signed in to `/login`. Only `/login`, `/privacy` and shared wishlists are public.
+A first version was built and removed the same day, at the user's request. What was wrong with it:
 
-1. **Where:** `/` for those not signed in; signed in, `/` stays the dashboard. The dashboard's layout requires a reader, so the home page needs a route of its own that the proxy shows at `/`. A cookie that has expired must not make the two send each other round in circles.
-2. **What it says:** what Inkwell is, the public books, the journal example, and "Sign in".
-3. **The public books** (question 44) only ever come from the shared catalog (`ownerId` null), never a private document, nor who has a book, how many do, or their status. They're chosen or cached, so a visit costs no lookup. **A document saved as shared** by an older import would show here, so `prisma/claim-shared-docs.ts` is checked first.
-4. **The journal example** is the real notebook's components, with made-up data in the repository: never a real reader's, and nothing in it saves. Its pages turn.
-5. **Security:** this page's service takes no `userId` and returns only the fields shown. Requests are limited, as on the public wishlist.
-6. **Search engines and sharing:** a title, a description and an image, in place of today's "Inkwell" alone.
-7. **Then** `/privacy` and the public pages listed in `AGENTS.md` are updated.
-8. **Last,** so the example shows the notebook as it is after the other steps.
-9. **Tests:** signed out, signed in and with an expired cookie; no private book or reader's details in the page; the example at 320px, with the keyboard, reduced motion and axe, in `e2e/`.
-10. **Done when:** someone with no account can see what Inkwell is, turn the example's pages, and sign in.
+- It looked like random shelves in the middle of the page, not lifelike.
+- The pages inside an opened book were bigger than its cover.
+- An opened book was ugly and empty, and not inviting at all.
+- There were no journals.
+
+**Decided by the user (2026-12-31):**
+
+- **A library at night,** and more lifelike than the first version. A clicked book slides out of its shelf and opens.
+- **The shelves come first.** What fills them is decided after.
+- **Visual examples before building.**
+- **Anyone can create an account from it** (question 46).
+
+**Steps,** one at a time:
+
+| Step | What | Status |
+|---|---|---|
+| F32a | **The shelves:** the room and its empty bookcase, on a computer and on a phone. Examples first, then the page with the one picked | ✅ built (2026-12-31) |
+| F32b | **What fills them:** decided with the user, on the finished shelves (questions 52 to 54). Nothing is built | After F32a |
+| F32c | **Filling them:** the books and the journals in their places, still closed | After F32b |
+| F32d | **Opening a book:** how it leaves the shelf, and what's inside it | After F32c |
+| F32e | **Opening a journal:** the real notebook's pages, with made-up data | After F32c |
+| F32f | **Going public:** "Create an account" beside "Sign in", search engines and sharing, `/privacy`, `AGENTS.md` and the browser tests | Last |
+
+**F32a, outcome (2026-12-31):**
+
+- **The room,** picked by the user from four drawn examples: the moonlit window, with the shelves in the walnut of another example. A computer has the window between bookcases, with 16 shelves; a phone has 2 shelves under the moon, and all of it fits on the screen (the user, after trying 4).
+- It's shown at `/` to anyone not signed in, from now on (asked by the user), with only a "Sign in" button. `proxy.ts` rewrites `/` to `/welcome` when there's no session cookie; with an expired one, `/` still goes to `/login`.
+- **It moves** (asked by the user): clouds drift behind the window's bars, three stars twinkle, and the phone room's candles flicker (`welcome/Night.tsx`, placed by `lib/night-scenes.ts`). Still with reduced motion. For everyone else there's no way to pause it, which WCAG 2.2.2 may ask for: to settle in F32f.
+- **Signing out goes to `/`,** so to the library (asked by the user).
+- The rooms are two pictures (`public/assets/library/night.jpg` and `night-tall.jpg`; a changed picture needs a new name, or the old one stays cached), drawn for this page by a small ray tracer that isn't in the repository. Seen straight from the front, so every shelf is a rectangle that books can be placed on in F32c.
+- `components/pages/welcome/Library.tsx` fills the window with the picture at any size.
+
+**From before, to confirm in F32b:** 30 books of the shared catalog, picked at random; the journals on the top shelf, "since this is the charm"; and in them the most fun pages, playing their animations: the mosaic with the goal reached, Booktris full, the matrix with a winner, a bingo completed.
+
+**Rules, whatever fills the shelves:**
+
+1. **Where:** `/` for those not signed in; signed in, `/` stays the dashboard, whose layout requires a reader. So the home page needs a route of its own that the proxy shows at `/`. An expired cookie must not send anyone round in circles.
+2. **Public books** only come from the shared catalog (`ownerId` null): never a private document, one an older import saved as shared (`prisma/claim-shared-docs.ts`), who has a book, how many do, or their status.
+3. **Journals** use the real notebook's components with made-up data in the repository: never a real reader's, and nothing in them saves.
+4. **Security:** the page's service takes no `userId` and returns only what's shown. Visits are cached or limited, so they can't load the database.
+5. **An opened book's pages** are smaller than its cover, and never look empty when little is known about the book.
+6. **Tests:** signed out, signed in and with an expired cookie; no private book or reader's details; 320px, the keyboard, reduced motion and axe.
+7. **Done when** someone with no account can see what Inkwell is, open a book and a journal, and sign in or create an account.
 
 ## Open questions
 
@@ -779,14 +812,17 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 41. **F28:** is it the percentage of an earlier day in the streak log (recommended, and how it's written here), today's in the progress form, or one with decimals, which the form refuses now? **Partly answered on 2026-12-31:** any past day in the streak log, typed the way the book is tracked. For a position past the next day's or under the day before's, the user said "update the current day to the new position", so point 3's refusal no longer holds. Still to ask: whether the other days move too.
 42. **F29:** a picture of the year that builds itself (recommended), or a game to play, with pieces to move and turn? In the journal, or on a page of its own? **Answered on 2026-12-31: it builds itself, in the journal, see F29.**
 43. **F30:** "1–8 of 71" (recommended), or "Books 1 to 8", without the total? **Answered on 2026-12-31: "1–8 of 71".**
-44. **F32:** what are "the public books": some of the catalog's covers chosen by the user (recommended, since today's catalog is mostly the user's own library), all of the catalog with a search, or a reader's shelves they choose to make public?
-45. **F32:** is the journal example a few chosen spreads (recommended), or the whole notebook?
-46. **F32:** can anyone create an account from it, or is it only to look at for now?
+44. **F32:** replaced by question 52.
+45. **F32:** replaced by question 53.
+46. **F32:** can anyone create an account from it, or is it only to look at for now? **Answered on 2026-12-31: anyone can.**
 47. **F31:** does "Starts with “The”" also take "O", "A", "Os" and "As"? "A" can't be told from the English one, so "A Court of Thorns and Roses" would fit too. Recommended: only "O", "Os" and "As", or a prompt of its own.
 48. **F31:** is an article skipped in every title (recommended, simple, with a few English ones such as "As I Lay Dying" under the wrong letter), or only when the title has another sign of being Portuguese, such as an accent or "de"?
 49. **F33:** are the books of all the shelves added together, Wishlist and DNF included (recommended, and how it's written here), or must an author have more than two on the same shelf? **Answered on 2026-12-31, once built: neither: only the books finished in the year.**
 50. **F33:** what does a past year's notebook show, since the shelves are only known as they are today: no author tracker (recommended), or the same one as this year's? **Answered on 2026-12-31, once built: its own, by that year's reads.**
 51. **F33:** does a drawer's number count every book on the shelves (recommended), or only those already read? **Answered on 2026-12-31, once built: those finished in the year.**
+52. **F32b:** are the books 30 random ones of the shared catalog, as first thought, or only those with a synopsis (128 of the 1,410 in the local catalog), so an opened one has something to say? Is erotica left out, since anyone can open the page?
+53. **F32b:** is there a journal for each fun page, or one notebook with all of them? Are they still on the top shelf?
+54. **F32b:** what else is on the shelves besides books and journals, if anything?
 
 ### Answered (2026-12-28)
 

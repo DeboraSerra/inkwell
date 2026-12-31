@@ -488,6 +488,57 @@
   z-index: 60;
 }
 
+/* The night on the public home page (F32a): its clouds, stars and candles. */
+@theme {
+  --animate-drift: drift 150s linear infinite;
+  --animate-twinkle: twinkle 3s ease-in-out infinite;
+  --animate-flicker: flicker 2s ease-in-out infinite;
+  --animate-candle-glow: candle-glow 2.3s ease-in-out infinite;
+
+  @keyframes drift {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes twinkle {
+    50% {
+      opacity: 0.15;
+      transform: scale(0.6);
+    }
+  }
+
+  @keyframes flicker {
+    18% {
+      transform: scale(0.94, 1.06) skewX(-2deg);
+    }
+    34% {
+      transform: scale(1.05, 0.9) skewX(3deg);
+    }
+    52% {
+      transform: scale(0.96, 1.1) skewX(1deg);
+    }
+    71% {
+      transform: scale(1.04, 0.94) skewX(-4deg);
+    }
+  }
+
+  @keyframes candle-glow {
+    22% {
+      opacity: 0.82;
+    }
+    41% {
+      opacity: 1;
+    }
+    58% {
+      opacity: 0.7;
+    }
+    80% {
+      opacity: 0.92;
+    }
+  }
+}
+
 /* A book's square popping up on the mosaic (11f5). */
 @theme {
   --animate-square-pop: square-pop 0.4s ease-out both;

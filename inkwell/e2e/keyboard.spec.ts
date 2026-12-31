@@ -8,7 +8,7 @@ import { expectNoSidewaysScroll, tabThrough } from "./page-checks";
 // VoiceOver and browser zoom stay manual (docs/plan/phase-8-accessibility-tests.md).
 
 const PAGES = ["/", "/books/shelves?shelf=tbr", "/books/new", "/librarian", "/journal", "/settings"];
-const PUBLIC_PAGES = ["/login", "/privacy"];
+const PUBLIC_PAGES = ["/", "/login", "/privacy"];
 
 const openShelf = async (page: Page) => {
   await page.goto("/books/shelves?shelf=tbr");
