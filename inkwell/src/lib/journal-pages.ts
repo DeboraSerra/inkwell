@@ -94,6 +94,9 @@ const NOT_IMAGES = new Set(["challenges", "statistics"]);
 export const imagePages = (pages: readonly JournalPage[]) =>
   pages.filter(({ section, number }) => !section || number > 1 || !NOT_IMAGES.has(section.slug));
 
+// Whether an address is in a year's notebook.
+export const isInYear = (year: number, pathname: string) => `${pathname}/`.startsWith(`${journalPath(year)}/`);
+
 // Whether an address is a page's section, on any of its pages.
 export const isPageOpen = ({ section, path }: JournalPage, pathname: string) =>
   pathname === path || (section !== null && pathname.startsWith(`${path}/`));

@@ -106,7 +106,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F8 built (2026-12-31): replacing a book with another edition, or keeping several, from "Editions" on its page. Supabase needs its migration before the next deploy.
 - ✅ F9 built (2026-12-31): the shelf's filters by length (by pages, or the AI's guess unless "Only by page count" is on) and by language (any edition). `prisma/backfill-languages.ts` asks the AI for the languages of books already in the catalog; the user runs it.
 - ✅ F10 built (2026-12-31): the journal's pages saved as images, drawn in the browser by a hidden copy of the notebook (`app/journal-images/[year]`, `lib/page-image.ts`, `components/pages/journal/images/`).
-- ⏭️ Next: the fixes from F11 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F11 built (2026-12-31): one year open at a time in the sidebar's journal (`layout/Sidebar/JournalYears.tsx`).
+- ⏭️ Next: the fixes from F12 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

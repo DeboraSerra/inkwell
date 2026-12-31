@@ -9,7 +9,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { BookPlus, Glasses, SquareLibrary } from "lucide-react";
-import { JournalYear } from "./JournalYear";
+import { JournalYears } from "./JournalYears";
 import { SidebarLink } from "./SidebarLink";
 
 const bookShelfList = [
@@ -60,11 +60,7 @@ export const Content = ({
       <SidebarGroup>
         <SidebarGroupLabel>Journals</SidebarGroupLabel>
         <SidebarGroupContent>
-          <SidebarMenu aria-label='Journals'>
-            {journals.map((journal) => (
-              <JournalYear key={journal.year} journal={journal} />
-            ))}
-          </SidebarMenu>
+          <JournalYears journals={journals} />
         </SidebarGroupContent>
       </SidebarGroup>
     </SidebarContent>

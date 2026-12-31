@@ -48,8 +48,8 @@ describe("notebook.service", () => {
 
     it("leaves out of a past year what it never used, and nothing of this one", async () => {
       await expect(listJournals("user-1", now)).resolves.toEqual([
-        { year: 2024, hidden: ["tbr", "series", "reading-tracker", "challenges", "matrix", "graveyard"] },
         { year: 2026, hidden: [] },
+        { year: 2024, hidden: ["tbr", "series", "reading-tracker", "challenges", "matrix", "graveyard"] },
       ]);
       expect(getMonthFavorites).not.toHaveBeenCalled();
       expect(listTbrYears).toHaveBeenCalledWith("user-1", [2024]);
@@ -64,7 +64,7 @@ describe("notebook.service", () => {
       vi.mocked(listMonthPickYears).mockResolvedValue([2024]);
       vi.mocked(getMonthFavorites).mockResolvedValue(picks(2));
       vi.mocked(listGraveYears).mockResolvedValue([2024]);
-      expect((await listJournals("user-1", now))[0].hidden).toEqual([]);
+      expect((await listJournals("user-1", now)).at(-1)).toEqual({ year: 2024, hidden: [] });
     });
 
     it("has a matrix only with two books of the month that still count", async () => {

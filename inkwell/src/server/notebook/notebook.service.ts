@@ -46,9 +46,9 @@ export async function describeJournals(userId: string, years: number[], now = ne
   });
 }
 
-// The reader's notebooks for the sidebar, oldest first.
+// The reader's notebooks for the sidebar, most recent first.
 export async function listJournals(userId: string, now = new Date()): Promise<JournalInfo[]> {
-  return describeJournals(userId, await getJournalYears(userId, now), now);
+  return describeJournals(userId, (await getJournalYears(userId, now)).toReversed(), now);
 }
 
 // The reader's own message on a year's cover, or null for the ready-made one.

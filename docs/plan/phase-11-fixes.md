@@ -27,7 +27,7 @@
 | F8 | Replace a book with another edition, or keep several | ✅ built (2026-12-31), not yet checked in a browser |
 | F9 | Filter by book length and language | ✅ built (2026-12-31), not yet checked in a browser |
 | F10 | Save the journal's pages as images | ✅ built (2026-12-31) |
-| F11 | One year open at a time in the sidebar | none |
+| F11 | One year open at a time in the sidebar | ✅ built (2026-12-31) |
 | F12 | No matrix message on the book of the month | questions 18 and 19 |
 | F13 | Rows of 5 or 10 squares on the mosaic | questions 20 and 21 |
 | F14 | The format's icon on the reading list | question 22 |
@@ -297,7 +297,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F11 — One year open at a time in the sidebar
 
-⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: when a year's sections are opened in the sidebar's journal, the other years close.
+✅ Built (2026-12-31). Asked by the user on 2026-12-29, for the next round of fixes: when a year's sections are opened in the sidebar's journal, the other years close.
 
 **Now:** each year keeps its own open state (`layout/Sidebar/JournalYear.tsx`), so several can be open at once.
 
@@ -306,6 +306,13 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 3. **The focus** stays on the year that was pressed, also when a longer list above it closes.
 4. **Tests:** opening a second year, closing the open one, moving to another year's notebook, the phone's menu, the keyboard and axe.
 5. **Done when:** no more than one year is ever open.
+
+**Outcome (F11)**
+
+- The most recent year is first and the oldest last (asked by the user, 2026-12-31; `notebook.service.listJournals`).
+- The open year is kept by `layout/Sidebar/JournalYears.tsx`; `JournalYear.tsx` only shows it.
+- Pages turned in the same notebook leave the list as the reader left it, and so does leaving the journal.
+- The pressed year stays where it is on the screen when a longer list above it folds (`use-steady-scroll.ts`), measured in Chrome and in Safari's engine.
 
 ## F12 — No matrix message on the book of the month
 
