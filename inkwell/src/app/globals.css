@@ -488,6 +488,38 @@
   z-index: 60;
 }
 
+/* The cloths the public home page's books are bound in (F32c), each with its stamped
+   text's, all at least 4.5:1. */
+:root {
+  --cloth-0: #5c1f22;
+  --cloth-text-0: #f0d9a0;
+  --cloth-1: #1f3a55;
+  --cloth-text-1: #eed9a6;
+  --cloth-2: #2a4430;
+  --cloth-text-2: #efdca8;
+  --cloth-3: #6e4c12;
+  --cloth-text-3: #fbeec6;
+  --cloth-4: #432d4d;
+  --cloth-text-4: #efd9b8;
+  --cloth-5: #574f3c;
+  --cloth-text-5: #f7ebca;
+  --cloth-6: #6b3a1c;
+  --cloth-text-6: #f6e2b4;
+  --cloth-7: #1d4246;
+  --cloth-text-7: #ecdcae;
+  --cloth-8: #241c1a;
+  --cloth-text-8: #dcb565;
+}
+
+/* Rounded across, and lit from above. A lying one is the same, turned. */
+@utility cloth-spine {
+  background: linear-gradient(90deg, #0009, #fff1 24%, #fff2 38%, transparent 62%, #0008), linear-gradient(#ffc27a1f, #0000 30%, #0005), var(--cloth);
+}
+
+@utility cloth-lying {
+  background: linear-gradient(#0003, #fff2 26%, transparent 60%, #0008), linear-gradient(90deg, #0005, transparent 8% 92%, #0005), var(--cloth);
+}
+
 /* The night on the public home page (F32a): its clouds, stars and candles. */
 @theme {
   --animate-drift: drift 150s linear infinite;

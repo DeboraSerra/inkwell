@@ -741,7 +741,7 @@ A first version was built and removed the same day, at the user's request. What 
 |---|---|---|
 | F32a | **The shelves:** the room and its empty bookcase, on a computer and on a phone. Examples first, then the page with the one picked | ✅ built (2026-12-31) |
 | F32b | **What fills them:** decided with the user, on the finished shelves (questions 52 to 54). Nothing is built | ✅ decided (2026-12-31) |
-| F32c | **Filling them:** the books and objects on the shelves, and the journal on the seat or the windowsill, still closed | 🚧 The objects are in (2026-12-31); next, the books, then the journal |
+| F32c | **Filling them:** the books and objects on the shelves, and the journal on the seat or the windowsill, still closed | 🚧 The objects and the books are in (2026-12-31); next, the journal |
 | F32d | **Opening a book:** how it leaves the shelf, and what's inside it | After F32c |
 | F32e | **Opening the journal:** the real notebook, turning between its fun pages, with made-up data | After F32c |
 | F32f | **Going public:** "Create an account" beside "Sign in", search engines and sharing, `/privacy`, `AGENTS.md` and the browser tests | Last |
@@ -757,11 +757,11 @@ A first version was built and removed the same day, at the user's request. What 
 
 **F32b, decided by the user (2026-12-31):**
 
-- **The books:** 30 of the shared catalog, picked at random, only among those with a synopsis, a cover, an author and a genre: 125 of the 1,410 in the local catalog. Supabase's weren't counted.
+- **The books:** 30 (56 since F32c) of the shared catalog, picked at random, only among those with a synopsis, a cover, an author and a genre: 125 of the 1,410 in the local catalog. Supabase's weren't counted.
 - **No erotica:** none with that genre, or with words like erotic, smut or BDSM in the title or tags. Steamy romances can show.
 - **Objects between the books,** such as a globe, a plant, an hourglass and an ink bottle. Some books stand, some lean and some are stacked. All of them open.
 - **One journal,** not on the top shelf any more: it lies on the window seat on a computer, and on the windowsill, between the candles, on a phone. It has all the fun pages, playing their animations: the mosaic with the goal reached, Booktris full, the matrix with a winner, a bingo completed.
-- **To settle in F32c:** a phone's 2 shelves hold about 24 books with no objects, so it shows fewer than 30.
+- **On a phone,** 14 of the 30 fit on its 2 shelves.
 
 **F32c, the objects (2026-12-31):**
 
@@ -769,6 +769,14 @@ A first version was built and removed the same day, at the user's request. What 
 - **On a computer:** a globe, an hourglass, an ink bottle with a quill, a porcelain jar, a clock and an aloe, one to a shelf, with a trailing plant whose vines hang over the shelf below. The last of the 8 whole shelves has none, for books only. A jar and another trailing plant are on the shelves cut off at the sides.
 - **On a phone:** only a globe, on the right of the top shelf, and an ink bottle, on the left of the bottom one. The user had the aloe and the hourglass taken out.
 - The books go around them, and must not cover the vines.
+
+**F32c, the books (2026-12-31):**
+
+- **56 books on a computer and 14 on a phone,** standing, leaning, lying, and four (one on a phone) with their covers facing out. First 30, until the user asked for the 6 empty shelves cut off at the sides to be filled too; narrower windows show fewer of those. They're elements over the picture (`welcome/Books.tsx`), closed, and don't do anything until F32d.
+- **Where each one goes** is worked out in `lib/bookshelves.ts`, from the free part of each shelf, measured on the drawing. Thicker with more pages. Cloth colors are for each book's place, and titles are sized to fit their spine; the longest are cut.
+- **Picked by** `books/public-books.service.ts`, never the same title twice. There are 40 picks, each made again at most once an hour, and a visit gets one of them.
+- **Typewriter lettering** on the spines (asked by the user), turned with a rotation: Safari writes vertical text across the spine when it's also cut to two lines.
+- A cover facing out isn't one of Google's when there's another, as Google has a "no image available" picture that can't be told from a cover.
 
 **Rules, whatever fills the shelves:**
 
