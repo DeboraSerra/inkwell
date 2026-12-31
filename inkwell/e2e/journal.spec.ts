@@ -360,6 +360,23 @@ test.describe("journal", () => {
     await page.getByRole("button", { name: "Next: Contents" }).click();
     await expectLanded(page, "Contents");
   });
+
+  test("draws the open page and saves it as an image", async ({ page }) => {
+    test.slow();
+    // Downloaded on the phone too, where the test can't answer the sharing sheet.
+    await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
+    await open(page, `/journal/${THIS_YEAR}/graveyard`);
+    await page.getByRole("button", { name: "Save pages as images" }).click();
+    const dialog = page.getByRole("dialog", { name: "Save pages as images" });
+    await expect(dialog.getByRole("button", { name: "DNF graveyard", pressed: true }).locator("img")).toBeVisible({ timeout: 30_000 });
+    await expect(dialog.getByText("Every page is ready")).toBeVisible({ timeout: 60_000 });
+    await expect(dialog.getByText("couldn’t be drawn")).toHaveCount(0);
+    await expectAccessible(page);
+    const download = page.waitForEvent("download");
+    await dialog.getByRole("button", { name: "Save 1 image" }).click();
+    expect((await download).suggestedFilename()).toBe(`inkwell-${THIS_YEAR}-graveyard-post.png`);
+    await expect(dialog).toHaveCount(0);
+  });
 });
 
 test.describe("journal of a new reader", () => {

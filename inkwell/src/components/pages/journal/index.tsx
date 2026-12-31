@@ -1,19 +1,11 @@
-import { linesByPage, nearbyPages } from "@/lib/journal-pages";
+import { imagePages, linesByPage, nearbyPages } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
 import { GRAVES_PER_PAGE } from "@/server/graveyard/graveyard.rules";
 import { READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
 import { isPastYear } from "@/server/notebook/notebook.rules";
 import { seriesPages } from "@/server/series/series.rules";
 import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
-import type { Challenge, TropeGenre } from "@/types/challenges.type";
-import type { MonthFavorite } from "@/types/favorites.type";
-import type { Grave } from "@/types/graveyard.type";
-import type { ListedRead } from "@/types/reading-list.type";
-import type { JournalPage, TrackerDay } from "@/types/journal.type";
-import type { Matrix, YearFavorite } from "@/types/matrix.type";
-import type { TrackedSeries } from "@/types/series.type";
-import type { AddedYear, FinishedYear, Mosaic, ThenVsNow as Comparison, YearNumbers, YearRecords } from "@/types/stats.type";
-import type { TbrYears } from "@/types/tbr.type";
+import type { JournalData, JournalPage } from "@/types/journal.type";
 import { BackToList } from "./BackToList";
 import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
 import { BingoChallenge } from "./challenges/bingo/BingoChallenge";
@@ -23,6 +15,8 @@ import { Contents } from "./Contents";
 import { MonthFavorites } from "./favorites/MonthFavorites";
 import { Graveyard } from "./graveyard/Graveyard";
 import { ReadingList } from "./reading-list/ReadingList";
+import { ImagePage } from "./images/ImagePage";
+import { PageDrawer } from "./images/PageDrawer";
 import { MatrixPage } from "./matrix/MatrixPage";
 import { MosaicKey } from "./mosaic/MosaicKey";
 import { MosaicPage } from "./mosaic/MosaicPage";
@@ -38,20 +32,22 @@ import { TbrTracker } from "./tbr/TbrTracker";
 
 const CHALLENGE_PAGES = { ALPHABET: AlphabetChallenge, TROPES: TropesChallenge, BINGO: BingoChallenge };
 
-// What's written on a page.
+// What's written on a page. `isReadOnly` leaves out what changes it.
 const PageContent = ({
   year,
   pages,
   page,
+  isWide,
+  isReadOnly = false,
   tbr,
-  series,
-  unfinishedSeries,
+  series = [],
+  unfinishedSeries = 0,
   readingDays,
-  dailyGoal,
-  yearGoal,
+  dailyGoal = null,
+  yearGoal = null,
   mosaic,
   challenges,
-  tropeGenres,
+  tropeGenres = [],
   favorites,
   matrix,
   finishedYears,
@@ -62,33 +58,8 @@ const PageContent = ({
   yearFavorites = [],
   graves = [],
   readingList = [],
-  isWide,
-}: Readonly<{
-  year: number;
-  pages: JournalPage[];
-  page: JournalPage;
-  tbr?: TbrYears;
-  series: TrackedSeries[];
-  unfinishedSeries: number;
-  readingDays?: TrackerDay[];
-  dailyGoal: number | null;
-  yearGoal: number | null;
-  mosaic?: Mosaic;
-  challenges?: Challenge[];
-  tropeGenres: TropeGenre[];
-  favorites?: MonthFavorite[];
-  matrix?: Matrix;
-  finishedYears?: FinishedYear[];
-  yearNumbers?: YearNumbers;
-  addedYears?: AddedYear[];
-  yearRecords?: YearRecords;
-  thenVsNow?: Comparison;
-  yearFavorites?: YearFavorite[];
-  graves?: Grave[];
-  readingList?: ListedRead[];
-  isWide: boolean;
-}>) => {
-  const isPast = isPastYear(year);
+}: Readonly<{ year: number; pages: JournalPage[]; page: JournalPage; isWide: boolean; isReadOnly?: boolean } & JournalData>) => {
+  const isPast = isReadOnly || isPastYear(year);
   if (!page.section) return <Contents pages={pages} />;
   if (page.section.slug === "tbr" && tbr) {
     return <TbrTracker tbr={tbr[TBR_VIEWS[page.number - 1]]} />;
@@ -167,57 +138,9 @@ export const Journal = ({
   year,
   pages,
   path,
-  coverMessage,
-  tbr,
-  series = [],
-  unfinishedSeries = 0,
-  readingDays,
-  dailyGoal = null,
-  yearGoal = null,
-  mosaic,
-  challenges,
-  tropeGenres = [],
-  favorites,
-  matrix,
-  finishedYears,
-  yearNumbers,
-  addedYears,
-  yearRecords,
-  thenVsNow,
-  yearFavorites = [],
-  graves = [],
-  readingList = [],
   isWide = false,
-}: Readonly<{
-  year: number;
-  pages: JournalPage[];
-  path: string;
-  coverMessage?: string | null;
-  tbr?: TbrYears;
-  series?: TrackedSeries[];
-  // The year before's, which an empty tracker offers to take.
-  unfinishedSeries?: number;
-  readingDays?: TrackerDay[];
-  // A percentage, when the year has one.
-  dailyGoal?: number | null;
-  // In books, when the year has one.
-  yearGoal?: number | null;
-  mosaic?: Mosaic;
-  challenges?: Challenge[];
-  // Those a tropes card can be of.
-  tropeGenres?: TropeGenre[];
-  favorites?: MonthFavorite[];
-  matrix?: Matrix;
-  finishedYears?: FinishedYear[];
-  yearNumbers?: YearNumbers;
-  addedYears?: AddedYear[];
-  yearRecords?: YearRecords;
-  thenVsNow?: Comparison;
-  yearFavorites?: YearFavorite[];
-  graves?: Grave[];
-  readingList?: ListedRead[];
-  isWide?: boolean;
-}>) => {
+  ...data
+}: Readonly<{ year: number; pages: JournalPage[]; path: string; isWide?: boolean } & JournalData>) => {
   const nearby = nearbyPages(pages, path);
   const inside = pages.filter(
     (page) => !page.isCover && (!page.section || nearby.includes(page)),
@@ -225,37 +148,28 @@ export const Journal = ({
   const contents = Object.fromEntries(
     inside.map((page) => [
       page.path,
-      <PageContent
-        key={page.path}
-        year={year}
-        pages={pages}
-        page={page}
-        tbr={tbr}
-        series={series}
-        unfinishedSeries={unfinishedSeries}
-        readingDays={readingDays}
-        dailyGoal={dailyGoal}
-        yearGoal={yearGoal}
-        mosaic={mosaic}
-        challenges={challenges}
-        tropeGenres={tropeGenres}
-        favorites={favorites}
-        matrix={matrix}
-        finishedYears={finishedYears}
-        yearNumbers={yearNumbers}
-        addedYears={addedYears}
-        yearRecords={yearRecords}
-        thenVsNow={thenVsNow}
-        yearFavorites={yearFavorites}
-        graves={graves}
-        readingList={readingList}
-        isWide={isWide}
-      />,
+      <PageContent key={page.path} year={year} pages={pages} page={page} isWide={isWide} {...data} />,
     ]),
   );
   return (
     <OpenedNotebook
-      notebook={{ year, pages, path, contents, coverMessage, isWide }}
+      notebook={{ year, pages, path, contents, coverMessage: data.coverMessage, isWide }}
     />
   );
 };
+
+// Every page of a year's notebook that can be saved as an image (F10), one under the other,
+// as a notebook with one page has them.
+export const JournalImages = ({
+  year,
+  pages,
+  ...data
+}: Readonly<{ year: number; pages: JournalPage[] } & JournalData>) => (
+  <PageDrawer>
+    {imagePages(pages).map((page) => (
+      <ImagePage key={page.path} year={year} page={page} coverMessage={data.coverMessage}>
+        {!page.isCover && <PageContent year={year} pages={pages} page={page} isWide={false} isReadOnly {...data} />}
+      </ImagePage>
+    ))}
+  </PageDrawer>
+);

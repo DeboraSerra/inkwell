@@ -88,6 +88,12 @@ export const shownNumber = (page: JournalPage) => continuedNumber(page) ?? page.
 // What those it's numbered with are together, such as "Trope challenges".
 export const groupTitle = ({ section, number }: JournalPage) => section?.moreTitles?.[number - 2];
 
+// Those that can be saved as images (F10): all but a list to pick a challenge from and
+// the statistics' own contents.
+const NOT_IMAGES = new Set(["challenges", "statistics"]);
+export const imagePages = (pages: readonly JournalPage[]) =>
+  pages.filter(({ section, number }) => !section || number > 1 || !NOT_IMAGES.has(section.slug));
+
 // Whether an address is a page's section, on any of its pages.
 export const isPageOpen = ({ section, path }: JournalPage, pathname: string) =>
   pathname === path || (section !== null && pathname.startsWith(`${path}/`));

@@ -26,7 +26,7 @@
 |---|---|---|
 | F8 | Replace a book with another edition, or keep several | ✅ built (2026-12-31), not yet checked in a browser |
 | F9 | Filter by book length and language | ✅ built (2026-12-31), not yet checked in a browser |
-| F10 | Export the journal's spreads as images | questions 15 to 17 |
+| F10 | Save the journal's pages as images | ✅ built (2026-12-31) |
 | F11 | One year open at a time in the sidebar | none |
 | F12 | No matrix message on the book of the month | questions 18 and 19 |
 | F13 | Rows of 5 or 10 squares on the mosaic | questions 20 and 21 |
@@ -259,9 +259,9 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 **To do:** run `npx tsx --conditions=react-server prisma/backfill-languages.ts` from `inkwell/`, first with `--dry-run`, on the local database and, when deploying, on Supabase. It makes paid calls to the Claude API. Until then, almost every book is under "No language". Documents that were already enriched keep no language unless their reader sets one.
 
-## F10 — Export the journal's spreads as images
+## F10 — Save the journal's pages as images
 
-⏳ Not started. Asked by the user on 2026-12-28, for the next round of fixes: a spread of the notebook can be saved as an image.
+✅ Built (2026-12-31). The user tried it on real pages; checked in a browser with invented books. Asked by the user on 2026-12-28, for the next round of fixes: a spread of the notebook can be saved as an image.
 
 1. **Where:** a button on the open notebook, for what is open. Its name says which page it saves.
 2. **The image** is the paper and what's on it, without the app around it, the arrows or anything open over it. It's the same size and sharpness from a phone and a laptop.
@@ -271,6 +271,29 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 6. **Privacy:** the image is made for the reader only, and nothing is uploaded. If that changes, `/privacy` says so.
 7. **Tests:** each section, a past year, an empty page, covers that can't be loaded, a failed export saying so, the keyboard and axe.
 8. **Done when:** every spread can be saved from a phone and a laptop, and looks as it does in the notebook.
+
+**Decided by the user (2026-12-31)**
+
+- Each image is one page, never a spread.
+- A dialog shows a miniature of each page. The reader picks the ones to save, with no checkbox shown.
+- They're for social media, so there are two shapes: a post (1080 × 1350) and a story (1080 × 1920).
+- `modern-screenshot` 4.7.0 draws them in the browser, and Amazon covers may come through the app's image optimizer.
+
+**Outcome (F10)**
+
+- "Save pages as images" is the button beside the links under the notebook (`journal/images/ImagesDialog.tsx`). The open page is drawn first and starts picked, and "Pick all" takes the whole year.
+- **A hidden copy of the notebook** (`app/journal-images/[year]`, in a frame of one size) has every page of the year as a notebook with one page shows it, so a phone and a laptop give the same images. It draws each page (`lib/page-image.ts`) and hands it to the dialog, and the miniatures are those images. What a page needs is read by `journal/[year]/read-journal.ts`, which the notebook's own page uses too.
+- **Left out:** the page to pick a challenge from, the statistics' own contents, every button that edits something, and the alphabet's switch between covers and titles. Pages are read-only and animations are over (`NotebookPageState` "image").
+- **Covers:** the optimizer fetches Amazon's only for these images; the rest of the app still loads them directly. One that can't be read has its title instead.
+- The page is drawn as the open notebook looks on a phone, with the cover's border around it and the page before peeking out on the left (asked by the user; `NotebookBoard.tsx`, which the notebook uses too), on the app's dark blue (`lib/share-image.ts`). A phone opens its own sharing sheet; a computer downloads a file for each page, eight at a time, since Chrome drops what's over ten in a moment.
+- "Then vs now" now grows with the notebook, in the journal too: on a big page it left a third empty (reported by the user).
+- The stones' texture moved to `public/assets/stone.svg`: written in the CSS, it came out black in the images.
+- The bands on the "Books by month" spines are one gradient now (`--spine-bands`): with a background for each, the image lost their size and one hid the year's color (reported by the user).
+- **Safari** (reported by the user on the phone): it misplaced the shadows of an enlarged page, so the page is laid out at double size instead, and turned them upside down on a canvas, so there it's drawn through a bitmap (`lib/page-shadows.ts` finds out by trying; Chrome doesn't let such a canvas be saved). Each page is drawn again at most 10 times, for pictures Safari leaves out at first.
+- The reading tracker's lines each belong to one square now, in the journal too: Safari painted half over those between two.
+- Nothing is uploaded or saved on the server.
+- The trial drew the graveyard, the reading list and Amazon covers right, in under a second each.
+- **The reading list's stars are still made up** until 11.2h, also in its image.
 
 ## F11 — One year open at a time in the sidebar
 
@@ -547,7 +570,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 14. **F9:** a book with no pages can have a length guessed by the AI. Is it under "No pages" (recommended, since it shows which books still need their pages), or under its guessed length? **Answered on 2026-12-31: both, with a switch, see F9.**
 15. **F10:** one image for the two pages of a spread, or one for each page (recommended: the spread on a laptop, the page on a phone, as they're seen)?
 16. **F10:** only what is open (recommended to start with), or also the whole year at once?
-17. **F10:** what are they for: keeping, printing, or sharing, such as on Instagram, which would want its own shapes? Until the reviews are built, the reading list's image would have made-up stars.
+17. **F10:** what are they for: keeping, printing, or sharing, such as on Instagram, which would want its own shapes? Until the reviews are built, the reading list's image would have made-up stars. **15 to 17 were answered on 2026-12-31, see F10.**
 18. **F12:** does the line stay when it says "Book of the year:" and its title, without the link (recommended, since only the ribbon would say it otherwise), or go too?
 19. **F12:** does the warning when changing a month's book stay (recommended, since that change sets aside choices already made), or go too?
 20. **F13:** what decides between 5 and 10: the screen (recommended: 5 on a phone, 10 on a laptop), the reader's choice, or one of them everywhere?

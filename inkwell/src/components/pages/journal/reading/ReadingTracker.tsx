@@ -52,7 +52,8 @@ const SHADES = [
 ];
 
 const pad = (value: number) => String(value).padStart(2, "0");
-const BOX = "border border-foreground p-0";
+// A line belongs to one square alone: Safari paints a shared one half over.
+const BOX = "border-r border-b border-foreground p-0";
 
 // On a day that reached the daily goal (11e2): a small gold dot in its corner,
 // in whole pixels, or it's drawn oval.
@@ -177,7 +178,7 @@ export const ReadingTracker = ({
         role={days.length > 0 ? "grid" : undefined}
         aria-label={`Days read in ${year}`}
         onKeyDown={move}
-        className='h-[calc(var(--square)*32)] w-[calc(var(--square)*13)] shrink-0 table-fixed border-collapse text-center text-xs leading-none @max-xs:w-[calc(var(--square)*12)] @4xl:text-sm @4xl:leading-none'
+        className='h-[calc(var(--square)*32)] w-[calc(var(--square)*13)] shrink-0 table-fixed border-separate border-spacing-0 border-t border-l border-foreground text-center text-xs leading-none @max-xs:w-[calc(var(--square)*12)] @4xl:text-sm @4xl:leading-none'
       >
         <thead>
           <tr className='h-(--square)'>

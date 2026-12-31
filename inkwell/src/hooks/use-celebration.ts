@@ -11,7 +11,7 @@ export function useCelebration(hasAnimation: boolean, place: RefObject<HTMLEleme
   const [phase, setPhase] = useState<CelebrationPhase>("waiting");
 
   useEffect(() => {
-    if (!hasAnimation || page === "turning") return;
+    if (!hasAnimation || page === "turning" || page === "image") return;
     // The page beside the opened one is only drawn where two fit.
     const isDrawn = (page === "shown" || page === "beside") && (place.current?.checkVisibility?.() ?? true);
     const start = prefersStill() ? "done" : "playing";
@@ -29,5 +29,5 @@ export function useCelebration(hasAnimation: boolean, place: RefObject<HTMLEleme
     return () => clearTimeout(timer);
   }, [phase, hasAnimation, round]);
 
-  return hasAnimation ? phase : "done";
+  return hasAnimation && page !== "image" ? phase : "done";
 }

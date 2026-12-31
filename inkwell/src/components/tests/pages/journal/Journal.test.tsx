@@ -3,6 +3,7 @@ import { renderToString } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import JournalHome from "@/app/(app)/journal/page";
 import JournalPage, { generateMetadata } from "@/app/(app)/journal/[year]/[[...page]]/page";
+import JournalImagesPage from "@/app/journal-images/[year]/page";
 import NotebookLayout from "@/app/(app)/journal/[year]/layout";
 import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
 import { getGraves } from "@/server/graveyard/graveyard.service";
@@ -469,5 +470,36 @@ describe("the journal", () => {
     await expect(JournalHome()).rejects.toThrow(`redirect /journal/${currentYear()}`);
     vi.mocked(requireUser).mockRejectedValue(new Error("sign in"));
     await expect(JournalHome()).rejects.toThrow("sign in");
+  });
+});
+
+describe("the pages to save as images", () => {
+  const showImages = async (year: string) => render(await JournalImagesPage({ params: Promise.resolve({ year }) }));
+  const names = () => [...document.querySelectorAll<HTMLElement>("[data-image]")].map(({ dataset }) => dataset.name);
+
+  it("has every page of the year but the lists, counted for one page", async () => {
+    vi.mocked(isNotebookWide).mockResolvedValue(true);
+    vi.mocked(getTrackedSeries).mockResolvedValue(Array.from({ length: 8 }, (_, index) => ({ id: `${index}`, name: `Series ${index}`, bookCount: 3, books: [] })));
+    await showImages("2026");
+    expect(requireUser).toHaveBeenCalled();
+    expect(names().slice(0, 3)).toEqual(["Cover", "Contents", "TBR tracker"]);
+    // The notebook's cover is around each page but the cover itself.
+    expect([...document.querySelectorAll("[data-image]")].filter((it) => !it.querySelector(".bg-big-stone-800")).map((it) => it.getAttribute("data-name"))).toEqual(["Cover"]);
+    expect(names()).toContain("Series tracker, page 2");
+    expect(names()).toContain("Books by month");
+    expect(names()).not.toContain("Reading challenges");
+    expect(names()).not.toContain("Reading statistics");
+  });
+
+  it("has nothing to add or edit on them, except buttons left out of the image", async () => {
+    vi.mocked(getTrackedSeries).mockResolvedValue([{ id: "1", name: "Dune", bookCount: 3, books: [] }]);
+    await showImages("2026");
+    expect(screen.queryByRole("button", { name: "Edit Dune" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a series" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit cover" }).dataset.slot).toBe("button");
+  });
+
+  it("is only of the reader's own years", async () => {
+    await expect(showImages("1999")).rejects.toThrow("not found");
   });
 });

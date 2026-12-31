@@ -26,7 +26,7 @@ export const FlatShelf = ({
             }}
             className={cn(
               "@container flex max-w-21 min-w-0 flex-1 items-center justify-center rounded-xs transition-opacity motion-reduce:transition-none",
-              "bg-[linear-gradient(var(--band),var(--band)),linear-gradient(var(--band),var(--band))] bg-size-[1.5px_100%] bg-position-[2px_0,calc(100%-2px)_0] bg-no-repeat",
+              "bg-[linear-gradient(to_right,var(--spine-bands))]",
               lit !== null && lit !== year && "opacity-40",
             )}
           >

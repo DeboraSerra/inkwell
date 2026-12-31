@@ -2,7 +2,7 @@
 
 import { PageStateProvider } from "@/components/contexts/PageStateContext";
 import { usePageTurn } from "@/hooks/use-page-turn";
-import { continuedNumber, openPage, shownNumber } from "@/lib/journal-pages";
+import { openPage } from "@/lib/journal-pages";
 import type {
   JournalPage,
   NotebookSheet,
@@ -12,10 +12,11 @@ import { cn } from "cn";
 import { type MouseEvent, type ReactNode, useState } from "react";
 import { Corner } from "./Corner";
 import { Cover } from "./Cover";
+import { ImagesDialog } from "./images/ImagesDialog";
 import { Leaf } from "./Leaf";
+import { NotebookBoard } from "./NotebookBoard";
+import { NotebookPage } from "./NotebookPage";
 import { PageLinks } from "./PageLinks";
-import { PageYear } from "./PageYear";
-import { Paper } from "./Paper";
 
 // A year's notebook: its cover, alone, or two pages side by side where there's
 // room for them (56rem), the contents beside the inside of the cover, and only the opened one where there isn't (11a3). CSS
@@ -76,46 +77,15 @@ export const Notebook = ({
   const paper = ({ page, isLeft }: NotebookSheet): ReactNode => {
     if (page?.isCover)
       return <Cover year={year} message={coverMessage} formPlace={formPlace} />;
-    // On one page the spine is always on the left.
-    const corners = cn(
-      "min-h-0 min-w-0 rounded-l-none",
-      isLeft && "@4xl:rounded-l-sm @4xl:rounded-r-none",
-    );
     return (
-      <div className='relative grid min-w-0'>
-        {page ? (
-          <Paper
-            title={
-              continuedNumber(page) ? (page.section?.title ?? page.title) : page.title
-            }
-            pageNumber={shownNumber(page)}
-            heading={page.path === current.path ? "h1" : "h2"}
-            className={corners}
-            year={year}
-            isLeft={isLeft}
-            isHighlighted={page.section?.isHighlighted}
-          >
-            {contents[page.path]}
-          </Paper>
-        ) : (
-          <div
-            className={cn(
-              "relative notebook paper rounded-sm shadow-md",
-              corners,
-            )}
-          >
-            <PageYear year={year} isLeft={isLeft} />
-          </div>
-        )}
-        {/* The shade by the spine is the page's own, so it turns and bends with it. */}
-        <div
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-y-0 left-0 w-8 bg-linear-to-r from-merino-900/30 to-transparent",
-            isLeft && "@4xl:right-0 @4xl:left-auto @4xl:bg-linear-to-l",
-          )}
-        />
-      </div>
+      <NotebookPage
+        year={year}
+        page={page}
+        isLeft={isLeft}
+        heading={page?.path === current.path ? "h1" : "h2"}
+      >
+        {page && contents[page.path]}
+      </NotebookPage>
     );
   };
 
@@ -176,28 +146,14 @@ export const Notebook = ({
               aria-hidden
               className='invisible col-start-1 row-start-1 aspect-3/4 self-start'
             />
-            {/* The cover under the pages. On one page it's bound on the left, where
-                the page before peeks out. */}
+            {/* The cover under the pages. */}
             {hasLeftBoard && (
               <div
                 aria-hidden
                 className='absolute -inset-y-2 right-1/2 -left-2 -z-10 hidden rounded-l-xl bg-big-stone-800 @4xl:block'
               />
             )}
-            {!isClosed && (
-              <>
-                <div
-                  aria-hidden
-                  className='absolute -inset-2 -z-10 rounded-r-xl bg-big-stone-800 @4xl:left-1/2'
-                />
-                <div
-                  aria-hidden
-                  className='notebook paper absolute inset-y-0 -left-2 -z-10 w-2 @4xl:hidden'
-                >
-                  <div className='absolute inset-0 bg-linear-to-l from-merino-900/30 to-merino-900/10' />
-                </div>
-              </>
-            )}
+            {!isClosed && <NotebookBoard />}
             {sheets.map(cell)}
             {turn && <Leaf key={turn.id} handle={leaf} turn={turn} />}
             {/* The same elements during a turn, or the finger pulling one would lose it. */}
@@ -220,16 +176,24 @@ export const Notebook = ({
           </div>
         </div>
         <div ref={setFormPlace} className='empty:hidden' />
-        <div className='@4xl:hidden'>
-          <PageLinks current={current} previous={previous} next={next} onOpen={open} />
-        </div>
-        <div className='hidden @4xl:block'>
-          <PageLinks
-            current={current}
-            previous={besideSpread.previous}
-            next={besideSpread.next}
-            onOpen={open}
-          />
+        <div className='flex items-center gap-1'>
+          <div className='min-w-0 grow @4xl:hidden'>
+            <PageLinks
+              current={current}
+              previous={previous}
+              next={next}
+              onOpen={open}
+            />
+          </div>
+          <div className='hidden min-w-0 grow @4xl:block'>
+            <PageLinks
+              current={current}
+              previous={besideSpread.previous}
+              next={besideSpread.next}
+              onOpen={open}
+            />
+          </div>
+          <ImagesDialog year={year} path={current.path} />
         </div>
       </div>
     </div>

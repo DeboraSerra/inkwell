@@ -105,7 +105,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ Phase 11 closed on 2026-12-28 (`docs/plan/phase-11-journal.md`): the journal, a notebook for each year at `/journal/<year>`, with the browser tests in `e2e/journal.spec.ts`. The migrations and the first TBR count to run on Supabase when deploying are in its 11n3. The reading list's ratings are made up until 11.2h.
 - ✅ F8 built (2026-12-31): replacing a book with another edition, or keeping several, from "Editions" on its page. Supabase needs its migration before the next deploy.
 - ✅ F9 built (2026-12-31): the shelf's filters by length (by pages, or the AI's guess unless "Only by page count" is on) and by language (any edition). `prisma/backfill-languages.ts` asks the AI for the languages of books already in the catalog; the user runs it.
-- ⏭️ Next: the fixes from F10 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F10 built (2026-12-31): the journal's pages saved as images, drawn in the browser by a hidden copy of the notebook (`app/journal-images/[year]`, `lib/page-image.ts`, `components/pages/journal/images/`).
+- ⏭️ Next: the fixes from F11 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 
@@ -267,6 +268,7 @@ inkwell/src/
 - `embla-carousel-react` 8.6.0 (exact) is approved for the dashboard's books (Phase 9a1), through shadcn's `ui/carousel.tsx`.
 - `recharts` 3.11.3 (exact) is approved for charts (Phase 9b5), through shadcn's `ui/chart.tsx`. `npx shadcn add chart` would put 3.8.0 back and add an unused `card.tsx`.
 - `react-day-picker` 10.0.2 (exact) is approved for the date picker (Phase 8.2g), through shadcn's `ui/calendar.tsx`.
+- `modern-screenshot` 4.7.0 (exact) is approved for drawing the journal's pages as images (F10). It can't read an SVG with filters written inside the CSS: use a file. It also loses `background-size` when an element has several backgrounds: use one gradient. Check changes to it in Safari as well as Chrome: they draw pages differently.
 - `barcode-detector` (on `zxing-wasm`) is approved for barcode scanning (Phase 4d); load it only where the browser lacks `BarcodeDetector`.
 - **TypeScript 7** (2026-11-22) has no JS compiler API, so `oxc-parser` 0.156.0 (exact, dev-only, also pulled in by knip) is approved for tests that read source: `endpoints-auth.test.ts` parses with it.
 - Ask before adding significant dependencies, and pin to an exact or caret version of a release at least two weeks old.

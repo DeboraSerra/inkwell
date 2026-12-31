@@ -213,6 +213,9 @@
   --pencil: color-mix(in oklab, var(--color-abbey-600) 10%, var(--color-abbey-500));
   --shelf: var(--color-merino-700);
   --band: var(--color-anzac-200);
+  /* The two near the ends of a book's spine (11i1). For one gradient: with a background for
+     each, the page's image (lib/page-image.ts) loses their size and one covers the spine. */
+  --spine-bands: transparent 2px, var(--band) 2px 3.5px, transparent 3.5px calc(100% - 3.5px), var(--band) calc(100% - 3.5px) calc(100% - 2px), transparent calc(100% - 2px);
   /* The reading list's library card and its stamps (11k). */
   --card-paper: #fffaf0;
   --card-paper-aged: #f8eed6;
@@ -344,12 +347,13 @@
 }
 
 /* A gravestone (11j): speckled, stained, lit from its left and dark at its foot. Its color is the
-   background color, and its worn edges are a filter (graveyard/Graveyard.tsx). */
+   background color, and its worn edges are a filter (graveyard/Graveyard.tsx). The speckles are a
+   file, since written here they come out black in the page's image (lib/page-image.ts). */
 @utility stone {
   background-image:
     linear-gradient(to top, #1c2414b3, #1c241433 0.625rem, transparent 1rem),
     linear-gradient(100deg, #ffffff73, transparent 40%, #00000024),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .15 2.6 0 0 0 -1.2'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.03 .045' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .24 0 0 0 0 .22 3 0 0 0 -1.35'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23b)' opacity='.3'/%3E%3Crect width='220' height='220' filter='url(%23a)' opacity='.38'/%3E%3C/svg%3E");
+    url("/assets/stone.svg");
   box-shadow:
     inset 2px 2px 1px #ffffff8c,
     inset -3px -2px 3px #00000038,

@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
       // Google's cover links carry the volume id in the query string.
       { protocol: "https", hostname: "books.google.com", pathname: "/books/content" },
       { protocol: "https", hostname: "books.google.com", pathname: "/books/publisher/content" },
+      // Only for the journal's images (lib/page-image.ts), which can't be drawn with
+      // another site's covers. Elsewhere the reader's browser fetches these.
+      { protocol: "https", hostname: "m.media-amazon.com", pathname: "/images/I/**", search: "" },
     ],
   },
 };

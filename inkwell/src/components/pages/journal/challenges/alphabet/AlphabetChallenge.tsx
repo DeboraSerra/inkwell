@@ -44,7 +44,7 @@ export const AlphabetChallenge = ({
 
   return (
     <>
-      <div className='mb-1 flex items-center justify-center gap-2'>
+      <div data-not-in-image className='mb-1 flex items-center justify-center gap-2'>
         {/* Each word picks its own look, so clicking the one shown changes nothing. */}
         <Label
           htmlFor={`${id}-look`}
