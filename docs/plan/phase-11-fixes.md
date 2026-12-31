@@ -28,7 +28,7 @@
 | F9 | Filter by book length and language | ✅ built (2026-12-31), not yet checked in a browser |
 | F10 | Save the journal's pages as images | ✅ built (2026-12-31) |
 | F11 | One year open at a time in the sidebar | ✅ built (2026-12-31) |
-| F12 | No matrix message on the book of the month | questions 18 and 19 |
+| F12 | No matrix message on the book of the month | ✅ built (2026-12-31) |
 | F13 | Rows of 5 or 10 squares on the mosaic | questions 20 and 21 |
 | F14 | The format's icon on the reading list | question 22 |
 | F15 | No message on an empty matrix | question 23 |
@@ -316,7 +316,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F12 — No matrix message on the book of the month
 
-⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: the message about the matrix is removed from the book of the month's page.
+✅ Built (2026-12-31). Asked by the user on 2026-12-29, for the next round of fixes: the message about the matrix is removed from the book of the month's page.
 
 **Now:** a line on the page (`journal/favorites/YearBook.tsx`) links to the matrix and says "3 pairs left on the matrix", "See the matrix", or "Book of the year:" and its title once there's a winner. Changing a month's book that has choices on the matrix also warns that the matrix starts again for that month (`MonthChoice.tsx`).
 
@@ -324,6 +324,11 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 2. **The gold ribbon** on the book of the year stays, so the page still needs the matrix's winner.
 3. **Tests:** the page with pairs left, with none left, with a winner, and in a past year.
 4. **Done when:** the page no longer asks the reader to go to the matrix.
+
+**Outcome (F12)**, removed by the user:
+
+- The whole line is gone (`YearBook.tsx`), "Book of the year:" and its title too. The gold ribbon alone marks the winner, and a screen reader still hears "the book of the year" on its month.
+- The warning when changing a month's book that has choices on the matrix stays.
 
 ## F13 — Rows of 5 or 10 squares on the mosaic
 
@@ -578,8 +583,8 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 15. **F10:** one image for the two pages of a spread, or one for each page (recommended: the spread on a laptop, the page on a phone, as they're seen)?
 16. **F10:** only what is open (recommended to start with), or also the whole year at once?
 17. **F10:** what are they for: keeping, printing, or sharing, such as on Instagram, which would want its own shapes? Until the reviews are built, the reading list's image would have made-up stars. **15 to 17 were answered on 2026-12-31, see F10.**
-18. **F12:** does the line stay when it says "Book of the year:" and its title, without the link (recommended, since only the ribbon would say it otherwise), or go too?
-19. **F12:** does the warning when changing a month's book stay (recommended, since that change sets aside choices already made), or go too?
+18. **F12:** does the line stay when it says "Book of the year:" and its title, without the link (recommended, since only the ribbon would say it otherwise), or go too? **Answered by the user's change on 2026-12-31: the whole line goes.**
+19. **F12:** does the warning when changing a month's book stay (recommended, since that change sets aside choices already made), or go too? **Answered by the user's change on 2026-12-31: it stays.**
 20. **F13:** what decides between 5 and 10: the screen (recommended: 5 on a phone, 10 on a laptop), the reader's choice, or one of them everywhere?
 21. **F13:** 5 across fills a page every 35 books, with fireworks each time, and 10 across only at 140. Is that fine (recommended), or should the page have fewer rows of 10?
 22. **F14:** where does the icon go: beside the stars (recommended), before the title, or under the date's stamp?
