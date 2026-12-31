@@ -3,23 +3,11 @@ import type { ChallengeBook, ChallengeCard, ChallengeRead, ChallengeSquare, Genr
 import { isAuthorName, normalizeAuthorName } from "@/server/books/dedupe";
 import { fitsPrompt } from "./bingo.rules";
 import { pickSome } from "./pick.rules";
+import { titleLetter } from "./title-words.rules";
 
 // The rules of the reading challenges (Phase 11g). Pure functions with no I/O.
 
 const ALPHABET = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
-
-// The letter a title counts for: its first, without accents, skipping "The", "A"
-// and "An". Null for one starting with a number, or with a letter that isn't A to Z.
-export function titleLetter(title: string): string | null {
-  const plain = title
-    .normalize("NFKD")
-    .replaceAll(/\p{M}/gu, "")
-    .replace(/^[^\p{L}\p{N}]+/u, "")
-    .replace(/^(?:the|an?)\s+(?=\S)/i, "")
-    .replace(/^[^\p{L}\p{N}]+/u, "");
-  const letter = plain.charAt(0).toUpperCase();
-  return ALPHABET.includes(letter) ? letter : null;
-}
 
 // A new card's squares, asking for each of these in order.
 export const newSquares = (asks: readonly string[] = ALPHABET) => asks.map((one, index) => ({ place: index + 1, asks: one }));

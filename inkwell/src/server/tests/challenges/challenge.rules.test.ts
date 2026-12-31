@@ -1,28 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { AUTHORS_PER_CARD, cardTropes, countFillable, fillSquares, fits, genresOf, isDrawnCard, newAuthors, newSquares, titleLetter, tropeGenres } from "@/server/challenges/challenge.rules";
+import { AUTHORS_PER_CARD, cardTropes, countFillable, fillSquares, fits, genresOf, isDrawnCard, newAuthors, newSquares, tropeGenres } from "@/server/challenges/challenge.rules";
 import { pickSome } from "@/server/challenges/pick.rules";
 import type { ChallengeBook } from "@/types/challenges.type";
 import { bookWith } from "./book-with";
-
-describe("titleLetter", () => {
-  it.each([
-    ["Dune", "D"],
-    ["the Hobbit", "H"],
-    ["A Court of Thorns and Roses", "C"],
-    ["An Ember in the Ashes", "E"],
-    ["Anathem", "A"],
-    ["Theo", "T"],
-    ["A", "A"],
-    ["Élan", "E"],
-    ["“The Raven”", "R"],
-    ["The 'Salem Witch", "S"],
-    ["'Salem's Lot", "S"],
-    ["1984", null],
-    ["The 100", null],
-    ["Война и мир", null],
-    ["", null],
-  ])("%s counts for %s", (title, letter) => expect(titleLetter(title)).toBe(letter));
-});
 
 it("has a square for each letter of the alphabet", () => {
   const squares = newSquares();

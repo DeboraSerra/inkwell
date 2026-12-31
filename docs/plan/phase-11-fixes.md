@@ -47,7 +47,7 @@
 | F28 | Edit a percentage already saved | ⏸️ on hold (2026-12-31), question 41 partly answered |
 | F29 | Booktris | ✅ built (2026-12-31) |
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
-| F31 | Portuguese titles in the challenges | questions 47 and 48 |
+| F31 | Portuguese titles in the challenges | ✅ built (2026-12-31) |
 | F32 | A public home page (last) | questions 44 to 46 |
 
 ## F1 — Filter the Finished shelf by year
@@ -674,7 +674,7 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F31 — Portuguese titles in the challenges
 
-⏳ Not started. Asked by the user on 2026-12-31: the challenges match Portuguese titles as they do English ones, the bingo above all.
+✅ Built on 2026-12-31. Asked by the user on 2026-12-31: the challenges match Portuguese titles as they do English ones, the bingo above all.
 
 **Now:** everything read from a title is in English. So "O Amor nos Tempos do Cólera" isn't "Love in the title", and is under O in the alphabet instead of A.
 
@@ -687,6 +687,16 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 7. **Cards already started change,** since squares fill by themselves: a Portuguese book can fill an empty square, or move to another. Books the reader chose stay. No migration.
 8. **Tests:** each word list with accents, genders and plurals; a word inside another ("amora") not matching; each article; a title that is only an article; English titles as they were; and a card already started.
 9. **Done when:** a finished Portuguese book fills the same squares its English edition would, by its title's words and its first letter.
+
+**Decided by the user (2026-12-31):** "Starts with “The”" also takes "O", "Os" and "As" but not "A" (question 47), the alphabet skips articles in every title (question 48), and the number prompt knows every number in English too, not only up to thirteen.
+
+**Outcome:**
+
+- **What's read from a title** is in `challenges/title-words.rules.ts`, in both languages: the number, color, love, death and night prompts, "Starts with “The”", and the alphabet's letter. The other challenges don't read titles.
+- **Numbers** are a few patterns, not a list of each: number words are made of parts ("forty-two" is two words). No library was needed. Also left out, as they're other words more often: "quarto", "quarta", "quinta" and "sexta".
+- **"Rosa"** isn't a color, being the flower and a name too.
+- **Portuguese tags** (`challenges/portuguese-tags.rules.ts`) are put into the English ones the prompts ask for, so the prompts didn't change. They're few: the AI writes nearly all of its own in English.
+- **Known:** an English title such as "As I Lay Dying" counts for I, and fits "Starts with “The”".
 
 ## F33 — Author tracker in the journal
 

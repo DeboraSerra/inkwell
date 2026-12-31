@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BINGO_PROMPTS, bingoSquares, canStartBingo, dealPrompts, FREE_PLACE, fitsPrompt, isBingoCard, PROMPTS } from "@/server/challenges/bingo.rules";
 import genres from "../../../../assets/lists/genres";
 import type { ChallengeBook } from "@/types/challenges.type";
+import { IN_ENGLISH } from "@/server/challenges/portuguese-tags.rules";
 import { bookWith } from "./book-with";
 
 describe("the list of prompts", () => {
@@ -72,11 +73,26 @@ describe("fitsPrompt", () => {
     ["Read in three days", { read: { days: 4 } }, false],
     ["Read right away", { daysOwned: 30 }, true],
     ["Read right away", { daysOwned: 31 }, false],
+    // A Portuguese book fits what its English edition would (F31).
+    ["A number in the title", { title: "Os Sete Maridos de Evelyn Hugo" }, true],
+    ["Starts with “The”", { title: "O Alquimista" }, true],
+    ["A holiday story", { tags: ["Natal"] }, true],
+    ["Magic", { tags: ["bruxas"] }, true],
+    ["Magic", { tags: ["Realismo  Mágico"] }, true],
+    ["Dragons", { tags: ["dragões"] }, true],
+    ["Set in summer", { tags: ["natal"] }, false],
     ["Taken off the list", { genre: "Romance" }, false],
   ])("%s, for %o: %s", (asks, known, expected) => expect(fitsPrompt(asks, bookWith(known))).toBe(expected));
 });
 
 const TAGS = ["small town", "winter", "summer", "england", "sea", "holiday", "humor", "cozy mystery", "sleuth", "serial killer", "secrets", "twist", "magic", "vampires", "fairy tale", "gods", "royalty", "dystopian", "coming of age", "family", "friendship", "sports", "workplace", "second chance", "slow burn", "lgbtq", "dogs", "rivals", "fake dating", "forbidden love", "fated mates", "opposites attract", "roommates", "arranged marriage", "love triangle", "first love", "found family", "chosen one", "quest", "adventure", "dragons", "fae", "time travel", "aliens", "rebellion", "war", "survival", "spy", "fbi", "murder", "kidnapping", "revenge", "high school", "college", "single dad", "age gap", "billionaire", "new york", "paris", "scotland", "autumn", "cowboy", "library", "celebrity", "anthology", "brazil", "sequel", "book one"];
+
+it("puts each Portuguese tag into one that a prompt asks for", () => {
+  const unused = Object.values(IN_ENGLISH).filter((tag) => !PROMPTS.some((prompt) => prompt.fits(bookWith({ tags: [tag] })) && !prompt.fits(bookWith({}))));
+  expect(unused).toEqual([]);
+  // Written as they're looked up.
+  expect(Object.keys(IN_ENGLISH).filter((tag) => tag !== tag.normalize("NFKD").replaceAll(/\p{M}/gu, "").toLowerCase())).toEqual([]);
+});
 
 describe("dealing a card", () => {
   const random = (below: number) => Math.floor(Math.random() * below);
