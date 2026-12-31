@@ -7,6 +7,6 @@ import type { Db } from "@/types/server.type";
 export function listPublishedReads(userId: string, from: Date, to: Date, db: Db = prisma) {
   return db.readThrough.findMany({
     where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
-    select: { userBook: { select: { publisher: true, book: { select: { authors: true, publisher: true, guessedPublisher: true } } } } },
+    select: { userBook: { select: { id: true, coverUrl: true, publisher: true, book: { select: { title: true, coverUrl: true, authors: true, publisher: true, guessedPublisher: true } } } } },
   });
 }

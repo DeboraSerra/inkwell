@@ -1,6 +1,6 @@
 import type { ChallengeKind } from "@/generated/prisma/enums";
 import type { ChallengeBook, ChallengeCard, ChallengeRead, ChallengeSquare, GenreTropes, SquareChange, StoredSquare, TropeGenre } from "@/types/challenges.type";
-import { normalizeAuthorName } from "@/server/books/dedupe";
+import { isAuthorName, normalizeAuthorName } from "@/server/books/dedupe";
 import { fitsPrompt } from "./bingo.rules";
 import { pickSome } from "./pick.rules";
 
@@ -70,15 +70,12 @@ export function cardTropes(genre: string, tropes: readonly GenreTropes[], books:
 export const AUTHORS_PER_CARD = 10;
 export const GENRES_PER_CARD = 12;
 
-// Longer than any name: a whole list of authors scraped as one.
-const LONGEST_NAME = 80;
-
 // The authors of these books the reader knows none of, each once however it's written (F21).
 export function newAuthors(waiting: readonly string[], known: readonly string[]): string[] {
-  const seen = new Set(["", "unknown", ...known.map(normalizeAuthorName)]);
+  const seen = new Set(known.map(normalizeAuthorName));
   return waiting.filter((name) => {
     const key = normalizeAuthorName(name);
-    if (seen.has(key) || name.length > LONGEST_NAME) return false;
+    if (seen.has(key) || !isAuthorName(name)) return false;
     seen.add(key);
     return true;
   });

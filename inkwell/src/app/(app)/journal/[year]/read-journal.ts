@@ -11,6 +11,7 @@ import { getTrackerDays } from "@/server/journal/journal.service";
 import { getMatrix, getYearFavorites } from "@/server/matrix/matrix.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { describeJournals, getCoverMessage } from "@/server/notebook/notebook.service";
+import { getAuthors } from "@/server/authors/authors.service";
 import { getPublishers } from "@/server/publishers/publishers.service";
 import { readingListPageCount } from "@/server/reading-list/reading-list.rules";
 import { getReadingList } from "@/server/reading-list/reading-list.service";
@@ -104,6 +105,7 @@ export const readSections = async (
     thenVsNow,
     yearFavorites,
     readingList,
+    authors,
     publishers,
   ] = await Promise.all([
       // On every page, so the notebook closes at once from any of them (F16).
@@ -150,6 +152,9 @@ export const readSections = async (
       pages.some(({ section }) => section?.slug === "reading-list")
         ? getReadingList(userId, year)
         : undefined,
+      pages.some(({ section }) => section?.slug === "authors")
+        ? getAuthors(userId, year)
+        : undefined,
       pages.some(({ section }) => section?.slug === "publishers")
         ? getPublishers(userId, year)
         : undefined,
@@ -174,6 +179,7 @@ export const readSections = async (
     thenVsNow,
     yearFavorites,
     graves,
+    authors,
     publishers,
     readingList,
   };

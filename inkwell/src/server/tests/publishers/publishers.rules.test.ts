@@ -1,32 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { fillDrawers, groupByPublisher } from "@/server/publishers/publishers.rules";
+import { groupByPublisher } from "@/server/publishers/publishers.rules";
+
+const reads = (...publishers: (string | null)[]) => publishers.map((publisher, index) => ({ id: `b${index}`, title: `Book ${index}`, coverUrl: null, publisher }));
+const counts = (...publishers: (string | null)[]) => groupByPublisher(reads(...publishers)).map(({ name, count }) => [name, count]);
 
 describe("groupByPublisher", () => {
   it("joins spellings under the one most used, most read first, and those unknown last", () => {
-    const rows = groupByPublisher([null, null, null, null, "Rocco", "Penguin Publishing Group", "Penguin Books", "Penguin Books", "Avon Books"]);
-    expect(rows).toEqual([{ name: "Penguin Books", count: 3 }, { name: "Avon Books", count: 1 }, { name: "Rocco", count: 1 }, { name: null, count: 4 }]);
+    expect(counts(null, null, null, null, "Rocco", "Penguin Publishing Group", "Penguin Books", "Penguin Books", "Avon Books")).toEqual([["Penguin Books", 3], ["Avon Books", 1], ["Rocco", 1], [null, 4]]);
   });
 
   it("takes the shortest of spellings used as much", () => {
-    expect(groupByPublisher(["Bloomsbury Publishing", "Bloomsbury"])).toEqual([{ name: "Bloomsbury", count: 2 }]);
+    expect(counts("Bloomsbury Publishing", "Bloomsbury")).toEqual([["Bloomsbury", 2]]);
+  });
+
+  it("lists the books by title, a reread one once", () => {
+    const read = (id: string, title: string) => ({ id, title, coverUrl: null, publisher: "Tor" });
+    expect(groupByPublisher([read("b2", "Emma"), read("b1", "Dune"), read("b2", "Emma")])).toEqual([
+      { name: "Tor", count: 3, finished: [{ id: "b1", title: "Dune", coverUrl: null }, { id: "b2", title: "Emma", coverUrl: null, times: 2 }] },
+    ]);
   });
 
   it("is empty without books", () => {
     expect(groupByPublisher([])).toEqual([]);
-  });
-});
-
-describe("fillDrawers", () => {
-  const presses = (count: number) => Array.from({ length: count }, (_, index) => ({ name: `Press ${index}`, count: 1 }));
-  const none = { name: null, count: 9 };
-
-  it("gives each its own while they fit", () => {
-    expect(fillDrawers([])).toEqual({ shown: [], others: [] });
-    expect(fillDrawers([...presses(17), none])).toEqual({ shown: [...presses(17), none], others: [] });
-  });
-
-  it("leaves the last one for the others, losing none", () => {
-    expect(fillDrawers(presses(19))).toEqual({ shown: presses(17), others: presses(19).slice(17) });
-    expect(fillDrawers([...presses(18), none])).toEqual({ shown: [...presses(16), none], others: presses(18).slice(16) });
   });
 });

@@ -405,7 +405,7 @@ Defined by the user on 2026-12-27, with photos of their paper one: a square for 
 - **Done when:** the filled squares are the year's finished count.
 - **Outcome:** `mosaic/MosaicPage.tsx`, `stats.service.getMosaic` and `getFinishedCount`, `mosaic.rules.mosaicPageCount`. A page has 88 squares (8 by 11) at every width, so an address always has the same books. The section is in the deployed notebook from now on.
 - **The contents stand alone** (asked by the user, 2026-12-28): on two pages, they're on the right with the inside of the cover on their left. Every spread after them moved by one page, so the TBR tracker faces the Ebook TBR (`lib/journal-pages.openPage`).
-- **The key and the squares face each other** when the series take 1 or 3 pages. With 2 or 4 they're split (the other way around since F27, whose page is before them), chosen by the user over a blank page or a change of order.
+- **The key and the squares face each other** when the series take 1 or 3 pages. With 2 or 4 they're split, chosen by the user over a blank page or a change of order.
 - **A read known only by its year** has the year's first squares, since its date is kept as January 1, and no color for its month.
 - **Checked** in Chromium with made-up books at seven widths, and the cover's turn. ⏳ `npm run test:a11y` still to be run, with a new test for both pages.
 

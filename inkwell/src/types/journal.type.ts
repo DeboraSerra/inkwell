@@ -1,7 +1,7 @@
 import type { Challenge, TropeGenre } from "@/types/challenges.type";
 import type { MonthFavorite } from "@/types/favorites.type";
 import type { Grave } from "@/types/graveyard.type";
-import type { PublisherRow } from "@/types/publishers.type";
+import type { DrawerRow } from "@/types/drawers.type";
 import type { ListedRead } from "@/types/reading-list.type";
 import type { Matrix, YearFavorite } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
@@ -136,7 +136,8 @@ export type JournalData = {
   yearFavorites?: YearFavorite[];
   graves?: Grave[];
   readingList?: ListedRead[];
-  publishers?: PublisherRow[];
+  authors?: DrawerRow[];
+  publishers?: DrawerRow[];
 };
 
 // What an address brings: the page to open, and what's written on it and on

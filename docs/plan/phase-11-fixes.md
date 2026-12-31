@@ -43,11 +43,11 @@
 | F25 | Previous book challenge | ⏸️ after 11.2 |
 | F26 | Custom challenge | ✅ built (2026-12-31) |
 | F27 | Publisher tracker in the journal | ✅ built (2026-12-31) |
+| F33 | Author tracker in the journal | ✅ built (2026-12-31) |
 | F28 | Edit a percentage already saved | question 41 |
 | F29 | Booktris | question 42 |
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | questions 47 and 48 |
-| F33 | Author tracker in the journal | questions 49 to 51 |
 | F32 | A public home page (last) | questions 44 to 46 |
 
 ## F1 — Filter the Finished shelf by year
@@ -670,7 +670,7 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F33 — Author tracker in the journal
 
-⏳ Not started. Asked by the user on 2026-12-31: an author tracker that looks just like the publisher tracker, right before it.
+✅ Built on 2026-12-31. Asked by the user on 2026-12-31: an author tracker that looks just like the publisher tracker, right before it.
 
 1. **Same look:** the card catalogue of F27, always one page of 18 drawers, most books first. `Drawer` and the cabinet in `journal/publishers/` become shared by both, and so does `fillDrawers`. Hovering or tapping a drawer says the author's whole name and how many books.
 2. **Who has a drawer:** an author with more than two books (3 or more) in the reader's shelves. Unlike the publishers, it isn't about the books finished in the year.
@@ -680,6 +680,12 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 6. **Data:** computed, nothing stored, no migration. Every query is by `userId`.
 7. **Tests:** two books and three, more authors than drawers, no author with three, an empty library, co-authors, spellings, the reader's own authors, several editions, another reader's books, a very long list, the page's height on a phone and a laptop, the keyboard and axe.
 8. **Done when:** every author with more than two books has a drawer while there's room, everyone else is in "Other", and the page is as tall as the rest.
+
+**Outcome:**
+
+- **Changed by the user once built (2026-12-31), over points 2 to 4 above:** it works like the publishers. Only the authors of the books finished in the notebook's year are there, most read first, a reread counted again. There's no "more than two books" rule: "Other" has only those with no room. Past years have it too.
+- **Opening a drawer lists its books** (asked by the user), each with its small cover and a link to its page, as the dashboard's popups do (`common/BookLinks.tsx`): those finished in the year and, for an author, those on the TBR as it is now, in a section of their own. The publishers' last drawer lists them under each name; the authors' has only each name and its number, and opens the Owned shelf searched by that author (`authors/AuthorLink.tsx`). Books in no format aren't on it.
+- `src/server/authors/` groups them. The cabinet is shared, in `journal/cabinet/`, and which have a drawer of their own is in `lib/drawers.ts`.
 
 ## F32 — A public home page
 
@@ -748,9 +754,9 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 46. **F32:** can anyone create an account from it, or is it only to look at for now?
 47. **F31:** does "Starts with “The”" also take "O", "A", "Os" and "As"? "A" can't be told from the English one, so "A Court of Thorns and Roses" would fit too. Recommended: only "O", "Os" and "As", or a prompt of its own.
 48. **F31:** is an article skipped in every title (recommended, simple, with a few English ones such as "As I Lay Dying" under the wrong letter), or only when the title has another sign of being Portuguese, such as an accent or "de"?
-49. **F33:** are the books of all the shelves added together, Wishlist and DNF included (recommended, and how it's written here), or must an author have more than two on the same shelf?
-50. **F33:** what does a past year's notebook show, since the shelves are only known as they are today: no author tracker (recommended), or the same one as this year's?
-51. **F33:** does a drawer's number count every book on the shelves (recommended), or only those already read?
+49. **F33:** are the books of all the shelves added together, Wishlist and DNF included (recommended, and how it's written here), or must an author have more than two on the same shelf? **Answered on 2026-12-31, once built: neither: only the books finished in the year.**
+50. **F33:** what does a past year's notebook show, since the shelves are only known as they are today: no author tracker (recommended), or the same one as this year's? **Answered on 2026-12-31, once built: its own, by that year's reads.**
+51. **F33:** does a drawer's number count every book on the shelves (recommended), or only those already read? **Answered on 2026-12-31, once built: those finished in the year.**
 
 ### Answered (2026-12-28)
 

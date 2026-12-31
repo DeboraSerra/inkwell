@@ -43,6 +43,11 @@ export function normalizeAuthorName(author: string) {
     .join(" ");
 }
 
+// Longer than any name: a whole list of authors scraped as one.
+const LONGEST_NAME = 80;
+
+export const isAuthorName = (author: string) => author.length <= LONGEST_NAME && !["", "unknown"].includes(normalizeAuthorName(author));
+
 // Reduces an author to their surname.
 export function normalizeAuthor(author: string) {
   return normalizeAuthorName(author).split(" ").at(-1) ?? "";

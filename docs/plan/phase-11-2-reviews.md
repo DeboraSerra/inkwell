@@ -114,6 +114,18 @@ Asked by the user on 2026-12-31. Question 5 first.
 - **Tests:** no stars yet, a line on a further page, Back, and the keyboard.
 - **Done when:** the list can be read review by review, going back each time without losing the place.
 
+## 11.2h1 — Authors and publishers by rating
+
+Asked by the user on 2026-12-31.
+
+- **Build:** in the journal's author and publisher trackers (F33 and F27), those with the same number of books are ordered by the ratings of the reads counted there, best first, instead of by name. The number of books still comes first.
+- **An author's or publisher's rating** is the average of their rated reads of that year (question 6). Those with none rated go after the rated ones with as many books, and equal ones stay in order of name.
+- **It also decides who gets a drawer,** since many have a single book: the best rated ones do, and the rest are in "Other", in the same order.
+- **"No publisher"** keeps its place, just before "Other".
+- **Where:** `groupByAuthor` (`authors/authors.rules.ts`), `groupByPublisher` (`publishers/publishers.rules.ts`), with the ratings read by their models, by `userId`. The rating isn't shown in the drawers.
+- **Tests:** the number of books before the rating, a tie by rating, one with only some reads rated, none rated, a reread with two ratings, a book by two authors, and which are left for "Other".
+- **Done when:** of two authors with one book each, the one whose book was rated higher comes first, and the same for publishers.
+
 ## 11.2i — The space and the cover
 
 - **Build:** the space, with an Edit button, where the book's cover can be placed and moved.
@@ -201,3 +213,4 @@ Asked before 11.2a.
 3. **The rating system (11.2b), TBD:** how does it work, and where is it given and shown? Asked again before 11.2b if it isn't settled by then. Replaces the stars part of question 2.
 4. **The format read (11.2b):** do the bingo's squares about formats ("An ebook", an audiobook, a physical book, "More than one format") also go by the format read (recommended, since they're filled by reads)? A card already filled could then change.
 5. **Quotes on the dashboard (11.2d1):** one at a time, the same all day, with a button for another (recommended), or a list of the latest? Do they follow the dashboard's year, or come from all of them (recommended)?
+6. **Authors and publishers by rating (11.2h1):** with several rated books, does their average count (recommended), or their best one?
