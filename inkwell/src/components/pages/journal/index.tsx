@@ -14,6 +14,7 @@ import { PickChallenge } from "./challenges/PickChallenge";
 import { CustomChallenge } from "./challenges/custom/CustomChallenge";
 import { GenresChallenge } from "./challenges/genres/GenresChallenge";
 import { TropesChallenge } from "./challenges/tropes/TropesChallenge";
+import { BooktrisPage } from "./booktris/BooktrisPage";
 import { Contents } from "./Contents";
 import { MonthFavorites } from "./favorites/MonthFavorites";
 import { Graveyard } from "./graveyard/Graveyard";
@@ -100,6 +101,9 @@ const PageContent = ({
         goal={yearGoal}
       />
     );
+  }
+  if (page.section.slug === "booktris" && mosaic) {
+    return <BooktrisPage year={year} mosaic={mosaic} />;
   }
   if (page.section.slug === "challenges" && challenges) {
     const challenge = challenges.at(page.number - 2);

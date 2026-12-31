@@ -122,7 +122,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F26 built (2026-12-31): custom challenges, which the reader writes and fills with their finished books, as a checklist or on another challenge's card (`journal/challenges/custom/`, `challenges/custom.rules.ts`), one at a time. Supabase needs its two migrations before the next deploy.
 - ✅ F27 built (2026-12-31): the publisher tracker in the journal (`journal/publishers/`, `src/server/publishers/`), with publishers looked up by the daily job (`books/publisher.service.ts`) and the reader's own (`UserBook.publisher`). Supabase needs its migration and `prisma/backfill-publishers.ts`.
 - ✅ F33 built (2026-12-31): the author tracker in the journal (`journal/authors/`, `src/server/authors/`).
-- ⏭️ Next: F24 (Bookopoly), skipped for now, and the fixes from F28 on (F20 is cancelled, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F29 built (2026-12-31): Booktris in the journal, right before the challenges (`journal/booktris/`, `stats/booktris.rules.ts`).
+- ⏭️ Next: F24 (Bookopoly), skipped for now, and the fixes left, F31 and F32 (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

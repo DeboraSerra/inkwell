@@ -121,7 +121,10 @@ export const readSections = async (
       hasReadingTracker || hasMosaic
         ? getYearGoals(userId, year)
         : undefined,
-      hasMosaic ? getMosaic(userId, year) : undefined,
+      // Its books and genres are Booktris's too.
+      hasMosaic || pages.some(({ section }) => section?.slug === "booktris")
+        ? getMosaic(userId, year)
+        : undefined,
       pages.some(({ section }) => section?.slug === "challenges")
         ? getChallenges(userId, year)
         : undefined,

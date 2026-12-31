@@ -136,7 +136,7 @@ describe("the journal", () => {
     await show("2025", "contents");
     const paper = screen.getByRole("region", { name: "Contents" });
     expect(paper.className).toContain("notebook");
-    expect(within(paper).getAllByRole("link")).toHaveLength(13);
+    expect(within(paper).getAllByRole("link")).toHaveLength(14);
     expect(link("Reading mosaic")).toBe("/journal/2025/mosaic");
     expect(getJournalYears).toHaveBeenCalledWith("user-1");
     await expectAccessible();
@@ -224,6 +224,13 @@ describe("the journal", () => {
     expect(screen.getByText("Fantasy")).toBeTruthy();
   });
 
+  it("has Booktris right before the challenges, with the mosaic's books", async () => {
+    vi.mocked(getMosaic).mockResolvedValue({ genres: ["Fantasy"], squares: [{ id: "a", bands: { month: 0, days: 0, pages: 0, genre: 0 }, book: { id: "b", title: "Emma" }, days: 1, pages: 90, genre: "Fantasy" }] });
+    await show("2026", "booktris");
+    expect(within(screen.getByRole("list", { name: "Booktris of 2026: 1 book finished" })).getByRole("button", { name: "Emma. Fantasy" })).toBeTruthy();
+    expect(pageLink("Next: Reading challenges")).toBe("/journal/2026/challenges");
+  });
+
   it("adds a page to the mosaic once there's a book for its first square", async () => {
     const squares = Array.from({ length: 141 }, (_, index) => ({ id: `${index}`, bands: { month: 0, days: 0, pages: 0, genre: 0 }, book: { id: "b", title: "Emma" }, days: 1, pages: 90, genre: "Fantasy" }));
     vi.mocked(getMosaic).mockResolvedValue({ genres: [], squares });
@@ -271,7 +278,7 @@ describe("the journal", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Reading challenges");
     expect(screen.getByRole("button", { name: "Alphabet challenge Start" })).toBeTruthy();
     expect(getChallenges).toHaveBeenCalledWith("user-1", 2026);
-    expect(pageLink("Previous: Reading mosaic, page 2")).toBe("/journal/2026/mosaic/2");
+    expect(pageLink("Previous: Booktris")).toBe("/journal/2026/booktris");
     expect(pageLink("Next: Book of the month")).toBe("/journal/2026/favorites");
     await expectAccessible();
   });
@@ -346,47 +353,50 @@ describe("the journal", () => {
   it("shows two pages where they fit, and moves by two", async () => {
     setNotebookWidth(WIDE);
     const { unmount } = await show("2026", "matrix");
-    expect(papers()).toEqual(["Book matrix", "Reading statistics"]);
-    expect(getFinishedYears).toHaveBeenCalledWith("user-1");
+    expect(papers()).toEqual(["Book of the month", "Book matrix"]);
     expect(getMatrix).toHaveBeenCalledWith("user-1", []);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Book matrix");
-    expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
-    expect(pageLink("Next: Books by month")).toBe("/journal/2026/statistics/2");
-    expect(within(screen.getByRole("region", { name: "Reading statistics" })).getAllByRole("link").map((line) => [line.textContent, line.getAttribute("href")])).toEqual([
-      ["Books by month 16", "/journal/2026/statistics/2"],
-      ["The year in numbers 17", "/journal/2026/statistics/3"],
-      ["Books added 18", "/journal/2026/statistics/4"],
-      ["The year's records 19", "/journal/2026/statistics/5"],
-      ["Then vs now 20", "/journal/2026/statistics/6"],
-    ]);
-    expect(screen.queryByRole("button", { name: "All statistics" })).toBeNull();
-    await expectAccessible();
+    expect(pageLink("Previous: Booktris")).toBe("/journal/2026/booktris");
+    expect(pageLink("Next: Reading statistics")).toBe("/journal/2026/statistics");
     unmount();
-    const numbers = await show("2026", "statistics", "2");
-    expect(papers()).toEqual(["Books by month", "The year in numbers"]);
+    const list = await show("2026", "statistics");
+    expect(papers()).toEqual(["Reading statistics", "Books by month"]);
+    expect(getFinishedYears).toHaveBeenCalledWith("user-1");
+    expect(within(screen.getByRole("region", { name: "Reading statistics" })).getAllByRole("link").map((line) => [line.textContent, line.getAttribute("href")])).toEqual([
+      ["Books by month 17", "/journal/2026/statistics/2"],
+      ["The year in numbers 18", "/journal/2026/statistics/3"],
+      ["Books added 19", "/journal/2026/statistics/4"],
+      ["The year's records 20", "/journal/2026/statistics/5"],
+      ["Then vs now 21", "/journal/2026/statistics/6"],
+    ]);
+    expect(screen.getAllByRole("button", { name: "All statistics" })).toHaveLength(1);
+    await expectAccessible();
+    list.unmount();
+    const numbers = await show("2026", "statistics", "3");
+    expect(papers()).toEqual(["The year in numbers", "Books added"]);
     expect(getYearNumbers).toHaveBeenCalledWith("user-1", 2026);
     expect(getBooksAdded).toHaveBeenCalledWith("user-1", 2026);
     expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(screen.getByRole("list", { name: "Years" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "All statistics" }).map((back) => back.getAttribute("href"))).toEqual(["/journal/2026/statistics", "/journal/2026/statistics"]);
     await expectAccessible();
     numbers.unmount();
-    const compared = await show("2026", "statistics", "4");
-    expect(papers()).toEqual(["Books added", "The year's records"]);
-    expect(screen.getByRole("list", { name: "Years" })).toBeTruthy();
+    const compared = await show("2026", "statistics", "5");
+    expect(papers()).toEqual(["The year's records", "Then vs now"]);
     expect(getYearRecords).toHaveBeenCalledWith("user-1", 2026);
     expect(screen.getByRole("list", { name: "Records" })).toBeTruthy();
-    await expectAccessible();
-    compared.unmount();
-    const last = await show("2026", "statistics", "6");
-    expect(papers()).toEqual(["Then vs now", "DNF graveyard"]);
     expect(getThenVsNow).toHaveBeenCalledWith("user-1", 2026);
     expect(getYearFavorites).toHaveBeenCalledWith("user-1", [2025, 2026]);
     expect(screen.getByRole("list", { name: "Books and pages" })).toBeTruthy();
+    await expectAccessible();
+    compared.unmount();
+    const last = await show("2026", "graveyard");
+    expect(papers()).toEqual(["DNF graveyard", "Reading list"]);
     expect(getGraves).toHaveBeenCalledWith("user-1", 2026);
     expect(screen.getByText(/^Nothing rests here/)).toBeTruthy();
     last.unmount();
     await show("2026", "reviews");
-    expect(papers()).toEqual(["Reading list", "Book reviews"]);
+    expect(papers()).toEqual(["Book reviews"]);
     expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
   });
 

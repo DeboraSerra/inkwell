@@ -508,6 +508,20 @@
   }
 }
 
+/* The last piece falling into place in Booktris, a step at a time (F29). */
+@theme {
+  --animate-piece-fall: piece-fall 1.4s steps(16, end) both;
+
+  @keyframes piece-fall {
+    from {
+      transform: translateY(var(--fall));
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+
 /* The banner of a year's goal of books: big over the mosaic, then down to its place
    at the foot of the page (11f5). */
 @theme {

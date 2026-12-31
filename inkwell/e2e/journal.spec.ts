@@ -30,6 +30,7 @@ const THIS_YEARS = [
   ["authors", "Author tracker"],
   ["publishers", "Publisher tracker"],
   ["mosaic", "Reading mosaic"],
+  ["booktris", "Booktris"],
   ["challenges", "Reading challenges"],
   ["favorites", "Book of the month"],
   ...STATISTICS,
@@ -44,6 +45,7 @@ const LAST_YEARS = [
   ["publishers", "Publisher tracker"],
   ["mosaic", "Reading mosaic"],
   ["mosaic/2", "Reading mosaic, page 2"],
+  ["booktris", "Booktris"],
   ["favorites", "Book of the month"],
   ["matrix", "Book matrix"],
   ...STATISTICS,
@@ -306,6 +308,13 @@ test.describe("journal", () => {
     await open(page, `/journal/${THIS_YEAR}/mosaic/2`);
     await expect(title(page)).toHaveText("Reading mosaic, page 2");
     await expect(page.getByLabel(/^Mosaic of/)).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test("has the year's books on the Booktris board", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/booktris`);
+    await expect(title(page)).toHaveText("Booktris");
+    await expect(page.getByLabel(/^Booktris of/)).toBeVisible();
     await expectAccessible(page);
   });
 

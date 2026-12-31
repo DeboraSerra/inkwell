@@ -44,8 +44,8 @@
 | F26 | Custom challenge | ✅ built (2026-12-31) |
 | F27 | Publisher tracker in the journal | ✅ built (2026-12-31) |
 | F33 | Author tracker in the journal | ✅ built (2026-12-31) |
-| F28 | Edit a percentage already saved | question 41 |
-| F29 | Booktris | question 42 |
+| F28 | Edit a percentage already saved | ⏸️ on hold (2026-12-31), question 41 partly answered |
+| F29 | Booktris | ✅ built (2026-12-31) |
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | questions 47 and 48 |
 | F32 | A public home page (last) | questions 44 to 46 |
@@ -614,7 +614,7 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F28 — Edit a percentage already saved
 
-⏳ Not started. Asked by the user on 2026-12-31.
+⏸️ On hold, by the user on 2026-12-31. Nothing is built. Asked by the user on 2026-12-31.
 
 **Now:** a wrong position can only be corrected by saving a new one on top, for today. On an earlier day it can't be changed: the streak log only adds or takes off the whole day.
 
@@ -627,7 +627,14 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F29 — Booktris
 
-⏳ Not started. Asked by the user on 2026-12-31: Tetris made of books.
+✅ Built on 2026-12-31. Asked by the user on 2026-12-31: Tetris made of books.
+
+**Decided by the user (2026-12-31), over the points below:**
+
+- **Where:** a page of the notebook, right before the reading challenges.
+- **It builds itself:** each book finished in the year drops in where it fits best.
+- **Shape and color** both go by the book's genre, the colors as on the mosaic.
+- **Full rows clear,** as in Tetris, and are counted, so it's always one page.
 
 1. **First idea:** a page of the notebook where each book finished in the year is a piece that has fallen into place, its shape by the book's length and its color by genre, as on the mosaic. Finishing a book drops the next piece.
 2. **The same books always give the same board:** it's computed from the reads in the order they ended (a pure rule), and nothing is stored.
@@ -636,6 +643,18 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 5. **Screen readers** get a list of the books. Nothing falls with reduced motion.
 6. **Tests:** none, one, a full row, more than a page holds, a reread, a book removed from the middle, 320px and axe.
 7. **Done when:** the year's books can be seen stacked, and a new one falls the first time the page is opened after it.
+
+**Changed by the user once they saw it (2026-12-31):** no row clears, since the fun is finishing the whole stack. A finished stack has fireworks each time the page opens, until another book is read: then the board is cleared and starts again. And it's stacked with no gaps. This replaces "Full rows clear" above.
+
+**Outcome:**
+
+- **As in the picture the user sent,** a paper one: each genre's piece on the left and a tall board on the right. The title is like the other pages', not the picture's blocks (asked by the user).
+- **Eight pieces,** the picture's: one for each of the mosaic's first seven genres, in the mosaic's colors, and the last for any other genre or none. They're in another order than the picture's: the genres read the most get the pieces that stack best.
+- **12 columns, not the picture's 13,** by 30 rows: with an odd number, a year of mostly one genre couldn't fill its rows.
+- **No gaps** (`stats/booktris.rules.ts`): the 16 best ways of stacking the books so far are kept, and a piece can slide in under another. So a new book can move some of the pieces before it. Only a year of almost nothing but the seventh genre would have gaps, since its piece can't fill a corner. The reads are the mosaic's, so nothing is stored and there's no migration.
+- **A stack is done** when a piece of some genre has no room left, at about 84 books, so its top row can have blanks.
+- **The page** (`journal/booktris/`, `lib/booktris-board.ts`): "Stacks finished" under the board, or "Stack 1 finished!", and a piece says its book and genre on hover or a tap. The pieces are one stop for the keyboard, moved through with the arrows.
+- **The last piece falls each time the page opens,** not only the first time, which would have to be remembered. With reduced motion it's still, with no fireworks.
 
 ## F30 — The books on each card of the reading list
 
@@ -746,8 +765,8 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 38. **F25:** is this what "previous book" means: each book sharing something with the one before? If so, does Inkwell find what they share (recommended), or does it ask for one thing each time, such as a title starting with the last letter of the one before? **Answered on 2026-12-31: a different thing for each frame, see F25.**
 39. **F26:** only free text, filled by hand (recommended to start with), or also squares Inkwell can check, chosen from the bingo's prompts? How many squares at most? **Answered on 2026-12-31: only free text, at most 12.**
 40. **F27:** publishers of the books finished that year (recommended), or of every book owned? A list with covers, or squares to fill as in the series tracker?
-41. **F28:** is it the percentage of an earlier day in the streak log (recommended, and how it's written here), today's in the progress form, or one with decimals, which the form refuses now?
-42. **F29:** a picture of the year that builds itself (recommended), or a game to play, with pieces to move and turn? In the journal, or on a page of its own?
+41. **F28:** is it the percentage of an earlier day in the streak log (recommended, and how it's written here), today's in the progress form, or one with decimals, which the form refuses now? **Partly answered on 2026-12-31:** any past day in the streak log, typed the way the book is tracked. For a position past the next day's or under the day before's, the user said "update the current day to the new position", so point 3's refusal no longer holds. Still to ask: whether the other days move too.
+42. **F29:** a picture of the year that builds itself (recommended), or a game to play, with pieces to move and turn? In the journal, or on a page of its own? **Answered on 2026-12-31: it builds itself, in the journal, see F29.**
 43. **F30:** "1–8 of 71" (recommended), or "Books 1 to 8", without the total? **Answered on 2026-12-31: "1–8 of 71".**
 44. **F32:** what are "the public books": some of the catalog's covers chosen by the user (recommended, since today's catalog is mostly the user's own library), all of the catalog with a search, or a reader's shelves they choose to make public?
 45. **F32:** is the journal example a few chosen spreads (recommended), or the whole notebook?
