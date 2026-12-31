@@ -655,6 +655,7 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 - **A stack is done** when a piece of some genre has no room left, at about 84 books, so its top row can have blanks.
 - **The page** (`journal/booktris/`, `lib/booktris-board.ts`): "Stacks finished" under the board, or "Stack 1 finished!", and a piece says its book and genre on hover or a tap. The pieces are one stop for the keyboard, moved through with the arrows.
 - **The last piece falls each time the page opens,** not only the first time, which would have to be remembered. With reduced motion it's still, with no fireworks.
+- **A finished stack** pops up piece by piece instead, then the board and the key fade behind the fireworks, as on the mosaic (asked by the user, 2026-12-31).
 
 ## F30 — The books on each card of the reading list
 

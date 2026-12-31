@@ -42,10 +42,18 @@ it("has fireworks while the stack is done, and an empty board with the next book
   const last = full();
   const almost = show(last - 1);
   expect(document.querySelector("canvas")).toBeNull();
+  const drawn = () => [...document.querySelectorAll<SVGElement>("[data-piece]")];
+  const animated = (name: string) => drawn().filter((piece) => piece.getAttribute("class")?.includes(name)).length;
+  expect([animated("piece-fall"), animated("square-pop")]).toEqual([1, 0]);
   almost.unmount();
   const done = show(last);
   expect(document.querySelector("canvas")).toBeTruthy();
   expect(screen.getByText("Stack 1 finished!")).toBeTruthy();
+  // Every piece pops up in turn, and the page fades behind the fireworks.
+  expect([animated("piece-fall"), animated("square-pop")]).toEqual([0, last]);
+  expect(drawn()[0].style.animationDelay).toBe("0ms");
+  expect(Number.parseInt(drawn()[last - 1].style.animationDelay, 10)).toBeGreaterThan(1000);
+  expect(screen.getByRole("list", { name: "Piece of each genre" }).className).toContain("animate-mosaic-fade");
   done.unmount();
   show(last + 1);
   expect(document.querySelector("canvas")).toBeNull();

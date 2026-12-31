@@ -4,8 +4,10 @@ import { PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
 import { useSquarePopup } from "@/hooks/use-square-popup";
 import { pieceAfterKey, pieceOutline } from "@/lib/booktris-board";
+import { popDelay } from "@/lib/goal-celebration";
 import { BOARD_COLUMNS, BOARD_ROWS } from "@/server/stats/booktris.rules";
 import type { FallenPiece } from "@/types/booktris.type";
+import { cn } from "cn";
 import Link from "next/link";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { Finale } from "../Finale";
@@ -19,8 +21,14 @@ const LINES = [
 
 const genreOf = ({ read }: FallenPiece) => read.genre ?? "No genre";
 
-// The pieces on the board. The last one falls again each time the page opens, and then there
-// are fireworks if the stack is done, until the next book starts another. Hovering
+// Out of sight until the page has landed, then falling, or popping up in turn.
+const WAITING = "motion-safe:group-data-[celebration=waiting]/board:opacity-0";
+const FALL = cn(WAITING, "group-data-[celebration=playing]/board:animate-piece-fall");
+const POP = cn(WAITING, "origin-center [transform-box:fill-box] group-data-[celebration=playing]/board:animate-square-pop");
+
+// The pieces on the board. Each time the page opens the last one falls again. A stack that's
+// done pops up piece by piece instead, as the mosaic does, and fades behind its fireworks,
+// until the next book starts another. Hovering
 // or tapping one says which book it is, and they're one stop for the keyboard, moved through
 // with the arrows, as on the mosaic.
 export const Board = ({
@@ -58,19 +66,19 @@ export const Board = ({
         <svg
           aria-hidden
           viewBox={`-0.5 -0.5 ${BOARD_COLUMNS * SIDE + 1} ${BOARD_ROWS * SIDE + 1}`}
-          className='absolute inset-0 size-full bg-background'
+          className={cn("absolute inset-0 size-full bg-background", isDone && "group-data-[celebration=playing]/board:animate-mosaic-fade")}
         >
           <path d={LINES} className='fill-none stroke-foreground/45' strokeWidth='0.6' />
           {pieces.map(({ read, kind, cells }, index) => (
             <g
               key={read.id}
               data-piece
-              style={{ "--fall": `-${(Math.max(...cells.map(([, row]) => row)) + 1) * SIDE}px` } as React.CSSProperties}
-              className={
-                index === pieces.length - 1
-                  ? "group-data-[celebration=playing]/board:animate-piece-fall motion-safe:group-data-[celebration=waiting]/board:opacity-0"
-                  : undefined
-              }
+              {...(isDone
+                ? { style: { animationDelay: `${popDelay(index, pieces.length)}ms` }, className: POP }
+                : index === pieces.length - 1 && {
+                    style: { "--fall": `-${(Math.max(...cells.map(([, row]) => row)) + 1) * SIDE}px` } as React.CSSProperties,
+                    className: FALL,
+                  })}
             >
               <PieceCells kind={kind} cells={cells} />
             </g>
