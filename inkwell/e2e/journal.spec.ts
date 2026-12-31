@@ -18,6 +18,7 @@ const STATISTICS = [
   ["statistics/5", "The year's records"],
   ["statistics/6", "Then vs now"],
 ] as const;
+// No matrix until two months have a book.
 const THIS_YEARS = [
   ["contents", "Contents"],
   ["tbr", "TBR tracker"],
@@ -29,7 +30,6 @@ const THIS_YEARS = [
   ["mosaic", "Reading mosaic"],
   ["challenges", "Reading challenges"],
   ["favorites", "Book of the month"],
-  ["matrix", "Book matrix"],
   ...STATISTICS,
   ["graveyard", "DNF graveyard"],
   ["reading-list", "Reading list"],

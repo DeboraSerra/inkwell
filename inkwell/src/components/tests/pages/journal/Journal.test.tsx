@@ -432,6 +432,14 @@ describe("the journal", () => {
     await expect(JournalPage(props("2025", "challenges", "2"))).rejects.toThrow("redirect /journal/2025/contents");
   });
 
+  it("opens this year's matrix only once it has books to compare", async () => {
+    vi.mocked(describeJournals).mockResolvedValue([{ year: 2026, hidden: ["matrix"] }]);
+    const { unmount } = await show("2026", "favorites");
+    expect(pageLink("Next: Reading statistics")).toBe("/journal/2026/statistics");
+    unmount();
+    await expect(JournalPage(props("2026", "matrix"))).rejects.toThrow("redirect /journal/2026/contents");
+  });
+
   it("has the series and challenges of a past year only to look at", async () => {
     vi.mocked(getTrackedSeries).mockResolvedValue([{ id: "s1", name: "Dune", bookCount: 2, books: [] }]);
     const { unmount } = await show("2025", "series");

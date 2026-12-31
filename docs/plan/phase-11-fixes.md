@@ -31,7 +31,7 @@
 | F12 | No matrix message on the book of the month | ✅ built (2026-12-31) |
 | F13 | Rows of 10 squares on the mosaic | ✅ built (2026-12-31) |
 | F14 | The format's icon on the reading list | ✅ built (2026-12-31) |
-| F15 | No message on an empty matrix | question 23 |
+| F15 | No matrix until two months have a book | ✅ built (2026-12-31) |
 | F16 | Close the notebook in one click | questions 24 and 25 |
 | F17 | Books by month: bars as long as their covers | question 26 |
 | F18 | The extension's guide in the settings | question 27 |
@@ -367,7 +367,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F15 — No message on an empty matrix
 
-⏳ Not started. Asked by the user on 2026-12-29, for the next round of fixes: the message under a matrix with nothing to compare is removed.
+✅ Built (2026-12-31). Asked by the user on 2026-12-29, for the next round of fixes: the message under a matrix with nothing to compare is removed.
 
 **Now:** with fewer than two months picked, `journal/matrix/MatrixPage.tsx` says "Pick the books of two months first", with a link to the book of the month.
 
@@ -376,6 +376,11 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 3. **A past year** only has rows for months with a finished book, so one with none would be a blank page (question 23).
 4. **Tests:** no month picked, one picked, two picked, a past year with no books, and axe.
 5. **Done when:** an empty matrix has only its squares.
+
+**Outcome (F15)**
+
+- **The matrix is in no year's notebook until two of its months have a book of the month** (asked by the user, 2026-12-31), as in past years already: not in the sidebar, the contents or the pages turned, and its address goes to the contents (`notebook.rules.hiddenSections`). So an empty matrix is never seen, and its message and link are gone.
+- Picking the second book adds it at once, and it goes away again if a pick stops counting.
 
 ## F16 — Close the notebook in one click
 
@@ -603,7 +608,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 20. **F13:** what decides between 5 and 10: the screen (recommended: 5 on a phone, 10 on a laptop), the reader's choice, or one of them everywhere? **Answered on 2026-12-31: 10 everywhere.**
 21. **F13:** 5 across fills a page every 35 books, with fireworks each time, and 10 across only at 140. Is that fine (recommended), or should the page have fewer rows of 10? **Answered on 2026-12-31: 140, with no rows of 5.**
 22. **F14:** where does the icon go: beside the stars (recommended), before the title, or under the date's stamp? **Answered on 2026-12-31: above the stars, at the top right of the line.**
-23. **F15:** a past year with no months to show has no squares either. Does its page stay blank, or say "No books finished in 2025." as the reading list does (recommended)?
+23. **F15:** a past year with no months to show has no squares either. Does its page stay blank, or say "No books finished in 2025." as the reading list does (recommended)? **Doesn't arise since 2026-12-31: a year with no books has no matrix.**
 24. **F16:** does closing it show the cover (recommended), or leave the journal, for the dashboard or a list of the notebooks?
 25. **F16:** what does it look like: a small button by the page arrows (recommended), a ribbon bookmark hanging from the notebook, or the edge of the cover showing behind the pages? A mock of each can be made first.
 26. **F17:** in a year with few books a month, do the bars stay short, with the covers at a normal distance (recommended), or spread out until the fullest month fills its row?

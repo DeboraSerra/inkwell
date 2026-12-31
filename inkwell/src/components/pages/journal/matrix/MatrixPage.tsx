@@ -8,7 +8,6 @@ import {
 import { useCelebration } from "@/hooks/use-celebration";
 import { useToday } from "@/hooks/useToday";
 import { popDelay, popsSooner } from "@/lib/goal-celebration";
-import { journalPath } from "@/lib/journal-pages";
 import { samePair } from "@/lib/matrix-pairs";
 import {
   matrixSquares,
@@ -22,7 +21,6 @@ import { hasWinner, matrixPairs } from "@/server/matrix/matrix.rules";
 import type { Matrix, MatrixPair } from "@/types/matrix.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
-import Link from "next/link";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { Finale } from "../Finale";
 import { MatrixRanking } from "./MatrixRanking";
@@ -308,18 +306,11 @@ export const MatrixPage = ({
         {matrix.choices.length > 0 ? (
           <MatrixRanking matrix={matrix} pairCount={pairCount} />
         ) : (
-          <p className='mt-2 text-center text-base leading-5 @4xl:mt-3 @4xl:text-lg'>
-            {pairCount > 0 ? (
-              `0 of ${pairCount} chosen`
-            ) : (
-              <Link
-                href={journalPath(year, "favorites")}
-                className='rounded-sm underline underline-offset-4 focus-ring'
-              >
-                Pick the books of two months first
-              </Link>
-            )}
-          </p>
+          pairCount > 0 && (
+            <p className='mt-2 text-center text-base leading-5 @4xl:mt-3 @4xl:text-lg'>
+              0 of {pairCount} chosen
+            </p>
+          )
         )}
       </div>
       {chosen && (

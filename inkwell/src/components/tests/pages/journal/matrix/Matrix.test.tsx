@@ -84,9 +84,10 @@ it("is one stop for the keyboard, moved through with the arrows", () => {
   expect(fireEvent.keyDown(stops()[0], { key: "ArrowDown", altKey: true })).toBe(true);
 });
 
-it.each([[[]], [[1]]])("asks for the books of the months first with those of %j", async (months) => {
+it.each([[[]], [[1]]])("has only its rows, and no message, with the books of %j", async (months) => {
   render(<MatrixPage year={2026} matrix={matrixOf(months)} />);
-  expect(screen.getByRole("link", { name: "Pick the books of two months first" }).getAttribute("href")).toBe("/journal/2026/favorites");
+  expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.queryByText(/chosen$|first$/)).toBeNull();
   expect(screen.queryAllByRole("button")).toHaveLength(months.length);
   await expectAccessible();
 });
