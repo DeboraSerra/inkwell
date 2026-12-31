@@ -8,6 +8,7 @@ import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
 import type { JournalData, JournalPage } from "@/types/journal.type";
 import { BackToList } from "./BackToList";
 import { AlphabetChallenge } from "./challenges/alphabet/AlphabetChallenge";
+import { AuthorsChallenge } from "./challenges/authors/AuthorsChallenge";
 import { BingoChallenge } from "./challenges/bingo/BingoChallenge";
 import { PickChallenge } from "./challenges/PickChallenge";
 import { TropesChallenge } from "./challenges/tropes/TropesChallenge";
@@ -30,7 +31,7 @@ import { RecordNotes } from "./statistics/RecordNotes";
 import { ThenVsNow } from "./statistics/ThenVsNow";
 import { TbrTracker } from "./tbr/TbrTracker";
 
-const CHALLENGE_PAGES = { ALPHABET: AlphabetChallenge, TROPES: TropesChallenge, BINGO: BingoChallenge };
+const CHALLENGE_PAGES = { ALPHABET: AlphabetChallenge, TROPES: TropesChallenge, BINGO: BingoChallenge, AUTHORS: AuthorsChallenge };
 
 // What's written on a page. `isReadOnly` leaves out what changes it.
 const PageContent = ({

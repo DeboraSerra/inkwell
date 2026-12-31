@@ -7,6 +7,7 @@ export const CHALLENGES: readonly ChallengeInfo[] = [
   { kind: "ALPHABET", name: "Alphabet challenge" },
   { kind: "TROPES", name: "Trope challenge" },
   { kind: "BINGO", name: "Bingo challenge" },
+  { kind: "AUTHORS", name: "Author challenge" },
 ];
 
 // Once started, a trope challenge is named after its genre.

@@ -19,13 +19,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useTransition } from "react";
 import { CONTENTS_LINE, ContentsLine } from "../ContentsLine";
+import { StartAuthors } from "./authors/StartAuthors";
 import { StartBingo } from "./bingo/StartBingo";
 
 // The first page of the challenges (11g2), drawn like the contents, as asked by
 // the user: a line starts its challenge and opens its page, or only opens it when the
 // year has it. The tropes ask for a genre first, and
 // can be started once for each (11g3). The bingo shows its card first (11g4), and
-// offers another once those started are full. Both have those started listed under their
+// offers another once those started are full. The authors are shown first too (F21).
+// The tropes and the bingo have those started listed under their
 // line, which always stays (asked by the user). A past year only lists those it started.
 export const PickChallenge = ({
   year,
@@ -35,10 +37,10 @@ export const PickChallenge = ({
 }: Readonly<{ year: number; challenges: Challenge[]; tropeGenres: TropeGenre[]; isPast?: boolean }>) => {
   const router = useRouter();
   const [isStarting, startStarting] = useTransition();
-  const start = ({ kind }: ChallengeInfo, genre?: string, ...bingo: BingoDeal[]) => {
+  const start = ({ kind }: ChallengeInfo, genre?: string, ...card: [BingoDeal?, string[]?]) => {
     if (isStarting) return;
     startStarting(async () => {
-      const { place, error }: ChallengeResult = await startChallenge(year, kind, genre, ...bingo).catch(() => ({ error: "The challenge couldn't be started. Try again." }));
+      const { place, error }: ChallengeResult = await startChallenge(year, kind, genre, ...card).catch(() => ({ error: "The challenge couldn't be started. Try again." }));
       if (error) toast.add({ description: error, type: "error" });
       if (place) router.push(journalPath(year, "challenges", challengePage(place)), { scroll: false });
     });
@@ -76,7 +78,7 @@ export const PickChallenge = ({
       <ul className='mx-auto max-w-md'>
         {CHALLENGES.filter(({ kind }) => isStarted(kind)).map(({ kind, name }) => (
           <Fragment key={kind}>
-            {kind === "ALPHABET" ? (
+            {kind === "ALPHABET" || kind === "AUTHORS" ? (
               linesOf(kind)
             ) : (
               <li>
@@ -94,7 +96,7 @@ export const PickChallenge = ({
     <ul className='mx-auto max-w-md'>
       {CHALLENGES.map((info) => (
         <Fragment key={info.kind}>
-          {info.kind === "ALPHABET" && linesOf(info.kind)}
+          {(info.kind === "ALPHABET" || info.kind === "AUTHORS") && linesOf(info.kind)}
           {info.kind === "TROPES" && (
             <li>
               {genresLeft.length > 0 ? (
@@ -141,6 +143,15 @@ export const PickChallenge = ({
                 lineSaying(info.name, hasBingoToFill ? "In progress" : "All started")
               )}
               {startedUnder(info.kind)}
+            </li>
+          )}
+          {info.kind === "AUTHORS" && !isStarted("AUTHORS") && (
+            <li>
+              <StartAuthors year={year} isStarting={isStarting} onStart={(authors) => start(info, "", undefined, authors)} className={cn(CONTENTS_LINE, "cursor-pointer")}>
+                <ContentsLine name={info.name}>
+                  <span>Start</span>
+                </ContentsLine>
+              </StartAuthors>
             </li>
           )}
           {info.kind === "ALPHABET" && !isStarted("ALPHABET") && (

@@ -28,8 +28,8 @@ const dates = (known: Partial<ChallengeReadDates> = {}) => ({
 });
 
 it("takes the reader's own tags and authors once edited, else the catalog's", () => {
-  expect(waitingBook(row(), day("2026-01-01"))).toMatchObject({ title: "Emma", tags: ["regency"], authors: 1, length: "LONG", formats: ["EBOOK"], read: null });
-  expect(waitingBook(row({ tagsEdited: true, tags: [], authors: ["One", "Two"] }), day("2026-01-01"))).toMatchObject({ tags: [], authors: 2 });
+  expect(waitingBook(row(), day("2026-01-01"))).toMatchObject({ title: "Emma", tags: ["regency"], authors: ["Jane Austen"], length: "LONG", formats: ["EBOOK"], read: null });
+  expect(waitingBook(row({ tagsEdited: true, tags: [], authors: ["One", "Two"] }), day("2026-01-01"))).toMatchObject({ tags: [], authors: ["One", "Two"] });
 });
 
 describe("how long a book waited", () => {

@@ -15,7 +15,7 @@ export type ChallengeBook = {
   tags: string[];
   length: LengthCategory | null;
   formats: BookFormat[];
-  authors: number;
+  authors: string[];
   daysOwned: number | null;
   isReread: boolean;
   read: { days: number | null } | null;
@@ -57,6 +57,9 @@ export type BingoShapePath = { path: string; corner: number };
 
 // With how many of its squares the reader's TBR could fill, each book in only one.
 export type DealtBingo = BingoDeal & { fillable: number };
+
+// The authors of a new card, before it's started: new to the reader, from their TBR (F21).
+export type DealAuthorsResult = { card?: string[]; error?: string };
 
 export type DealResult = { card?: DealtBingo; error?: string };
 

@@ -550,6 +550,7 @@ enum ChallengeKind {
   ALPHABET
   TROPES
   BINGO
+  AUTHORS
 }
 
 // How the squares show their books, changed with a switch on its page (11g2).
@@ -600,7 +601,8 @@ model ChallengeSquare {
   challengeId String
   // From 1, in the card's order.
   place       Int
-  // What it wants: a letter in the alphabet, a trope's name, or a bingo prompt. The
+  // What it wants: a letter in the alphabet, a trope's name, a bingo prompt or an
+  // author's name. The
   // bingo's free square, place 13, isn't stored.
   asks        String
   // The read the reader chose instead.

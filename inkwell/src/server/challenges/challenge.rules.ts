@@ -1,5 +1,6 @@
 import type { ChallengeKind } from "@/generated/prisma/enums";
 import type { ChallengeBook, ChallengeCard, ChallengeRead, ChallengeSquare, GenreTropes, SquareChange, StoredSquare, TropeGenre } from "@/types/challenges.type";
+import { normalizeAuthorName } from "@/server/books/dedupe";
 import { fitsPrompt } from "./bingo.rules";
 import { pickSome } from "./pick.rules";
 
@@ -27,6 +28,7 @@ const FITS: Record<ChallengeKind, (card: ChallengeCard, asks: string, book: Chal
   ALPHABET: (_, asks, { title }) => titleLetter(title) === asks,
   TROPES: (card, asks, { genre, trope }) => genre === card.genre && trope === asks,
   BINGO: (_, asks, book) => fitsPrompt(asks, book),
+  AUTHORS: (_, asks, { authors }) => authors.some((name) => normalizeAuthorName(name) === normalizeAuthorName(asks)),
 };
 
 export const fits = (card: ChallengeCard, asks: string, book: ChallengeBook) => FITS[card.kind](card, asks, book);
@@ -61,6 +63,26 @@ export function cardTropes(genre: string, tropes: readonly GenreTropes[], books:
     .sort((a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0))
     .slice(0, TROPES_PER_CARD);
 }
+
+export const AUTHORS_PER_CARD = 10;
+
+// Longer than any name: a whole list of authors scraped as one.
+const LONGEST_NAME = 80;
+
+// The authors of these books the reader knows none of, each once however it's written (F21).
+export function newAuthors(waiting: readonly string[], known: readonly string[]): string[] {
+  const seen = new Set(["", "unknown", ...known.map(normalizeAuthorName)]);
+  return waiting.filter((name) => {
+    const key = normalizeAuthorName(name);
+    if (seen.has(key) || name.length > LONGEST_NAME) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+// A card as it was drawn: as many authors as it takes, each once and among those to draw from.
+export const isAuthorCard = (names: readonly string[], drawnFrom: readonly string[]) =>
+  names.length === AUTHORS_PER_CARD && new Set(names).size === names.length && names.every((name) => drawnFrom.includes(name));
 
 // The reads the reader chose for squares, by place. One that's no longer among the
 // year's finished ones doesn't count, and its square fills by itself again.

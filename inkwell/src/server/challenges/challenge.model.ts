@@ -113,6 +113,16 @@ export function listFinishedReads(userId: string, from: Date, to: Date, db: Db =
   });
 }
 
+// The authors of every book this reader has started, finished or given up on, one that is
+// back in the TBR included.
+export async function listKnownAuthors(userId: string, db: Db = prisma): Promise<string[]> {
+  const rows = await db.userBook.findMany({
+    where: { userId, OR: [{ status: { notIn: [ReadingStatus.TO_READ, ReadingStatus.WISHLIST] } }, { readThroughs: { some: {} } }] },
+    select: { authors: true, book: { select: { authors: true } } },
+  });
+  return rows.flatMap(({ authors, book }) => (authors.length ? authors : book.authors));
+}
+
 export function listTbrBooks(userId: string, db: Db = prisma) {
   return db.userBook.findMany({
     where: { userId, status: ReadingStatus.TO_READ },

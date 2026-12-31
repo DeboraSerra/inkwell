@@ -5,8 +5,8 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/server/auth/auth.guard";
 import { DomainError } from "@/server/errors";
-import type { ChallengeResult, ChoicesResult, DealResult, SuggestionsResult } from "@/types/challenges.type";
-import { bingoDealInput, challengeGenreInput, challengeIdInput, challengeKindInput, challengeLookInput, challengeYearInput, newReadInput, squareInput } from "./challenge.schema";
+import type { ChallengeResult, ChoicesResult, DealAuthorsResult, DealResult, SuggestionsResult } from "@/types/challenges.type";
+import { authorsInput, bingoDealInput, challengeGenreInput, challengeIdInput, challengeKindInput, challengeLookInput, challengeYearInput, newReadInput, squareInput } from "./challenge.schema";
 import * as challengeService from "./challenge.service";
 
 const INVALID_REQUEST = "That challenge couldn't be read. Reload the page and try again.";
@@ -22,16 +22,17 @@ const save = async (change: () => Promise<unknown>): Promise<ChallengeResult> =>
   return {};
 };
 
-export async function startChallenge(year: unknown, kind: unknown, genre: unknown = "", bingo?: unknown): Promise<ChallengeResult> {
+export async function startChallenge(year: unknown, kind: unknown, genre: unknown = "", bingo?: unknown, authors?: unknown): Promise<ChallengeResult> {
   const user = await requireUser();
   const parsedYear = challengeYearInput.safeParse(year);
   const parsedKind = challengeKindInput.safeParse(kind);
   const parsedGenre = challengeGenreInput.safeParse(genre);
   const parsedBingo = bingoDealInput.safeParse(bingo);
-  if (!parsedYear.success || !parsedKind.success || !parsedGenre.success || !parsedBingo.success) return { error: INVALID_REQUEST };
+  const parsedAuthors = authorsInput.safeParse(authors);
+  if (!parsedYear.success || !parsedKind.success || !parsedGenre.success || !parsedBingo.success || !parsedAuthors.success) return { error: INVALID_REQUEST };
   let place: number | undefined;
   const { error } = await save(async () => {
-    place = await challengeService.startChallenge(user.id, parsedYear.data, parsedKind.data, parsedGenre.data, parsedBingo.data);
+    place = await challengeService.startChallenge(user.id, parsedYear.data, parsedKind.data, parsedGenre.data, parsedBingo.data, parsedAuthors.data);
   });
   return error ? { error } : { place };
 }
@@ -42,6 +43,18 @@ export async function dealBingo(year: unknown): Promise<DealResult> {
   if (!parsedYear.success) return { error: INVALID_REQUEST };
   try {
     return { card: await challengeService.dealBingo(user.id, parsedYear.data) };
+  } catch (problem) {
+    if (problem instanceof DomainError) return { error: problem.message };
+    throw problem;
+  }
+}
+
+export async function dealAuthors(year: unknown): Promise<DealAuthorsResult> {
+  const user = await requireUser();
+  const parsedYear = challengeYearInput.safeParse(year);
+  if (!parsedYear.success) return { error: INVALID_REQUEST };
+  try {
+    return { card: await challengeService.dealAuthors(user.id, parsedYear.data) };
   } catch (problem) {
     if (problem instanceof DomainError) return { error: problem.message };
     throw problem;

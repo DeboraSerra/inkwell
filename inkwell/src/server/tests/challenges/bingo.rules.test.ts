@@ -53,8 +53,8 @@ describe("fitsPrompt", () => {
     ["A number in the title", { title: "Someone Like You" }, false],
     ["A color in the title", { title: "Red, White & Royal Blue" }, true],
     ["A color in the title", { title: "Redemption" }, false],
-    ["Two authors", { authors: 2 }, true],
-    ["Two authors", { authors: 1 }, false],
+    ["Two authors", { authors: ["One", "Two"] }, true],
+    ["Two authors", { authors: ["One"] }, false],
     ["Read in a week", { read: { days: 7 } }, true],
     ["Read in a week", { read: { days: 8 } }, false],
     ["Read in a week", { read: { days: null } }, false],
@@ -91,7 +91,7 @@ describe("dealing a card", () => {
   const everyPrompt = () => [
     ...["Romance", "Mystery", "Fantasy", "Thriller", "Classics", "Science Fiction", "Young Adult", "Nonfiction", "Horror", "Historical Fiction", "Food"].map((genre) => bookWith({ genre })),
     ...TAGS.map((tag) => bookWith({ tags: [tag] })),
-    ...[{ length: "LONG" as const }, { length: "SHORT" as const }, { formats: ["AUDIO" as const] }, { formats: ["PHYSICAL" as const] }, { formats: ["EBOOK" as const, "PHYSICAL" as const] }, { title: "Circe" }, { title: "Where the Crawdads Sing at Night" }, { title: "Fahrenheit 451" }, { title: "Red Rising" }, { title: "The Martian" }, { title: "Love, Theoretically" }, { title: "Dead Wake" }, { title: "Night Watch" }, { formats: ["EBOOK" as const] }, { authors: 2 }, { daysOwned: 400 }, { daysOwned: 1 }, { isReread: true }].map(bookWith),
+    ...[{ length: "LONG" as const }, { length: "SHORT" as const }, { formats: ["AUDIO" as const] }, { formats: ["PHYSICAL" as const] }, { formats: ["EBOOK" as const, "PHYSICAL" as const] }, { title: "Circe" }, { title: "Where the Crawdads Sing at Night" }, { title: "Fahrenheit 451" }, { title: "Red Rising" }, { title: "The Martian" }, { title: "Love, Theoretically" }, { title: "Dead Wake" }, { title: "Night Watch" }, { formats: ["EBOOK" as const] }, { authors: ["One", "Two"] }, { daysOwned: 400 }, { daysOwned: 1 }, { isReread: true }].map(bookWith),
   ];
 
   it("has 24 prompts, each once: 18 the TBR can fill and 6 it can't", () => {

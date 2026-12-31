@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { BingoShape } from "@/generated/prisma/enums";
 import * as model from "@/server/challenges/challenge.model";
-import { changeLook, changeSquareBook, dealBingo, getChallenges, getStartedCards, getTropeGenres, listSquareChoices, removeChallenge, startChallenge, suggestBooks } from "@/server/challenges/challenge.service";
+import { changeLook, changeSquareBook, dealAuthors, dealBingo, getChallenges, getStartedCards, getTropeGenres, listSquareChoices, removeChallenge, startChallenge, suggestBooks } from "@/server/challenges/challenge.service";
 import { bingoSquares, PROMPTS } from "@/server/challenges/bingo.rules";
 import type { SquareChange } from "@/types/challenges.type";
 import { NotFoundError, ValidationError } from "@/server/errors";
@@ -347,4 +347,55 @@ it("only shows the challenges of a year that's over", async () => {
   await expect(changeSquareBook("user-1", "c1", 3, "r1")).rejects.toThrow(ClosedYearError);
   await expect(removeChallenge("user-1", "c1")).rejects.toThrow(ClosedYearError);
   for (const change of [model.createChallenge, model.changeSquare, model.deleteChallenge]) expect(change).not.toHaveBeenCalled();
+});
+
+describe("the author challenge", () => {
+  const NAMES = Array.from({ length: 11 }, (_, index) => `Author ${index}`);
+  const waiting = (name: string) => ({ id: name, coverUrl: null, ...own, book: { title: name, authors: [name], coverUrl: null, ...catalog() } });
+
+  beforeEach(() => {
+    vi.mocked(model.listTbrBooks).mockResolvedValue([...NAMES, "Known Author"].map(waiting));
+    vi.mocked(model.listKnownAuthors).mockResolvedValue(["Author, Known"]);
+  });
+
+  it("deals 10 authors of the TBR the reader hasn't read, others each time", async () => {
+    const cards = await Promise.all(Array.from({ length: 20 }, () => dealAuthors("user-1", 2026)));
+    for (const card of cards) {
+      expect(new Set(card).size).toBe(10);
+      expect(NAMES).toEqual(expect.arrayContaining(card));
+    }
+    expect(new Set(cards.map(String)).size).toBeGreaterThan(1);
+    expect(model.listKnownAuthors).toHaveBeenCalledWith("user-1");
+  });
+
+  it("deals none with too few, or for a closed year", async () => {
+    await expect(dealAuthors("user-1", 2024)).rejects.toThrow(ClosedYearError);
+    vi.mocked(model.listTbrBooks).mockResolvedValue(NAMES.slice(0, 9).map(waiting));
+    await expect(dealAuthors("user-1", 2026)).rejects.toThrow("at least 10 authors");
+  });
+
+  it("starts with the authors shown, and refuses any that aren't new", async () => {
+    vi.mocked(model.createChallenge).mockResolvedValue({ id: "c9" });
+    vi.mocked(model.listStarted).mockResolvedValue([{ id: "c9", kind: "AUTHORS", genre: "" }]);
+    const card = NAMES.slice(0, 10);
+    expect(await startChallenge("user-1", 2026, "AUTHORS", "", undefined, card)).toBe(1);
+    const [, challenge, squares] = vi.mocked(model.createChallenge).mock.calls[0];
+    expect(challenge).toEqual({ year: 2026, kind: "AUTHORS", genre: "", number: 1, shape: null });
+    expect(squares.map(({ asks }) => asks)).toEqual(card);
+    await expect(startChallenge("user-1", 2026, "AUTHORS", "", undefined, [...card.slice(1), "Known Author"])).rejects.toThrow(ValidationError);
+    await expect(startChallenge("user-1", 2026, "AUTHORS")).rejects.toThrow(ValidationError);
+    expect(model.createChallenge).toHaveBeenCalledTimes(1);
+  });
+
+  it("fills a square with a book by its author, their name as the reader edited it", async () => {
+    const edited = read("r1", "Edited");
+    edited.userBook.authors = ["Author 1"];
+    const plain = read("r2", "Plain");
+    plain.userBook.book.authors = ["Author 0"];
+    vi.mocked(model.listFinishedReads).mockResolvedValue([edited, plain, { ...plain, id: "r3" }]);
+    vi.mocked(model.listChallenges).mockResolvedValue([{ ...alphabet, kind: "AUTHORS", squares: [square(1, "Author 0"), square(2, "Author 1"), square(3, "Author 2")] }]);
+    const [{ squares, filled }] = await getChallenges("user-1", 2026);
+    expect(squares.map((one) => one.read?.title)).toEqual(["Plain", "Edited", undefined]);
+    expect(filled).toBe(2);
+  });
 });

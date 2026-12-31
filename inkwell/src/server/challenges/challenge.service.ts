@@ -12,7 +12,7 @@ import type { BingoDeal, Challenge, ChallengeBook, ChallengeCard, DealtBingo, Sq
 import { bingoSquares, canStartBingo, dealPrompts, hasPromptsLeft, isBingoCard } from "./bingo.rules";
 import { readBook, waitingBook } from "./challenge-book.rules";
 import * as challengeModel from "./challenge.model";
-import { cardTropes, chosenReads, countFillable, fillSquares, fits, newSquares, tropeGenres } from "./challenge.rules";
+import { AUTHORS_PER_CARD, cardTropes, chosenReads, countFillable, fillSquares, fits, isAuthorCard, newAuthors, newSquares, tropeGenres } from "./challenge.rules";
 import { pickSome } from "./pick.rules";
 
 const SUGGESTIONS = 5;
@@ -92,6 +92,25 @@ export async function dealBingo(userId: string, year: number): Promise<DealtBing
   return { prompts, shape: SHAPES[randomInt(SHAPES.length)], fillable: countFillable({ kind: "BINGO", genre: "" }, bingoSquares(prompts), books) };
 }
 
+// The authors in the reader's TBR they haven't read, started or given up on.
+async function listNewAuthors(userId: string) {
+  const [tbr, known] = await Promise.all([challengeModel.listTbrBooks(userId), challengeModel.listKnownAuthors(userId)]);
+  return newAuthors(tbr.flatMap(({ authors, book }) => (authors.length ? authors : book.authors)), known);
+}
+
+// The authors of a new card, others each time (F21). Nothing is kept until it's started.
+export async function dealAuthors(userId: string, year: number): Promise<string[]> {
+  requireOpenYear(year);
+  const authors = await listNewAuthors(userId);
+  if (authors.length < AUTHORS_PER_CARD) throw new ValidationError(`Your TBR needs at least ${AUTHORS_PER_CARD} authors you haven't read yet.`);
+  return pickSome(authors, AUTHORS_PER_CARD, randomInt);
+}
+
+async function authorCard(userId: string, names: string[]) {
+  if (!isAuthorCard(names, await listNewAuthors(userId))) throw new ValidationError("Some of those authors aren't new to you anymore. Shuffle the card and try again.");
+  return { squares: newSquares(names), number: 1, shape: null };
+}
+
 // Another only starts once the year's others are full, as asked by the user.
 async function bingoCard(userId: string, year: number, { prompts, shape }: BingoDeal) {
   const [bingos, stored] = await Promise.all([getChallenges(userId, year), challengeModel.listChallenges(userId, year)]);
@@ -102,19 +121,20 @@ async function bingoCard(userId: string, year: number, { prompts, shape }: Bingo
   return { squares: bingoSquares(prompts), number, shape };
 }
 
-async function newCard(userId: string, year: number, kind: ChallengeKind, genre: string, bingo?: BingoDeal) {
+async function newCard(userId: string, year: number, kind: ChallengeKind, genre: string, bingo?: BingoDeal, authors: string[] = []) {
   if ((kind === "TROPES") !== (genre !== "")) throw new ValidationError("Choose a genre for the trope challenge.");
   if (kind === "BINGO") return bingoCard(userId, year, bingo ?? { prompts: [], shape: BingoShape.HEART });
+  if (kind === "AUTHORS") return authorCard(userId, authors);
   return { squares: newSquares(genre ? await pickTropes(userId, genre) : undefined), number: 1, shape: null };
 }
 
 // It shows the covers at first. A year has one trope card per genre, and only those
-// have a genre; only the bingo has a card, which the reader saw before starting.
+// have a genre; only the bingo and the authors have a card, which the reader saw before starting.
 // Says its place among the year's challenges, from 1.
-export async function startChallenge(userId: string, year: number, kind: ChallengeKind, genre = "", bingo?: BingoDeal): Promise<number> {
+export async function startChallenge(userId: string, year: number, kind: ChallengeKind, genre = "", bingo?: BingoDeal, authors?: string[]): Promise<number> {
   if (!(await getJournalYears(userId)).includes(year)) throw new NotFoundError("There's no journal for that year.");
   requireOpenYear(year);
-  const { squares, number, shape } = await newCard(userId, year, kind, genre, bingo);
+  const { squares, number, shape } = await newCard(userId, year, kind, genre, bingo, authors);
   const created = await transaction((tx) => challengeModel.createChallenge(userId, { year, kind, genre, number, shape }, squares, tx));
   if (!created) throw new ValidationError("You already have this challenge this year.");
   return (await challengeModel.listStarted(userId, year)).findIndex(({ id }) => id === created.id) + 1;

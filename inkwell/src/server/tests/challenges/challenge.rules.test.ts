@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardTropes, countFillable, fillSquares, fits, newSquares, titleLetter, tropeGenres } from "@/server/challenges/challenge.rules";
+import { AUTHORS_PER_CARD, cardTropes, countFillable, fillSquares, fits, isAuthorCard, newAuthors, newSquares, titleLetter, tropeGenres } from "@/server/challenges/challenge.rules";
 import { pickSome } from "@/server/challenges/pick.rules";
 import type { ChallengeBook } from "@/types/challenges.type";
 import { bookWith } from "./book-with";
@@ -141,5 +141,29 @@ describe("the tropes", () => {
     expect(cardTropes("Romance", tropes, books, (below) => below - 1).slice(0, 3)).toEqual(["Trope 14", "Trope 13", "Trope 12"]);
     expect(cardTropes("Romance", tropes, books, (below) => below - 1)).not.toContain("Trope 1");
     expect(cardTropes("Fantasy", tropes, [], () => 0)).toHaveLength(12);
+  });
+});
+
+describe("the authors", () => {
+  it("fit any book of theirs, however the name is written", () => {
+    const card = { kind: "AUTHORS", genre: "" } as const;
+    expect(fits(card, "José Saramago", bookWith({ authors: ["SARAMAGO, Jose"] }))).toBe(true);
+    expect(fits(card, "Neil Gaiman", bookWith({ authors: ["Terry Pratchett", "Neil Gaiman"] }))).toBe(true);
+    expect(fits(card, "Neil Gaiman", bookWith({ authors: ["Neil Gaimann"] }))).toBe(false);
+    expect(fits(card, "Neil Gaiman", bookWith())).toBe(false);
+  });
+
+  it("are new when the reader knows none of their books, each once", () => {
+    const waiting = ["José Saramago", "Saramago, Jose", "Ann Leckie", "Unknown", "", "x".repeat(81), "Neil Gaiman"];
+    expect(newAuthors(waiting, ["ann leckie"])).toEqual(["José Saramago", "Neil Gaiman"]);
+  });
+
+  it("make a card only when whole, each once, and all of those to draw from", () => {
+    const from = Array.from({ length: 12 }, (_, index) => `Author ${index}`);
+    const card = from.slice(0, AUTHORS_PER_CARD);
+    expect(isAuthorCard(card, from)).toBe(true);
+    expect(isAuthorCard(card.slice(1), from)).toBe(false);
+    expect(isAuthorCard([...card.slice(1), card[1]], from)).toBe(false);
+    expect(isAuthorCard([...card.slice(1), "Someone else"], from)).toBe(false);
   });
 });

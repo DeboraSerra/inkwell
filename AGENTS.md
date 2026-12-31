@@ -115,7 +115,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F17 built (2026-12-31): the dashboard's books by month have their covers the same distance apart in every month, at the end of the bar.
 - ✅ F18 built (2026-12-31): the extension's guide is always in the settings too (`common/ExtensionGuide.tsx`).
 - ✅ F19 built (2026-12-31): merging two books of the library by hand, from "Editions" on a book's page (`library/merge.service.ts`).
-- ⏭️ Next: the fixes from F20 on (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F21 built (2026-12-31): the author challenge, 10 authors of the TBR new to the reader (`journal/challenges/authors/`). Supabase needs its migration before the next deploy.
+- ⏭️ Next: the fixes from F22 on (F20 is cancelled) (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

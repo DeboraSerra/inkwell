@@ -36,8 +36,8 @@
 | F17 | Books by month: bars as long as their covers | ✅ built (2026-12-31) |
 | F18 | The extension's guide in the settings | ✅ built (2026-12-31), question 27 open |
 | F19 | Merge two books by hand | ✅ built (2026-12-31) |
-| F20 | 12 random tropes on a trope card | question 32 |
-| F21 | Author challenge | questions 33 and 34 |
+| F20 | 12 random tropes on a trope card | ❌ cancelled (2026-12-31) |
+| F21 | Author challenge | ✅ built (2026-12-31) |
 | F22 | Genre challenge | questions 33 and 35 |
 | F23 | A book from every decade | questions 33 and 36 |
 | F24 | Bookopoly | questions 33 and 37 |
@@ -469,7 +469,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 
 ## F20 — 12 random tropes on a trope card
 
-⏳ Not started. Asked by the user on 2026-12-31: a genre with more than 12 tropes gives 12 at random.
+❌ Cancelled by the user on 2026-12-31, before anything was built: cards keep the genre's tropes most common in the TBR. Asked by the user on 2026-12-31: a genre with more than 12 tropes gives 12 at random.
 
 **Now:** a card already has 12, but they are the genre's most common in the reader's TBR, and chance only decides between equals (`challenge.rules.cardTropes`, 11g3). So the same genre gives nearly the same card each time.
 
@@ -495,6 +495,19 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 - **First idea:** a card of authors, each square filled by a book of theirs.
 - **Needs** the authors' names in `ChallengeBook`, which only has how many there are, with the reader's own over the catalog's, compared without accents or case.
 - **Done when:** finishing a book by an author on the card fills their square.
+
+✅ Built on 2026-12-31. **Answered by the user:** the authors are new to the reader, drawn from the TBR, leaving out any with a book in Reading, Finished or DNF; 10 on a card, as name tags chosen from four looks; seen and shuffled before starting; one card a year.
+
+**Outcome (F21)**
+
+- `ChallengeKind.AUTHORS`, `challenge.rules.ts` (`newAuthors`, `isAuthorCard`), `challenge.service.dealAuthors`, and `journal/challenges/authors/`. A finished book by an author fills their tag, an author's name compared without accents, case or order.
+- An author with a book back in the TBR to be reread isn't new either. The server checks the authors again on starting.
+- A TBR with fewer than 10 new authors can't start one, and says so.
+- The bingo's start dialog is now shared (`challenges/StartCardDialog.tsx`).
+- `ChallengeBook.authors` has the names instead of how many.
+- The browser tests only check that it's offered: their reader has too few authors to start one.
+
+**To do when deploying:** run the migration `20261231030000_add_author_challenge` on Supabase, before the new code goes live.
 
 ### F22 — Genre challenge
 
@@ -648,9 +661,9 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 29. **F19:** when they differ, are status, cover, genre and the rest those of the book that stays, filling its blanks from the other (recommended), or chosen one by one? **Answered on 2026-12-31: the details are chosen one by one; the status is worked out, as F8 does.**
 30. **F19:** does the merged book keep a list of its editions, with their languages, or only the one that stays (recommended to start with, since no language is stored yet)? **Answered with F8 on 2026-12-31: it keeps its editions, with their languages.**
 31. **F19:** if both have a read still going, which goes on: the one with the latest day read (recommended), or is the merge refused until one is finished? **Answered on 2026-12-31: neither: the two become one read, with the days of both.**
-32. **F20:** all 12 at random, so a card may have tropes no TBR book fits (recommended, as asked), or some always from the TBR? And does the menu's "8/12" become "14 of 22 tropes in your TBR" (recommended), or go?
-33. **F21 to F26:** one of each a year, except the custom ones (recommended), or more? Do all fill by themselves, as those there now?
-34. **F21:** which authors: chosen by the reader (recommended), picked from the TBR, or a new one in each square? How many?
+32. **F20 (cancelled, no answer needed):** all 12 at random, so a card may have tropes no TBR book fits (recommended, as asked), or some always from the TBR? And does the menu's "8/12" become "14 of 22 tropes in your TBR" (recommended), or go?
+33. **F21 to F26:** one of each a year, except the custom ones (recommended), or more? Do all fill by themselves, as those there now? **F21, answered on 2026-12-31: one a year.**
+34. **F21:** which authors: chosen by the reader (recommended), picked from the TBR, or a new one in each square? How many? **Answered on 2026-12-31: drawn from the TBR, only authors new to the reader, 10.**
 35. **F22:** every genre on the list, 12 at random, or chosen by the reader? Every genre includes "Children" and "True Crime".
 36. **F23:** from which decade: the 1900s (recommended, 13 squares), or earlier, with one for "before 1900"? Does it wait for 11.2e (recommended)?
 37. **F24:** what are its rules: dice or a free choice of space, how many spaces, one lap or the whole year, and are there money, properties or chance cards?

@@ -386,7 +386,7 @@ export const PROMPTS: readonly BingoPrompt[] = [
       /\p{N}/u.test(mainTitle(title)) || hasWord(title, NUMBERS),
   },
   { asks: "A color in the title", fits: ({ title }) => hasWord(title, COLORS) },
-  { asks: "Two authors", fits: ({ authors }) => authors >= 2 },
+  { asks: "Two authors", fits: ({ authors }) => authors.length >= 2 },
   // Any book not read yet could be.
   {
     asks: "Read in a week",
