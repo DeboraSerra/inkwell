@@ -4,6 +4,7 @@ import { getReaderDay } from "@/server/auth/reader-day.service";
 import { NotFoundError } from "@/server/errors";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { listMonthPickYears } from "@/server/favorites/month-pick.model";
+import { listGoalYears } from "@/server/goals/reading-goal.model";
 import { listGraveYears } from "@/server/graveyard/graveyard.service";
 import { listReadingDays } from "@/server/stats/stats.model";
 import { getJournalYears } from "@/server/stats/stats.service";
@@ -35,7 +36,7 @@ export async function setJournalSectionShown(userId: string, slug: string, isSho
 export async function describeJournals(userId: string, years: number[], now: Date): Promise<JournalInfo[]> {
   const past = years.filter((year) => isPastYear(year, now));
   const ifPast = async <T>(list: () => Promise<T[]>): Promise<T[]> => (past.length > 0 ? list() : []);
-  const [tbr, series, readingDays, challenges, pickYears, graveYears, byReader] = await Promise.all([
+  const [tbr, series, readingDays, challenges, pickYears, graveYears, byReader, goals] = await Promise.all([
     ifPast(() => listTbrYears(userId, past)),
     ifPast(() => listSeriesYears(userId)),
     ifPast(() => listReadingDays(userId)),
@@ -43,6 +44,7 @@ export async function describeJournals(userId: string, years: number[], now: Dat
     listMonthPickYears(userId),
     ifPast(() => listGraveYears(userId)),
     hiddenByReader(userId),
+    ifPast(() => listGoalYears(userId)),
   ]);
   // A pick can stop counting, so the books are what's counted.
   const picks = new Map(
@@ -53,10 +55,13 @@ export async function describeJournals(userId: string, years: number[], now: Dat
     ),
   );
   return years.map((year) => {
+    const hasDays = readingDays.some(({ date }) => date.getUTCFullYear() === year);
     const use = {
+      // Its best streak is there too.
+      goals: goals.includes(year) || hasDays,
       tbr: tbr.includes(year),
       series: series.includes(year),
-      "reading-tracker": readingDays.some(({ date }) => date.getUTCFullYear() === year),
+      "reading-tracker": hasDays,
       challenges: challenges.includes(year),
       matrix: (picks.get(year) ?? 0) >= FEWEST_COMPARED,
       graveyard: graveYears.includes(year),

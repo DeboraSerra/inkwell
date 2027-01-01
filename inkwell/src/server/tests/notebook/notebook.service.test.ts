@@ -7,6 +7,7 @@ import { listSeriesYears } from "@/server/series/tracked-series.model";
 import { describeJournals, getCoverMessage, getJournalChoices, isSectionShown, listJournals, saveCover, setJournalSectionShown } from "@/server/notebook/notebook.service";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { listMonthPickYears } from "@/server/favorites/month-pick.model";
+import { listGoalYears } from "@/server/goals/reading-goal.model";
 import { listGraveYears } from "@/server/graveyard/graveyard.service";
 import { listReadingDays } from "@/server/stats/stats.model";
 import { getJournalYears } from "@/server/stats/stats.service";
@@ -18,6 +19,7 @@ vi.mock("@/server/challenges/challenge.model");
 vi.mock("@/server/series/tracked-series.model");
 vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
 vi.mock("@/server/favorites/month-pick.model");
+vi.mock("@/server/goals/reading-goal.model");
 vi.mock("@/server/graveyard/graveyard.service", () => ({ listGraveYears: vi.fn() }));
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn() }));
@@ -57,12 +59,13 @@ describe("notebook.service", () => {
       vi.mocked(listReadingDays).mockResolvedValue([] as never);
       vi.mocked(listMonthPickYears).mockResolvedValue([]);
       vi.mocked(listGraveYears).mockResolvedValue([]);
+      vi.mocked(listGoalYears).mockResolvedValue([]);
     });
 
     it("leaves out of a past year what it never used, and only the matrix of this one", async () => {
       await expect(listJournals("user-1", now)).resolves.toEqual([
         { year: 2026, hidden: ["matrix"] },
-        { year: 2024, hidden: ["tbr", "series", "reading-tracker", "challenges", "matrix", "graveyard"] },
+        { year: 2024, hidden: ["goals", "tbr", "series", "reading-tracker", "challenges", "matrix", "graveyard"] },
       ]);
       expect(getMonthFavorites).not.toHaveBeenCalled();
       expect(listTbrYears).toHaveBeenCalledWith("user-1", [2024]);
@@ -74,7 +77,15 @@ describe("notebook.service", () => {
       vi.mocked(listTbrYears).mockResolvedValue([2024]);
       const [current, past] = await listJournals("user-1", now);
       expect(current.hidden).toEqual(["matrix", "mosaic"]);
-      expect(past.hidden).toEqual(["series", "reading-tracker", "challenges", "matrix", "graveyard", "mosaic"]);
+      expect(past.hidden).toEqual(["goals", "series", "reading-tracker", "challenges", "matrix", "graveyard", "mosaic"]);
+    });
+
+    it("keeps a past year's goals once it had one, or days read", async () => {
+      vi.mocked(listGoalYears).mockResolvedValue([2024]);
+      expect((await listJournals("user-1", now)).at(-1)?.hidden).not.toContain("goals");
+      vi.mocked(listGoalYears).mockResolvedValue([2023]);
+      expect((await listJournals("user-1", now)).at(-1)?.hidden).toContain("goals");
+      expect(listGoalYears).toHaveBeenCalledWith("user-1");
     });
 
     it("keeps what a past year used", async () => {

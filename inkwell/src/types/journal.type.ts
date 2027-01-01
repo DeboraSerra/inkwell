@@ -1,3 +1,4 @@
+import type { GoalsReached } from "@/types/goals.type";
 import type { Challenge, TropeGenre } from "@/types/challenges.type";
 import type { MonthFavorite } from "@/types/favorites.type";
 import type { Grave } from "@/types/graveyard.type";
@@ -5,7 +6,7 @@ import type { DrawerRow } from "@/types/drawers.type";
 import type { ListedRead } from "@/types/reading-list.type";
 import type { Matrix, YearFavorite } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
-import type { AddedYear, FinishedYear, Mosaic, ThenVsNow, YearNumbers, YearRecords } from "@/types/stats.type";
+import type { AddedYear, FinishedMonth, FinishedYear, Mosaic, ThenVsNow, YearNumbers, YearRecords } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
 import type { useSquarePopup } from "@/hooks/use-square-popup";
 import type { BookFormat, DatePrecision, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
@@ -130,7 +131,9 @@ export type JournalData = {
   tropeGenres?: TropeGenre[];
   favorites?: MonthFavorite[];
   matrix?: Matrix;
+  goals?: GoalsReached;
   finishedYears?: FinishedYear[];
+  finishedMonths?: FinishedMonth[];
   yearNumbers?: YearNumbers;
   addedYears?: AddedYear[];
   yearRecords?: YearRecords;
@@ -265,4 +268,4 @@ export type SaveJournalSectionResult = { error?: string };
 // Whether a year used each section that can go unused, by its slug. The mosaic and the
 // statistics can't: a past year only has a notebook if a book was finished in it. The books of the month always stay,
 // since they can be picked at any time (asked by the user).
-export type YearUse = Record<"tbr" | "series" | "reading-tracker" | "challenges" | "matrix" | "graveyard", boolean>;
+export type YearUse = Record<"goals" | "tbr" | "series" | "reading-tracker" | "challenges" | "matrix" | "graveyard", boolean>;

@@ -29,6 +29,12 @@ export async function findYearGoals(userId: string, { startDate, endDate }: Goal
   return { year: target("year"), month: target("month"), day: target("day") };
 }
 
+// The years with a goal of any kind.
+export async function listGoalYears(userId: string, db: Db = prisma): Promise<number[]> {
+  const rows = await db.readingGoal.findMany({ where: { userId }, select: { startDate: true }, distinct: ["startDate"] });
+  return rows.map(({ startDate }) => startDate.getUTCFullYear());
+}
+
 export function saveGoal(userId: string, kind: GoalKind, year: GoalYear, target: number, db: Db = prisma) {
   const goal = goalOf(userId, kind, year);
   return db.readingGoal.upsert({

@@ -5,11 +5,13 @@ import type {
   OpenedPage,
 } from "@/types/journal.type";
 
-// The notebook's sections, in the order of a reading year: what's waiting to be
+// The notebook's sections, in the order of a reading year: its goals, what's waiting to be
 // read, the reading, the challenges, the favorites, then looking back. Reviews
 // are last since they take the most pages. One is only in the notebook once
 // it's built, so no link leads to an empty page.
 export const JOURNAL_SECTIONS: readonly JournalSection[] = [
+  // First, right after the contents (F40, asked by the user).
+  { slug: "goals", title: "Reading goals", isBuilt: true, isHighlighted: true },
   {
     slug: "tbr",
     title: "TBR tracker",
@@ -33,7 +35,7 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
   {
     slug: "statistics",
     title: "Reading statistics",
-    more: ["Books by month", "The year in numbers", "Books added", "The year's records", "Then vs now"],
+    more: ["Books by month", "Covers by month", "The year in numbers", "Books added", "The year's records", "Then vs now"],
     isBuilt: true,
     isHighlighted: true,
   },

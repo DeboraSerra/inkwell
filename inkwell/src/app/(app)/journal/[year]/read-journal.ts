@@ -6,6 +6,7 @@ import { readerDay } from "@/server/auth/reader-day.rules";
 import { getChallenges, getStartedCards, getTropeGenres } from "@/server/challenges/challenge.service";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { currentYear } from "@/server/goals/goal.rules";
+import { getGoalsReached } from "@/server/goals/goals-reached.service";
 import { getYearGoals } from "@/server/goals/goal.service";
 import { graveyardPageCount } from "@/server/graveyard/graveyard.rules";
 import { getGraves } from "@/server/graveyard/graveyard.service";
@@ -22,6 +23,7 @@ import { countUnfinished, getTrackedSeries } from "@/server/series/series.servic
 import { mosaicPageCount } from "@/server/stats/mosaic.rules";
 import {
   getBooksAdded,
+  getFinishedByMonth,
   getFinishedCount,
   getFinishedYears,
   getJournalYears,
@@ -101,7 +103,9 @@ export const readSections = async (
     challenges,
     tropeGenres,
     months,
+    goalsReached,
     finishedYears,
+    finishedMonths,
     yearNumbers,
     addedYears,
     yearRecords,
@@ -137,8 +141,14 @@ export const readSections = async (
       pages.some(({ section }) => section?.slug === "favorites" || section?.slug === "matrix")
         ? readMonths(userId, year)
         : undefined,
+      pages.some(({ section }) => section?.slug === "goals")
+        ? getGoalsReached(userId, year)
+        : undefined,
       pages.some(({ section }) => section?.slug === "statistics")
         ? getFinishedYears(userId)
+        : undefined,
+      pages.some(({ section }) => section?.slug === "statistics")
+        ? getFinishedByMonth(userId, year)
         : undefined,
       pages.some(({ section }) => section?.slug === "statistics")
         ? getYearNumbers(userId, year)
@@ -179,7 +189,9 @@ export const readSections = async (
     tropeGenres,
     favorites: months?.favorites,
     matrix: months?.matrix,
+    goals: goalsReached,
     finishedYears,
+    finishedMonths,
     yearNumbers,
     addedYears,
     yearRecords,

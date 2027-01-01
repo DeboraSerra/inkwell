@@ -13,14 +13,16 @@ const LAST_YEAR = THIS_YEAR - 1;
 const STATISTICS = [
   ["statistics", "Reading statistics"],
   ["statistics/2", "Books by month"],
-  ["statistics/3", "The year in numbers"],
-  ["statistics/4", "Books added"],
-  ["statistics/5", "The year's records"],
-  ["statistics/6", "Then vs now"],
+  ["statistics/3", "Covers by month"],
+  ["statistics/4", "The year in numbers"],
+  ["statistics/5", "Books added"],
+  ["statistics/6", "The year's records"],
+  ["statistics/7", "Then vs now"],
 ] as const;
 // No matrix until two months have a book.
 const THIS_YEARS = [
   ["contents", "Contents"],
+  ["goals", "Reading goals"],
   ["tbr", "TBR tracker"],
   ["tbr/2", "Ebook TBR"],
   ["tbr/3", "Physical TBR"],

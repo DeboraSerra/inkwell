@@ -15,12 +15,13 @@ import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { getChallenges, getStartedCards } from "@/server/challenges/challenge.service";
 import { requireUser } from "@/server/auth/auth.guard";
 import { currentYear } from "@/server/goals/goal.rules";
+import { getGoalsReached } from "@/server/goals/goals-reached.service";
 import { getYearGoals } from "@/server/goals/goal.service";
 import { getTrackerDays } from "@/server/journal/journal.service";
 import { isNotebookWide } from "@/server/notebook/notebook.request";
 import { describeJournals, getCoverMessage } from "@/server/notebook/notebook.service";
 import { countUnfinished, getTrackedSeries } from "@/server/series/series.service";
-import { getBooksAdded, getThenVsNow, getFinishedCount, getFinishedYears, getJournalYears, getMosaic, getYearNumbers, getYearRecords } from "@/server/stats/stats.service";
+import { getBooksAdded, getThenVsNow, getFinishedByMonth, getFinishedCount, getFinishedYears, getJournalYears, getMosaic, getYearNumbers, getYearRecords } from "@/server/stats/stats.service";
 import { yearRecords } from "@/server/stats/year-records.rules";
 import { getTbrYears } from "@/server/tbr/tbr.service";
 import { expectAccessible } from "../../a11y";
@@ -36,7 +37,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
-vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedCount: vi.fn(), getFinishedYears: vi.fn(), getMosaic: vi.fn(), getYearNumbers: vi.fn(), getBooksAdded: vi.fn(), getThenVsNow: vi.fn(), getYearRecords: vi.fn() }));
+vi.mock("@/server/stats/stats.service", () => ({ getJournalYears: vi.fn(), getFinishedByMonth: vi.fn(), getFinishedCount: vi.fn(), getFinishedYears: vi.fn(), getMosaic: vi.fn(), getYearNumbers: vi.fn(), getBooksAdded: vi.fn(), getThenVsNow: vi.fn(), getYearRecords: vi.fn() }));
 vi.mock("@/server/challenges/challenge.service", () => ({ getChallenges: vi.fn(), getStartedCards: vi.fn(), getTropeGenres: vi.fn() }));
 vi.mock("@/server/challenges/challenge.controller", () => ({ dealAuthors: vi.fn(), dealGenres: vi.fn(), startCustom: vi.fn() }));
 vi.mock("@/server/favorites/favorites.service", () => ({ getMonthFavorites: vi.fn() }));
@@ -51,6 +52,7 @@ vi.mock("@/server/favorites/favorites.controller", () => ({ pickMonthBook: vi.fn
 vi.mock("@/server/series/series.service", () => ({ getTrackedSeries: vi.fn(), countUnfinished: vi.fn() }));
 vi.mock("@/server/series/series.controller", () => ({ addSeries: vi.fn(), editSeries: vi.fn(), removeSeries: vi.fn() }));
 vi.mock("@/server/notebook/notebook.request", () => ({ isNotebookWide: vi.fn() }));
+vi.mock("@/server/goals/goals-reached.service", () => ({ getGoalsReached: vi.fn() }));
 vi.mock("@/server/goals/goal.service", () => ({ getYearGoals: vi.fn() }));
 vi.mock("@/server/journal/journal.service", () => ({ getTrackerDays: vi.fn() }));
 vi.mock("@/server/tbr/tbr.service", () => ({ getTbrYears: vi.fn() }));
@@ -92,6 +94,8 @@ beforeEach(() => {
   vi.mocked(getTrackerDays).mockResolvedValue([]);
   vi.mocked(getFinishedCount).mockResolvedValue(0);
   vi.mocked(getFinishedYears).mockResolvedValue([]);
+  vi.mocked(getFinishedByMonth).mockResolvedValue([]);
+  vi.mocked(getGoalsReached).mockResolvedValue({ goals: { year: 24, month: null, day: 5 }, finished: 9, monthBooks: Array(12).fill(0), monthDays: Array(12).fill(0), bestStreak: 3 });
   vi.mocked(getBooksAdded).mockResolvedValue([{ year: 2026, total: 1, formats: { EBOOK: 1, PHYSICAL: 0, AUDIO: 0 } }]);
   vi.mocked(getYearFavorites).mockResolvedValue([]);
   vi.mocked(getGraves).mockResolvedValue([]);
@@ -136,7 +140,7 @@ describe("the journal", () => {
     await show("2025", "contents");
     const paper = screen.getByRole("region", { name: "Contents" });
     expect(paper.className).toContain("notebook");
-    expect(within(paper).getAllByRole("link")).toHaveLength(14);
+    expect(within(paper).getAllByRole("link")).toHaveLength(15);
     expect(link("Reading mosaic")).toBe("/journal/2025/mosaic");
     expect(getJournalYears).toHaveBeenCalledWith("user-1", expect.any(Date));
     await expectAccessible();
@@ -155,6 +159,21 @@ describe("the journal", () => {
     await show("2026", "contents");
     await show("2026", "reviews");
     expect(getCoverMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it("has the year's goals first, right after the contents", async () => {
+    const { unmount } = await show("2026", "goals");
+    expect(getGoalsReached).toHaveBeenCalledWith("user-1", 2026);
+    expect(papers()).toEqual(["Reading goals"]);
+    expect(pageLink("Previous: Contents")).toBe("/journal/2026/contents");
+    expect(pageLink("Next: TBR tracker")).toBe("/journal/2026/tbr");
+    expect(link("See the days")).toBe("/journal/2026/reading-tracker");
+    expect(link("Choose one")).toBe("/settings?tab=dashboard");
+    await expectAccessible();
+    unmount();
+    vi.mocked(describeJournals).mockResolvedValue([{ year: 2025, hidden: ["reading-tracker"] }]);
+    await show("2025", "goals");
+    expect(screen.queryByRole("link", { name: /See the days|Choose one/ })).toBeNull();
   });
 
   it("reads the TBR only when its page is nearby", async () => {
@@ -190,7 +209,7 @@ describe("the journal", () => {
     await expect(generateMetadata(props("2026", "series", "2"))).resolves.toEqual({ title: "Series tracker, page 2 · Journal 2026 · Inkwell" });
     unmount();
     await show("2026", "contents");
-    expect(screen.getByRole("link", { name: "Reading tracker" }).textContent).toContain("8");
+    expect(screen.getByRole("link", { name: "Reading tracker" }).textContent).toContain("9");
   });
 
   it("fits more series on a page of a notebook with two side by side", async () => {
@@ -343,7 +362,7 @@ describe("the journal", () => {
 
   it("goes back to the cover, and has nothing after the last page", async () => {
     const { unmount } = await show("2026", "contents");
-    expect(pageLink("Next: TBR tracker")).toBe("/journal/2026/tbr");
+    expect(pageLink("Next: Reading goals")).toBe("/journal/2026/goals");
     expect(pageLink("Previous: Cover")).toBe("/journal/2026");
     unmount();
     await show("2026", "reviews");
@@ -353,26 +372,32 @@ describe("the journal", () => {
   it("shows two pages where they fit, and moves by two", async () => {
     setNotebookWidth(WIDE);
     const { unmount } = await show("2026", "matrix");
-    expect(papers()).toEqual(["Book of the month", "Book matrix"]);
+    expect(papers()).toEqual(["Book matrix", "Reading statistics"]);
     expect(getMatrix).toHaveBeenCalledWith("user-1", []);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Book matrix");
-    expect(pageLink("Previous: Booktris")).toBe("/journal/2026/booktris");
-    expect(pageLink("Next: Reading statistics")).toBe("/journal/2026/statistics");
+    expect(pageLink("Previous: Reading challenges")).toBe("/journal/2026/challenges");
+    expect(pageLink("Next: Books by month")).toBe("/journal/2026/statistics/2");
     unmount();
     const list = await show("2026", "statistics");
-    expect(papers()).toEqual(["Reading statistics", "Books by month"]);
-    expect(getFinishedYears).toHaveBeenCalledWith("user-1");
+    expect(papers()).toEqual(["Book matrix", "Reading statistics"]);
     expect(within(screen.getByRole("region", { name: "Reading statistics" })).getAllByRole("link").map((line) => [line.textContent, line.getAttribute("href")])).toEqual([
-      ["Books by month 17", "/journal/2026/statistics/2"],
-      ["The year in numbers 18", "/journal/2026/statistics/3"],
-      ["Books added 19", "/journal/2026/statistics/4"],
-      ["The year's records 20", "/journal/2026/statistics/5"],
-      ["Then vs now 21", "/journal/2026/statistics/6"],
+      ["Books by month 18", "/journal/2026/statistics/2"],
+      ["Covers by month 19", "/journal/2026/statistics/3"],
+      ["The year in numbers 20", "/journal/2026/statistics/4"],
+      ["Books added 21", "/journal/2026/statistics/5"],
+      ["The year's records 22", "/journal/2026/statistics/6"],
+      ["Then vs now 23", "/journal/2026/statistics/7"],
     ]);
-    expect(screen.getAllByRole("button", { name: "All statistics" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "All statistics" })).toBeNull();
     await expectAccessible();
     list.unmount();
-    const numbers = await show("2026", "statistics", "3");
+    const byMonth = await show("2026", "statistics", "3");
+    expect(papers()).toEqual(["Books by month", "Covers by month"]);
+    expect(getFinishedYears).toHaveBeenCalledWith("user-1");
+    expect(getFinishedByMonth).toHaveBeenCalledWith("user-1", 2026);
+    await expectAccessible();
+    byMonth.unmount();
+    const numbers = await show("2026", "statistics", "4");
     expect(papers()).toEqual(["The year in numbers", "Books added"]);
     expect(getYearNumbers).toHaveBeenCalledWith("user-1", 2026);
     expect(getBooksAdded).toHaveBeenCalledWith("user-1", 2026);
@@ -381,7 +406,7 @@ describe("the journal", () => {
     expect(screen.getAllByRole("button", { name: "All statistics" }).map((back) => back.getAttribute("href"))).toEqual(["/journal/2026/statistics", "/journal/2026/statistics"]);
     await expectAccessible();
     numbers.unmount();
-    const compared = await show("2026", "statistics", "5");
+    const compared = await show("2026", "statistics", "6");
     expect(papers()).toEqual(["The year's records", "Then vs now"]);
     expect(getYearRecords).toHaveBeenCalledWith("user-1", 2026);
     expect(screen.getByRole("list", { name: "Records" })).toBeTruthy();
@@ -524,7 +549,7 @@ describe("the pages to save as images", () => {
     vi.mocked(getTrackedSeries).mockResolvedValue(Array.from({ length: 8 }, (_, index) => ({ id: `${index}`, name: `Series ${index}`, bookCount: 3, books: [] })));
     await showImages("2026");
     expect(requireUser).toHaveBeenCalled();
-    expect(names().slice(0, 3)).toEqual(["Cover", "Contents", "TBR tracker"]);
+    expect(names().slice(0, 3)).toEqual(["Cover", "Contents", "Reading goals"]);
     // The notebook's cover is around each page but the cover itself.
     expect([...document.querySelectorAll("[data-image]")].filter((it) => !it.querySelector(".bg-big-stone-800")).map((it) => it.getAttribute("data-name"))).toEqual(["Cover"]);
     expect(names()).toContain("Series tracker, page 2");

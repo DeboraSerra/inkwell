@@ -22,6 +22,7 @@ import { PublisherTracker } from "./publishers/PublisherTracker";
 import { ReadingList } from "./reading-list/ReadingList";
 import { ImagePage } from "./images/ImagePage";
 import { PageDrawer } from "./images/PageDrawer";
+import { GoalsPage } from "./goals/GoalsPage";
 import { MatrixPage } from "./matrix/MatrixPage";
 import { MosaicKey } from "./mosaic/MosaicKey";
 import { MosaicPage } from "./mosaic/MosaicPage";
@@ -30,6 +31,7 @@ import { ReadingTracker } from "./reading/ReadingTracker";
 import { SeriesTracker } from "./series/SeriesTracker";
 import { BooksAdded } from "./statistics/BooksAdded";
 import { BooksPerMonth } from "./statistics/BooksPerMonth";
+import { MonthCovers } from "./statistics/MonthCovers";
 import { NumbersTable } from "./statistics/NumbersTable";
 import { RecordNotes } from "./statistics/RecordNotes";
 import { ThenVsNow } from "./statistics/ThenVsNow";
@@ -56,7 +58,9 @@ const PageContent = ({
   tropeGenres = [],
   favorites,
   matrix,
+  goals,
   finishedYears,
+  finishedMonths,
   yearNumbers,
   addedYears,
   yearRecords,
@@ -69,6 +73,9 @@ const PageContent = ({
 }: Readonly<{ year: number; pages: JournalPage[]; page: JournalPage; isWide: boolean; isReadOnly?: boolean } & JournalData>) => {
   const isPast = isReadOnly || year < current;
   if (!page.section) return <Contents pages={pages} />;
+  if (page.section.slug === "goals" && goals) {
+    return <GoalsPage year={year} reached={goals} canSet={!isPast} hasTracker={pages.some(({ section }) => section?.slug === "reading-tracker")} />;
+  }
   if (page.section.slug === "tbr" && tbr) {
     return <TbrTracker tbr={tbr[TBR_VIEWS[page.number - 1]]} />;
   }
@@ -118,15 +125,16 @@ const PageContent = ({
     const hasMatrix = pages.some(({ section }) => section?.slug === "matrix");
     return <MonthFavorites year={year} favorites={favorites} matrix={hasMatrix ? matrix : undefined} />;
   }
-  if (page.section.slug === "statistics" && finishedYears && yearNumbers && addedYears && yearRecords && thenVsNow) {
+  if (page.section.slug === "statistics" && finishedYears && finishedMonths && yearNumbers && addedYears && yearRecords && thenVsNow) {
     if (page.number === 1) return <Contents pages={pages} of={page.section.slug} />;
     return (
       <>
         {page.number === 2 && <BooksPerMonth year={year} finished={finishedYears} />}
-        {page.number === 3 && <NumbersTable year={year} numbers={yearNumbers} />}
-        {page.number === 4 && <BooksAdded year={year} years={addedYears} />}
-        {page.number === 5 && <RecordNotes year={year} current={current} records={yearRecords} />}
-        {page.number === 6 && <ThenVsNow year={year} current={current} compared={thenVsNow} favorites={yearFavorites} />}
+        {page.number === 3 && <MonthCovers months={finishedMonths} undated={finishedYears.find((one) => one.year === year)?.undated ?? 0} />}
+        {page.number === 4 && <NumbersTable year={year} numbers={yearNumbers} />}
+        {page.number === 5 && <BooksAdded year={year} years={addedYears} />}
+        {page.number === 6 && <RecordNotes year={year} current={current} records={yearRecords} />}
+        {page.number === 7 && <ThenVsNow year={year} current={current} compared={thenVsNow} favorites={yearFavorites} />}
         <BackToList year={year} slug={page.section.slug}>
           All statistics
         </BackToList>

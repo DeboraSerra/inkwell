@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { ClosedYearError, hiddenSections, journalChoices, requireOpenYear, SWITCHED_SLUGS, withJournalSection } from "@/server/notebook/notebook.rules";
 
 const now = new Date("2026-12-28");
-const unused = { tbr: false, series: false, "reading-tracker": false, challenges: false, matrix: false, graveyard: false };
+const unused = { goals: false, tbr: false, series: false, "reading-tracker": false, challenges: false, matrix: false, graveyard: false };
 
 it("leaves out of past years what they never used", () => {
   expect(hiddenSections(2025, unused, now)).toEqual(Object.keys(unused));
-  expect(hiddenSections(2025, { ...unused, tbr: true }, now)).toEqual(["series", "reading-tracker", "challenges", "matrix", "graveyard"]);
+  expect(hiddenSections(2025, { ...unused, tbr: true }, now)).toEqual(["goals", "series", "reading-tracker", "challenges", "matrix", "graveyard"]);
 });
 
 it("misses only the matrix this year and the next, until it has books to compare", () => {

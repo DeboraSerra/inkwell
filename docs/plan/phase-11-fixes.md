@@ -54,7 +54,7 @@
 | F37 | The Librarian favors books for active challenges | ✅ built (2027-01-01) |
 | F38 | Physical books first in the challenges' suggestions | ✅ built (2027-01-01) |
 | F39 | Turn off the journal's sections in the settings | ✅ built (2027-01-01) |
-| F40 | Goals, and the dashboard's missing numbers, in the journal | ⏳ questions 68 to 70 |
+| F40 | Goals, and the dashboard's missing numbers, in the journal | ✅ built (2027-01-01) |
 | F32 | A public home page (last), the shelves first | F32a to F32e ✅ (2026-12-31); next, F32f |
 
 ## F1 — Filter the Finished shelf by year
@@ -830,7 +830,7 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F40 — Goals, and the dashboard's missing numbers, in the journal
 
-⏳ Not started. Asked by the user on 2027-01-01: a page for the daily, monthly and yearly goals, with how many times each was reached, and whatever the dashboard shows that the journal doesn't, with the journal's look. Questions 68 to 70 first.
+✅ Built (2027-01-01). Asked by the user on 2027-01-01: a page for the daily, monthly and yearly goals, with how many times each was reached, and whatever the dashboard shows that the journal doesn't, with the journal's look.
 
 **Already in the journal:** the pages, formats and finished books of each month ("The year in numbers"), the genres ("Then vs now", mosaic), the authors, the year's goal (on the mosaic) and the daily goal's days (reading tracker).
 
@@ -846,6 +846,15 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 5. **Read-only:** goals are still set on the dashboard and in the settings. A goal that isn't set has a line that says so, with a link to the settings in this year's notebook.
 6. **Saved as images** like the other pages (F10), and in the contents and the sidebar.
 7. **Tests:** no goals, each one alone, goals passed several times, a past year, January, the biggest counts, 320px, axe, and the image.
+
+**Outcome (F40)**
+
+- **The goals page** (`journal/goals/`, section `goals`) is the first after the contents, with its own switch in the settings. Its numbers are in `goals/goals-reached.service.ts`, from the dashboard's counts and the reading tracker's days. A month's box has a star once it reached the monthly goal, or the daily one on every day.
+- **A past year** has it only if it had a goal or days read, as for the other sections a year never used.
+- **"Covers by month"** (`statistics/MonthCovers.tsx`), a small wooden shelf on the page for each month (chosen by the user over plain lines and one big bookcase), is the second of the statistics, so those after it moved one address on. The user didn't want the covers by day.
+- **Books dated only by year** aren't in a month, as on the dashboard: they count for the yearly goal, and the covers' page says how many there are.
+- **With one more page first,** the mosaic's key and squares face each other when the series take 2 or 4 pages, and no longer with 1 or 3. The book of the month no longer faces its matrix.
+- No migration.
 
 ## F32 — A public home page
 
@@ -1012,9 +1021,9 @@ A first version was built and removed the same day, at the user's request. What 
 65. **F38:** only in the suggestions; the Librarian doesn't change (answered 2027-01-01).
 66. **F39:** a section of the journal (answered 2027-01-01).
 67. **F39:** the same for every year (answered 2027-01-01).
-68. **F40:** is the yearly goal "reached" once, when its number is met (recommended, with how far past it the year went), or again for each time over, as the dashboard's circle counts it?
-69. **F40:** which of the dashboard's covers get a page: those of each day (calendar), those of each month, or both (recommended)?
-70. **F40:** where does the goals page go: as its own section after the reading tracker (recommended), or among the reading statistics?
+68. **F40:** once, when its number is met, with how far past it the year went (answered 2027-01-01).
+69. **F40:** only those of each month (answered 2027-01-01).
+70. **F40:** as its own section, right after the contents (answered 2027-01-01).
 
 ### Answered (2026-12-28)
 
