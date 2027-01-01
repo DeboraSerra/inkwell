@@ -90,7 +90,13 @@ export type AskedQuestion = {
 // The dice, by how many sides they have.
 export type DieSides = (typeof DICE)[number];
 
-export type LoadDiceBooksResult = { books?: ListedBook[]; error?: string };
+// A TBR book for the dice, with the challenges' empty squares it fits.
+export type DiceBook = ListedBook & { fits: FittingSquare[] };
+
+// A challenge to roll for, and the TBR books that fit it.
+export type DiceChallenge = Pick<FittingSquare, "id" | "name"> & { books: DiceBook[] };
+
+export type LoadDiceBooksResult = { books?: DiceBook[]; error?: string };
 
 // A die at rest, showing a number once it was rolled, or tumbling.
 export type DieFace = { value?: number; isRolling?: boolean };

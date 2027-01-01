@@ -105,15 +105,22 @@ describe("librarian.service", () => {
 });
 
 describe("the dice", () => {
-  it("lists the TBR with the reader's own authors and cover first", async () => {
+  beforeEach(() => {
+    vi.mocked(getFittingSquares).mockResolvedValue(new Map());
+  });
+
+  it("lists the TBR with the reader's own authors and cover first, and the squares each fits", async () => {
+    const squares = [{ id: "c1", name: "Alphabet", page: 2, year: 2027, asks: "I" }];
+    vi.mocked(getFittingSquares).mockResolvedValue(new Map([["b", squares]]));
     model.listTbrCovers.mockResolvedValue([
       { id: "a", authors: [], coverUrl: null, book: { title: "Emma", authors: ["Jane Austen"], coverUrl: "https://c/1" } },
       { id: "b", authors: ["Me"], coverUrl: "https://c/2", book: { title: "It", authors: ["King"], coverUrl: "https://c/3" } },
     ] as never);
     await expect(listDiceBooks("user-1")).resolves.toEqual([
-      { id: "a", title: "Emma", authors: ["Jane Austen"], coverUrl: "https://c/1" },
-      { id: "b", title: "It", authors: ["Me"], coverUrl: "https://c/2" },
+      { id: "a", title: "Emma", authors: ["Jane Austen"], coverUrl: "https://c/1", fits: [] },
+      { id: "b", title: "It", authors: ["Me"], coverUrl: "https://c/2", fits: squares },
     ]);
+    expect(getFittingSquares).toHaveBeenCalledWith("user-1");
     expect(model.listTbrCovers).toHaveBeenCalledWith("user-1");
   });
 

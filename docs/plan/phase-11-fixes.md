@@ -799,6 +799,7 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 - **Picking:** `librarian.rules.pickAny` takes the books to favor, and `pickByAnswers` passes them on after the answers. They always come first (question 63).
 - **The switch:** "For my challenges" (`librarian/Picks.tsx`), on each time the page opens (question 64), only there with an empty square in a challenge that isn't custom, whatever the dashboard shows.
 - **The reason:** the picked book names one square for each challenge it fits, with a link to the challenge. Not with the switch off, nor for the dice.
+- **The dice's books** (asked by the user on 2027-01-01): two tabs in the dialog. "Whole TBR" is the list as before. "For a challenge" lists the challenges with the number of TBR books that fit each (`librarian/Dice/ChallengeChoice.tsx`), and puts up to 20 of the chosen one's on the die, picked by chance, in place of those there; "Whole TBR" then opens with none ticked. One with a single book can't be chosen, and there are no tabs when none has two.
 
 ## F38 — Physical books first in the challenges' suggestions
 

@@ -3,10 +3,17 @@
 import { BookDialog } from "@/components/common/BookDialogs";
 import { BookLabel, BookSearch } from "@/components/common/BookSearch";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { canRollFor, diceChallenges } from "@/lib/dice-challenges";
+import { pickSome } from "@/server/challenges/pick.rules";
 import { loadDiceBooks } from "@/server/librarian/librarian.controller";
 import { MAX_DICE_BOOKS } from "@/server/librarian/librarian.rules";
 import type { ListedBook } from "@/types/books.type";
+import type { DiceBook } from "@/types/librarian.type";
 import { type SubmitEvent, useEffect, useId, useState } from "react";
+import { ChallengeChoice } from "./ChallengeChoice";
+
+const random = (below: number) => Math.floor(Math.random() * below);
 
 function BookRow({
   book,
@@ -46,9 +53,11 @@ function DiceBooksForm({
 }: Readonly<{
   id: string;
   chosen: ListedBook[];
-  onChoose: (books: ListedBook[]) => void;
+  onChoose: (books: ListedBook[], isByChance: boolean) => void;
 }>) {
-  const [books, setBooks] = useState<ListedBook[]>();
+  const [books, setBooks] = useState<DiceBook[]>();
+  const [tab, setTab] = useState("all");
+  const [challengeId, setChallengeId] = useState<string>();
   // In the order they were ticked, which is their number on the die.
   const [ticked, setTicked] = useState(() => chosen.map((book) => book.id));
   const [error, setError] = useState<string>();
@@ -81,13 +90,23 @@ function DiceBooksForm({
     };
   }, []);
 
+  const challenges = diceChallenges(books ?? []);
+  // The first one, until another is chosen.
+  const challenge =
+    challenges.find(({ id: one }) => one === challengeId) ??
+    challenges.find(canRollFor);
+
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (books)
+    if (!books) return;
+    if (tab === "challenge" && challenge)
+      onChoose(pickSome(challenge.books, MAX_DICE_BOOKS, random), true);
+    else
       onChoose(
         ticked.flatMap(
           (bookId) => books.find((book) => book.id === bookId) ?? [],
         ),
+        false,
       );
   };
 
@@ -104,31 +123,56 @@ function DiceBooksForm({
         </p>
       )}
       {books && (
-        <>
-          <p role='status' className='text-sm text-muted-foreground'>
-            {ticked.length} of {MAX_DICE_BOOKS} chosen.
-          </p>
-          <BookSearch books={books}>
-            {(book) => {
-              const checked = ticked.includes(book.id);
-              return (
-                <BookRow
-                  key={book.id}
-                  book={book}
-                  checked={checked}
-                  disabled={isFull && !checked}
-                  onCheckedChange={(next) =>
-                    setTicked(
-                      next
-                        ? [...ticked, book.id]
-                        : ticked.filter((bookId) => bookId !== book.id),
-                    )
-                  }
-                />
-              );
-            }}
-          </BookSearch>
-        </>
+        <Tabs value={tab} onValueChange={setTab} className='gap-3'>
+          {/* With no challenge to roll for, there's only the TBR. */}
+          {challenge && (
+            <TabsList aria-label='Books to choose from' variant='pill'>
+              <TabsTrigger value='all' className='px-2.5 text-foreground/80'>
+                Whole TBR
+              </TabsTrigger>
+              <TabsTrigger
+                value='challenge'
+                className='px-2.5 text-foreground/80'
+              >
+                For a challenge
+              </TabsTrigger>
+            </TabsList>
+          )}
+          <TabsContent value='all' className='flex flex-col gap-3'>
+            <p role='status' className='text-sm text-muted-foreground'>
+              {ticked.length} of {MAX_DICE_BOOKS} chosen.
+            </p>
+            <BookSearch books={books}>
+              {(book) => {
+                const checked = ticked.includes(book.id);
+                return (
+                  <BookRow
+                    key={book.id}
+                    book={book}
+                    checked={checked}
+                    disabled={isFull && !checked}
+                    onCheckedChange={(next) =>
+                      setTicked(
+                        next
+                          ? [...ticked, book.id]
+                          : ticked.filter((bookId) => bookId !== book.id),
+                      )
+                    }
+                  />
+                );
+              }}
+            </BookSearch>
+          </TabsContent>
+          {challenge && (
+            <TabsContent value='challenge' className='flex flex-col gap-3'>
+              <ChallengeChoice
+                challenges={challenges}
+                value={challenge.id}
+                onChange={setChallengeId}
+              />
+            </TabsContent>
+          )}
+        </Tabs>
       )}
       {error && (
         <p role='alert' className='text-destructive'>
@@ -149,7 +193,7 @@ export function DiceBooksDialog({
   open: boolean;
   onClose: () => void;
   chosen: ListedBook[];
-  onChoose: (books: ListedBook[]) => void;
+  onChoose: (books: ListedBook[], isByChance: boolean) => void;
 }>) {
   const formId = useId();
   return (
@@ -163,8 +207,8 @@ export function DiceBooksDialog({
       <DiceBooksForm
         id={formId}
         chosen={chosen}
-        onChoose={(books) => {
-          onChoose(books);
+        onChoose={(books, isByChance) => {
+          onChoose(books, isByChance);
           onClose();
         }}
       />

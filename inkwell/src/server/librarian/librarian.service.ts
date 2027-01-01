@@ -3,9 +3,8 @@ import { catalogTopics, readerTopics, shownTopics } from "@/server/library/book-
 import { getFittingSquares } from "@/server/challenges/challenge.service";
 import { ValidationError } from "@/server/errors";
 import { getBookDetails } from "@/server/library/library.service";
-import type { ListedBook } from "@/types/books.type";
 import type { FittingSquare } from "@/types/challenges.type";
-import type { BookTraits, LibrarianAnswers, LibrarianPick, PickedBook, TbrBook } from "@/types/librarian.type";
+import type { BookTraits, DiceBook, LibrarianAnswers, LibrarianPick, PickedBook, TbrBook } from "@/types/librarian.type";
 import * as librarianModel from "./librarian.model";
 import * as rules from "./librarian.rules";
 
@@ -57,13 +56,14 @@ export async function pickByAnswers(
   return { book: await getPickedBook(userId, pick.id), startedOver: pick.startedOver, missed: pick.missed, fits: favored.get(pick.id) };
 }
 
-export async function listDiceBooks(userId: string): Promise<ListedBook[]> {
-  const rows = await librarianModel.listTbrCovers(userId);
+export async function listDiceBooks(userId: string): Promise<DiceBook[]> {
+  const [rows, fitting] = await Promise.all([librarianModel.listTbrCovers(userId), getFittingSquares(userId)]);
   return rows.map(({ id, authors, coverUrl, book }) => ({
     id,
     title: book.title,
     authors: authors.length ? authors : book.authors,
     coverUrl: coverUrl ?? book.coverUrl,
+    fits: fitting.get(id) ?? [],
   }));
 }
 
