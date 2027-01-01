@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { BingoShape } from "@/generated/prisma/enums";
 import * as model from "@/server/challenges/challenge.model";
-import { changeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, getChallenges, getStartedCards, getTropeGenres, listSquareChoices, removeChallenge, startChallenge, startCustom, suggestBooks } from "@/server/challenges/challenge.service";
+import { changeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, getChallenges, getOpenChallenges, getStartedCards, getTropeGenres, listSquareChoices, removeChallenge, startChallenge, startCustom, suggestBooks } from "@/server/challenges/challenge.service";
 import { bingoSquares, PROMPTS } from "@/server/challenges/bingo.rules";
 import type { SquareChange } from "@/types/challenges.type";
 import { NotFoundError, ValidationError } from "@/server/errors";
@@ -62,6 +62,16 @@ it("shows the reader's own cover before the catalog's", async () => {
   const [{ look, squares }] = await getChallenges("user-1", 2026);
   expect(look).toBe("TITLES");
   expect(squares.map((one) => one.read?.coverUrl)).toEqual([undefined, "https://covers.test/catalog", "https://covers.test/own"]);
+});
+
+it("gives the dashboard only those of the kinds shown, and reads nothing when none is", async () => {
+  const [challenge] = await getChallenges("user-1", 2026);
+  const [open] = await getOpenChallenges("user-1", 2026, [challenge.kind]);
+  expect(open).toMatchObject({ id: challenge.id, filled: challenge.filled, total: challenge.squares.length });
+  await expect(getOpenChallenges("user-1", 2026, ["CUSTOM"])).resolves.toEqual([]);
+  vi.mocked(model.listChallenges).mockClear();
+  await expect(getOpenChallenges("user-1", 2026, [])).resolves.toEqual([]);
+  expect(model.listChallenges).not.toHaveBeenCalled();
 });
 
 describe("suggestBooks", () => {

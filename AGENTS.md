@@ -126,7 +126,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F31 built (2026-12-31): the challenges read Portuguese titles and tags as they do English ones, and every number (`challenges/title-words.rules.ts`, `challenges/portuguese-tags.rules.ts`).
 - ✅ F34 built (2027-01-01): the year's records fill their page at any size, so also in its image.
 - ✅ F35 built (2027-01-01): every day, month and year is the reader's own. `User.timeZone` follows the browser's (`hooks/use-save-time-zone.ts`). **For "today" on the server use `readerDay(user)` (`auth/reader-day.rules.ts`), or `getReaderDay(userId)` in a service, never `new Date()`.**
-- ⏭️ Next: F24 (Bookopoly), skipped for now, the fixes F36 to F39 (each has open questions), and the last one, F32 (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F36 built (2027-01-01): the dashboard's reading challenges, those with empty squares, in tabs (`dashboard/Challenges/`, `challenges/open-challenges.rules.ts`), with a switch in the settings for the section and for each kind of challenge (`User.hiddenSections`, `challenge:<KIND>`).
+- ⏭️ Next: F24 (Bookopoly), skipped for now, the fixes F37 to F40 (each has open questions), and the last one, F32 (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

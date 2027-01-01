@@ -36,7 +36,7 @@ export async function loadDashboardYear(year: unknown): Promise<LoadYearResult> 
   const today = readerDay(user);
   const known = (await getDashboardYears(user.id, today)).find((option) => option === year);
   if (!known) return { error: "That year isn't available." };
-  const sections = await dashboardService.getShownSections(user.id);
+  const { sections } = await dashboardService.getYearSections(user.id, known);
   return { sections: createElement(YearSections, { year: known, current: currentYear(today), sections }) };
 }
 

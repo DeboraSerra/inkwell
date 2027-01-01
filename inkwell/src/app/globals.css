@@ -20,6 +20,41 @@
   @apply outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background;
 }
 
+/* A row that's swiped fades at the ends that have more, and not at all when everything
+   fits, as there's no scroll to drive it. Browsers without scroll timelines have no fade. */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes fade-ends {
+  0% {
+    --fade-start: 0px;
+    --fade-end: 2.5rem;
+  }
+  15%,
+  85% {
+    --fade-start: 2.5rem;
+    --fade-end: 2.5rem;
+  }
+  100% {
+    --fade-start: 2.5rem;
+    --fade-end: 0px;
+  }
+}
+@utility fade-ends {
+  @supports (animation-timeline: scroll(self inline)) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+    animation: fade-ends linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
 /* A row that scrolls sideways (the tab lists) with no scrollbar showing:
    it's swiped on phones and followed by keyboard focus. */
 @utility scrollbar-none {

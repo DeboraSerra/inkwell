@@ -8,6 +8,7 @@ describe("dashboardLayout", () => {
   it("keeps the usual places when everything shows", () => {
     expect(dashboardLayout(SECTIONS)).toEqual({
       beside: "goals",
+      under: "challenges",
       right: ["pages", "calendar"],
       left: ["months", "formats"],
       rest: [
@@ -20,9 +21,12 @@ describe("dashboardLayout", () => {
   it("puts a short section beside the books being read without the goals", () => {
     expect(dashboardLayout(without("goals"))).toEqual({
       beside: "formats",
+      under: "challenges",
       right: ["pages", "calendar"],
       left: ["months", "genres"],
-      rest: [{ section: "authors", isWide: true }],
+      rest: [
+        { section: "authors", isWide: true },
+      ],
     });
   });
 
@@ -48,8 +52,8 @@ describe("dashboardLayout", () => {
   it("places every shown section once, in all combinations", () => {
     for (let mask = 0; mask < 2 ** SECTIONS.length; mask++) {
       const shown = SECTIONS.filter((_, place) => Math.floor(mask / 2 ** place) % 2 === 1);
-      const { beside, right, left, rest } = dashboardLayout(shown);
-      const placed = [...(beside ? [beside] : []), ...right, ...left, ...rest.map(({ section }) => section)];
+      const { beside, under, right, left, rest } = dashboardLayout(shown);
+      const placed = [...(beside ? [beside] : []), ...(under ? [under] : []), ...right, ...left, ...rest.map(({ section }) => section)];
       expect([...placed].sort()).toEqual([...shown].sort());
     }
   });

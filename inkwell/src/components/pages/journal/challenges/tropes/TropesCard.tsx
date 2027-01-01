@@ -5,14 +5,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
-import { squareLabel } from "@/lib/challenge-squares";
+import { nothingFits, squareLabel } from "@/lib/challenge-squares";
 import { popDelay, popsSooner } from "@/lib/goal-celebration";
 import type { Challenge, ChallengeSquare, SquarePopupContent } from "@/types/challenges.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import { useRef, useState } from "react";
 import { Finale } from "../../Finale";
-import { SquareInfo } from "../SquareInfo";
+import { SquareInfo } from "@/components/common/SquareInfo";
 
 // How much each photo leans, in degrees, as if stuck on by hand.
 const LEANS = [-3, 2, -1, 3, -2, 1, 2, -3, 1, -1, 3, -2];
@@ -109,7 +109,7 @@ export const TropesCard = ({
                   square={square}
                   isPast={isPast}
                   isCover={false}
-                  nothing={`Nothing in your TBR is ${genre} with ${square.asks}.`}
+                  nothing={nothingFits("TROPES", square.asks, genre)}
                 />
               ))}
             </PopoverContent>

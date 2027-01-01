@@ -50,10 +50,11 @@
 | F31 | Portuguese titles in the challenges | ✅ built (2026-12-31) |
 | F34 | The year's records look wrong as an image | ✅ built (2027-01-01), not yet checked in a saved image |
 | F35 | The reader's timezone everywhere | ✅ built (2027-01-01) |
-| F36 | Challenges on the dashboard | ⏳ questions 61 and 62 |
+| F36 | Challenges on the dashboard | ✅ built (2027-01-01) |
 | F37 | The Librarian favors books for active challenges | ⏳ questions 63 and 64 |
 | F38 | Physical books first in the challenges' suggestions | ⏳ question 65 |
 | F39 | Turn off the journal's spreads in the settings | ⏳ questions 66 and 67 |
+| F40 | Goals, and the dashboard's missing numbers, in the journal | ⏳ questions 68 to 70 |
 | F32 | A public home page (last), the shelves first | F32a to F32e ✅ (2026-12-31); next, F32f |
 
 ## F1 — Filter the Finished shelf by year
@@ -763,12 +764,22 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F36 — Challenges on the dashboard
 
-⏳ Not started. Asked by the user on 2027-01-01. Questions 61 and 62 first.
+✅ Built (2027-01-01), not yet checked in the running app. Asked by the user on 2027-01-01.
 
-1. **A new section, "Reading challenges",** with the challenges of the year shown: each one's name, how many squares are filled ("7 of 12") and a progress bar. Choosing one opens its page in the journal.
+1. **A new section, "Reading challenges",** with a tab for each challenge of the year shown that has empty squares: a progress circle, the covers of its books so far, what's left to fill, and a link to its page in the journal (version B of two, picked by the user). With none, the section is left out.
 2. **The data** is `challenge.service.getChallenges`, so the numbers are always the journal's.
-3. **Like the others:** it follows the dashboard's year, can be hidden in Settings → Dashboard (`dashboard/sections.rules.ts`), streams in with a skeleton, and has a place in `lib/dashboard-layout.ts` that leaves no gap.
+3. **Like the others:** it follows the dashboard's year, can be hidden in Settings → Dashboard (`dashboard/sections.rules.ts`), streams in, and has a place in `lib/dashboard-layout.ts` that leaves no gap.
 4. **Tests:** no challenges, one, as many as a year can have, a full one, a past year, the section hidden, 320px and axe.
+
+**Outcome (F36)**
+
+- **The section** is `dashboard/Challenges/`, with what it shows in `challenges/open-challenges.rules.ts` (`challenge.service.getOpenChallenges`). The circle is the goals' (`dashboard/Ring.tsx`, taken out of `GoalProgress.tsx`). A cover's tooltip has its title and square; the empty squares that fit on one line, or two on a phone, are named (asked by the user; `hooks/use-fitting-items.ts`), then "and N more".
+- **Right under the books being read and the goals,** in a row of its own (asked by the user on 2027-01-01; it was last at first). A year with no challenge started has no place for it (`dashboard.service.getYearSections`), so nothing moves as it loads. Only when all of a year's are full does its skeleton go.
+- **Suggestions** (asked by the user on 2027-01-01): pointing at an empty square's bubble, or pressing it, opens the journal's popup with books of the TBR (`common/SquareInfo.tsx` and `common/Suggestions.tsx`, moved there from the journal; what's said when nothing fits is in `lib/challenge-squares.ts`). Not in a past year or for a custom challenge, which have none in the journal. Adding a finished book is still only on the bingo's page.
+- **On a phone** (asked by the user on 2027-01-01): the tabs are on one line that's swiped, and so are the covers, beside a smaller circle, with a fade where there's more (`fade-ends` in `globals.css`).
+- **The link to the journal** is in the section's corner, like "See all", and opens the challenge of the tab shown.
+- **Settings:** a switch for the section and, under it, one for each kind of challenge, so "Trope" covers every trope challenge. They're stored in `User.hiddenSections` as `challenge:<KIND>`, with no migration (`sections.rules.SETTINGS`). They only change the dashboard, not the journal.
+- Checked by drawing the section and the switches on their own in Chromium at 320, 600 and 1100px, light and dark, with invented books.
 
 ## F37 — The Librarian favors books for active challenges
 
@@ -801,6 +812,25 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 4. **Nothing is deleted:** its series, challenges, epitaphs and choices are there again when it's turned back on, and the TBR keeps being recorded.
 5. **Sections that use another's data** keep working: the matrix with "Book of the month" hidden, and the dashboard's and the Librarian's challenges with the journal's hidden. Their links into a hidden section are left out.
 6. **Tests:** each one hidden, all of them, a past year, a hidden section's address, the pages still paired right, turning one back on, and axe.
+
+## F40 — Goals, and the dashboard's missing numbers, in the journal
+
+⏳ Not started. Asked by the user on 2027-01-01: a page for the daily, monthly and yearly goals, with how many times each was reached, and whatever the dashboard shows that the journal doesn't, with the journal's look. Questions 68 to 70 first.
+
+**Already in the journal:** the pages, formats and finished books of each month ("The year in numbers"), the genres ("Then vs now", mosaic), the authors, the year's goal (on the mosaic) and the daily goal's days (reading tracker).
+
+**Only on the dashboard:** the monthly goal, the three goals together, the year's best streak, the covers of the books read on each day (calendar), and the covers of the books finished in each month.
+
+1. **The goals page,** a section of every year's notebook, drawn by hand like the rest:
+   - **Yearly:** the books finished against the goal, and how many times over it was reached.
+   - **Monthly:** the 12 months, each with its books against the goal, and how many months reached it.
+   - **Daily:** how many days reached the goal, by month, and in all. The days themselves stay in the reading tracker, with a link to it.
+2. **Worked out, never stored,** by the same rules as the dashboard's and the reading tracker's, so the numbers always agree. Months and days to come are left empty, by the reader's day (F35).
+3. **The best streak** goes on the goals page.
+4. **The covers by day and by month** get a page each among the statistics, if the user wants both (question 69).
+5. **Read-only:** goals are still set on the dashboard and in the settings. A goal that isn't set has a line that says so, with a link to the settings in this year's notebook.
+6. **Saved as images** like the other pages (F10), and in the contents and the sidebar.
+7. **Tests:** no goals, each one alone, goals passed several times, a past year, January, the biggest counts, 320px, axe, and the image.
 
 ## F32 — A public home page
 
@@ -960,13 +990,16 @@ A first version was built and removed the same day, at the user's request. What 
 58. **F34:** what looks weird: empty space, the notes' size or tilt, the covers, the shadows? In which browser, and as a post or a story? The saved image would help most. **Answered on 2027-01-01, with the image: it doesn't look like the journal's page.**
 59. **F35:** when the browser is in another timezone than the saved one, such as on a trip, which wins: the one saved in the settings (recommended, so the phone, the laptop and the server always agree), or the browser's? **Answered (2027-01-01):** the browser's. The settings show it, not editable.
 60. **F35:** what's already recorded stays on the day it was given (recommended), or are the TBR's days worked out again when the timezone changes? **Answered (2027-01-01):** it stays.
-61. **F36:** only each challenge's progress (recommended), or also its squares in miniature, or the covers of the books in them?
-62. **F36:** with no challenge that year, is there an invitation to start one, with a link to the journal (recommended, this year only), or is the section left out? Do full challenges stay, marked as complete (recommended)?
+61. **F36:** only each challenge's progress (recommended), or also its squares in miniature, or the covers of the books in them? **Answered (2027-01-01):** something visual, in one section with a tab for each challenge. The whole section or only some challenges can be turned off in the settings.
+62. **F36:** with no challenge that year, is there an invitation to start one, with a link to the journal (recommended, this year only), or is the section left out? Do full challenges stay, marked as complete (recommended)? **Answered (2027-01-01):** the section is left out, and full challenges aren't shown.
 63. **F37:** does a book for a challenge always win when one meets the answers (recommended, as asked), or is it only more likely? Always winning means other TBR books rarely come up while a challenge is open.
 64. **F37:** can the reader turn it off on the page, with a switch such as "For my challenges" that starts on (recommended), or is it always so?
 65. **F38:** does it also hold for the Librarian's picks for challenges (F37), or only for the suggestions in the journal (recommended, since the Librarian already asks for the format)?
 66. **F39:** is a "spread" a section of the journal (how it's written here), or the two pages side by side, to be turned off for one page at a time?
 67. **F39:** is the choice the same for every year's notebook (recommended), or made for each year?
+68. **F40:** is the yearly goal "reached" once, when its number is met (recommended, with how far past it the year went), or again for each time over, as the dashboard's circle counts it?
+69. **F40:** which of the dashboard's covers get a page: those of each day (calendar), those of each month, or both (recommended)?
+70. **F40:** where does the goals page go: as its own section after the reading tracker (recommended), or among the reading statistics?
 
 ### Answered (2026-12-28)
 

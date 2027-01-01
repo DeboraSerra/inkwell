@@ -1,12 +1,13 @@
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { useBingoCelebration } from "@/hooks/use-bingo-celebration";
 import { linesSooner, popsSooner } from "@/lib/goal-celebration";
+import { nothingFits } from "@/lib/challenge-squares";
 import type { BingoLine, Challenge, SquarePopupContent } from "@/types/challenges.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { useRef, useState } from "react";
 import { Finale } from "../../Finale";
 import { AddFinishedBook, ChangeBook } from "../ChangeBook";
-import { SquareInfo } from "../SquareInfo";
+import { SquareInfo } from "@/components/common/SquareInfo";
 import { BingoCard } from "./BingoCard";
 import { BingoLines } from "./BingoLines";
 
@@ -50,7 +51,7 @@ export const PlayedBingo = ({ challenge: { id, shape, squares }, isPast, classNa
                   square={{ ...square, asks: `“${square.asks}”` }}
                   isPast={isPast}
                   isCover={false}
-                  nothing={`Nothing in your TBR fits “${square.asks}”.`}
+                  nothing={nothingFits("BINGO", square.asks)}
                   finished={!square.isChanged && <AddFinishedBook challengeId={id} place={square.place} onDone={() => popup.close()} />}
                 />
               )}

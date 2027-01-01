@@ -1,7 +1,7 @@
 import { PopoverTitle } from "@/components/ui/popover";
 import type { ChallengeSquare } from "@/types/challenges.type";
 import { AddFinishedBook, ChangeBook } from "../ChangeBook";
-import { SquareInfo } from "../SquareInfo";
+import { SquareInfo } from "@/components/common/SquareInfo";
 
 // What a prompt's popup has: the book the reader chose, to change or take out, or theirs
 // to choose from. Nothing is suggested, since free text can't be checked.

@@ -1,4 +1,5 @@
 import { BookCover } from "@/components/common/BookCover";
+import { nothingFits } from "@/lib/challenge-squares";
 import type { Challenge, ChallengeSquare, SquarePopupContent } from "@/types/challenges.type";
 import { cn } from "cn";
 import { SquaresCard } from "../SquaresCard";
@@ -77,7 +78,7 @@ export const AuthorsCard = ({
       )
     }
     info={info}
-    nothing={(asks) => `Nothing in your TBR is by ${asks}.`}
+    nothing={(asks) => nothingFits("AUTHORS", asks)}
   >
     {({ asks, read }, index) => (
       <NameTag asks={asks} read={read} greeting={greeting} band={BANDS[index % BANDS.length]} />

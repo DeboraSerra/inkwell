@@ -9,13 +9,14 @@ import { goalYear } from "@/server/goals/goal.rules";
 import { requireOpenYear } from "@/server/notebook/notebook.rules";
 import { getJournalYears } from "@/server/stats/stats.service";
 import type { ListedBook } from "@/types/books.type";
-import type { BingoDeal, Challenge, ChallengeBook, ChallengeCard, CustomCard, DealtBingo, SquareChoice, StoredSquare, TropeGenre } from "@/types/challenges.type";
+import type { BingoDeal, Challenge, ChallengeBook, ChallengeCard, CustomCard, DealtBingo, OpenChallenge, SquareChoice, StoredSquare, TropeGenre } from "@/types/challenges.type";
 import { bingoSquares, canStartBingo, dealPrompts, hasPromptsLeft, isBingoCard } from "./bingo.rules";
 import { readBook, waitingBook } from "./challenge-book.rules";
 import * as challengeModel from "./challenge.model";
 import { AUTHORS_PER_CARD, cardTropes, chosenReads, countFillable, fillSquares, fits, GENRES_PER_CARD, genresOf, isDrawnCard, newAuthors, newSquares, tropeGenres } from "./challenge.rules";
 import { hasLineLeft } from "./challenge-lines.rules";
 import { canStartCustom } from "./custom.rules";
+import { openChallenges } from "./open-challenges.rules";
 import { pickSome } from "./pick.rules";
 
 const SUGGESTIONS = 5;
@@ -58,6 +59,11 @@ export async function getChallenges(userId: string, year: number): Promise<Chall
     if (isBingo) for (const { read } of squares) if (read) onBingos.add(read.bookId);
     return { id, kind, look, genre, name, format, shape, squares, filled: squares.filter(({ read }) => read).length };
   });
+}
+
+// Those with empty squares, of the kinds the reader shows on the dashboard (F36).
+export async function getOpenChallenges(userId: string, year: number, kinds: readonly ChallengeKind[]): Promise<OpenChallenge[]> {
+  return kinds.length > 0 ? openChallenges(await getChallenges(userId, year), kinds) : [];
 }
 
 // Only which ones a year has, in the order of their pages.

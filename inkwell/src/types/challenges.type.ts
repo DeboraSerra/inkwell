@@ -116,6 +116,20 @@ export type SquareChoice = ListedBook & { isFitting: boolean };
 
 export type ChoicesResult = { choices?: SquareChoice[]; error?: string };
 
+// A challenge with empty squares, as the dashboard shows it (F36). `page` is its page's
+// number in the journal.
+export type OpenChallenge = {
+  id: string;
+  kind: ChallengeKind;
+  genre: string;
+  name: string;
+  page: number;
+  filled: number;
+  total: number;
+  books: (Pick<ListedBook, "id" | "title" | "coverUrl"> & StoredSquare)[];
+  left: StoredSquare[];
+};
+
 export type Challenge = {
   id: string;
   kind: ChallengeKind;
