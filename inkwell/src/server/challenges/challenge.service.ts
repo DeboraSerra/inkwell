@@ -204,13 +204,17 @@ export async function startCustom(userId: string, year: number, { name, format, 
   return addChallenge(userId, { year, kind: "CUSTOM", genre: "", name, format, number, shape: isBingo ? SHAPES[randomInt(SHAPES.length)] : null }, isBingo ? bingoSquares(prompts) : newSquares(prompts));
 }
 
-// A few books of the reader's TBR that would fill a square, others each time.
+// A few books of the reader's TBR that would fill a square, others each time. Those owned
+// as physical come first (F38).
 export async function suggestBooks(userId: string, id: string, place: number): Promise<ListedBook[]> {
   const [challenge, tbr, today] = await Promise.all([challengeModel.findChallenge(userId, id), challengeModel.listTbrBooks(userId), getReaderDay(userId)]);
   const square = challenge?.squares.find((one) => one.place === place);
   if (!challenge || !square) throw new NotFoundError(GONE);
   const fitting = tbr.filter((one) => fits(challenge, square.asks, waitingBook(one, today)));
-  return pickSome(fitting, SUGGESTIONS, randomInt).map(({ id: bookId, authors, coverUrl, book }) => ({
+  const isPhysical = ({ formats }: (typeof fitting)[number]) => formats.includes("PHYSICAL");
+  const physical = pickSome(fitting.filter(isPhysical), SUGGESTIONS, randomInt);
+  const others = pickSome(fitting.filter((one) => !isPhysical(one)), SUGGESTIONS - physical.length, randomInt);
+  return [...physical, ...others].map(({ id: bookId, authors, coverUrl, book }) => ({
     id: bookId,
     title: book.title,
     authors: authors.length ? authors : book.authors,

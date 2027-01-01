@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { BingoShape } from "@/generated/prisma/enums";
+import { type BookFormat, BingoShape } from "@/generated/prisma/enums";
 import * as model from "@/server/challenges/challenge.model";
 import { changeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, getChallenges, getFittingSquares, getOpenChallenges, getStartedCards, getTropeGenres, hasSquaresToFill, listSquareChoices, removeChallenge, startChallenge, startCustom, suggestBooks } from "@/server/challenges/challenge.service";
 import { bingoSquares, PROMPTS } from "@/server/challenges/bingo.rules";
@@ -97,6 +97,25 @@ describe("suggestBooks", () => {
     expect(await suggestBooks("user-1", "c1", 5)).toEqual([{ id: "Emma", title: "Emma", authors: ["Catalog"], coverUrl: "https://covers.test/catalog" }]);
     expect(await suggestBooks("user-1", "c1", 3)).toEqual([]);
     expect(model.listTbrBooks).toHaveBeenCalledWith("user-1");
+  });
+
+  it("has those owned as physical first, then fills up with the others", async () => {
+    const owned = (formats: BookFormat[], ...titles: string[]) => tbr(...titles).map((one) => ({ ...one, formats }));
+    const ebooks = owned(["EBOOK"], "Dune", "Daisy Jones", "Dracula", "Dark Matter", "Deacon King Kong");
+    const suggested = async (...books: ReturnType<typeof owned>) => {
+      vi.mocked(model.listTbrBooks).mockResolvedValue(books);
+      return (await suggestBooks("user-1", "c1", 4)).map(({ title }) => title);
+    };
+    // One that doesn't fit isn't suggested for being physical.
+    const some = await suggested(...ebooks, ...owned(["EBOOK", "PHYSICAL"], "Dubliners"), ...owned(["PHYSICAL"], "Daughter", "Emma"));
+    expect(some.slice(0, 2).toSorted()).toEqual(["Daughter", "Dubliners"]);
+    expect(new Set(some).size).toBe(5);
+    expect(ebooks.map(({ id }) => id)).toEqual(expect.arrayContaining(some.slice(2)));
+    const many = ["Da", "De", "Di", "Do", "Du", "Dy"];
+    const full = await suggested(...ebooks, ...owned(["PHYSICAL"], ...many));
+    expect(full).toHaveLength(5);
+    expect(many).toEqual(expect.arrayContaining(full));
+    expect(await suggested(...ebooks)).toHaveLength(5);
   });
 
   it("shows the reader's own author and cover first", async () => {

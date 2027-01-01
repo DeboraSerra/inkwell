@@ -52,7 +52,7 @@
 | F35 | The reader's timezone everywhere | ✅ built (2027-01-01) |
 | F36 | Challenges on the dashboard | ✅ built (2027-01-01) |
 | F37 | The Librarian favors books for active challenges | ✅ built (2027-01-01) |
-| F38 | Physical books first in the challenges' suggestions | ⏳ question 65 |
+| F38 | Physical books first in the challenges' suggestions | ✅ built (2027-01-01) |
 | F39 | Turn off the journal's spreads in the settings | ⏳ questions 66 and 67 |
 | F40 | Goals, and the dashboard's missing numbers, in the journal | ⏳ questions 68 to 70 |
 | F32 | A public home page (last), the shelves first | F32a to F32e ✅ (2026-12-31); next, F32f |
@@ -803,7 +803,7 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F38 — Physical books first in the challenges' suggestions
 
-⏳ Not started. Asked by the user on 2027-01-01. Question 65 first.
+✅ Built (2027-01-01), in `challenge.service.suggestBooks`, so in the journal and on the dashboard. Asked by the user on 2027-01-01.
 
 1. **The suggestions** of an empty square (`challenge.service.suggestBooks`, 5 at a time) take the fitting books owned as physical first, then fill up with the others. Within each group they're still random, so they change each time.
 2. **A book in several formats** counts as physical if that's one of them.
@@ -1002,7 +1002,7 @@ A first version was built and removed the same day, at the user's request. What 
 62. **F36:** with no challenge that year, is there an invitation to start one, with a link to the journal (recommended, this year only), or is the section left out? Do full challenges stay, marked as complete (recommended)? **Answered (2027-01-01):** the section is left out, and full challenges aren't shown.
 63. **F37:** always first (answered 2027-01-01).
 64. **F37:** a switch on the page, "For my challenges", that starts on (answered 2027-01-01).
-65. **F38:** does it also hold for the Librarian's picks for challenges (F37), or only for the suggestions in the journal (recommended, since the Librarian already asks for the format)?
+65. **F38:** only in the suggestions; the Librarian doesn't change (answered 2027-01-01).
 66. **F39:** is a "spread" a section of the journal (how it's written here), or the two pages side by side, to be turned off for one page at a time?
 67. **F39:** is the choice the same for every year's notebook (recommended), or made for each year?
 68. **F40:** is the yearly goal "reached" once, when its number is met (recommended, with how far past it the year went), or again for each time over, as the dashboard's circle counts it?
