@@ -1,14 +1,15 @@
 "use client";
 
+import { BookLink } from "@/components/common/BookLink";
 import { PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
+import { useIsExample } from "@/hooks/use-is-example";
 import { useSquarePopup } from "@/hooks/use-square-popup";
 import { pieceAfterKey, pieceOutline } from "@/lib/booktris-board";
 import { popDelay } from "@/lib/goal-celebration";
 import { BOARD_COLUMNS, BOARD_ROWS } from "@/server/stats/booktris.rules";
 import type { FallenPiece } from "@/types/booktris.type";
 import { cn } from "cn";
-import Link from "next/link";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { Finale } from "../Finale";
 import { SquarePopup } from "../SquarePopup";
@@ -39,6 +40,7 @@ export const Board = ({
   finished,
 }: Readonly<{ year: number; pieces: FallenPiece[]; isDone: boolean; done: number; finished: number }>) => {
   const popup = useSquarePopup();
+  const isExample = useIsExample();
   const [visited, setVisited] = useState(0);
   const board = useRef<HTMLDivElement>(null);
   const phase = useCelebration(pieces.length > 0, board);
@@ -86,7 +88,7 @@ export const Board = ({
           <rect width={BOARD_COLUMNS * SIDE} height={BOARD_ROWS * SIDE} className='fill-none stroke-foreground' strokeWidth='1.2' />
         </svg>
         {/* Over the drawing, a button as big as each piece and cut to its shape. */}
-        <ul aria-label={`Booktris of ${year}: ${finished} ${finished === 1 ? "book" : "books"} finished`} onKeyDown={move}>
+        <ul aria-label={`Booktris of ${year}: ${finished} ${finished === 1 ? "book" : "books"} finished`} data-uses-arrows={isExample || undefined} onKeyDown={move}>
           {pieces.map((piece, index) => {
             const { box, shape } = pieceOutline(piece.cells);
             return (
@@ -115,9 +117,9 @@ export const Board = ({
               piece && (
                 <>
                   <PopoverTitle className='wrap-anywhere'>
-                    <Link href={`/books/${piece.read.book.id}`} className='rounded-sm underline-offset-4 hover:underline focus-ring'>
+                    <BookLink id={piece.read.book.id} className='rounded-sm underline-offset-4 hover:underline focus-ring'>
                       {piece.read.book.title}
-                    </Link>
+                    </BookLink>
                   </PopoverTitle>
                   <p className='flex items-center gap-2 text-muted-foreground [--cell:0.5rem]'>
                     <Piece kind={piece.kind} /> {genreOf(piece)}

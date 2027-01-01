@@ -1,5 +1,6 @@
 "use client";
 
+import { exampleContext } from "@/components/contexts/ExampleContext";
 import { PageStateProvider } from "@/components/contexts/PageStateContext";
 import { usePageTurn } from "@/hooks/use-page-turn";
 import { openPage } from "@/lib/journal-pages";
@@ -29,7 +30,7 @@ export const Notebook = ({
   const { frame, stage, leaf, at, turn, loaded, follow, corner, swipe } =
     usePageTurn(notebook);
   const [formPlace, setFormPlace] = useState<HTMLElement | null>(null);
-  const { year, pages, contents, coverMessage = null } = loaded;
+  const { year, pages, contents, coverMessage = null, isExample = false } = loaded;
   const opened = openPage(pages, at);
   if (!opened) return null;
   const { page: current, previous, next, spread, besideSpread } = opened;
@@ -122,14 +123,27 @@ export const Notebook = ({
     follow(path);
   };
 
+  // An example's pages are only in this notebook, so its links don't leave it.
+  const stayInside = (event: MouseEvent) => {
+    const path = event.target instanceof Element && event.target.closest("a")?.getAttribute("href");
+    if (!path || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    // The link's own click would come after the turn began, when it already leads further.
+    event.stopPropagation();
+    follow(path);
+  };
+
   return (
-    <div className='@container'>
+    <exampleContext.Provider value={isExample}>
+    <div className='@container' onClickCapture={isExample ? stayInside : undefined}>
       {/* As wide as lets all of it be seen at once, but not tiny on a short screen. */}
       <div className='mx-auto flex w-full max-w-[min(36rem,max(24rem,(100svh-12rem)*0.75))] flex-col gap-2 @4xl:max-w-[min(72rem,max(56rem,(100svh-12rem)*1.5))]'>
-        <div className='-mb-2 flex justify-between'>
-          <ImagesDialog year={year} path={current.path} />
-          <CloseNotebook path={pages[0].path} isClosed={current.isCover} onOpen={open} />
-        </div>
+        {!isExample && (
+          <div className='-mb-2 flex justify-between'>
+            <ImagesDialog year={year} path={current.path} />
+            <CloseNotebook path={pages[0].path} isClosed={current.isCover} onOpen={open} />
+          </div>
+        )}
         <div
           ref={frame}
           className={cn(
@@ -201,5 +215,6 @@ export const Notebook = ({
         </div>
       </div>
     </div>
+    </exampleContext.Provider>
   );
 };

@@ -1,9 +1,10 @@
 "use client";
 
+import { useIsExample } from "@/hooks/use-is-example";
 import { notYet } from "@/lib/year-text";
 import type { Grave } from "@/types/graveyard.type";
 import { cn } from "cn";
-import { useId, useRef, useState } from "react";
+import { type MouseEvent, useId, useRef, useState } from "react";
 import { GraveDates } from "./GraveDates";
 import { GraveDialog } from "./GraveDialog";
 import { Grass } from "./Grass";
@@ -24,21 +25,22 @@ const Stone = ({
   place,
   wear,
   onOpen,
-}: Readonly<{ grave: Grave; place: number; wear: string; onOpen: (stone: HTMLElement) => void }>) => (
-  <button
-    type='button'
-    aria-haspopup='dialog'
-    onClick={(event) => onOpen(event.currentTarget)}
+}: Readonly<{ grave: Grave; place: number; wear: string; onOpen?: (stone: HTMLElement) => void }>) => {
+  const Holder = onOpen ? "button" : "div";
+  return (
+  <Holder
+    {...(onOpen && { type: "button", "aria-haspopup": "dialog", onClick: (event: MouseEvent<HTMLElement>) => onOpen(event.currentTarget) })}
     className={cn(
-      "group/stone relative isolate flex min-h-0 w-[93%] max-w-52 grow origin-bottom cursor-pointer flex-col items-center justify-center rounded-b-sm px-1 pt-2.5 pb-1.5 text-center text-shadow-[0_1px_0_#ffffff80] text-sm leading-4 focus-ring @xs:px-2 @4xl:text-base @4xl:leading-5",
+      "group/stone relative isolate flex min-h-0 w-[93%] max-w-52 grow origin-bottom flex-col items-center justify-center rounded-b-sm px-1 pt-2.5 pb-1.5 text-center text-shadow-[0_1px_0_#ffffff80] text-sm leading-4 focus-ring @xs:px-2 @4xl:text-base @4xl:leading-5",
       SHAPES[place % SHAPES.length],
+      onOpen && "cursor-pointer",
     )}
   >
     {/* Its shadow on the ground. */}
     <span aria-hidden className='absolute -right-1.5 -bottom-1 left-1 -z-20 h-3 rounded-full bg-big-stone-950/45 blur-xs' />
     {/* Behind the words, so its worn edges leave them alone, and down into the earth. */}
     <span aria-hidden style={{ filter: `url(#${wear})` }} className={cn("absolute inset-x-0 top-0 -bottom-0.5 -z-10 rounded-[inherit] stone", COLORS[place % COLORS.length])} />
-    <span className='line-clamp-2 shrink-0 px-1 text-[1.0625rem] leading-4.5 font-bold wrap-anywhere underline-offset-2 group-hover/stone:underline @4xl:text-xl @4xl:leading-5'>
+    <span className='line-clamp-2 shrink-0 px-1 text-[1.0625rem] leading-4.5 font-bold wrap-anywhere underline-offset-2 [button>&]:group-hover/stone:underline @4xl:text-xl @4xl:leading-5'>
       {title}
     </span>{" "}
     <span className='mt-0.5 whitespace-nowrap @4xl:leading-4.5'>
@@ -46,8 +48,9 @@ const Stone = ({
     </span>{" "}
     {percent !== null && <span className='@4xl:leading-4.5'>stopped at {percent}%</span>}{" "}
     {epitaph && <span className='mt-0.5 shrink-0 leading-3.5 wrap-anywhere @4xl:leading-4.5'>“{epitaph}”</span>}
-  </button>
-);
+  </Holder>
+  );
+};
 
 // A page of the books given up on in the year (11j1), each under its stone, which opens
 // its dialog.
@@ -56,6 +59,7 @@ export const Graveyard = ({
   graves,
 }: Readonly<{ year: number; graves: Grave[] }>) => {
   const wear = useId();
+  const isExample = useIsExample();
   const [openedId, setOpenedId] = useState<string>();
   const stone = useRef<HTMLElement>(null);
   const opened = graves.find(({ id }) => id === openedId);
@@ -87,7 +91,7 @@ export const Graveyard = ({
       >
         {graves.map((grave, place) => (
           <li key={grave.id} className='flex min-h-0 flex-col items-center pt-1'>
-            <Stone grave={grave} place={place} wear={wear} onOpen={(from) => open(grave.id, from)} />
+            <Stone grave={grave} place={place} wear={wear} onOpen={isExample ? undefined : (from) => open(grave.id, from)} />
             {/* The first of each row grows the whole row's, so it has no seam. */}
             {place % 2 === 0 ? (
               <Grass className='pointer-events-none relative z-10 -mt-4.25 w-[200%] shrink-0 self-start mask-b-from-75%' />

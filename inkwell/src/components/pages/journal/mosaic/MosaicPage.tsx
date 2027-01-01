@@ -1,5 +1,6 @@
 "use client";
 
+import { BookLink } from "@/components/common/BookLink";
 import { PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
 import { useSquarePopup } from "@/hooks/use-square-popup";
@@ -20,7 +21,6 @@ import {
 import type { MosaicBands, MosaicSquare } from "@/types/stats.type";
 import { cn } from "cn";
 import { Star } from "lucide-react";
-import Link from "next/link";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { Finale } from "../Finale";
 import { SquarePopup } from "../SquarePopup";
@@ -76,12 +76,12 @@ const SquareInfo = ({
 }: Readonly<{ square: MosaicSquare; goal?: number }>) => (
   <>
     <PopoverTitle className='wrap-anywhere'>
-      <Link
-        href={`/books/${square.book.id}`}
+      <BookLink
+        id={square.book.id}
         className='rounded-sm underline-offset-4 hover:underline focus-ring'
       >
         {square.book.title}
-      </Link>
+      </BookLink>
     </PopoverTitle>
     <dl className='flex flex-col gap-1'>
       {squareDetails(square).map(({ detail, name, value }) => (
@@ -166,7 +166,7 @@ export const MosaicPage = ({
       <div
         ref={drawing}
         data-celebration={phase}
-        className='group/mosaic relative mx-auto aspect-1004/1404 w-[min(100%,calc((28rem+var(--page-extra))*1004/1404))] @4xl:w-full'
+        className='group/mosaic relative mx-auto aspect-1004/1404 w-[min(100%,calc((28rem+var(--page-extra))*1004/1404))] @4xl:w-[min(100%,calc((30.375rem+var(--page-extra))*1004/1404))]'
       >
         <svg
           aria-hidden

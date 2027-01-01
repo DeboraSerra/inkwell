@@ -1,8 +1,8 @@
+import { BookLink } from "@/components/common/BookLink";
 import { BookCover } from "@/components/common/BookCover";
 import { PopoverTitle } from "@/components/ui/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ChallengeSquare } from "@/types/challenges.type";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Suggestions } from "./Suggestions";
 
@@ -31,8 +31,8 @@ export const SquareInfo = ({
     <>
       <PopoverTitle className='wrap-anywhere'>
         {read ? (
-          <Link
-            href={`/books/${read.bookId}`}
+          <BookLink
+            id={read.bookId}
             className='rounded-sm underline-offset-4 hover:underline focus-ring flex items-center gap-2'
           >
             {!isCover && (
@@ -44,7 +44,7 @@ export const SquareInfo = ({
               />
             )}
             <span className='min-w-0'>{read.title}</span>
-          </Link>
+          </BookLink>
         ) : (
           `No book for ${asks}${isPast ? "" : " yet"}`
         )}

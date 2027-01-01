@@ -9,7 +9,7 @@ import { CustomCard } from "./CustomCard";
 export const CustomChallenge = ({ year, challenge, isPast }: Readonly<{ year: number; challenge: Challenge; isPast?: boolean }>) => (
   <>
     <CustomCard challenge={challenge} isPast={isPast} />
-    <div className='mt-2 flex items-center justify-center gap-2'>
+    <div className='mt-0.5 flex items-center justify-center gap-2'>
       <BackToList year={year} slug='challenges'>
         All challenges
       </BackToList>
