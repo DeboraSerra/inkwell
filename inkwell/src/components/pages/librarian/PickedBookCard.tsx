@@ -46,16 +46,20 @@ export const PickedBookCard = ({ book, fits }: Readonly<{ book: PickedBook; fits
       </dl>
       {fits.length > 0 && (
         <ul aria-label='Challenges it fits' className='flex flex-col gap-1 text-sm'>
-          {fits.map(({ id, name, page, year, asks }) => (
+          {fits.map(({ id, name, page, year, asks, isUnlinked }) => (
             <li key={id} className='wrap-anywhere'>
               Fits “{asks}” in{" "}
-              <Link
-                href={journalPath(year, "challenges", page)}
-                prefetch={false}
-                className='rounded-sm underline underline-offset-4 hover:text-foreground focus-ring'
-              >
-                {name}
-              </Link>
+              {isUnlinked ? (
+                name
+              ) : (
+                <Link
+                  href={journalPath(year, "challenges", page)}
+                  prefetch={false}
+                  className='rounded-sm underline underline-offset-4 hover:text-foreground focus-ring'
+                >
+                  {name}
+                </Link>
+              )}
             </li>
           ))}
         </ul>

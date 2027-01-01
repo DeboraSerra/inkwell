@@ -53,7 +53,7 @@
 | F36 | Challenges on the dashboard | ✅ built (2027-01-01) |
 | F37 | The Librarian favors books for active challenges | ✅ built (2027-01-01) |
 | F38 | Physical books first in the challenges' suggestions | ✅ built (2027-01-01) |
-| F39 | Turn off the journal's spreads in the settings | ⏳ questions 66 and 67 |
+| F39 | Turn off the journal's sections in the settings | ✅ built (2027-01-01) |
 | F40 | Goals, and the dashboard's missing numbers, in the journal | ⏳ questions 68 to 70 |
 | F32 | A public home page (last), the shelves first | F32a to F32e ✅ (2026-12-31); next, F32f |
 
@@ -812,7 +812,7 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F39 — Turn off the journal's spreads in the settings
 
-⏳ Not started. Asked by the user on 2027-01-01. Questions 66 and 67 first. **Read here as** choosing which sections the journal has (TBR tracker, mosaic, Booktris, graveyard…), as the dashboard's sections are chosen in 10e, and not as showing one page instead of two side by side.
+✅ Built (2027-01-01). Asked by the user on 2027-01-01. **It means** choosing which sections the journal has (TBR tracker, mosaic, Booktris, graveyard…), as the dashboard's sections are chosen in 10e, and not as showing one page instead of two side by side.
 
 1. **Where:** a list of the sections in the settings, each with a switch, like `settings/Dashboard/AvailableStats.tsx`. The cover and the contents are always there.
 2. **Stored** as the hidden ones, so that a section built later is shown to everyone. **Needs a migration,** to be run on Supabase before the deploy.
@@ -820,6 +820,13 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 4. **Nothing is deleted:** its series, challenges, epitaphs and choices are there again when it's turned back on, and the TBR keeps being recorded.
 5. **Sections that use another's data** keep working: the matrix with "Book of the month" hidden, and the dashboard's and the Librarian's challenges with the journal's hidden. Their links into a hidden section are left out.
 6. **Tests:** each one hidden, all of them, a past year, a hidden section's address, the pages still paired right, turning one back on, and axe.
+
+**Outcome (F39)**
+
+- **The settings** have a "Journal" tab of their own (asked by the user), with a switch for each section that's built (`settings/Journal/`), the same for every year.
+- **Stored** in `User.hiddenJournalSections`, by slug. `notebook.service.describeJournals` adds them to those a year doesn't have, which the pages, contents, sidebar and images already go by. With all of them off, the contents link to the settings.
+- **Links from elsewhere:** the dashboard's challenges and the Librarian's picks have none while the journal doesn't have the challenges (`notebook.service.isSectionShown`).
+- **To do by the user:** run the migration `20270101120000_add_user_hidden_journal_sections` on Supabase before the next deploy.
 
 ## F40 — Goals, and the dashboard's missing numbers, in the journal
 
@@ -1003,8 +1010,8 @@ A first version was built and removed the same day, at the user's request. What 
 63. **F37:** always first (answered 2027-01-01).
 64. **F37:** a switch on the page, "For my challenges", that starts on (answered 2027-01-01).
 65. **F38:** only in the suggestions; the Librarian doesn't change (answered 2027-01-01).
-66. **F39:** is a "spread" a section of the journal (how it's written here), or the two pages side by side, to be turned off for one page at a time?
-67. **F39:** is the choice the same for every year's notebook (recommended), or made for each year?
+66. **F39:** a section of the journal (answered 2027-01-01).
+67. **F39:** the same for every year (answered 2027-01-01).
 68. **F40:** is the yearly goal "reached" once, when its number is met (recommended, with how far past it the year went), or again for each time over, as the dashboard's circle counts it?
 69. **F40:** which of the dashboard's covers get a page: those of each day (calendar), those of each month, or both (recommended)?
 70. **F40:** where does the goals page go: as its own section after the reading tracker (recommended), or among the reading statistics?

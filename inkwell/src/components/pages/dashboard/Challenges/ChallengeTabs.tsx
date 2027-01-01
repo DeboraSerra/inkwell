@@ -14,11 +14,14 @@ export function ChallengeTabs({
   title,
   year,
   challenges,
+  isInJournal,
   className,
 }: Readonly<{
   title: string;
   year: number;
   challenges: OpenChallenge[];
+  // Whether the journal has the challenges, so there's a page to open.
+  isInJournal: boolean;
   className?: string;
 }>) {
   const [picked, setPicked] = useState(challenges[0].id);
@@ -29,13 +32,15 @@ export function ChallengeTabs({
       <Frame
         title={title}
         action={
-          <Link
-            href={journalPath(year, "challenges", shown.page)}
-            prefetch={false}
-            className='rounded-sm text-end text-sm underline md:no-underline md:hover:underline underline-offset-4 hover:text-foreground focus-ring'
-          >
-            Open journal<span className='sr-only'>: {shown.name}</span>
-          </Link>
+          isInJournal && (
+            <Link
+              href={journalPath(year, "challenges", shown.page)}
+              prefetch={false}
+              className='rounded-sm text-end text-sm underline md:no-underline md:hover:underline underline-offset-4 hover:text-foreground focus-ring'
+            >
+              Open journal<span className='sr-only'>: {shown.name}</span>
+            </Link>
+          )
         }
       >
         <TabsList

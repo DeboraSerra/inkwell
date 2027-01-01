@@ -1,6 +1,7 @@
+import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
 import { currentYear } from "@/server/goals/goal.rules";
 import { DomainError } from "@/server/errors";
-import type { YearUse } from "@/types/journal.type";
+import type { JournalChoice, YearUse } from "@/types/journal.type";
 
 export const COVER_MESSAGE_MAX = 80;
 
@@ -14,6 +15,18 @@ export const isPastYear = (year: number, now: Date) => year < currentYear(now);
 // (F15, asked by the user).
 export const hiddenSections = (year: number, use: YearUse, now: Date): string[] =>
   Object.entries(use).flatMap(([slug, isUsed]) => (isUsed || (slug !== "matrix" && !isPastYear(year, now)) ? [] : [slug]));
+
+// The sections the reader can take out of every year's notebook (F39), all that are built.
+const SWITCHED = JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt);
+
+export const SWITCHED_SLUGS = SWITCHED.map(({ slug }) => slug);
+
+// `hidden` is what's stored, so names no longer in the list are skipped.
+export const journalChoices = (hidden: readonly string[]): JournalChoice[] =>
+  SWITCHED.map(({ slug, title }) => ({ slug, title, isShown: !hidden.includes(slug) }));
+
+export const withJournalSection = (hidden: readonly string[], slug: string, isShown: boolean) =>
+  SWITCHED_SLUGS.filter((one) => (one === slug ? !isShown : hidden.includes(one)));
 
 // What a year needs for a matrix: the books of two months, to compare.
 export const FEWEST_COMPARED = 2;

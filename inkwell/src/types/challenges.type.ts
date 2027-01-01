@@ -131,7 +131,8 @@ export type OpenChallenge = {
 };
 
 // An empty square a book of the TBR fits (F37), on the challenge with this name and page.
-export type FittingSquare = Pick<OpenChallenge, "id" | "name" | "page"> & { year: number; asks: string };
+// `isUnlinked` when the reader took the challenges out of the journal (F39).
+export type FittingSquare = Pick<OpenChallenge, "id" | "name" | "page"> & { year: number; asks: string; isUnlinked?: boolean };
 
 export type Challenge = {
   id: string;

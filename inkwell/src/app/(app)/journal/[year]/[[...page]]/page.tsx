@@ -24,7 +24,7 @@ const open = async (params: JournalRouteProps["params"]) => {
     // The page of a challenge that was removed.
     isPastChallenge:
       challengeNumber > cards.length + 1 && challengeNumber <= MOST_CHALLENGES,
-    // A section this past year never used.
+    // A section this past year never used, or that the reader took out (F39).
     isHidden: hidden.includes(page[0]),
     opened: openPage(journal.pages, ["/journal", year, ...page].join("/")),
   };

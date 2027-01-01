@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as librarianModel from "@/server/librarian/librarian.model";
 import { getTbrTraits, listDiceBooks, pickAnyBook, pickByAnswers, rollDice } from "@/server/librarian/librarian.service";
 import { getFittingSquares } from "@/server/challenges/challenge.service";
+import { isSectionShown } from "@/server/notebook/notebook.service";
 import { getBookDetails } from "@/server/library/library.service";
 
 vi.mock("@/server/librarian/librarian.model");
 vi.mock("@/server/challenges/challenge.service", () => ({ getFittingSquares: vi.fn() }));
+vi.mock("@/server/notebook/notebook.service", () => ({ isSectionShown: vi.fn() }));
 vi.mock("@/server/library/library.service", () => ({ getBookDetails: vi.fn() }));
 const model = vi.mocked(librarianModel);
 
@@ -24,6 +26,7 @@ const shown = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(isSectionShown).mockResolvedValue(true);
   vi.mocked(getBookDetails).mockResolvedValue({ ...shown, description: "Not sent", tags: ["regency"] } as never);
 });
 
@@ -92,6 +95,9 @@ describe("librarian.service", () => {
     expect(getFittingSquares).toHaveBeenCalledWith("user-1");
     expect((await pickByAnswers("user-1", { genre: "Romance" }, [], true)).fits).toBeUndefined();
     expect((await pickAnyBook("user-1", ["b"], true)).fits).toBeUndefined();
+    vi.mocked(isSectionShown).mockResolvedValue(false);
+    expect((await pickAnyBook("user-1", [], true)).fits).toEqual([{ ...squares[0], isUnlinked: true }]);
+    expect(isSectionShown).toHaveBeenCalledWith("user-1", "challenges");
     vi.mocked(getFittingSquares).mockClear();
     expect((await pickAnyBook("user-1", ["a", "c"], false)).fits).toBeUndefined();
     expect(getFittingSquares).not.toHaveBeenCalled();

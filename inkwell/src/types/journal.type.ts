@@ -257,6 +257,11 @@ export type SquarePopupState = ReturnType<typeof useSquarePopup>;
 // A year's notebook in the sidebar, and the sections it doesn't have.
 export type JournalInfo = { year: number; hidden: readonly string[] };
 
+// A section with a switch in the settings (F39).
+export type JournalChoice = Pick<JournalSection, "slug" | "title"> & { isShown: boolean };
+
+export type SaveJournalSectionResult = { error?: string };
+
 // Whether a year used each section that can go unused, by its slug. The mosaic and the
 // statistics can't: a past year only has a notebook if a book was finished in it. The books of the month always stay,
 // since they can be picked at any time (asked by the user).

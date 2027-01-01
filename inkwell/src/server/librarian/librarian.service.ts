@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { catalogTopics, readerTopics, shownTopics } from "@/server/library/book-topics.rules";
 import { getFittingSquares } from "@/server/challenges/challenge.service";
 import { ValidationError } from "@/server/errors";
+import { isSectionShown } from "@/server/notebook/notebook.service";
 import { getBookDetails } from "@/server/library/library.service";
 import type { FittingSquare } from "@/types/challenges.type";
 import type { BookTraits, DiceBook, LibrarianAnswers, LibrarianPick, PickedBook, TbrBook } from "@/types/librarian.type";
@@ -32,8 +33,12 @@ export async function getTbrTraits(userId: string): Promise<BookTraits[]> {
 }
 
 // The squares of the reader's challenges that books of the TBR fit, which are picked first (F37).
-const favoredBooks = async (userId: string, forChallenges: boolean): Promise<Map<string, FittingSquare[]>> =>
-  forChallenges ? getFittingSquares(userId) : new Map();
+async function favoredBooks(userId: string, forChallenges: boolean): Promise<Map<string, FittingSquare[]>> {
+  if (!forChallenges) return new Map();
+  const [fitting, isLinked] = await Promise.all([getFittingSquares(userId), isSectionShown(userId, "challenges")]);
+  if (isLinked) return fitting;
+  return new Map([...fitting].map(([id, squares]) => [id, squares.map((square) => ({ ...square, isUnlinked: true }))]));
+}
 
 // Any book of the reader's TBR. `picked` are the ones this visit already had.
 export async function pickAnyBook(userId: string, picked: string[], forChallenges: boolean): Promise<LibrarianPick> {

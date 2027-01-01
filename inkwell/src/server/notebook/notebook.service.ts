@@ -1,4 +1,5 @@
 import "server-only";
+import * as userModel from "@/server/auth/user.model";
 import { getReaderDay } from "@/server/auth/reader-day.service";
 import { NotFoundError } from "@/server/errors";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
@@ -9,22 +10,39 @@ import { getJournalYears } from "@/server/stats/stats.service";
 import { listChallengeYears } from "@/server/challenges/challenge.model";
 import { listSeriesYears } from "@/server/series/tracked-series.model";
 import { listTbrYears } from "@/server/tbr/tbr.service";
-import type { JournalInfo, NotebookCover } from "@/types/journal.type";
+import type { JournalChoice, JournalInfo, NotebookCover } from "@/types/journal.type";
 import * as notebookModel from "./notebook.model";
-import { FEWEST_COMPARED, hiddenSections, isPastYear } from "./notebook.rules";
+import { FEWEST_COMPARED, hiddenSections, isPastYear, journalChoices, withJournalSection } from "./notebook.rules";
 
-// These years' notebooks, each with the sections it doesn't have. Only past years can miss
-// any but the matrix, so what decides the others is read only when there's one.
+const hiddenByReader = async (userId: string) => (await userModel.findUserById(userId))?.hiddenJournalSections ?? [];
+
+// Every section, and whether the reader shows it (F39).
+export async function getJournalChoices(userId: string): Promise<JournalChoice[]> {
+  return journalChoices(await hiddenByReader(userId));
+}
+
+// Whether links from elsewhere can lead to a section.
+export async function isSectionShown(userId: string, slug: string): Promise<boolean> {
+  return !(await hiddenByReader(userId)).includes(slug);
+}
+
+export async function setJournalSectionShown(userId: string, slug: string, isShown: boolean) {
+  await userModel.setHiddenJournalSections(userId, withJournalSection(await hiddenByReader(userId), slug, isShown));
+}
+
+// These years' notebooks, each with the sections it doesn't have: those the reader
+// took out, and those it has nothing for. Only past years can miss any but the matrix, so what decides the others is read only when there's one.
 export async function describeJournals(userId: string, years: number[], now: Date): Promise<JournalInfo[]> {
   const past = years.filter((year) => isPastYear(year, now));
   const ifPast = async <T>(list: () => Promise<T[]>): Promise<T[]> => (past.length > 0 ? list() : []);
-  const [tbr, series, readingDays, challenges, pickYears, graveYears] = await Promise.all([
+  const [tbr, series, readingDays, challenges, pickYears, graveYears, byReader] = await Promise.all([
     ifPast(() => listTbrYears(userId, past)),
     ifPast(() => listSeriesYears(userId)),
     ifPast(() => listReadingDays(userId)),
     ifPast(() => listChallengeYears(userId)),
     listMonthPickYears(userId),
     ifPast(() => listGraveYears(userId)),
+    hiddenByReader(userId),
   ]);
   // A pick can stop counting, so the books are what's counted.
   const picks = new Map(
@@ -43,7 +61,7 @@ export async function describeJournals(userId: string, years: number[], now: Dat
       matrix: (picks.get(year) ?? 0) >= FEWEST_COMPARED,
       graveyard: graveYears.includes(year),
     };
-    return { year, hidden: hiddenSections(year, use, now) };
+    return { year, hidden: [...new Set([...hiddenSections(year, use, now), ...byReader])] };
   });
 }
 

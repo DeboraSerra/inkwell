@@ -114,7 +114,9 @@ const PageContent = ({
     return <Page year={year} challenge={challenge} isPast={isPast} />;
   }
   if (page.section.slug === "favorites" && favorites) {
-    return <MonthFavorites year={year} favorites={favorites} matrix={matrix} />;
+    // With the matrix out of the journal, there's nothing to say about it.
+    const hasMatrix = pages.some(({ section }) => section?.slug === "matrix");
+    return <MonthFavorites year={year} favorites={favorites} matrix={hasMatrix ? matrix : undefined} />;
   }
   if (page.section.slug === "statistics" && finishedYears && yearNumbers && addedYears && yearRecords && thenVsNow) {
     if (page.number === 1) return <Contents pages={pages} of={page.section.slug} />;

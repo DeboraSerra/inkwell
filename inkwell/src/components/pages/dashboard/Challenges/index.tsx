@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getOpenChallenges } from "@/server/challenges/challenge.service";
 import { getShownChallenges } from "@/server/dashboard/dashboard.service";
+import { isSectionShown } from "@/server/notebook/notebook.service";
 import { ChallengeTabs } from "./ChallengeTabs";
 
 const TITLE = "Reading challenges";
@@ -13,16 +14,18 @@ export async function Challenges({
   className,
 }: Readonly<{ year: number; className?: string }>) {
   const user = await requireUser();
-  const challenges = await getOpenChallenges(
-    user.id,
-    year,
-    await getShownChallenges(user.id),
-  );
+  const [challenges, isInJournal] = await Promise.all([
+    getShownChallenges(user.id).then((kinds) =>
+      getOpenChallenges(user.id, year, kinds),
+    ),
+    isSectionShown(user.id, "challenges"),
+  ]);
   return challenges.length > 0 ? (
     <ChallengeTabs
       title={TITLE}
       year={year}
       challenges={challenges}
+      isInJournal={isInJournal}
       className={className}
     />
   ) : null;

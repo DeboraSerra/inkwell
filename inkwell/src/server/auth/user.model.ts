@@ -28,6 +28,10 @@ export function setHiddenSections(id: string, hiddenSections: string[], db: Db =
   return db.user.update({ where: { id }, data: { hiddenSections } });
 }
 
+export function setHiddenJournalSections(id: string, hiddenJournalSections: string[], db: Db = prisma) {
+  return db.user.update({ where: { id }, data: { hiddenJournalSections } });
+}
+
 export function findUserById(id: string, db: Db = prisma) {
   return db.user.findUnique({ where: { id } });
 }

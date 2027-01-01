@@ -5,12 +5,14 @@ import { Challenges } from "@/components/pages/dashboard/Challenges";
 import { requireUser } from "@/server/auth/auth.guard";
 import { getOpenChallenges } from "@/server/challenges/challenge.service";
 import { loadSuggestions } from "@/server/challenges/challenge.controller";
+import { isSectionShown } from "@/server/notebook/notebook.service";
 import { getShownChallenges } from "@/server/dashboard/dashboard.service";
 import type { OpenChallenge } from "@/types/challenges.type";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/challenges/challenge.controller", () => ({ loadSuggestions: vi.fn() }));
+vi.mock("@/server/notebook/notebook.service", () => ({ isSectionShown: vi.fn() }));
 vi.mock("@/server/challenges/challenge.service", () => ({ getOpenChallenges: vi.fn() }));
 vi.mock("@/server/dashboard/dashboard.service", () => ({ getShownChallenges: vi.fn() }));
 
@@ -32,6 +34,7 @@ const texts = (list: string) => within(screen.getByRole("list", { name: list }))
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(isSectionShown).mockResolvedValue(true);
   vi.useFakeTimers({ now: new Date("2026-06-15T12:00:00Z"), toFake: ["Date"] });
   vi.mocked(loadSuggestions).mockResolvedValue({ suggestions: [{ id: "b9", title: "Ulysses", authors: ["James Joyce"], coverUrl: null }] });
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
@@ -116,6 +119,14 @@ describe("Challenges", () => {
     vi.mocked(getOpenChallenges).mockResolvedValue([open("c1", "Alphabet", 0, 2)]);
     await show();
     expect(screen.queryByRole("button", { name: "Asks 1" })).toBeNull();
+  });
+
+  it("has no link when the journal doesn't have the challenges", async () => {
+    vi.mocked(isSectionShown).mockResolvedValue(false);
+    await show();
+    expect(screen.getByRole("tab", { name: "Alphabet" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Open journal/ })).toBeNull();
+    expect(isSectionShown).toHaveBeenCalledWith("user-1", "challenges");
   });
 
   it("isn't there with none open", async () => {

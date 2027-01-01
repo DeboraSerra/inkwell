@@ -1,6 +1,7 @@
 import { ScrollingTabsList } from "@/components/common/ScrollingTabsList";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { Dashboard } from "./Dashboard";
+import { Journal } from "./Journal";
 import { Profile } from "./Profile";
 import { Tokens } from "./Tokens";
 
@@ -19,6 +20,11 @@ const PAGES = [
     slug: "dashboard",
     label: "Dashboard",
     Component: Dashboard,
+  },
+  {
+    slug: "journal",
+    label: "Journal",
+    Component: Journal,
   },
 ];
 

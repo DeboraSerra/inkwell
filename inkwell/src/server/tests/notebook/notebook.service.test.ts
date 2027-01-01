@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as userModel from "@/server/auth/user.model";
 import { NotFoundError } from "@/server/errors";
 import * as notebookModel from "@/server/notebook/notebook.model";
 import { listChallengeYears } from "@/server/challenges/challenge.model";
 import { listSeriesYears } from "@/server/series/tracked-series.model";
-import { describeJournals, getCoverMessage, listJournals, saveCover } from "@/server/notebook/notebook.service";
+import { describeJournals, getCoverMessage, getJournalChoices, isSectionShown, listJournals, saveCover, setJournalSectionShown } from "@/server/notebook/notebook.service";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { listMonthPickYears } from "@/server/favorites/month-pick.model";
 import { listGraveYears } from "@/server/graveyard/graveyard.service";
@@ -24,6 +25,7 @@ vi.mock("@/server/tbr/tbr.service", () => ({ listTbrYears: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(userModel.findUserById).mockResolvedValue(null);
   vi.mocked(getJournalYears).mockResolvedValue([2024, 2026]);
 });
 
@@ -33,6 +35,16 @@ describe("notebook.service", () => {
     await expect(getCoverMessage("user-1", 2026)).resolves.toBe("Dragons");
     await expect(getCoverMessage("user-1", 2024)).resolves.toBeNull();
     expect(notebookModel.findNotebook).toHaveBeenCalledWith("user-1", 2026);
+  });
+
+  it("keeps the reader's own choice of sections", async () => {
+    vi.mocked(userModel.findUserById).mockResolvedValue({ hiddenJournalSections: ["mosaic"] } as never);
+    expect((await getJournalChoices("user-1")).filter(({ isShown }) => !isShown).map(({ slug }) => slug)).toEqual(["mosaic"]);
+    await expect(isSectionShown("user-1", "mosaic")).resolves.toBe(false);
+    await expect(isSectionShown("user-1", "challenges")).resolves.toBe(true);
+    await setJournalSectionShown("user-1", "challenges", false);
+    expect(userModel.findUserById).toHaveBeenCalledWith("user-1");
+    expect(userModel.setHiddenJournalSections).toHaveBeenCalledWith("user-1", ["mosaic", "challenges"]);
   });
 
   describe("listJournals", () => {
@@ -55,6 +67,14 @@ describe("notebook.service", () => {
       expect(getMonthFavorites).not.toHaveBeenCalled();
       expect(listTbrYears).toHaveBeenCalledWith("user-1", [2024]);
       for (const read of [listSeriesYears, listChallengeYears, listReadingDays, listMonthPickYears, listGraveYears]) expect(read).toHaveBeenCalledWith("user-1");
+    });
+
+    it("leaves out of every year what the reader took out, each once", async () => {
+      vi.mocked(userModel.findUserById).mockResolvedValue({ hiddenJournalSections: ["mosaic", "matrix"] } as never);
+      vi.mocked(listTbrYears).mockResolvedValue([2024]);
+      const [current, past] = await listJournals("user-1", now);
+      expect(current.hidden).toEqual(["matrix", "mosaic"]);
+      expect(past.hidden).toEqual(["series", "reading-tracker", "challenges", "matrix", "graveyard", "mosaic"]);
     });
 
     it("keeps what a past year used", async () => {

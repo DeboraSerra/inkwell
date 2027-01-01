@@ -167,6 +167,14 @@ describe("Librarian", () => {
     expect(screen.queryByRole("list", { name: "Challenges it fits" })).toBeNull();
   });
 
+  it("names a challenge with no link when the journal doesn't have them", async () => {
+    vi.mocked(pickAnyBook).mockResolvedValue({ book: book("a"), fits: [{ id: "c1", name: "Alphabet", page: 2, year: 2027, asks: "E", isUnlinked: true }] });
+    await show();
+    await click("Pick a book");
+    expect((await screen.findByRole("list", { name: "Challenges it fits" })).textContent).toBe("Fits “E” in Alphabet");
+    expect(screen.queryByRole("link", { name: "Alphabet" })).toBeNull();
+  });
+
   it("has no switch without a challenge to fill, or with an empty TBR", async () => {
     const { unmount } = await show();
     expect(screen.queryByRole("switch")).toBeNull();

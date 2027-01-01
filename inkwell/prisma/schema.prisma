@@ -30,6 +30,8 @@ model User {
   // The dashboard sections the reader hides (Phase 10e), so a new one shows for
   // everyone. The names are in sections.rules.ts.
   hiddenSections String[] @default([])
+  // The journal's, by their slugs in journal-pages.ts, in every year's notebook (F39).
+  hiddenJournalSections String[] @default([])
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   apiTokens ApiToken[]

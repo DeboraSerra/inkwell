@@ -129,7 +129,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F36 built (2027-01-01): the dashboard's reading challenges, those with empty squares, in tabs (`dashboard/Challenges/`, `challenges/open-challenges.rules.ts`), with a switch in the settings for the section and for each kind of challenge (`User.hiddenSections`, `challenge:<KIND>`).
 - ✅ F37 built (2027-01-01): the Librarian picks the books that fit this year's empty challenge squares first, unless "For my challenges" is off on its page (`librarian/Picks.tsx`, `challenge.service.getFittingSquares`).
 - ✅ F38 built (2027-01-01): an empty challenge square suggests the TBR books owned as physical first (`challenge.service.suggestBooks`).
-- ⏭️ Next: F24 (Bookopoly), skipped for now, the fixes F39 and F40 (each has open questions), and the last one, F32 (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F39 built (2027-01-01): a "Journal" tab in the settings turns off sections of every year's notebook (`User.hiddenJournalSections`, `notebook.rules.journalChoices`). Before linking to a section from outside the journal, check `notebook.service.isSectionShown`. Supabase needs its migration before the next deploy.
+- ⏭️ Next: F24 (Bookopoly), skipped for now, the fix F40 (it has open questions), and the last one, F32 (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

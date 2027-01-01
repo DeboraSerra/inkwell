@@ -59,6 +59,13 @@ describe("setHiddenSections", () => {
   });
 });
 
+describe("setHiddenJournalSections", () => {
+  it("changes only the user with that id", async () => {
+    await model.setHiddenJournalSections("user-1", ["mosaic"]);
+    expect(user.update).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { hiddenJournalSections: ["mosaic"] } });
+  });
+});
+
 describe("findUserById", () => {
   it("looks the user up by id", async () => {
     await model.findUserById("user-1");
