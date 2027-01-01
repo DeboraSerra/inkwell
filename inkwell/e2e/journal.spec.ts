@@ -314,7 +314,10 @@ test.describe("journal", () => {
   test("has the year's books on the Booktris board", async ({ page }) => {
     await open(page, `/journal/${THIS_YEAR}/booktris`);
     await expect(title(page)).toHaveText("Booktris");
-    await expect(page.getByLabel(/^Booktris of/)).toBeVisible();
+    // The list itself has no height: its pieces are placed over the drawing.
+    const pieces = page.getByRole("list", { name: `Booktris of ${THIS_YEAR}: 2 books finished` }).getByRole("button");
+    await expect(pieces).toHaveCount(2);
+    for (const piece of await pieces.all()) await expect(piece).toBeVisible();
     await expectAccessible(page);
   });
 
