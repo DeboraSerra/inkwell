@@ -3,6 +3,7 @@
 import { TextField } from "@/components/common/FormFields/TextField";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { useIsExample } from "@/hooks/use-is-example";
 import { saveCover } from "@/server/notebook/notebook.controller";
 import { DEFAULT_COVER_MESSAGE } from "@/server/notebook/notebook.rules";
 import { Edit } from "lucide-react";
@@ -19,6 +20,7 @@ export const Cover = ({
   formPlace,
 }: Readonly<{ year: number; message: string | null; formPlace: HTMLElement | null }>) => {
   const id = useId();
+  const isExample = useIsExample();
   const field = useRef<HTMLInputElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const wasEditing = useRef(false);
@@ -85,7 +87,7 @@ export const Cover = ({
           <h1 tabIndex={-1} className='font-hand text-5xl outline-none font-bold wrap-anywhere @xs:text-6xl'>{shown}</h1>
           <p className='mt-4 tracking-widest uppercase'>Reading journal</p>
         </div>
-        {!isEditing && (
+        {!isEditing && !isExample && (
           <Button
             ref={editButton}
             type='button'

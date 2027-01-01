@@ -1,6 +1,7 @@
 "use client";
 
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { useIsExample } from "@/hooks/use-is-example";
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
@@ -25,7 +26,8 @@ export const Drawer = ({
         {count !== undefined && <span className='shrink-0 font-bold'>{count}</span>}
       </span>
     </PopoverTrigger>
-    <PopoverContent className='max-h-(--available-height) w-64 overflow-y-auto'>
+    {/* An example's has no links in it to scroll to. */}
+    <PopoverContent tabIndex={useIsExample() ? 0 : undefined} className='max-h-(--available-height) w-64 overflow-y-auto'>
       <PopoverTitle className='wrap-anywhere'>{title}</PopoverTitle>
       {children}
     </PopoverContent>

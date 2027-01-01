@@ -6,6 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useIsExample } from "@/hooks/use-is-example";
 import { useToday } from "@/hooks/useToday";
 import { MONTHS, shortMonth } from "@/lib/month-names";
 import { hasWinner } from "@/server/matrix/matrix.rules";
@@ -14,6 +15,7 @@ import type { Matrix } from "@/types/matrix.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import { useState } from "react";
+import { MonthBook } from "../matrix/MonthBook";
 import { MonthChoice } from "./MonthChoice";
 import { Rosette } from "./Rosette";
 
@@ -92,6 +94,7 @@ export const MonthFavorites = ({
   // One popup for all the months.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   const today = useToday();
+  const isExample = useIsExample();
   const winner =
     matrix && hasWinner(matrix, year, today)
       ? matrix.places[0].month
@@ -176,7 +179,8 @@ export const MonthFavorites = ({
           const favorite = favorites.find(({ month }) => month === payload);
           return (
             <PopoverContent className='max-h-(--available-height) w-64 overflow-y-auto'>
-              {favorite && (
+              {isExample && favorite?.pick && <MonthBook month={favorite.month} book={favorite.pick} />}
+              {favorite && !isExample && (
                 <MonthChoice
                   year={year}
                   favorite={favorite}

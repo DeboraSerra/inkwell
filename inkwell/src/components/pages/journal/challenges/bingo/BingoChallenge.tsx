@@ -10,7 +10,7 @@ import { PlayedBingo } from "./PlayedBingo";
 export const BingoChallenge = ({ year, challenge, isPast }: Readonly<{ year: number; challenge: Challenge; isPast?: boolean }>) => (
   <>
     <PlayedBingo challenge={challenge} isPast={isPast} className='h-[calc(26.25rem+var(--page-extra))] @4xl:h-[calc(28rem+var(--page-extra))]' />
-    <div className='mt-2 flex items-center justify-center gap-2'>
+    <div className='mt-0.5 flex items-center justify-center gap-2'>
       <BackToList year={year} slug='challenges'>
         All challenges
       </BackToList>

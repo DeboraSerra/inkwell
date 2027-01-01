@@ -28,6 +28,13 @@ describe("usesArrows", () => {
     expect(usesArrows(within(html))).toBe(false);
   });
 
+  it("takes them from the dialog a notebook is open in, but not from a field there", () => {
+    const open = (inside: string) => within(`<div role="dialog"><div data-journal>${inside}</div></div>`);
+    expect(usesArrows(open("<a href='/' data-here>a</a>"))).toBe(false);
+    expect(usesSwipes(open("<p data-here>a</p>"))).toBe(false);
+    expect(usesArrows(open("<input data-here>"))).toBe(true);
+  });
+
   it("takes them when nothing has the focus", () => {
     expect(usesArrows(document.body)).toBe(false);
     expect(usesArrows(null)).toBe(false);

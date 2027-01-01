@@ -6,6 +6,7 @@ const USES_ARROWS = [
   "audio",
   "video",
   "[contenteditable]:not([contenteditable=false])",
+  "[data-uses-arrows]",
   ...[
     "textbox",
     "searchbox",
@@ -39,14 +40,21 @@ const scrollsSideways = (element: Element | null): boolean => {
   return canScroll || scrollsSideways(element.parentElement);
 };
 
+// The closest of these it's in, but not the dialog the public home page's notebook is
+// open in (F32e): what's pressed there is the notebook's.
+const isIn = (element: Element, those: string) => {
+  const found = element.closest(those);
+  return found !== null && found.querySelector("[data-journal]") === null;
+};
+
 export const usesArrows = (target: EventTarget | null) => {
   const element = elementOf(target);
-  return element !== null && (element.closest(USES_ARROWS) !== null || scrollsSideways(element));
+  return element !== null && (isIn(element, USES_ARROWS) || scrollsSideways(element));
 };
 
 export const usesSwipes = (target: EventTarget | null) => {
   const element = elementOf(target);
-  return element !== null && (element.closest(USES_SWIPES) !== null || scrollsSideways(element));
+  return element !== null && (isIn(element, USES_SWIPES) || scrollsSideways(element));
 };
 
 // Where a finger is going, once it has moved enough to tell.

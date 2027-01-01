@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useIsExample } from "@/hooks/use-is-example";
 import { usePageState } from "@/hooks/use-page-state";
 import { journalPath } from "@/lib/journal-pages";
 import { ChevronLeft } from "lucide-react";
@@ -15,6 +16,8 @@ export const BackToList = ({
   children,
 }: Readonly<{ year: number; slug: string; children: string }>) => {
   const page = usePageState();
+  // An example has no list to go back to.
+  if (useIsExample()) return null;
   return (
     <Button
       variant='link'

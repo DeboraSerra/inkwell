@@ -1,7 +1,7 @@
+import { BookLink } from "@/components/common/BookLink";
 import { BookCover } from "@/components/common/BookCover";
 import type { ListedBook } from "@/types/stats.type";
 import { Check } from "lucide-react";
-import Link from "next/link";
 
 const FinishedMark = () => (
   <span className='flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground ring-1 ring-background'>
@@ -17,8 +17,8 @@ export const BookLinks = ({
   <ul aria-label={label} className='flex flex-col gap-1'>
     {books.map((book) => (
       <li key={book.readId ?? book.id}>
-        <Link
-          href={`/books/${book.id}`}
+        <BookLink
+          id={book.id}
           className='flex items-center gap-2 rounded-md p-1 hover:bg-muted focus-ring focus-visible:ring-inset'
         >
           <BookCover
@@ -43,7 +43,7 @@ export const BookLinks = ({
               </span>
             )}
           </span>
-        </Link>
+        </BookLink>
       </li>
     ))}
   </ul>

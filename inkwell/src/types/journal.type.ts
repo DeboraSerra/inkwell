@@ -150,6 +150,8 @@ export type OpenNotebook = {
   contents: Record<string, ReactNode>;
   isWide: boolean;
   coverMessage?: string | null;
+  // The public home page's (F32e), with every page loaded and no address of its own.
+  isExample?: boolean;
 };
 
 // The notebook the year's layout keeps open, and how a page hands it a new one.
@@ -223,6 +225,8 @@ export type PageGestures = {
   stage: RefObject<HTMLDivElement | null>;
   step: (side: "previous" | "next") => void;
   lift: (event: PointerEvent, side: "previous" | "next") => boolean;
+  // Whether the notebook is in a dialog, which keeps the arrows it gets to itself.
+  isInDialog?: boolean;
 };
 
 // The shapes a page can be saved in, to share (F10).

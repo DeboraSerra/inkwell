@@ -9,7 +9,7 @@ const isZoomed = () => (globalThis.visualViewport?.scale ?? 1) > 1.01;
 
 // Turns pages with the arrow keys, and with a finger anywhere on them: the page
 // follows it, as it does by its corner. A mouse still selects text.
-export function usePageGestures({ stage, step, lift }: PageGestures) {
+export function usePageGestures({ stage, step, lift, isInDialog = false }: PageGestures) {
   const watching = useRef<AbortController>(null);
 
   useEffect(() => {
@@ -21,8 +21,9 @@ export function usePageGestures({ stage, step, lift }: PageGestures) {
       if (usesArrows(event.target)) return;
       step(event.key === "ArrowLeft" ? "previous" : "next");
     };
-    globalThis.addEventListener("keydown", press);
-    return () => globalThis.removeEventListener("keydown", press);
+    // Before the dialog sees it.
+    globalThis.addEventListener("keydown", press, isInDialog);
+    return () => globalThis.removeEventListener("keydown", press, isInDialog);
   });
 
   useEffect(() => () => watching.current?.abort(), []);

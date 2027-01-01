@@ -81,6 +81,10 @@ export function usePageTurn(notebook: OpenNotebook) {
     };
   };
 
+  const goToAddress = (path: string) => {
+    if (!notebook.isExample) router.push(path, { scroll: false });
+  };
+
   const letGo = () => {
     held.current?.listeners.abort();
     held.current = null;
@@ -96,6 +100,7 @@ export function usePageTurn(notebook: OpenNotebook) {
   // Going back to the address still shown brings nothing new, and drops what was
   // on its way.
   const ask = (path: string) => {
+    if (notebook.isExample) return;
     asked.current = path === arrived.current ? [] : [...asked.current, path];
   };
 
@@ -189,7 +194,7 @@ export function usePageTurn(notebook: OpenNotebook) {
       wantsFocus.current = true;
       ask(to);
       change(to, moving);
-      router.push(to, { scroll: false });
+      goToAddress(to);
     }
     settle(moving, isDone === isForward, (-speed * 1000) / (page * 2));
   };
@@ -252,7 +257,7 @@ export function usePageTurn(notebook: OpenNotebook) {
     const to = besides()?.[side]?.path;
     if (!to || held.current) return;
     follow(to);
-    router.push(to, { scroll: false });
+    goToAddress(to);
   };
 
   const grabbed = useRef(false);
@@ -266,6 +271,7 @@ export function usePageTurn(notebook: OpenNotebook) {
   });
 
   const swipe = usePageGestures({
+    isInDialog: notebook.isExample,
     stage,
     step,
     lift: (event, side) => lift(event, side, "swipe", stage.current),

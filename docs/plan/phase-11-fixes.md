@@ -48,7 +48,7 @@
 | F29 | Booktris | ✅ built (2026-12-31) |
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | ✅ built (2026-12-31) |
-| F32 | A public home page (last), the shelves first | F32a to F32d ✅ (2026-12-31); next, F32e |
+| F32 | A public home page (last), the shelves first | F32a to F32e ✅ (2026-12-31); next, F32f |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -743,7 +743,7 @@ A first version was built and removed the same day, at the user's request. What 
 | F32b | **What fills them:** decided with the user, on the finished shelves (questions 52 to 54). Nothing is built | ✅ decided (2026-12-31) |
 | F32c | **Filling them:** the books and objects on the shelves, and the journal on the seat or the windowsill, still closed | ✅ built (2026-12-31) |
 | F32d | **Opening a book:** how it leaves the shelf, and what's inside it | ✅ built (2026-12-31) |
-| F32e | **Opening the journal:** the real notebook, turning between its fun pages, with made-up data | After F32c |
+| F32e | **Opening the journal:** the real notebook, turning between its fun pages, with made-up data | ✅ built (2026-12-31) |
 | F32f | **Going public:** "Create an account" beside "Sign in", search engines and sharing, `/privacy`, `AGENTS.md` and the browser tests | Last |
 
 **F32a, outcome (2026-12-31):**
@@ -791,6 +791,17 @@ A first version was built and removed the same day, at the user's request. What 
 - **Every book on the page comes with its details,** so opening one asks the server for nothing. What's sent is only the catalog's, never a reader's.
 - Books are a little thicker on the phone, to be tapped easily. Those almost all past the window's sides can't be reached with the keyboard (`hooks/use-cut-off.ts`).
 - Don't give the open book's pages an outer shadow: Chrome then draws them over the cover while the book turns.
+
+**F32e, outcome (2026-12-31):**
+
+- **The journal is a button.** It rises from the seat, or from the windowsill on a phone, turns to the reader and opens by itself to its contents (`hooks/use-journal-flight.ts`, `lib/journal-flight.ts`, `welcome/OpenJournal.tsx`). Escape, "Put it back" or a click beside it closes it and puts it back. With reduced motion it's just open. Its code is only loaded when someone is about to open it.
+- **It's one solid book all the way** (asked by the user after seeing it): the flight starts with the journal's foot exactly over the picture's (`foot` in `lib/journal-places.ts`), with page edges and a spine while it flies (`welcome/JournalSides.tsx`). On hover only the journal lifts, by its `outline`, and its shadow stays. Both change with the pictures.
+- **Every page is the same height,** on the example and in the app: the challenge pages were 4 to 6px taller, and the mosaic 3px on a very wide screen.
+- **The real notebook, only to look at** (`OpenNotebook.isExample`, `ExampleContext`, `use-is-example.ts`): titles don't link to books (`common/BookLink.tsx`), nothing can be edited or saved as an image, and turning a page never changes the address. Every page is in the browser from the start, so it asks the server for nothing.
+- **A made-up year** (`lib/example-books.ts`, `lib/example-journal.ts`): 84 classics, always in the year before this one. The app's own rules work each page out. Which books and how many was chosen so that Booktris fills up on the last one: adding, removing or reordering a book can break that, and `example-journal.test.ts` says so.
+- **Covers are Open Library's,** by their number there. Books with no good one have the drawn cover.
+- **"Why I made it"** (`welcome/AboutPages.tsx`) was drafted from the user's answers and approved by them, unsigned. Don't reword it without asking.
+
 
 **Rules, whatever fills the shelves:**
 
@@ -858,6 +869,9 @@ A first version was built and removed the same day, at the user's request. What 
 52. **F32b:** which books, and is erotica left out? **Answered on 2026-12-31: 30 random ones with a synopsis, without erotica.**
 53. **F32b:** a journal for each fun page, or one with all of them, and where? **Answered on 2026-12-31: one, lying on the window seat, or on the windowsill on a phone.**
 54. **F32b:** what else is on the shelves? **Answered on 2026-12-31: objects between the books.**
+55. **F32e:** which pages? **Answered on 2026-12-31: the mosaic, Booktris, the matrix and a completed bingo, with the reading tracker, the book of the month, the genre stamps, the author drawers and the graveyard, and one or two pages about the app and why it was made.**
+56. **F32e:** whose books? **Answered on 2026-12-31: well-known classics.**
+57. **F32e:** open to which page? **Answered on 2026-12-31: to the contents, after its cover.**
 
 ### Answered (2026-12-28)
 

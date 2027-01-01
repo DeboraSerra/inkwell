@@ -6,6 +6,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
+import { useIsExample } from "@/hooks/use-is-example";
 import { useToday } from "@/hooks/useToday";
 import { popDelay, popsSooner } from "@/lib/goal-celebration";
 import { samePair } from "@/lib/matrix-pairs";
@@ -65,6 +66,8 @@ export const MatrixPage = ({
   const [chosen, setChosen] = useState<MatrixPair>();
   const [isChoosing, setIsChoosing] = useState(false);
   const grid = useRef<HTMLTableElement>(null);
+  // Nothing to choose there, so its squares aren't buttons, and each month is a stop.
+  const isExample = useIsExample();
   const months = matrix.books.map(({ month }) => month);
   // Those with a row and a column.
   const shown = isPast ? matrix.available : ALL;
@@ -78,9 +81,10 @@ export const MatrixPage = ({
   // The dialog covers the page, which waits for it to close.
   const phase = useCelebration(isWon && !isChoosing, grid);
   const squares = matrixSquares(months);
-  const current =
-    squares.find((square) => visited && samePair(square, visited)) ??
-    squares.at(0);
+  const current = isExample
+    ? undefined
+    : (squares.find((square) => visited && samePair(square, visited)) ??
+      squares.at(0));
 
   const move = (event: KeyboardEvent) => {
     if (
@@ -109,7 +113,7 @@ export const MatrixPage = ({
   // What makes a square, or a month with its title, a stop for the keyboard.
   const stop = (pair: MatrixPair) => ({
     "data-pair": pair.join("-"),
-    tabIndex: current && samePair(current, pair) ? 0 : -1,
+    tabIndex: isExample || (current && samePair(current, pair)) ? 0 : -1,
     onFocus: () => setVisited(pair),
   });
 
@@ -195,7 +199,13 @@ export const MatrixPage = ({
                             winner && POP,
                           )}
                         >
-                          {isPair ? (
+                          {isPair && isExample && (
+                            <>
+                              <span className='sr-only'>{pairLabel(matrix, pair)}</span>
+                              <span aria-hidden className='flex justify-center'>{winner && nameOf(winner)}</span>
+                            </>
+                          )}
+                          {isPair && !isExample && (
                             <button
                               type='button'
                               {...stop(pair)}
@@ -219,9 +229,8 @@ export const MatrixPage = ({
                                 {winner ? nameOf(winner) : "?"}
                               </span>
                             </button>
-                          ) : (
-                            <span className='sr-only'>No book yet</span>
                           )}
+                          {!isPair && <span className='sr-only'>No book yet</span>}
                         </td>
                       );
                     })}
