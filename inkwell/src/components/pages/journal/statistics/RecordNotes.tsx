@@ -46,18 +46,18 @@ const Note = ({
       {book && (
         <BookCover
           src={book.coverUrl}
-          className='h-12 w-8 shadow-md @xs:h-15 @xs:w-10 @4xl:h-18 @4xl:w-12'
-          width={48}
-          height={72}
+          className='aspect-2/3 h-[calc(3rem+var(--page-extra)/6)] w-auto shadow-md @xs:h-[calc(3.75rem+var(--page-extra)/6)] @4xl:h-[calc(4.5rem+var(--page-extra)/6)]'
+          width={68}
+          height={102}
         />
       )}
-      <span className='flex min-w-0 flex-col text-sm leading-3.5 @4xl:text-base @4xl:leading-4.5'>
+      <span className='flex min-w-0 flex-col text-[calc(0.875rem+var(--page-extra)/36)] leading-[calc(0.875rem+var(--page-extra)/30)] @4xl:text-[calc(1rem+var(--page-extra)/36)] @4xl:leading-[calc(1.125rem+var(--page-extra)/30)]'>
         <span>{name}</span>{" "}
         <span
           className={cn(
-            "text-lg leading-5.5 font-bold whitespace-nowrap @xs:text-xl @4xl:text-2xl @4xl:leading-7",
+            "text-lg leading-[calc(1.375rem+var(--page-extra)/24)] font-bold whitespace-nowrap @xs:text-[calc(1.25rem+var(--page-extra)/24)] @4xl:text-[calc(1.5rem+var(--page-extra)/24)] @4xl:leading-[calc(1.75rem+var(--page-extra)/24)]",
             !book &&
-              "text-2xl leading-7 @xs:text-2xl @4xl:text-3xl @4xl:leading-8",
+              "text-2xl leading-[calc(1.75rem+var(--page-extra)/24)] @xs:text-[calc(1.5rem+var(--page-extra)/24)] @4xl:text-[calc(1.875rem+var(--page-extra)/24)] @4xl:leading-[calc(2rem+var(--page-extra)/24)]",
           )}
         >
           {value}
@@ -102,8 +102,8 @@ export const RecordNotes = ({
   return (
     <ul
       aria-label='Records'
-      // Four rows fill the page, up to a note's own size.
-      className='-mx-1 grid auto-rows-[min(8.5rem,calc((27.5rem+var(--page-extra)-1.5rem)/4))] grid-cols-2 gap-2 @4xl:mx-0 @4xl:gap-x-4'
+      // Four rows fill the page, and what's on the notes grows with them.
+      className='-mx-1 grid auto-rows-[calc((27.5rem+var(--page-extra)-1.5rem)/4)] grid-cols-2 gap-2 @4xl:mx-0 @4xl:gap-x-4'
     >
       {notes.map((note, place) => (
         <Note key={note.name} note={note} place={place} />

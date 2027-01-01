@@ -48,6 +48,12 @@
 | F29 | Booktris | ✅ built (2026-12-31) |
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | ✅ built (2026-12-31) |
+| F34 | The year's records look wrong as an image | ✅ built (2027-01-01), not yet checked in a saved image |
+| F35 | The reader's timezone everywhere | ⏳ questions 59 and 60 |
+| F36 | Challenges on the dashboard | ⏳ questions 61 and 62 |
+| F37 | The Librarian favors books for active challenges | ⏳ questions 63 and 64 |
+| F38 | Physical books first in the challenges' suggestions | ⏳ question 65 |
+| F39 | Turn off the journal's spreads in the settings | ⏳ questions 66 and 67 |
 | F32 | A public home page (last), the shelves first | F32a to F32e ✅ (2026-12-31); next, F32f |
 
 ## F1 — Filter the Finished shelf by year
@@ -717,6 +723,75 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 - **Opening a drawer lists its books** (asked by the user), each with its small cover and a link to its page, as the dashboard's popups do (`common/BookLinks.tsx`): those finished in the year and, for an author, those on the TBR as it is now, in a section of their own. The publishers' last drawer lists them under each name; the authors' has only each name and its number, and opens the Owned shelf searched by that author (`authors/AuthorLink.tsx`). Books in no format aren't on it.
 - `src/server/authors/` groups them. The cabinet is shared, in `journal/cabinet/`, and which have a drawer of their own is in `lib/drawers.ts`.
 
+## F34 — The year's records look wrong as an image
+
+✅ Built (2027-01-01), not yet checked in a saved image. Asked by the user on 2027-01-01: the image of "The year's records" (F10) looks weird.
+
+1. **Find the cause** by saving the page in Chrome and Safari, with every record and with only a few. One suspect, from the code and not confirmed: the notes stop growing at 8.5rem (`statistics/RecordNotes.tsx`), while the image's page is bigger, which leaves space under them. "Then vs now" had that problem in F10.
+2. **Fix it where it is:** in the page if the journal has it too at that size, or in the drawing (`lib/page-image.ts`) if only the image does.
+3. **Done when** the image looks as the page does in the notebook, as a post and as a story, in both browsers.
+
+**Outcome (F34)**
+
+- **The cause:** the image's page is bigger than a phone's, but the notes stopped growing at 8.5rem and their covers and text stayed a phone's size. It wasn't the drawing.
+- The four rows always fill the page now, and the covers and text grow with it (`--page-extra`, in `statistics/RecordNotes.tsx`). In the journal too, on a big notebook; the smallest ones look as they did.
+- Checked by drawing the page on its own in Chromium, with invented books, at the image's size, a phone's and a laptop's. **Still to check by the user:** a saved image, in Chrome and Safari.
+
+## F35 — The reader's timezone everywhere
+
+⏳ Not started. Asked by the user on 2027-01-01: wherever there's a timestamp, use the person's timezone. Questions 59 and 60 first.
+
+**Now:** `User.timeZone` is saved, but only the TBR's recording uses it (`tbr.rules.dayIn`). The rest goes by UTC on the server (the current year and month, open years and goals, day limits, the "then vs now" cut) or by the browser's own timezone (`useToday`, `localToday`). Near midnight, and at New Year, these can disagree.
+
+1. **One place for today:** `dayIn` moves out of the TBR to a shared rules file, with a helper that gives the signed-in reader's calendar day. UTC stays the fallback for a reader with no timezone.
+2. **The server:** each `now = new Date()` that stands for a calendar day, month or year gets the reader's day instead: goals, notebook, statistics, dashboard, graveyard, matrix, challenges, progress and read dates, birthday and import limits.
+3. **The browser:** `useToday`, `localToday`, `todayValues` and the date pickers' limits use the saved timezone. The server then renders the right day from the start.
+4. **Moments shown as a date,** such as when an extension token was made or last used, are shown in the reader's timezone. So are a book's added dates when they're counted by month or year (`addedAt` in `books-added.rules.ts`, and in the TBR's history).
+5. **Not changed:** how moments are stored (UTC), and calendar dates (reads, progress, goals, birthdays), which have no timezone and must never be shifted. Nor rate limits, tokens' checks and the daily jobs, which aren't about the reader's day.
+6. **Tests:** readers ahead of and behind UTC, on both sides of midnight and of New Year, the clocks changing, and no timezone saved.
+7. **Done when** nothing that stands for the reader's day is worked out in UTC or from the browser's timezone.
+
+## F36 — Challenges on the dashboard
+
+⏳ Not started. Asked by the user on 2027-01-01. Questions 61 and 62 first.
+
+1. **A new section, "Reading challenges",** with the challenges of the year shown: each one's name, how many squares are filled ("7 of 12") and a progress bar. Choosing one opens its page in the journal.
+2. **The data** is `challenge.service.getChallenges`, so the numbers are always the journal's.
+3. **Like the others:** it follows the dashboard's year, can be hidden in Settings → Dashboard (`dashboard/sections.rules.ts`), streams in with a skeleton, and has a place in `lib/dashboard-layout.ts` that leaves no gap.
+4. **Tests:** no challenges, one, as many as a year can have, a full one, a past year, the section hidden, 320px and axe.
+
+## F37 — The Librarian favors books for active challenges
+
+⏳ Not started. Asked by the user on 2027-01-01: its suggestions focus on books that fill active challenges. Questions 63 and 64 first.
+
+1. **Active** is a challenge of the reader's current year (F35) with an empty square. Custom challenges are left out: their prompts are free text, which Inkwell can't check.
+2. **Which books:** those of the TBR that fit an empty square, by the challenges' own rules (`challenge.rules.fits`), so both always agree.
+3. **The answers come first:** among the books that meet the reader's answers, one that fills a square is picked before the others. With none, it picks as it does now. The same goes for the random pick.
+4. **The dice stay fair:** the reader chose those books, so each keeps the same chance.
+5. **It says why:** the picked book names the challenge and the square it would fill, with a link to the challenge's page.
+6. **Books already picked** in the visit still aren't repeated until the others were.
+7. **Tests:** no challenges, all full, a book for two challenges, answers that leave no such book, a custom challenge alone, and a pick after all of them were shown.
+
+## F38 — Physical books first in the challenges' suggestions
+
+⏳ Not started. Asked by the user on 2027-01-01. Question 65 first.
+
+1. **The suggestions** of an empty square (`challenge.service.suggestBooks`, 5 at a time) take the fitting books owned as physical first, then fill up with the others. Within each group they're still random, so they change each time.
+2. **A book in several formats** counts as physical if that's one of them.
+3. **Squares that ask for another format,** such as an audiobook, still only suggest what fits.
+4. **Tests:** more than 5 physical ones, fewer, none, and a book with two formats.
+
+## F39 — Turn off the journal's spreads in the settings
+
+⏳ Not started. Asked by the user on 2027-01-01. Questions 66 and 67 first. **Read here as** choosing which sections the journal has (TBR tracker, mosaic, Booktris, graveyard…), as the dashboard's sections are chosen in 10e, and not as showing one page instead of two side by side.
+
+1. **Where:** a list of the sections in the settings, each with a switch, like `settings/Dashboard/AvailableStats.tsx`. The cover and the contents are always there.
+2. **Stored** as the hidden ones, so that a section built later is shown to everyone. **Needs a migration,** to be run on Supabase before the deploy.
+3. **A hidden section** is left out of the contents, the pages, the sidebar and the images to save, added to those a year doesn't have (`notebook.rules.hiddenSections`). Its address goes to the contents, as it does for those.
+4. **Nothing is deleted:** its series, challenges, epitaphs and choices are there again when it's turned back on, and the TBR keeps being recorded.
+5. **Sections that use another's data** keep working: the matrix with "Book of the month" hidden, and the dashboard's and the Librarian's challenges with the journal's hidden. Their links into a hidden section are left out.
+6. **Tests:** each one hidden, all of them, a past year, a hidden section's address, the pages still paired right, turning one back on, and axe.
+
 ## F32 — A public home page
 
 🚧 F32a built. Asked by the user on 2026-12-31, as the last of the fixes: a home page anyone can open, with the public books and an example of the journal.
@@ -872,6 +947,16 @@ A first version was built and removed the same day, at the user's request. What 
 55. **F32e:** which pages? **Answered on 2026-12-31: the mosaic, Booktris, the matrix and a completed bingo, with the reading tracker, the book of the month, the genre stamps, the author drawers and the graveyard, and one or two pages about the app and why it was made.**
 56. **F32e:** whose books? **Answered on 2026-12-31: well-known classics.**
 57. **F32e:** open to which page? **Answered on 2026-12-31: to the contents, after its cover.**
+58. **F34:** what looks weird: empty space, the notes' size or tilt, the covers, the shadows? In which browser, and as a post or a story? The saved image would help most. **Answered on 2027-01-01, with the image: it doesn't look like the journal's page.**
+59. **F35:** when the browser is in another timezone than the saved one, such as on a trip, which wins: the one saved in the settings (recommended, so the phone, the laptop and the server always agree), or the browser's?
+60. **F35:** what's already recorded stays on the day it was given (recommended), or are the TBR's days worked out again when the timezone changes?
+61. **F36:** only each challenge's progress (recommended), or also its squares in miniature, or the covers of the books in them?
+62. **F36:** with no challenge that year, is there an invitation to start one, with a link to the journal (recommended, this year only), or is the section left out? Do full challenges stay, marked as complete (recommended)?
+63. **F37:** does a book for a challenge always win when one meets the answers (recommended, as asked), or is it only more likely? Always winning means other TBR books rarely come up while a challenge is open.
+64. **F37:** can the reader turn it off on the page, with a switch such as "For my challenges" that starts on (recommended), or is it always so?
+65. **F38:** does it also hold for the Librarian's picks for challenges (F37), or only for the suggestions in the journal (recommended, since the Librarian already asks for the format)?
+66. **F39:** is a "spread" a section of the journal (how it's written here), or the two pages side by side, to be turned off for one page at a time?
+67. **F39:** is the choice the same for every year's notebook (recommended), or made for each year?
 
 ### Answered (2026-12-28)
 
