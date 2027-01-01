@@ -3,13 +3,16 @@ import {
   DropdownMenu,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarFooter, SidebarMenuButton } from "@/components/ui/sidebar";
 import { requireUser } from "@/server/auth/auth.guard";
 import { AccountMenuContent } from "./AccountMenuContent";
-import { SignOutItem } from "./SignOutItem";
 import { SidebarLink } from "./SidebarLink";
+import { SignOutItem } from "./SignOutItem";
 
 export const Footer = async () => {
   const user = await requireUser();
@@ -43,9 +46,32 @@ export const Footer = async () => {
         />
         <AccountMenuContent>
           <DropdownMenuGroup>
-            <DropdownMenuItem render={<SidebarLink href="/settings" />}>
+            <DropdownMenuItem render={<SidebarLink href='/settings' />}>
               Profile
             </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <span>Settings</span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem
+                  render={<SidebarLink href='/settings?tab=tokens' />}
+                >
+                  Extension Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  render={<SidebarLink href='/settings?tab=dashboard' />}
+                >
+                  Dashboard Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  render={<SidebarLink href='/settings?tab=journal' />}
+                >
+                  Journal Settings
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+
             <SignOutItem />
           </DropdownMenuGroup>
         </AccountMenuContent>
