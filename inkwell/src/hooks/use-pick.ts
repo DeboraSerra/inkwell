@@ -3,6 +3,7 @@
 import { useBooksContext } from "@/hooks/use-books-context";
 import { ReadingStatus } from "@/generated/prisma/enums";
 import { changeBookStatus } from "@/server/library/library.controller";
+import type { FittingSquare } from "@/types/challenges.type";
 import type { LibrarianQuestion, PickBookResult, PickedBook } from "@/types/librarian.type";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -15,6 +16,7 @@ export function usePick(onReading?: (book: PickedBook) => void) {
   const { refresh } = useBooksContext();
   const [book, setBook] = useState<PickedBook>();
   const [missed, setMissed] = useState<LibrarianQuestion[]>([]);
+  const [fits, setFits] = useState<FittingSquare[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [startedOver, setStartedOver] = useState(false);
   const [reading, setReading] = useState<PickedBook>();
@@ -34,6 +36,7 @@ export function usePick(onReading?: (book: PickedBook) => void) {
       setReading(undefined);
       setBook(next);
       setMissed(result.missed ?? []);
+      setFits(result.fits ?? []);
       setStartedOver(again);
       if (next) setPicked(again ? [next.id] : [...picked, next.id]);
       // The TBR was emptied somewhere else.
@@ -66,10 +69,11 @@ export function usePick(onReading?: (book: PickedBook) => void) {
   const clear = () => {
     setBook(undefined);
     setMissed([]);
+    setFits([]);
     setStartedOver(false);
     setReading(undefined);
     setError(undefined);
   };
 
-  return { book, missed, startedOver, reading, error, isBusy, pick, startReading, clear };
+  return { book, missed, fits, startedOver, reading, error, isBusy, pick, startReading, clear };
 }

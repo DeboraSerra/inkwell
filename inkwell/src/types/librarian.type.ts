@@ -2,6 +2,7 @@ import type { BookFormat, LengthCategory } from "@/generated/prisma/enums";
 import type { usePick } from "@/hooks/use-pick";
 import type { DICE } from "@/server/librarian/librarian.rules";
 import type { BookDetails, ListedBook } from "./books.type";
+import type { FittingSquare } from "./challenges.type";
 
 // The book the Librarian picked, with what helps the reader decide.
 export type PickedBook = Pick<
@@ -21,11 +22,13 @@ export type PickedBook = Pick<
 // `startedOver` when every book had been picked, so they all count again. No
 // book when the TBR is empty.
 // `missed` are the answers the book doesn't meet, when it's only the closest.
+// `fits` are the empty squares it was favored for, at most one per challenge (F37).
 // `rolls` are the numbers the die landed on (9g3), the last one the book's.
 export type LibrarianPick = {
   book?: PickedBook;
   startedOver?: boolean;
   missed?: LibrarianQuestion[];
+  fits?: FittingSquare[];
   rolls?: number[];
 };
 

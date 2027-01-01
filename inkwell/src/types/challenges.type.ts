@@ -130,6 +130,9 @@ export type OpenChallenge = {
   left: StoredSquare[];
 };
 
+// An empty square a book of the TBR fits (F37), on the challenge with this name and page.
+export type FittingSquare = Pick<OpenChallenge, "id" | "name" | "page"> & { year: number; asks: string };
+
 export type Challenge = {
   id: string;
   kind: ChallengeKind;

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Librarian } from "@/components/pages/librarian";
 import { requireUser } from "@/server/auth/auth.guard";
+import { hasSquaresToFill } from "@/server/challenges/challenge.service";
 import { pickAnyBook } from "@/server/librarian/librarian.controller";
 import { getTbrTraits } from "@/server/librarian/librarian.service";
 import { changeBookStatus } from "@/server/library/library.controller";
@@ -10,6 +11,7 @@ import type { PickedBook } from "@/types/librarian.type";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
+vi.mock("@/server/challenges/challenge.service", () => ({ hasSquaresToFill: vi.fn() }));
 vi.mock("@/server/librarian/librarian.service", () => ({ getTbrTraits: vi.fn() }));
 vi.mock("@/server/librarian/librarian.controller", () => ({ pickAnyBook: vi.fn(), pickByAnswers: vi.fn() }));
 vi.mock("@/server/library/library.controller", () => ({ changeBookStatus: vi.fn() }));
@@ -43,6 +45,7 @@ const facts = () => screen.getAllByRole("definition").map((fact) => fact.textCon
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(requireUser).mockResolvedValue({ id: "user-1" } as never);
+  vi.mocked(hasSquaresToFill).mockResolvedValue(false);
   vi.mocked(pickAnyBook).mockResolvedValue({ book: book("a"), startedOver: false });
   vi.mocked(changeBookStatus).mockResolvedValue({});
 });
@@ -61,7 +64,7 @@ describe("Librarian", () => {
   it("shows the book picked, and keeps the focus to pick another", async () => {
     await show(1);
     await click("Pick a book");
-    expect(pickAnyBook).toHaveBeenCalledWith([]);
+    expect(pickAnyBook).toHaveBeenCalledWith([], false);
     expect((await screen.findByRole("link", { name: "Title a" })).getAttribute("href")).toBe("/books/a");
     expect(facts()).toEqual(["Romance", "Slow Burn", "Medium", "eBook"].map((text) => expect.stringMatching(new RegExp(text, "i"))));
     expect(within(screen.getByRole("region", { name: "Any book" })).getByRole("status").textContent).toContain("Picked Title a.");
@@ -88,15 +91,15 @@ describe("Librarian", () => {
     await screen.findByText("Title a");
     vi.mocked(pickAnyBook).mockResolvedValue({ book: book("b"), startedOver: false });
     await click("Pick another");
-    expect(pickAnyBook).toHaveBeenLastCalledWith(["a"]);
+    expect(pickAnyBook).toHaveBeenLastCalledWith(["a"], false);
     await screen.findByText("Title b");
     vi.mocked(pickAnyBook).mockResolvedValue({ book: book("a"), startedOver: true });
     await click("Pick another");
-    expect(pickAnyBook).toHaveBeenLastCalledWith(["a", "b"]);
+    expect(pickAnyBook).toHaveBeenLastCalledWith(["a", "b"], false);
     expect(await screen.findByText(/it started over/)).toBeTruthy();
     vi.mocked(pickAnyBook).mockResolvedValue({ book: book("b"), startedOver: false });
     await click("Pick another");
-    expect(pickAnyBook).toHaveBeenLastCalledWith(["a"]);
+    expect(pickAnyBook).toHaveBeenLastCalledWith(["a"], false);
     await waitFor(() => expect(screen.queryByText(/it started over/)).toBeNull());
   });
 
@@ -137,6 +140,40 @@ describe("Librarian", () => {
     await click("Pick a book");
     await screen.findByText("Title a");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("picks for the reader's challenges until they turn it off", async () => {
+    vi.mocked(hasSquaresToFill).mockResolvedValue(true);
+    const fits = [
+      { id: "c1", name: "Alphabet", page: 2, year: 2027, asks: "E" },
+      { id: "c2", name: "Bingo", page: 3, year: 2027, asks: "Under 200 pages" },
+    ];
+    vi.mocked(pickAnyBook).mockResolvedValueOnce({ book: book("a"), fits });
+    await show();
+    expect(hasSquaresToFill).toHaveBeenCalledWith("user-1");
+    const choice = screen.getByRole("switch", { name: "For my challenges" });
+    expect(choice.getAttribute("aria-checked")).toBe("true");
+    await click("Pick a book");
+    expect(pickAnyBook).toHaveBeenLastCalledWith([], true);
+    const reasons = within(await screen.findByRole("list", { name: "Challenges it fits" }));
+    expect(reasons.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["Fits “E” in Alphabet", "Fits “Under 200 pages” in Bingo"]);
+    expect(reasons.getByRole("link", { name: "Bingo" }).getAttribute("href")).toBe("/journal/2027/challenges/3");
+    await expectAccessible();
+    await userEvent.click(choice);
+    vi.mocked(pickAnyBook).mockResolvedValueOnce({ book: book("b") });
+    await click("Pick another");
+    expect(pickAnyBook).toHaveBeenLastCalledWith(["a"], false);
+    await screen.findByText("Title b");
+    expect(screen.queryByRole("list", { name: "Challenges it fits" })).toBeNull();
+  });
+
+  it("has no switch without a challenge to fill, or with an empty TBR", async () => {
+    const { unmount } = await show();
+    expect(screen.queryByRole("switch")).toBeNull();
+    unmount();
+    vi.mocked(hasSquaresToFill).mockResolvedValue(true);
+    await show(0);
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 
   it("links to add a book when the TBR is empty", async () => {

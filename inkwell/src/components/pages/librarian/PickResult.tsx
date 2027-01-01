@@ -8,7 +8,7 @@ const LINK =
 
 // The book picked, or the note that it's being read now, and what went wrong.
 export function PickResult({
-  pick: { book, reading, startedOver, error },
+  pick: { book, fits, reading, startedOver, error },
   startedOverText,
 }: Readonly<{ pick: BookPick; startedOverText: string }>) {
   const readingNote = useRef<HTMLParagraphElement>(null);
@@ -20,7 +20,7 @@ export function PickResult({
 
   return (
     <>
-      {book && <PickedBookCard book={book} />}
+      {book && <PickedBookCard book={book} fits={fits} />}
       {reading && (
         <p
           ref={readingNote}

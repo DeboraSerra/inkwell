@@ -17,28 +17,28 @@ beforeEach(() => {
 
 describe("pickAnyBook", () => {
   it("picks for the signed-in reader", async () => {
-    await expect(pickAnyBook(["a"])).resolves.toEqual({});
-    expect(service.pickAnyBook).toHaveBeenCalledWith("user-1", ["a"]);
+    await expect(pickAnyBook(["a"], true)).resolves.toEqual({});
+    expect(service.pickAnyBook).toHaveBeenCalledWith("user-1", ["a"], true);
   });
 
   it.each([undefined, "a", [1], [""], ["x".repeat(65)], Array.from({ length: 5001 }, () => "a")])(
     "refuses a bad list (%#)",
     async (picked) => {
-      expect((await pickAnyBook(picked)).error).toBeTruthy();
+      expect((await pickAnyBook(picked, false)).error).toBeTruthy();
       expect(service.pickAnyBook).not.toHaveBeenCalled();
     },
   );
 
   it("says when the book was just removed, and lets a bug through", async () => {
     service.pickAnyBook.mockRejectedValueOnce(new NotFoundError("Book not found"));
-    expect((await pickAnyBook([])).error).toContain("Pick again");
+    expect((await pickAnyBook([], false)).error).toContain("Pick again");
     service.pickAnyBook.mockRejectedValueOnce(new Error("bug"));
-    await expect(pickAnyBook([])).rejects.toThrow("bug");
+    await expect(pickAnyBook([], false)).rejects.toThrow("bug");
   });
 
   it("needs a signed-in reader", async () => {
     vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
-    await expect(pickAnyBook([])).rejects.toThrow("redirect");
+    await expect(pickAnyBook([], false)).rejects.toThrow("redirect");
   });
 });
 
@@ -46,9 +46,9 @@ describe("pickByAnswers", () => {
   const answers = { mood: "COZY", genre: "Romance", trope: "First Love", length: "FAST", format: "EBOOK", series: "SERIES" };
 
   it("picks for the signed-in reader, with any answer skipped", async () => {
-    await pickByAnswers(answers, ["a"]);
-    expect(service.pickByAnswers).toHaveBeenCalledWith("user-1", answers, ["a"]);
-    await expect(pickByAnswers({ mood: undefined }, [])).resolves.toEqual({});
+    await pickByAnswers(answers, ["a"], true);
+    expect(service.pickByAnswers).toHaveBeenCalledWith("user-1", answers, ["a"], true);
+    await expect(pickByAnswers({ mood: undefined }, [], false)).resolves.toEqual({});
   });
 
   it.each([
@@ -62,14 +62,21 @@ describe("pickByAnswers", () => {
     [{ userId: "user-2" }, []],
     [{}, "a"],
   ])("refuses a bad request (%#)", async (given, picked) => {
-    expect((await pickByAnswers(given, picked)).error).toBeTruthy();
+    expect((await pickByAnswers(given, picked, false)).error).toBeTruthy();
     expect(service.pickByAnswers).not.toHaveBeenCalled();
   });
 
   it("needs a signed-in reader", async () => {
     vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
-    await expect(pickByAnswers({}, [])).rejects.toThrow("redirect");
+    await expect(pickByAnswers({}, [], false)).rejects.toThrow("redirect");
   });
+});
+
+it.each([undefined, "true", 1])("refuses a switch that isn't on or off (%#)", async (forChallenges) => {
+  expect((await pickAnyBook([], forChallenges)).error).toBeTruthy();
+  expect((await pickByAnswers({}, [], forChallenges)).error).toBeTruthy();
+  expect(service.pickAnyBook).not.toHaveBeenCalled();
+  expect(service.pickByAnswers).not.toHaveBeenCalled();
 });
 
 describe("the dice", () => {

@@ -53,7 +53,7 @@ beforeEach(() => {
 
 describe("Questions", () => {
   it("asks one at a time, then picks by the answers", async () => {
-    render(<Questions books={books} />);
+    render(<Questions books={books} forChallenges={false} />);
     expect(document.activeElement).toBe(document.body);
     expect(screen.getByText("Question 1, 8 books to choose from")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
@@ -70,7 +70,7 @@ describe("Questions", () => {
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 3 }));
     for (const name of ["A standalone", "Romance", "First Love", "Something fast"]) await click(name);
     const answers = { mood: "DARK", genre: "Romance", trope: "First Love", length: "FAST", format: "AUDIO", series: "STANDALONE" };
-    expect(pickByAnswers).toHaveBeenCalledWith(answers, []);
+    expect(pickByAnswers).toHaveBeenCalledWith(answers, [], false);
     const summary = screen.getByText("You asked for: Audiobook, Dark or tense, A standalone, Romance, First Love, Something fast.");
     expect(document.activeElement).toBe(summary);
     expect(await screen.findByText("Title a")).toBeTruthy();
@@ -79,7 +79,7 @@ describe("Questions", () => {
   });
 
   it("offers only what the earlier answers leave, and stops when one book is left", async () => {
-    render(<Questions books={books} />);
+    render(<Questions books={books} forChallenges={false} />);
     await click("Any");
     await click("Cozy");
     await click("Any");
@@ -87,11 +87,11 @@ describe("Questions", () => {
     await click("Back");
     expect(screen.getByRole("button", { name: "Any" }).getAttribute("aria-pressed")).toBe("true");
     await click("Part of a series");
-    expect(pickByAnswers).toHaveBeenCalledWith({ mood: "COZY", series: "SERIES" }, []);
+    expect(pickByAnswers).toHaveBeenCalledWith({ mood: "COZY", series: "SERIES" }, [], false);
   });
 
   it("keeps the later answers when going back, unless an earlier one changes", async () => {
-    render(<Questions books={books} />);
+    render(<Questions books={books} forChallenges={false} />);
     for (const name of ["Any", "Dark or tense", "A standalone", "Romance", "Back", "Back"]) await click(name);
     expect(screen.getByRole("button", { name: "A standalone" }).getAttribute("aria-pressed")).toBe("true");
     await click("A standalone");
@@ -100,36 +100,36 @@ describe("Questions", () => {
     // Changing an earlier answer dropped the others.
     expect(screen.queryByRole("button", { name: "Pick a book now" })).toBeNull();
     for (let left = 0; left < 4; left++) await click("Any");
-    expect(pickByAnswers).toHaveBeenCalledWith({}, []);
+    expect(pickByAnswers).toHaveBeenCalledWith({}, [], false);
     expect(screen.getByText(/said any to every question/)).toBeTruthy();
   });
 
   it("can pick before the last question", async () => {
-    render(<Questions books={books} />);
+    render(<Questions books={books} forChallenges={false} />);
     await click("Any");
     await click("Cozy");
     await click("Pick a book now");
-    expect(pickByAnswers).toHaveBeenCalledWith({ mood: "COZY" }, []);
+    expect(pickByAnswers).toHaveBeenCalledWith({ mood: "COZY" }, [], false);
     expect(await screen.findByText("Title a")).toBeTruthy();
   });
 
   it("says what the closest book doesn't match, and picks another", async () => {
     vi.mocked(pickByAnswers).mockResolvedValue({ book: picked("a"), missed: ["mood"] });
-    render(<Questions books={books} />);
+    render(<Questions books={books} forChallenges={false} />);
     await click("Any");
     await click("Cozy");
     await click("Pick a book now");
     expect(await screen.findByText("This is the closest match. It doesn't match: Cozy.")).toBeTruthy();
     vi.mocked(pickByAnswers).mockResolvedValue({ book: picked("b"), startedOver: true, missed: [] });
     await click("Pick another");
-    expect(pickByAnswers).toHaveBeenLastCalledWith({ mood: "COZY" }, ["a"]);
+    expect(pickByAnswers).toHaveBeenLastCalledWith({ mood: "COZY" }, ["a"], false);
     expect(await screen.findByText("Title b")).toBeTruthy();
     expect(screen.getByText(/every match, so it started over/)).toBeTruthy();
     expect(screen.queryByText(/closest match/)).toBeNull();
   });
 
   it("starts again from the first question, still not repeating books", async () => {
-    render(<Questions books={books} />);
+    render(<Questions books={books} forChallenges={false} />);
     await click("Any");
     await click("Cozy");
     await click("Pick a book now");
@@ -141,11 +141,11 @@ describe("Questions", () => {
     await click("Any");
     await click("Dark or tense");
     await click("Pick a book now");
-    expect(pickByAnswers).toHaveBeenLastCalledWith({ mood: "DARK" }, ["a"]);
+    expect(pickByAnswers).toHaveBeenLastCalledWith({ mood: "DARK" }, ["a"], false);
   });
 
   it("starts reading the book", async () => {
-    render(<Questions books={books} />);
+    render(<Questions books={books} forChallenges={false} />);
     await click("Any");
     await click("Cozy");
     await click("Pick a book now");
@@ -157,7 +157,7 @@ describe("Questions", () => {
 
   it("says when no book could be picked", async () => {
     vi.mocked(pickByAnswers).mockRejectedValue(new Error("offline"));
-    render(<Questions books={books} />);
+    render(<Questions books={books} forChallenges={false} />);
     await click("Any");
     await click("Cozy");
     await click("Pick a book now");
@@ -166,7 +166,7 @@ describe("Questions", () => {
   });
 
   it("isn't there with nothing to ask", () => {
-    const { container } = render(<Questions books={[]} />);
+    const { container } = render(<Questions books={[]} forChallenges={false} />);
     expect(container.innerHTML).toBe("");
   });
 });

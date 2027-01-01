@@ -5,7 +5,7 @@
 import { requireUser } from "@/server/auth/auth.guard";
 import { DomainError, ValidationError } from "@/server/errors";
 import type { LibrarianPick, LoadDiceBooksResult, PickBookResult } from "@/types/librarian.type";
-import { answersSchema, pickedSchema, rollSchema } from "./librarian.schema";
+import { answersSchema, forChallengesSchema, pickedSchema, rollSchema } from "./librarian.schema";
 import * as librarianService from "./librarian.service";
 
 const INVALID_REQUEST = "That request isn't valid.";
@@ -21,19 +21,21 @@ async function toResult(pick: Promise<LibrarianPick>): Promise<PickBookResult> {
   }
 }
 
-export async function pickAnyBook(picked: unknown): Promise<PickBookResult> {
+export async function pickAnyBook(picked: unknown, forChallenges: unknown): Promise<PickBookResult> {
   const user = await requireUser();
   const parsed = pickedSchema.safeParse(picked);
-  if (!parsed.success) return { error: INVALID_REQUEST };
-  return toResult(librarianService.pickAnyBook(user.id, parsed.data));
+  const parsedFor = forChallengesSchema.safeParse(forChallenges);
+  if (!parsed.success || !parsedFor.success) return { error: INVALID_REQUEST };
+  return toResult(librarianService.pickAnyBook(user.id, parsed.data, parsedFor.data));
 }
 
-export async function pickByAnswers(answers: unknown, picked: unknown): Promise<PickBookResult> {
+export async function pickByAnswers(answers: unknown, picked: unknown, forChallenges: unknown): Promise<PickBookResult> {
   const user = await requireUser();
   const parsedAnswers = answersSchema.safeParse(answers);
   const parsedPicked = pickedSchema.safeParse(picked);
-  if (!parsedAnswers.success || !parsedPicked.success) return { error: INVALID_REQUEST };
-  return toResult(librarianService.pickByAnswers(user.id, parsedAnswers.data, parsedPicked.data));
+  const parsedFor = forChallengesSchema.safeParse(forChallenges);
+  if (!parsedAnswers.success || !parsedPicked.success || !parsedFor.success) return { error: INVALID_REQUEST };
+  return toResult(librarianService.pickByAnswers(user.id, parsedAnswers.data, parsedPicked.data, parsedFor.data));
 }
 
 export async function loadDiceBooks(): Promise<LoadDiceBooksResult> {

@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { BingoShape } from "@/generated/prisma/enums";
 import * as model from "@/server/challenges/challenge.model";
-import { changeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, getChallenges, getOpenChallenges, getStartedCards, getTropeGenres, listSquareChoices, removeChallenge, startChallenge, startCustom, suggestBooks } from "@/server/challenges/challenge.service";
+import { changeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, getChallenges, getFittingSquares, getOpenChallenges, getStartedCards, getTropeGenres, hasSquaresToFill, listSquareChoices, removeChallenge, startChallenge, startCustom, suggestBooks } from "@/server/challenges/challenge.service";
 import { bingoSquares, PROMPTS } from "@/server/challenges/bingo.rules";
 import type { SquareChange } from "@/types/challenges.type";
 import { NotFoundError, ValidationError } from "@/server/errors";
@@ -72,6 +72,17 @@ it("gives the dashboard only those of the kinds shown, and reads nothing when no
   vi.mocked(model.listChallenges).mockClear();
   await expect(getOpenChallenges("user-1", 2026, [])).resolves.toEqual([]);
   expect(model.listChallenges).not.toHaveBeenCalled();
+});
+
+it("finds the TBR's books for this year's empty squares", async () => {
+  const waiting = (title: string) => ({ id: title, coverUrl: null, ...own, book: { title, authors: [], coverUrl: null, ...catalog() } });
+  vi.mocked(model.listTbrBooks).mockResolvedValue([waiting("Circe"), waiting("Dune"), waiting("Ulysses")]);
+  expect([...(await getFittingSquares("user-1"))]).toEqual([["Circe", [{ id: "c1", name: "Alphabet", page: 2, year: 2026, asks: "C" }]]]);
+  expect(model.listChallenges).toHaveBeenCalledWith("user-1", 2026);
+  expect(model.listTbrBooks).toHaveBeenCalledWith("user-1");
+  await expect(hasSquaresToFill("user-1")).resolves.toBe(true);
+  vi.mocked(model.listChallenges).mockResolvedValue([]);
+  await expect(hasSquaresToFill("user-1")).resolves.toBe(false);
 });
 
 describe("suggestBooks", () => {

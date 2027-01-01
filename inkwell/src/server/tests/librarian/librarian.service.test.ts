@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as librarianModel from "@/server/librarian/librarian.model";
 import { getTbrTraits, listDiceBooks, pickAnyBook, pickByAnswers, rollDice } from "@/server/librarian/librarian.service";
+import { getFittingSquares } from "@/server/challenges/challenge.service";
 import { getBookDetails } from "@/server/library/library.service";
 
 vi.mock("@/server/librarian/librarian.model");
+vi.mock("@/server/challenges/challenge.service", () => ({ getFittingSquares: vi.fn() }));
 vi.mock("@/server/library/library.service", () => ({ getBookDetails: vi.fn() }));
 const model = vi.mocked(librarianModel);
 
@@ -59,7 +61,7 @@ describe("librarian.service", () => {
 
   it("picks by the reader's answers, with what doesn't match", async () => {
     model.listTbrBooks.mockResolvedValue(tbr as never);
-    await expect(pickByAnswers("user-1", { genre: "Fantasy", length: "LONG" }, [])).resolves.toEqual({
+    await expect(pickByAnswers("user-1", { genre: "Fantasy", length: "LONG" }, [], false)).resolves.toEqual({
       book: shown,
       startedOver: false,
       missed: ["length"],
@@ -67,19 +69,37 @@ describe("librarian.service", () => {
     expect(model.listTbrBooks).toHaveBeenCalledWith("user-1");
     expect(getBookDetails).toHaveBeenCalledWith("user-1", "b");
     model.listTbrBooks.mockResolvedValue([]);
-    await expect(pickByAnswers("user-1", {}, [])).resolves.toEqual({});
+    await expect(pickByAnswers("user-1", {}, [], false)).resolves.toEqual({});
   });
 
   it("picks a book of the reader's TBR, with only what the page shows", async () => {
     model.listTbrIds.mockResolvedValue([{ id: "a" }, { id: "b" }]);
-    await expect(pickAnyBook("user-1", ["a"])).resolves.toEqual({ book: shown, startedOver: false });
+    await expect(pickAnyBook("user-1", ["a"], false)).resolves.toEqual({ book: shown, startedOver: false });
     expect(model.listTbrIds).toHaveBeenCalledWith("user-1");
     expect(getBookDetails).toHaveBeenCalledWith("user-1", "b");
   });
 
+  it("picks the books for the reader's challenges first, and says which squares they fit", async () => {
+    const squares = [{ id: "c1", name: "Alphabet", page: 2, year: 2027, asks: "E" }];
+    vi.mocked(getFittingSquares).mockResolvedValue(new Map([["b", squares]]));
+    model.listTbrIds.mockResolvedValue([{ id: "a" }, { id: "b" }, { id: "c" }]);
+    model.listTbrBooks.mockResolvedValue(tbr as never);
+    for (let visit = 0; visit < 10; visit++) {
+      expect((await pickAnyBook("user-1", [], true)).fits).toEqual(squares);
+      expect((await pickByAnswers("user-1", {}, [], true)).fits).toEqual(squares);
+    }
+    expect(getBookDetails).not.toHaveBeenCalledWith("user-1", "a");
+    expect(getFittingSquares).toHaveBeenCalledWith("user-1");
+    expect((await pickByAnswers("user-1", { genre: "Romance" }, [], true)).fits).toBeUndefined();
+    expect((await pickAnyBook("user-1", ["b"], true)).fits).toBeUndefined();
+    vi.mocked(getFittingSquares).mockClear();
+    expect((await pickAnyBook("user-1", ["a", "c"], false)).fits).toBeUndefined();
+    expect(getFittingSquares).not.toHaveBeenCalled();
+  });
+
   it("gives no book when the TBR is empty", async () => {
     model.listTbrIds.mockResolvedValue([]);
-    await expect(pickAnyBook("user-1", [])).resolves.toEqual({});
+    await expect(pickAnyBook("user-1", [], false)).resolves.toEqual({});
     expect(getBookDetails).not.toHaveBeenCalled();
   });
 });

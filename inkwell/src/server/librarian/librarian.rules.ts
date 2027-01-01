@@ -14,16 +14,23 @@ import type {
 // How the Librarian picks (Phase 9g). `chance(count)` gives a whole number from
 // 0 up to, not including, count: it's passed in, so the picking stays pure.
 
+const NONE: ReadonlySet<string> = new Set();
+
 // Any of the books but those already picked in this visit, oldest first in
 // `picked`. Once they all were, it starts over, without repeating the last one
-// unless it's the only book.
-export function pickAny(ids: readonly string[], picked: readonly string[], chance: (count: number) => number) {
+// unless it's the only book. Those `favored` come before the others (F37).
+export function pickAny(ids: readonly string[], picked: readonly string[], chance: (count: number) => number, favored: ReadonlySet<string> = NONE) {
+  const pickFrom = (from: readonly string[]) => {
+    const first = from.filter((id) => favored.has(id));
+    const among = first.length ? first : from;
+    return among[chance(among.length)];
+  };
   const skip = new Set(picked);
   const fresh = ids.filter((id) => !skip.has(id));
-  if (fresh.length) return { id: fresh[chance(fresh.length)], startedOver: false };
+  if (fresh.length) return { id: pickFrom(fresh), startedOver: false };
   const others = ids.filter((id) => id !== picked.at(-1));
   const again = others.length ? others : ids;
-  return again.length ? { id: again[chance(again.length)], startedOver: true } : null;
+  return again.length ? { id: pickFrom(again), startedOver: true } : null;
 }
 
 // No mood is saved with a book, so each one stands for some of the curated
@@ -168,11 +175,13 @@ const inOrder = (id: LibrarianQuestion, options: string[]) =>
 
 // At random among the books meeting every answer. Only when none does any more
 // (the TBR changed since the page opened), the closest ones, with what they miss.
+// The answers come before the books `favored`.
 export function pickByAnswers(
   books: TbrBook[],
   answers: LibrarianAnswers,
   picked: readonly string[],
   chance: (count: number) => number,
+  favored: ReadonlySet<string> = NONE,
 ) {
   const scored = traitsOf(books).map((traits, index) => {
     const missed = QUESTIONS.filter((question) => !meets(traits, question, answers[question]));
@@ -184,6 +193,7 @@ export function pickByAnswers(
     closest.map(({ id }) => id),
     picked,
     chance,
+    favored,
   );
   return pick && { ...pick, missed: closest.find(({ id }) => id === pick.id)?.missed ?? [] };
 }

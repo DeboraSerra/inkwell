@@ -5,18 +5,18 @@ import { getReaderDay } from "@/server/auth/reader-day.service";
 import { listTopics } from "@/server/books/book.service";
 import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
-import { goalYear } from "@/server/goals/goal.rules";
+import { currentYear, goalYear } from "@/server/goals/goal.rules";
 import { requireOpenYear } from "@/server/notebook/notebook.rules";
 import { getJournalYears } from "@/server/stats/stats.service";
 import type { ListedBook } from "@/types/books.type";
-import type { BingoDeal, Challenge, ChallengeBook, ChallengeCard, CustomCard, DealtBingo, OpenChallenge, SquareChoice, StoredSquare, TropeGenre } from "@/types/challenges.type";
+import type { BingoDeal, Challenge, ChallengeBook, ChallengeCard, CustomCard, DealtBingo, FittingSquare, OpenChallenge, SquareChoice, StoredSquare, TropeGenre } from "@/types/challenges.type";
 import { bingoSquares, canStartBingo, dealPrompts, hasPromptsLeft, isBingoCard } from "./bingo.rules";
 import { readBook, waitingBook } from "./challenge-book.rules";
 import * as challengeModel from "./challenge.model";
 import { AUTHORS_PER_CARD, cardTropes, chosenReads, countFillable, fillSquares, fits, GENRES_PER_CARD, genresOf, isDrawnCard, newAuthors, newSquares, tropeGenres } from "./challenge.rules";
 import { hasLineLeft } from "./challenge-lines.rules";
 import { canStartCustom } from "./custom.rules";
-import { openChallenges } from "./open-challenges.rules";
+import { challengesToFill, fittingSquares, openChallenges } from "./open-challenges.rules";
 import { pickSome } from "./pick.rules";
 
 const SUGGESTIONS = 5;
@@ -64,6 +64,19 @@ export async function getChallenges(userId: string, year: number): Promise<Chall
 // Those with empty squares, of the kinds the reader shows on the dashboard (F36).
 export async function getOpenChallenges(userId: string, year: number, kinds: readonly ChallengeKind[]): Promise<OpenChallenge[]> {
   return kinds.length > 0 ? openChallenges(await getChallenges(userId, year), kinds) : [];
+}
+
+// Whether this year has an empty square that a book can be found for (F37).
+export async function hasSquaresToFill(userId: string): Promise<boolean> {
+  return challengesToFill(await getChallenges(userId, currentYear(await getReaderDay(userId)))).length > 0;
+}
+
+// This year's empty squares that books of the reader's TBR fit, by library book.
+export async function getFittingSquares(userId: string): Promise<Map<string, FittingSquare[]>> {
+  const today = await getReaderDay(userId);
+  const year = currentYear(today);
+  const [challenges, tbr] = await Promise.all([getChallenges(userId, year), challengeModel.listTbrBooks(userId)]);
+  return fittingSquares(challenges, year, tbr.map((one) => ({ id: one.id, book: waitingBook(one, today) })));
 }
 
 // Only which ones a year has, in the order of their pages.

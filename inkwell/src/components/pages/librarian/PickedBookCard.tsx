@@ -2,6 +2,8 @@ import { BookCover } from "@/components/common/BookCover";
 import { FORMAT_LABELS } from "@/lib/formats";
 import { LENGTH_LABELS } from "@/lib/length-labels";
 import { formatAudioLength } from "@/server/library/audio-length.rules";
+import { journalPath } from "@/lib/journal-pages";
+import type { FittingSquare } from "@/types/challenges.type";
 import type { PickedBook } from "@/types/librarian.type";
 import Link from "next/link";
 
@@ -21,8 +23,8 @@ function facts(book: PickedBook): [string, string][] {
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
 }
 
-// The book the Librarian picked.
-export const PickedBookCard = ({ book }: Readonly<{ book: PickedBook }>) => (
+// The book the Librarian picked, and the challenges it was picked for.
+export const PickedBookCard = ({ book, fits }: Readonly<{ book: PickedBook; fits: FittingSquare[] }>) => (
   <div className='flex gap-4'>
     <BookCover src={book.coverUrl} className='h-36 w-24 sm:h-48 sm:w-32 md:h-60 md:w-40' width={160} height={240} />
     <div className='flex min-w-0 flex-col gap-3'>
@@ -42,6 +44,22 @@ export const PickedBookCard = ({ book }: Readonly<{ book: PickedBook }>) => (
           </div>
         ))}
       </dl>
+      {fits.length > 0 && (
+        <ul aria-label='Challenges it fits' className='flex flex-col gap-1 text-sm'>
+          {fits.map(({ id, name, page, year, asks }) => (
+            <li key={id} className='wrap-anywhere'>
+              Fits “{asks}” in{" "}
+              <Link
+                href={journalPath(year, "challenges", page)}
+                prefetch={false}
+                className='rounded-sm underline underline-offset-4 hover:text-foreground focus-ring'
+              >
+                {name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   </div>
 );

@@ -51,7 +51,7 @@
 | F34 | The year's records look wrong as an image | ✅ built (2027-01-01), not yet checked in a saved image |
 | F35 | The reader's timezone everywhere | ✅ built (2027-01-01) |
 | F36 | Challenges on the dashboard | ✅ built (2027-01-01) |
-| F37 | The Librarian favors books for active challenges | ⏳ questions 63 and 64 |
+| F37 | The Librarian favors books for active challenges | ✅ built (2027-01-01) |
 | F38 | Physical books first in the challenges' suggestions | ⏳ question 65 |
 | F39 | Turn off the journal's spreads in the settings | ⏳ questions 66 and 67 |
 | F40 | Goals, and the dashboard's missing numbers, in the journal | ⏳ questions 68 to 70 |
@@ -783,7 +783,7 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F37 — The Librarian favors books for active challenges
 
-⏳ Not started. Asked by the user on 2027-01-01: its suggestions focus on books that fill active challenges. Questions 63 and 64 first.
+✅ Built (2027-01-01). Asked by the user on 2027-01-01: its suggestions focus on books that fill active challenges.
 
 1. **Active** is a challenge of the reader's current year (F35) with an empty square. Custom challenges are left out: their prompts are free text, which Inkwell can't check.
 2. **Which books:** those of the TBR that fit an empty square, by the challenges' own rules (`challenge.rules.fits`), so both always agree.
@@ -792,6 +792,13 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 5. **It says why:** the picked book names the challenge and the square it would fill, with a link to the challenge's page.
 6. **Books already picked** in the visit still aren't repeated until the others were.
 7. **Tests:** no challenges, all full, a book for two challenges, answers that leave no such book, a custom challenge alone, and a pick after all of them were shown.
+
+**Outcome (F37)**
+
+- **Which books:** `challenges/open-challenges.rules.fittingSquares`, through `challenge.service.getFittingSquares`. A book already on a challenge doesn't count for it again, nor one on any of the year's bingos for another bingo.
+- **Picking:** `librarian.rules.pickAny` takes the books to favor, and `pickByAnswers` passes them on after the answers. They always come first (question 63).
+- **The switch:** "For my challenges" (`librarian/Picks.tsx`), on each time the page opens (question 64), only there with an empty square in a challenge that isn't custom, whatever the dashboard shows.
+- **The reason:** the picked book names one square for each challenge it fits, with a link to the challenge. Not with the switch off, nor for the dice.
 
 ## F38 — Physical books first in the challenges' suggestions
 
@@ -992,8 +999,8 @@ A first version was built and removed the same day, at the user's request. What 
 60. **F35:** what's already recorded stays on the day it was given (recommended), or are the TBR's days worked out again when the timezone changes? **Answered (2027-01-01):** it stays.
 61. **F36:** only each challenge's progress (recommended), or also its squares in miniature, or the covers of the books in them? **Answered (2027-01-01):** something visual, in one section with a tab for each challenge. The whole section or only some challenges can be turned off in the settings.
 62. **F36:** with no challenge that year, is there an invitation to start one, with a link to the journal (recommended, this year only), or is the section left out? Do full challenges stay, marked as complete (recommended)? **Answered (2027-01-01):** the section is left out, and full challenges aren't shown.
-63. **F37:** does a book for a challenge always win when one meets the answers (recommended, as asked), or is it only more likely? Always winning means other TBR books rarely come up while a challenge is open.
-64. **F37:** can the reader turn it off on the page, with a switch such as "For my challenges" that starts on (recommended), or is it always so?
+63. **F37:** always first (answered 2027-01-01).
+64. **F37:** a switch on the page, "For my challenges", that starts on (answered 2027-01-01).
 65. **F38:** does it also hold for the Librarian's picks for challenges (F37), or only for the suggestions in the journal (recommended, since the Librarian already asks for the format)?
 66. **F39:** is a "spread" a section of the journal (how it's written here), or the two pages side by side, to be turned off for one page at a time?
 67. **F39:** is the choice the same for every year's notebook (recommended), or made for each year?

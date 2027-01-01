@@ -1,8 +1,10 @@
 import { randomInt } from "node:crypto";
 import { catalogTopics, readerTopics, shownTopics } from "@/server/library/book-topics.rules";
+import { getFittingSquares } from "@/server/challenges/challenge.service";
 import { ValidationError } from "@/server/errors";
 import { getBookDetails } from "@/server/library/library.service";
 import type { ListedBook } from "@/types/books.type";
+import type { FittingSquare } from "@/types/challenges.type";
 import type { BookTraits, LibrarianAnswers, LibrarianPick, PickedBook, TbrBook } from "@/types/librarian.type";
 import * as librarianModel from "./librarian.model";
 import * as rules from "./librarian.rules";
@@ -30,12 +32,16 @@ export async function getTbrTraits(userId: string): Promise<BookTraits[]> {
   return rules.traitsOf(await listTbrBooks(userId));
 }
 
+// The squares of the reader's challenges that books of the TBR fit, which are picked first (F37).
+const favoredBooks = async (userId: string, forChallenges: boolean): Promise<Map<string, FittingSquare[]>> =>
+  forChallenges ? getFittingSquares(userId) : new Map();
+
 // Any book of the reader's TBR. `picked` are the ones this visit already had.
-export async function pickAnyBook(userId: string, picked: string[]): Promise<LibrarianPick> {
-  const rows = await librarianModel.listTbrIds(userId);
-  const pick = rules.pickAny(rows.map(({ id }) => id), picked, randomInt);
+export async function pickAnyBook(userId: string, picked: string[], forChallenges: boolean): Promise<LibrarianPick> {
+  const [rows, favored] = await Promise.all([librarianModel.listTbrIds(userId), favoredBooks(userId, forChallenges)]);
+  const pick = rules.pickAny(rows.map(({ id }) => id), picked, randomInt, new Set(favored.keys()));
   if (!pick) return {};
-  return { book: await getPickedBook(userId, pick.id), startedOver: pick.startedOver };
+  return { book: await getPickedBook(userId, pick.id), startedOver: pick.startedOver, fits: favored.get(pick.id) };
 }
 
 // The TBR book closest to the reader's answers (9g2).
@@ -43,10 +49,12 @@ export async function pickByAnswers(
   userId: string,
   answers: LibrarianAnswers,
   picked: string[],
+  forChallenges: boolean,
 ): Promise<LibrarianPick> {
-  const pick = rules.pickByAnswers(await listTbrBooks(userId), answers, picked, randomInt);
+  const [books, favored] = await Promise.all([listTbrBooks(userId), favoredBooks(userId, forChallenges)]);
+  const pick = rules.pickByAnswers(books, answers, picked, randomInt, new Set(favored.keys()));
   if (!pick) return {};
-  return { book: await getPickedBook(userId, pick.id), startedOver: pick.startedOver, missed: pick.missed };
+  return { book: await getPickedBook(userId, pick.id), startedOver: pick.startedOver, missed: pick.missed, fits: favored.get(pick.id) };
 }
 
 export async function listDiceBooks(userId: string): Promise<ListedBook[]> {

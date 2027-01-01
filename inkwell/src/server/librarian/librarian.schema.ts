@@ -9,6 +9,9 @@ const MAX_PICKED = 5000;
 // The library ids of the books already picked in this visit.
 export const pickedSchema = z.array(z.string().min(1).max(64)).max(MAX_PICKED);
 
+// Whether the books that fill an empty square of a challenge come first (F37).
+export const forChallengesSchema = z.boolean();
+
 const topicName = z.string().min(1).max(100).optional();
 
 export const answersSchema = z.strictObject({

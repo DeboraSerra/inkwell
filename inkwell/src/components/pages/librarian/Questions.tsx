@@ -18,7 +18,10 @@ import { PickResult } from "./PickResult";
 
 // One question at a time, each with an "Any", then a book from the TBR that
 // meets every answer.
-export function Questions({ books }: Readonly<{ books: BookTraits[] }>) {
+export function Questions({
+  books,
+  forChallenges,
+}: Readonly<{ books: BookTraits[]; forChallenges: boolean }>) {
   const pick = usePick();
   const [answers, setAnswers] = useState<LibrarianAnswers>({});
   const [step, setStep] = useState(0);
@@ -41,7 +44,7 @@ export function Questions({ books }: Readonly<{ books: BookTraits[] }>) {
   if (isAsking && !question) return null;
 
   const findBook = (given: LibrarianAnswers) =>
-    pick.pick((picked) => pickByAnswers(given, picked));
+    pick.pick((picked) => pickByAnswers(given, picked, forChallenges));
 
   const finish = (given: LibrarianAnswers) => {
     hasMoved.current = true;
