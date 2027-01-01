@@ -75,7 +75,30 @@ describe("Questions", () => {
     expect(document.activeElement).toBe(summary);
     expect(await screen.findByText("Title a")).toBeTruthy();
     expect(screen.queryByText(/closest match/)).toBeNull();
+    expect(screen.getByText("2 books match.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pick another" }).hasAttribute("disabled")).toBe(false);
     await expectAccessible();
+  });
+
+  it("says there's one match, with no other to pick, even when it was seen before", async () => {
+    vi.mocked(pickByAnswers).mockResolvedValue({ book: picked("a"), startedOver: true, missed: [] });
+    render(<Questions books={books} forChallenges={false} />);
+    for (const name of ["Audiobook", "Cozy"]) await click(name);
+    expect(await screen.findByText("1 book matches.")).toBeTruthy();
+    expect(screen.queryByText(/it started over/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Pick another" }).hasAttribute("disabled")).toBe(true);
+    await expectAccessible();
+    await click("Start again");
+    expect(question()).toBe("How do you want to read it?");
+  });
+
+  it("can try again when its only match couldn't be picked", async () => {
+    vi.mocked(pickByAnswers).mockRejectedValueOnce(new Error("offline"));
+    render(<Questions books={books} forChallenges={false} />);
+    for (const name of ["Audiobook", "Cozy"]) await click(name);
+    await screen.findByRole("alert");
+    await click("Pick a book");
+    expect(await screen.findByText("Title a")).toBeTruthy();
   });
 
   it("offers only what the earlier answers leave, and stops when one book is left", async () => {

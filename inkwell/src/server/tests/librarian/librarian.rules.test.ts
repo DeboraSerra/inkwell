@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import genres from "../../../../assets/lists/genres";
 import tropes from "../../../../assets/lists/tropes";
-import { dieFor, MOODS, pickAny, pickByAnswers, questionsFor, rollDie, traitsOf } from "@/server/librarian/librarian.rules";
+import { countMatches, dieFor, MOODS, pickAny, pickByAnswers, questionsFor, rollDie, traitsOf } from "@/server/librarian/librarian.rules";
 import type { LibrarianAnswers, TbrBook } from "@/types/librarian.type";
 
 const first = () => 0;
@@ -216,6 +216,8 @@ describe("the questions", () => {
     const traits = traitsOf(books);
     const walk = (answers: LibrarianAnswers, step: number) => {
       const question = questionsFor(traits, answers)[step];
+      // Each answer offered leaves a match.
+      expect(countMatches(traits, answers)).toBeGreaterThan(0);
       if (!question) expect(pickByAnswers(books, answers, [], first)?.missed).toEqual([]);
       else for (const option of question.options) walk({ ...answers, [question.id]: option }, step + 1);
     };

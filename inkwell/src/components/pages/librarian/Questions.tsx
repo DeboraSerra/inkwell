@@ -3,7 +3,7 @@
 import { Frame } from "@/components/common/Frame";
 import { Button } from "@/components/ui/button";
 import { pickByAnswers } from "@/server/librarian/librarian.controller";
-import { questionsFor } from "@/server/librarian/librarian.rules";
+import { countMatches, questionsFor } from "@/server/librarian/librarian.rules";
 import type {
   BookTraits,
   LibrarianAnswers,
@@ -90,6 +90,9 @@ export function Questions({
       .flatMap((id) => (answers[id] ? [answerLabel(id, answers[id])] : []))
       .join(", ");
   const given = labels(questions.map(({ id }) => id));
+  const matches = countMatches(books, answers);
+  const matching = `${matches} ${matches === 1 ? "book matches" : "books match"}.`;
+  const isOnlyMatch = matches === 1;
 
   return (
     <Frame title='Answer a few questions'>
@@ -157,7 +160,6 @@ export function Questions({
               ? `You asked for: ${given}.`
               : "You said any to every question, so it can be any book."}
           </p>
-          {/* Always there, so that a change in it is announced. */}
           <p
             role='status'
             className={pick.missed.length > 0 ? undefined : "sr-only"}
@@ -167,9 +169,18 @@ export function Questions({
           </p>
           <PickResult
             pick={pick}
-            startedOverText="You've seen every match, so it started over."
+            startedOverText={
+              isOnlyMatch
+                ? matching
+                : "You've seen every match, so it started over."
+            }
+            matchesText={matching}
           />
-          <PickButtons pick={pick} onPick={() => findBook(answers)}>
+          <PickButtons
+            pick={pick}
+            onPick={() => findBook(answers)}
+            hasOthers={!isOnlyMatch}
+          >
             <Button variant='ghost' onClick={askAgain}>
               <RotateCcw aria-hidden /> Start again
             </Button>

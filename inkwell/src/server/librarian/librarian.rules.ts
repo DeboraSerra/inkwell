@@ -163,6 +163,10 @@ export function questionsFor(books: BookTraits[], answers: LibrarianAnswers): As
   return asked;
 }
 
+// How many books meet every answer.
+export const countMatches = (books: BookTraits[], answers: LibrarianAnswers) =>
+  books.filter((traits) => QUESTIONS.every((question) => meets(traits, question, answers[question]))).length;
+
 // Fixed choices keep their order; genres and tropes go by how common they are.
 const FIXED_ORDER: Partial<Record<LibrarianQuestion, string[]>> = {
   mood: keysOf(MOODS),
