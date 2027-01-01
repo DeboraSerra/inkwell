@@ -20,7 +20,7 @@ vi.mock("@/hooks/useToday", () => ({ useToday: vi.fn() }));
 const tab = vi.hoisted(() => ({ value: undefined as string | undefined }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (tab.value ? { value: tab.value } : undefined) }) }));
 
-const YEAR = currentYear();
+const YEAR = currentYear(new Date());
 const show = async ({ year = YEAR, finished = 11, goals = {} }: { year?: number; finished?: number; goals?: Partial<YearGoals> }) => {
   vi.mocked(getYearProgress).mockResolvedValue({ year, finished, goals: { year: 24, month: 2, day: 10, ...goals } });
   return render(await YearGoal({ year, className: "col-span-5" }));
@@ -163,7 +163,7 @@ describe("YearGoal in another year", () => {
 
 describe("YearGoalSkeleton", () => {
   it.each([[YEAR, "Reading goals"], [YEAR - 1, `Books read in ${YEAR - 1}`]])("is titled as %i's", async (year, name) => {
-    render(<YearGoalSkeleton year={year} className='col-span-5' />);
+    render(<YearGoalSkeleton year={year} current={YEAR} className='col-span-5' />);
     expect(screen.getByRole("region", { name }).className).toContain("col-span-5");
     await expectAccessible();
   });

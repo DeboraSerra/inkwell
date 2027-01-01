@@ -27,7 +27,7 @@ export async function chooseBook(userId: string, year: number, likedReadId: stri
 
 // The favorite of each of these years that has one: the winner of its matrix, once there is
 // one, by the same rule as its fireworks.
-export async function getYearFavorites(userId: string, years: readonly number[], now = new Date()): Promise<YearFavorite[]> {
+export async function getYearFavorites(userId: string, years: readonly number[], now: Date): Promise<YearFavorite[]> {
   const today = now.toISOString().slice(0, 10);
   const winners = await Promise.all(
     years.map(async (year) => {

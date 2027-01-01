@@ -138,7 +138,7 @@ describe("the journal", () => {
     expect(paper.className).toContain("notebook");
     expect(within(paper).getAllByRole("link")).toHaveLength(14);
     expect(link("Reading mosaic")).toBe("/journal/2025/mosaic");
-    expect(getJournalYears).toHaveBeenCalledWith("user-1");
+    expect(getJournalYears).toHaveBeenCalledWith("user-1", expect.any(Date));
     await expectAccessible();
   });
 
@@ -385,14 +385,14 @@ describe("the journal", () => {
     expect(papers()).toEqual(["The year's records", "Then vs now"]);
     expect(getYearRecords).toHaveBeenCalledWith("user-1", 2026);
     expect(screen.getByRole("list", { name: "Records" })).toBeTruthy();
-    expect(getThenVsNow).toHaveBeenCalledWith("user-1", 2026);
-    expect(getYearFavorites).toHaveBeenCalledWith("user-1", [2025, 2026]);
+    expect(getThenVsNow).toHaveBeenCalledWith("user-1", 2026, expect.any(Date));
+    expect(getYearFavorites).toHaveBeenCalledWith("user-1", [2025, 2026], expect.any(Date));
     expect(screen.getByRole("list", { name: "Books and pages" })).toBeTruthy();
     await expectAccessible();
     compared.unmount();
     const last = await show("2026", "graveyard");
     expect(papers()).toEqual(["DNF graveyard", "Reading list"]);
-    expect(getGraves).toHaveBeenCalledWith("user-1", 2026);
+    expect(getGraves).toHaveBeenCalledWith("user-1", 2026, expect.any(Date));
     expect(screen.getByText(/^Nothing rests here/)).toBeTruthy();
     last.unmount();
     await show("2026", "reviews");
@@ -459,7 +459,7 @@ describe("the journal", () => {
     const lines = within(screen.getByRole("region", { name: "Contents" })).getAllByRole("link").map((line) => line.textContent);
     expect(lines.filter((line) => /Series|challenges|matrix/.test(line ?? ""))).toEqual([]);
     expect(lines.filter((line) => /Book of the month/.test(line ?? ""))).toHaveLength(1);
-    expect(describeJournals).toHaveBeenCalledWith("user-1", [2025]);
+    expect(describeJournals).toHaveBeenCalledWith("user-1", [2025], expect.any(Date));
     unmount();
     await expect(JournalPage(props("2025", "matrix"))).rejects.toThrow("redirect /journal/2025/contents");
     await expect(JournalPage(props("2025", "series"))).rejects.toThrow("redirect /journal/2025/contents");
@@ -509,7 +509,7 @@ describe("the journal", () => {
   });
 
   it("goes to this year's notebook from /journal, once signed in", async () => {
-    await expect(JournalHome()).rejects.toThrow(`redirect /journal/${currentYear()}`);
+    await expect(JournalHome()).rejects.toThrow(`redirect /journal/${currentYear(new Date())}`);
     vi.mocked(requireUser).mockRejectedValue(new Error("sign in"));
     await expect(JournalHome()).rejects.toThrow("sign in");
   });

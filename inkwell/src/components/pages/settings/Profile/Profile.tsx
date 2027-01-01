@@ -26,7 +26,6 @@ import {
 } from "react";
 import { Section } from "../Section";
 import { ProfilePhoto } from "./ProfilePhoto";
-import { TimeZoneField } from "./TimeZoneField";
 
 const Detail = ({
   title,
@@ -59,9 +58,9 @@ export const ProfileDetails = ({
   const [isEditing, setIsEditing] = useState(false);
   const [problem, setProblem] = useState<SaveProfileState>({});
   const [isSaving, startSaving] = useTransition();
-  // Stored for a reader with none by useDefaultTimeZone, in BooksContext.
+  // The stored one follows the browser's (useSaveTimeZone, in BooksContext).
   const browserTimeZone = useBrowserTimeZone();
-  const timeZone = savedTimeZone ?? browserTimeZone;
+  const timeZone = browserTimeZone ?? savedTimeZone;
   const { box, remember } = useSmoothHeight<HTMLElement>(
     isEditing ? problem : null,
   );
@@ -191,7 +190,6 @@ export const ProfileDetails = ({
             values={toDateValues("birth", birthDate, DatePrecision.DAY)}
             error={problem.errors?.birthDate}
           />
-          <TimeZoneField value={timeZone} error={problem.errors?.timeZone} />
           {problem.error && (
             <p role='alert' className='text-sm text-destructive'>
               {problem.error}

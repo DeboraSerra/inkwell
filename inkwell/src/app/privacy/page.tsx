@@ -40,8 +40,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           When you create an account with an email, you can also give your name and birthday. Both are
-          optional. In settings you can add, change or remove your name, photo and birthday. Inkwell also stores your timezone, taken from your browser until you choose another
-          there. These stay in Inkwell and are deleted with your account. A photo is only stored as the address of an image, which your browser loads
+          optional. In settings you can add, change or remove your name, photo and birthday. Inkwell also stores your timezone, taken from your browser each time it changes, so that
+          days start and end when yours do. These stay in Inkwell and are deleted with your account. A photo is only stored as the address of an image, which your browser loads
           from the site it’s on.
         </p>
       </Section>

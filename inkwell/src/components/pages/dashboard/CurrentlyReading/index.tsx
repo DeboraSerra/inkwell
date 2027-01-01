@@ -1,6 +1,7 @@
 import { Frame } from "@/components/common/Frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
 import { shelfPath } from "@/server/library/shelf-filters";
 import {
   getFirstLogYear,
@@ -20,7 +21,7 @@ export async function CurrentlyReading({
   const [{ books, total }, streak, firstYear] = await Promise.all([
     listCurrentlyReading(user.id),
     getReadingStreak(user.id),
-    getFirstLogYear(user.id),
+    getFirstLogYear(user.id, readerDay(user)),
   ]);
 
   return (

@@ -1,6 +1,7 @@
 import { ExtensionGuide } from "@/components/common/ExtensionGuide";
 import { dashboardLayout } from "@/lib/dashboard-layout";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
 import {
   EXTENSION_GUIDE_COOKIE,
   extensionStoreUrl,
@@ -19,14 +20,15 @@ import { YearView } from "./YearView";
 // inside Suspense, so a slow query doesn't hold up the rest.
 export const Dashboard = async () => {
   const [user, store] = await Promise.all([requireUser(), cookies()]);
+  const today = readerDay(user);
   const [years, sections] = await Promise.all([
-    getDashboardYears(user.id),
+    getDashboardYears(user.id, today),
     getShownSections(user.id),
   ]);
   const reading = dashboardLayout(sections).beside
     ? "col-span-12 @3xl:col-span-7"
     : "col-span-12";
-  const current = currentYear();
+  const current = currentYear(today);
   const showExtensionGuide = showsExtensionGuide(
     store.get(EXTENSION_GUIDE_COOKIE)?.value,
   );
@@ -54,7 +56,7 @@ export const Dashboard = async () => {
           </>
         }
       >
-        <YearSections year={current} sections={sections} />
+        <YearSections year={current} current={current} sections={sections} />
       </YearView>
     </div>
   );

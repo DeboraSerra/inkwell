@@ -49,7 +49,7 @@
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | ✅ built (2026-12-31) |
 | F34 | The year's records look wrong as an image | ✅ built (2027-01-01), not yet checked in a saved image |
-| F35 | The reader's timezone everywhere | ⏳ questions 59 and 60 |
+| F35 | The reader's timezone everywhere | ✅ built (2027-01-01) |
 | F36 | Challenges on the dashboard | ⏳ questions 61 and 62 |
 | F37 | The Librarian favors books for active challenges | ⏳ questions 63 and 64 |
 | F38 | Physical books first in the challenges' suggestions | ⏳ question 65 |
@@ -739,17 +739,27 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F35 — The reader's timezone everywhere
 
-⏳ Not started. Asked by the user on 2027-01-01: wherever there's a timestamp, use the person's timezone. Questions 59 and 60 first.
+✅ Built (2027-01-01), not yet checked in a browser. Asked by the user on 2027-01-01: wherever there's a timestamp, use the person's timezone. The browser's timezone is theirs (question 59).
 
 **Now:** `User.timeZone` is saved, but only the TBR's recording uses it (`tbr.rules.dayIn`). The rest goes by UTC on the server (the current year and month, open years and goals, day limits, the "then vs now" cut) or by the browser's own timezone (`useToday`, `localToday`). Near midnight, and at New Year, these can disagree.
 
 1. **One place for today:** `dayIn` moves out of the TBR to a shared rules file, with a helper that gives the signed-in reader's calendar day. UTC stays the fallback for a reader with no timezone.
 2. **The server:** each `now = new Date()` that stands for a calendar day, month or year gets the reader's day instead: goals, notebook, statistics, dashboard, graveyard, matrix, challenges, progress and read dates, birthday and import limits.
-3. **The browser:** `useToday`, `localToday`, `todayValues` and the date pickers' limits use the saved timezone. The server then renders the right day from the start.
+3. **The browser:** `useToday`, `localToday`, `todayValues` and the date pickers' limits keep using the browser's timezone, and the saved one follows it. The server then renders the right day from the start.
 4. **Moments shown as a date,** such as when an extension token was made or last used, are shown in the reader's timezone. So are a book's added dates when they're counted by month or year (`addedAt` in `books-added.rules.ts`, and in the TBR's history).
 5. **Not changed:** how moments are stored (UTC), and calendar dates (reads, progress, goals, birthdays), which have no timezone and must never be shifted. Nor rate limits, tokens' checks and the daily jobs, which aren't about the reader's day.
 6. **Tests:** readers ahead of and behind UTC, on both sides of midnight and of New Year, the clocks changing, and no timezone saved.
-7. **Done when** nothing that stands for the reader's day is worked out in UTC or from the browser's timezone.
+7. **Done when** nothing that stands for the reader's day is worked out in UTC.
+
+**Outcome (F35)**
+
+- **`User.timeZone` always follows the browser** (`hooks/use-save-time-zone.ts` → `auth.controller.saveTimeZone`, in `BooksContext`), and the page is drawn again when it changes. No migration. Until the first page after a trip has loaded, the server still uses the timezone before it.
+- **In Settings → Profile** the timezone is shown and can't be edited (`TimeZoneField.tsx` is gone; asked on 2027-01-01). One chosen by hand before is replaced by the browser's.
+- **The reader's day** is in `auth/reader-day.rules.ts` (`dayIn`, `daysIn`, `readerDay(user)`), and `auth/reader-day.service.ts` (`getReaderDay(userId)`) for services with only an id. It's held as UTC midnight, so the rules that count days, months and years didn't change. Those that need today no longer default to the server's clock, so the compiler finds a place that forgets it.
+- **The client** gets the saved timezone from `contexts/TimeZoneContext.tsx` for its first render (`useToday`).
+- **Left with the server's clock:** the limits on read dates and acquired dates, typed in the form or imported, which already allow a day's margin.
+- Days already recorded in the TBR stay as they are (question 60).
+- `/privacy` says the timezone is taken from the browser each time it changes.
 
 ## F36 — Challenges on the dashboard
 
@@ -948,8 +958,8 @@ A first version was built and removed the same day, at the user's request. What 
 56. **F32e:** whose books? **Answered on 2026-12-31: well-known classics.**
 57. **F32e:** open to which page? **Answered on 2026-12-31: to the contents, after its cover.**
 58. **F34:** what looks weird: empty space, the notes' size or tilt, the covers, the shadows? In which browser, and as a post or a story? The saved image would help most. **Answered on 2027-01-01, with the image: it doesn't look like the journal's page.**
-59. **F35:** when the browser is in another timezone than the saved one, such as on a trip, which wins: the one saved in the settings (recommended, so the phone, the laptop and the server always agree), or the browser's?
-60. **F35:** what's already recorded stays on the day it was given (recommended), or are the TBR's days worked out again when the timezone changes?
+59. **F35:** when the browser is in another timezone than the saved one, such as on a trip, which wins: the one saved in the settings (recommended, so the phone, the laptop and the server always agree), or the browser's? **Answered (2027-01-01):** the browser's. The settings show it, not editable.
+60. **F35:** what's already recorded stays on the day it was given (recommended), or are the TBR's days worked out again when the timezone changes? **Answered (2027-01-01):** it stays.
 61. **F36:** only each challenge's progress (recommended), or also its squares in miniature, or the covers of the books in them?
 62. **F36:** with no challenge that year, is there an invitation to start one, with a link to the journal (recommended, this year only), or is the section left out? Do full challenges stay, marked as complete (recommended)?
 63. **F37:** does a book for a challenge always win when one meets the answers (recommended, as asked), or is it only more likely? Always winning means other TBR books rarely come up while a challenge is open.

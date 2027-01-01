@@ -1,4 +1,5 @@
 import "server-only";
+import { getReaderDay } from "@/server/auth/reader-day.service";
 import { NotFoundError } from "@/server/errors";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
 import { listMonthPickYears } from "@/server/favorites/month-pick.model";
@@ -14,7 +15,7 @@ import { FEWEST_COMPARED, hiddenSections, isPastYear } from "./notebook.rules";
 
 // These years' notebooks, each with the sections it doesn't have. Only past years can miss
 // any but the matrix, so what decides the others is read only when there's one.
-export async function describeJournals(userId: string, years: number[], now = new Date()): Promise<JournalInfo[]> {
+export async function describeJournals(userId: string, years: number[], now: Date): Promise<JournalInfo[]> {
   const past = years.filter((year) => isPastYear(year, now));
   const ifPast = async <T>(list: () => Promise<T[]>): Promise<T[]> => (past.length > 0 ? list() : []);
   const [tbr, series, readingDays, challenges, pickYears, graveYears] = await Promise.all([
@@ -47,7 +48,7 @@ export async function describeJournals(userId: string, years: number[], now = ne
 }
 
 // The reader's notebooks for the sidebar, most recent first.
-export async function listJournals(userId: string, now = new Date()): Promise<JournalInfo[]> {
+export async function listJournals(userId: string, now: Date): Promise<JournalInfo[]> {
   return describeJournals(userId, (await getJournalYears(userId, now)).toReversed(), now);
 }
 
@@ -57,6 +58,6 @@ export async function getCoverMessage(userId: string, year: number): Promise<str
 }
 
 export async function saveCover(userId: string, cover: NotebookCover) {
-  if (!(await getJournalYears(userId)).includes(cover.year)) throw new NotFoundError("There's no journal for that year.");
+  if (!(await getJournalYears(userId, await getReaderDay(userId))).includes(cover.year)) throw new NotFoundError("There's no journal for that year.");
   await notebookModel.saveCoverMessage(userId, cover);
 }

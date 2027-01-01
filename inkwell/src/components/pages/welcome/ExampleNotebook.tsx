@@ -26,7 +26,7 @@ function openExample(year: number): Omit<OpenNotebook, "path"> {
     about: <AboutInkwell />,
     "about 2": <WhyInkwell />,
     "reading-tracker": <ReadingTracker year={year} days={readingDays} goal={dailyGoal} />,
-    authors: <AuthorTracker year={year} rows={authors} />,
+    authors: <AuthorTracker year={year} current={year + 1} rows={authors} />,
     mosaic: <MosaicKey genres={mosaic.genres} />,
     "mosaic 2": <MosaicPage year={year} squares={mosaic.squares} finished={finished} goal={yearGoal} />,
     booktris: <BooktrisPage year={year} mosaic={mosaic} />,

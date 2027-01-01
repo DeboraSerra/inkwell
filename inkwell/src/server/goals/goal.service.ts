@@ -10,7 +10,7 @@ export function getYearGoals(userId: string, year: number): Promise<YearGoals> {
 }
 
 // The goals that can be changed: this year's, and the next's once it's open.
-export function getOpenGoals(userId: string, now = new Date()): Promise<GoalsOfYear[]> {
+export function getOpenGoals(userId: string, now: Date): Promise<GoalsOfYear[]> {
   return Promise.all(goalYears(now).map(async (year) => ({ year, goals: await getYearGoals(userId, year) })));
 }
 

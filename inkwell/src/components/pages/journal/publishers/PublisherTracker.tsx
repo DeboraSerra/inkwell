@@ -3,9 +3,9 @@ import type { DrawerRow } from "@/types/drawers.type";
 import { booksLabel, Cabinet } from "../cabinet/Cabinet";
 
 // The publishers of the year's finished books (F27), most read first.
-export const PublisherTracker = ({ year, rows }: Readonly<{ year: number; rows: DrawerRow[] }>) =>
+export const PublisherTracker = ({ year, current, rows }: Readonly<{ year: number; current: number; rows: DrawerRow[] }>) =>
   rows.length === 0 ? (
-    <p className='text-center'>No books finished {notYet(year)}.</p>
+    <p className='text-center'>No books finished {notYet(year, current)}.</p>
   ) : (
     <Cabinet
       label={`Publishers in ${year}`}

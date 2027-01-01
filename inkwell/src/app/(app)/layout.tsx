@@ -2,6 +2,7 @@ import { BooksContext } from "@/components/contexts/BooksContext";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { AppSidebar } from "@/components/layout/Sidebar";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
 import { listJournals } from "@/server/notebook/notebook.service";
 
 export default async function AppLayout({
@@ -10,7 +11,7 @@ export default async function AppLayout({
   children: React.ReactNode;
 }>) {
   const user = await requireUser();
-  const journals = await listJournals(user.id);
+  const journals = await listJournals(user.id, readerDay(user));
 
   // Every page in the app can read the user and the books from this context.
   return (

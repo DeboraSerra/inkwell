@@ -1,4 +1,5 @@
 import "server-only";
+import { getReaderDay } from "@/server/auth/reader-day.service";
 import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { findUserBooks, listLibraryCovers } from "@/server/library/library.model";
@@ -57,8 +58,9 @@ async function pageOf(userId: string, year: number, id: string, isWide: boolean)
 }
 
 const requireJournal = async (userId: string, year: number) => {
-  if (!(await getJournalYears(userId)).includes(year)) throw new NotFoundError("There's no journal for that year.");
-  requireOpenYear(year);
+  const today = await getReaderDay(userId);
+  if (!(await getJournalYears(userId, today)).includes(year)) throw new NotFoundError("There's no journal for that year.");
+  requireOpenYear(year, today);
 };
 
 // Copies the year before's unfinished series to the end of a year's list, with the
@@ -119,7 +121,7 @@ export async function editSeries(userId: string, id: string, series: SeriesDetai
     await seriesModel.lockTrackedSeries(userId, id, tx);
     const found = await seriesModel.findTrackedSeries(userId, id, tx);
     if (!found) throw new NotFoundError(GONE);
-    requireOpenYear(found.year);
+    requireOpenYear(found.year, await getReaderDay(userId, tx));
     const list = await seriesModel.listTrackedSeries(userId, found.year, tx);
     refuseRepeated(list.filter((other) => other.id !== id), series.name);
     refuseLost(list.find((other) => other.id === id)?.books ?? [], series.bookCount);
@@ -136,7 +138,7 @@ export async function chooseBooks(userId: string, id: string, choices: SquareCho
     await seriesModel.lockTrackedSeries(userId, id, tx);
     const found = await seriesModel.findTrackedSeries(userId, id, tx);
     if (!found) throw new NotFoundError(GONE);
-    requireOpenYear(found.year);
+    requireOpenYear(found.year, await getReaderDay(userId, tx));
     await requireOwnBooks(userId, choices, tx);
     await seriesModel.replaceSeriesBooks(userId, id, choices, tx);
     const last = lastSquare(choices);
@@ -148,6 +150,6 @@ export async function chooseBooks(userId: string, id: string, choices: SquareCho
 
 export async function removeSeries(userId: string, id: string) {
   const found = await seriesModel.findTrackedSeries(userId, id);
-  if (found) requireOpenYear(found.year);
+  if (found) requireOpenYear(found.year, await getReaderDay(userId));
   if (!(await seriesModel.deleteTrackedSeries(userId, id))) throw new NotFoundError(GONE);
 }

@@ -32,7 +32,7 @@ const page = (index: number) => {
   return (
     <NotebookProvider>
       {/* A new copy each time, as the server sends. */}
-      <Journal key={path} year={2026} pages={structuredClone(pages)} path={path} coverMessage="Dragons" />
+      <Journal key={path} year={2026} current={2026} pages={structuredClone(pages)} path={path} coverMessage="Dragons" />
     </NotebookProvider>
   );
 };

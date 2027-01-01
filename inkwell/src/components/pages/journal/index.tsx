@@ -2,7 +2,6 @@ import { imagePages, linesByPage, nearbyPages } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
 import { GRAVES_PER_PAGE } from "@/server/graveyard/graveyard.rules";
 import { READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
-import { isPastYear } from "@/server/notebook/notebook.rules";
 import { seriesPages } from "@/server/series/series.rules";
 import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
 import type { JournalData, JournalPage } from "@/types/journal.type";
@@ -45,6 +44,7 @@ const PageContent = ({
   page,
   isWide,
   isReadOnly = false,
+  current,
   tbr,
   series = [],
   unfinishedSeries = 0,
@@ -67,7 +67,7 @@ const PageContent = ({
   authors = [],
   publishers = [],
 }: Readonly<{ year: number; pages: JournalPage[]; page: JournalPage; isWide: boolean; isReadOnly?: boolean } & JournalData>) => {
-  const isPast = isReadOnly || isPastYear(year);
+  const isPast = isReadOnly || year < current;
   if (!page.section) return <Contents pages={pages} />;
   if (page.section.slug === "tbr" && tbr) {
     return <TbrTracker tbr={tbr[TBR_VIEWS[page.number - 1]]} />;
@@ -123,8 +123,8 @@ const PageContent = ({
         {page.number === 2 && <BooksPerMonth year={year} finished={finishedYears} />}
         {page.number === 3 && <NumbersTable year={year} numbers={yearNumbers} />}
         {page.number === 4 && <BooksAdded year={year} years={addedYears} />}
-        {page.number === 5 && <RecordNotes year={year} records={yearRecords} />}
-        {page.number === 6 && <ThenVsNow year={year} compared={thenVsNow} favorites={yearFavorites} />}
+        {page.number === 5 && <RecordNotes year={year} current={current} records={yearRecords} />}
+        {page.number === 6 && <ThenVsNow year={year} current={current} compared={thenVsNow} favorites={yearFavorites} />}
         <BackToList year={year} slug={page.section.slug}>
           All statistics
         </BackToList>
@@ -132,13 +132,13 @@ const PageContent = ({
     );
   }
   if (page.section.slug === "reading-list") {
-    return <ReadingList year={year} reads={linesByPage(readingList, READS_PER_CARD)[page.number - 1] ?? []} card={page.number} total={readingList.length} />;
+    return <ReadingList year={year} current={current} reads={linesByPage(readingList, READS_PER_CARD)[page.number - 1] ?? []} card={page.number} total={readingList.length} />;
   }
   if (page.section.slug === "authors") {
-    return <AuthorTracker year={year} rows={authors} />;
+    return <AuthorTracker year={year} current={current} rows={authors} />;
   }
   if (page.section.slug === "publishers") {
-    return <PublisherTracker year={year} rows={publishers} />;
+    return <PublisherTracker year={year} current={current} rows={publishers} />;
   }
   if (page.section.slug === "graveyard") {
     return <Graveyard year={year} graves={linesByPage(graves, GRAVES_PER_PAGE)[page.number - 1] ?? []} />;

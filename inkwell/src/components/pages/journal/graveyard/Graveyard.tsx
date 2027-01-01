@@ -1,6 +1,7 @@
 "use client";
 
 import { useIsExample } from "@/hooks/use-is-example";
+import { useToday } from "@/hooks/useToday";
 import { notYet } from "@/lib/year-text";
 import type { Grave } from "@/types/graveyard.type";
 import { cn } from "cn";
@@ -59,6 +60,7 @@ export const Graveyard = ({
   graves,
 }: Readonly<{ year: number; graves: Grave[] }>) => {
   const wear = useId();
+  const current = Number(useToday().slice(0, 4));
   const isExample = useIsExample();
   const [openedId, setOpenedId] = useState<string>();
   const stone = useRef<HTMLElement>(null);
@@ -72,7 +74,7 @@ export const Graveyard = ({
   if (graves.length === 0) {
     return (
       <p className='text-center text-lg text-balance text-muted-foreground'>
-        Nothing rests here. No books given up on {notYet(year)}.
+        Nothing rests here. No books given up on {notYet(year, current)}.
       </p>
     );
   }

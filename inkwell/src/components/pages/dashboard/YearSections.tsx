@@ -12,7 +12,10 @@ import { YearGoal, YearGoalSkeleton } from "./YearGoal";
 
 const COMPONENTS: Record<
   DashboardSection,
-  Record<"Shown" | "Loading", ComponentType<{ year: number; className?: string }>>
+  {
+    Shown: ComponentType<{ year: number; className?: string }>;
+    Loading: ComponentType<{ year: number; current: number; className?: string }>;
+  }
 > = {
   goals: { Shown: YearGoal, Loading: YearGoalSkeleton },
   pages: { Shown: TotalPages, Loading: TotalPagesSkeleton },
@@ -27,16 +30,18 @@ const COLUMN = "flex flex-col gap-4 col-span-12";
 
 // The dashboard's sections that show one year, only those the reader shows
 // (10e): a hidden one isn't loaded. Each streams in on its own, so a slow query
-// doesn't hold up the rest, and its skeleton holds its place while it loads.
+// doesn't hold up the rest, and its skeleton holds its place while it loads. `current` is
+// the year it is for the reader.
 export const YearSections = ({
   year,
+  current,
   sections,
-}: Readonly<{ year: number; sections: DashboardSection[] }>) => {
+}: Readonly<{ year: number; current: number; sections: DashboardSection[] }>) => {
   const { beside, right, left, rest } = dashboardLayout(sections);
   const show = (section: DashboardSection, className: string) => {
     const { Shown, Loading } = COMPONENTS[section];
     return (
-      <Suspense key={section} fallback={<Loading year={year} className={className} />}>
+      <Suspense key={section} fallback={<Loading year={year} current={current} className={className} />}>
         <Shown year={year} className={className} />
       </Suspense>
     );

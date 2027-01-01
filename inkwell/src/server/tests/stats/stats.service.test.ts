@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { getYearGoals } from "@/server/goals/goal.service";
 import * as statsModel from "@/server/stats/stats.model";
+import { findUserById } from "@/server/auth/user.model";
 import { getAuthorBreakdown, getBestStreak, getBooksAdded, getDashboardYears, getFinishedByMonth, getFinishedCount, getFinishedYears, getFirstLogYear, getFormatBreakdown, getGenreBreakdown, getJournalYears, getMosaic, getPageTotal, getReadingMonth, getReadingStreak, getRecentProgress, getThenVsNow, getYearRecords, getYearNumbers, getYearProgress, listCurrentlyReading } from "@/server/stats/stats.service";
 
+vi.mock("@/server/auth/user.model");
 vi.mock("@/server/stats/stats.model");
 vi.mock("@/server/goals/goal.service");
 const model = vi.mocked(statsModel);
@@ -373,6 +375,12 @@ describe("getBooksAdded", () => {
     model.listOwnedBooks.mockResolvedValue([{ acquiredAt: new Date("2025-03-01"), addedAt: new Date("2026-01-01"), formats: ["EBOOK"] }]);
     await expect(getBooksAdded("user-1", 2026)).resolves.toMatchObject([{ year: 2026, total: 0 }, { year: 2025, total: 1 }]);
     expect(model.listOwnedBooks).toHaveBeenCalledWith("user-1");
+  });
+
+  it("counts a book with no acquired date in the year it was added for the reader", async () => {
+    vi.mocked(findUserById).mockResolvedValue({ timeZone: "America/Sao_Paulo" } as never);
+    model.listOwnedBooks.mockResolvedValue([{ acquiredAt: null, addedAt: new Date("2027-01-01T01:00:00Z"), formats: ["EBOOK"] }]);
+    await expect(getBooksAdded("user-1", 2027)).resolves.toMatchObject([{ year: 2027, total: 0 }, { year: 2026, total: 1 }]);
   });
 });
 

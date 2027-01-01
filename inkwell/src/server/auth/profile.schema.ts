@@ -23,12 +23,7 @@ const photoUrl = z
   .refine((value) => !value || isPhotoUrl(value), INVALID_PHOTO)
   .transform(orNull);
 
-const timeZone = z
-  .string()
-  .trim()
-  .max(64, "Choose a timezone from the list.")
-  .refine((value) => !value || isTimeZone(value), "Choose a timezone from the list.")
-  .transform(orNull);
+const timeZone = z.string().max(64).refine(isTimeZone);
 
 // The browser's timezone, or null when it isn't one.
 export const parseTimeZone = (value: unknown) => timeZone.safeParse(value).data ?? null;
@@ -63,8 +58,8 @@ export function signUpFields(formData: FormData) {
 export function parseProfile(formData: FormData, now = new Date()): SaveProfileState & { changes?: ProfileChanges } {
   const changes: ProfileChanges = {};
   const errors: SaveProfileState["errors"] = {};
-  for (const [field, schema] of Object.entries({ name, photoUrl, timeZone })) {
-    const key = field as "name" | "photoUrl" | "timeZone";
+  for (const [field, schema] of Object.entries({ name, photoUrl })) {
+    const key = field as "name" | "photoUrl";
     const sent = formData.get(key);
     if (sent === null) continue;
     const parsed = schema.safeParse(sent);

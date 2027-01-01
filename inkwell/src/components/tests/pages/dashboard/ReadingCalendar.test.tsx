@@ -40,7 +40,7 @@ beforeEach(() => {
 
 describe("ReadingCalendar", () => {
   it("shows this month, with the books on each day", async () => {
-    render(await ReadingCalendar({ year: currentYear(), className: "col-span-6" }));
+    render(await ReadingCalendar({ year: currentYear(new Date()), className: "col-span-6" }));
     expect(getReadingMonth).toHaveBeenCalledWith("user-1", expect.objectContaining({ month: expect.any(String) }));
     expect(screen.getByRole("region", { name: "Reading calendar" }).className).toContain("col-span-6");
     const month = within(screen.getByRole("table", { name: "December 2026" }));
@@ -183,12 +183,12 @@ describe("ReadingCalendar", () => {
   });
 
   it("opens a past year on its last month, with the arrows still working", async () => {
-    const last = `${currentYear() - 1}-12`;
-    vi.mocked(useToday).mockReturnValue(`${currentYear()}-06-15`);
+    const last = `${currentYear(new Date()) - 1}-12`;
+    vi.mocked(useToday).mockReturnValue(`${currentYear(new Date())}-06-15`);
     vi.mocked(getReadingMonth).mockResolvedValue({ month: last, days: [] });
-    render(await ReadingCalendar({ year: currentYear() - 1 }));
+    render(await ReadingCalendar({ year: currentYear(new Date()) - 1 }));
     expect(getReadingMonth).toHaveBeenCalledWith("user-1", expect.objectContaining({ month: last }));
-    expect(screen.getByRole("table", { name: `December ${currentYear() - 1}` })).toBeTruthy();
+    expect(screen.getByRole("table", { name: `December ${currentYear(new Date()) - 1}` })).toBeTruthy();
     expect(loadReadingMonth).not.toHaveBeenCalled();
     expect(next().getAttribute("aria-disabled")).not.toBe("true");
   });

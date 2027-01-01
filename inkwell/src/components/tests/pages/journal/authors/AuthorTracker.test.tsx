@@ -9,7 +9,7 @@ vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => ({ prepareS
 const book = (id: string, title: string) => ({ id, title, coverUrl: null });
 
 it("has a drawer for each author read, with those finished and those on the TBR", async () => {
-  render(<AuthorTracker year={2026} rows={[{ name: "Ann Lee", count: 2, finished: [book("b1", "Dune"), book("b2", "Emma")], tbr: [book("b3", "Ubik")] }, { name: "Bo Kim", count: 1, finished: [book("b4", "Kim")], tbr: [] }]} />);
+  render(<AuthorTracker year={2026} current={2026} rows={[{ name: "Ann Lee", count: 2, finished: [book("b1", "Dune"), book("b2", "Emma")], tbr: [book("b3", "Ubik")] }, { name: "Bo Kim", count: 1, finished: [book("b4", "Kim")], tbr: [] }]} />);
   expect(screen.getAllByRole("button").map((drawer) => drawer.textContent)).toEqual(["Ann Lee 2", "Bo Kim 1"]);
   await expectAccessible();
   fireEvent.click(screen.getByRole("button", { name: "Ann Lee 2" }));
@@ -23,7 +23,7 @@ it("has a drawer for each author read, with those finished and those on the TBR"
 });
 
 it("has only the names and numbers of those that don't fit, each opening their books on the Owned shelf", async () => {
-  render(<AuthorTracker year={2026} rows={Array.from({ length: 19 }, (_, index) => ({ name: `Author ${index}`, count: index < 18 ? 2 : 1, finished: [book(`b${index}`, "Dune")], tbr: [] }))} />);
+  render(<AuthorTracker year={2026} current={2026} rows={Array.from({ length: 19 }, (_, index) => ({ name: `Author ${index}`, count: index < 18 ? 2 : 1, finished: [book(`b${index}`, "Dune")], tbr: [] }))} />);
   fireEvent.click(screen.getByRole("button", { name: "Other 2" }));
   const links = within(await screen.findByRole("dialog", { name: "2 other authors" })).getAllByRole("link");
   expect(links.map((link) => link.textContent)).toEqual(["Author 17 2 books", "Author 18 1 book"]);
@@ -34,6 +34,6 @@ it("has only the names and numbers of those that don't fit, each opening their b
 });
 
 it("says when nothing was finished", () => {
-  render(<AuthorTracker year={2020} rows={[]} />);
+  render(<AuthorTracker year={2020} current={2026} rows={[]} />);
   expect(screen.getByText("No books finished in 2020.")).toBeTruthy();
 });

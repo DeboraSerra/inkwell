@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { findUserById } from "@/server/auth/user.model";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { ClosedYearError } from "@/server/notebook/notebook.rules";
 import { SERIES_PER_YEAR } from "@/server/series/series.rules";
@@ -7,6 +8,7 @@ import { addSeries, bringUnfinished, chooseBooks, countUnfinished, editSeries, g
 import * as model from "@/server/series/tracked-series.model";
 import { getJournalYears } from "@/server/stats/stats.service";
 
+vi.mock("@/server/auth/user.model");
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
 vi.mock("@/server/library/library.model");
 vi.mock("@/server/series/tracked-series.model");
@@ -216,4 +218,15 @@ it("only shows the series of a year that's over", async () => {
   await expect(chooseBooks("user-1", "s1", [], true)).rejects.toThrow(ClosedYearError);
   await expect(removeSeries("user-1", "s1")).rejects.toThrow(ClosedYearError);
   for (const change of [model.createTrackedSeries, model.updateTrackedSeries, model.replaceSeriesBooks, model.deleteTrackedSeries]) expect(change).not.toHaveBeenCalled();
+});
+
+it("closes a year when it's over for the reader, ahead of or behind UTC", async () => {
+  vi.mocked(model.deleteTrackedSeries).mockResolvedValue(true as never);
+  vi.mocked(model.findTrackedSeries).mockResolvedValue({ year: 2026 } as never);
+  vi.setSystemTime("2026-12-31T23:30:00Z");
+  vi.mocked(findUserById).mockResolvedValue({ timeZone: "Europe/Berlin" } as never);
+  await expect(removeSeries("user-1", "s1")).rejects.toThrow(ClosedYearError);
+  vi.setSystemTime("2027-01-01T01:00:00Z");
+  vi.mocked(findUserById).mockResolvedValue({ timeZone: "America/Sao_Paulo" } as never);
+  await expect(removeSeries("user-1", "s1")).resolves.toBeUndefined();
 });

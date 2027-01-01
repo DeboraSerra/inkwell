@@ -70,8 +70,8 @@ export async function hasPassword(userId: string) {
   }
 }
 
-export async function setDefaultTimeZone(userId: string, timeZone: string) {
-  await userModel.setDefaultTimeZone(userId, timeZone);
+export async function saveTimeZone(userId: string, timeZone: string) {
+  await userModel.setTimeZone(userId, timeZone);
 }
 
 // Tokens are 256 bits of randomness, so a fast hash is enough; no salt or

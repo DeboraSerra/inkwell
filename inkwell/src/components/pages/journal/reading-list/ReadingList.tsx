@@ -85,10 +85,11 @@ const CardCount = ({ card, total }: Readonly<{ card: number; total: number }>) =
 // was finished stamped on it, its lines ruled down to the last.
 export const ReadingList = ({
   year,
+  current,
   reads,
   card,
   total,
-}: Readonly<{ year: number; reads: ListedRead[]; card: number; total: number }>) => {
+}: Readonly<{ year: number; current: number; reads: ListedRead[]; card: number; total: number }>) => {
   const ink = useId();
   const blanks = Array.from({ length: READS_PER_CARD - Math.max(1, reads.length) }, (_, index) => index);
   return (
@@ -120,7 +121,7 @@ export const ReadingList = ({
           <Line key={read.id} read={read} place={place} ink={ink} />
         ))}
         {reads.length === 0 && (
-          <li className={cn(ROW, "items-center justify-center text-lg text-muted-foreground")}>No books finished {notYet(year)}.</li>
+          <li className={cn(ROW, "items-center justify-center text-lg text-muted-foreground")}>No books finished {notYet(year, current)}.</li>
         )}
         {blanks.map((blank) => (
           <li key={blank} aria-hidden className={ROW}>

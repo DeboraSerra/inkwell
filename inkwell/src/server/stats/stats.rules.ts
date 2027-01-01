@@ -25,7 +25,7 @@ const DAY_MS = 86_400_000;
 
 // The years the dashboard can show, newest first: from the first with a
 // finished book to the last that can have a goal.
-export function yearOptions(first: Date | null, now = new Date()): number[] {
+export function yearOptions(first: Date | null, now: Date): number[] {
   const last = Math.max(...goalYears(now));
   const earliest = Math.min(first?.getUTCFullYear() ?? last, currentYear(now));
   return Array.from({ length: last - earliest + 1 }, (_, index) => last - index);
@@ -34,18 +34,17 @@ export function yearOptions(first: Date | null, now = new Date()): number[] {
 // The years with a notebook, oldest first: each with a book finished in it (one only
 // started doesn't count, as asked by the user), this one, which /journal opens, and the
 // next once its goals can be set.
-export const journalYears = (finished: readonly Date[], now = new Date()): number[] =>
+export const journalYears = (finished: readonly Date[], now: Date): number[] =>
   [...new Set([...finished.map((date) => date.getUTCFullYear()), ...goalYears(now)])].sort((a, b) => a - b);
 
 // The first year of the streak log's calendar: the first the dashboard shows. On
-// 1 January the day before can still be logged, which is also today for a reader
-// whose timezone is behind the server's.
-export const firstLogYear = (first: Date | null, now = new Date()) =>
+// 1 January the day before can still be logged.
+export const firstLogYear = (first: Date | null, now: Date) =>
   Math.min(...yearOptions(first, now), currentYear(new Date(now.getTime() - DAY_MS)));
 
 // The month the calendar opens on: this one, the last of a past year, or the
 // first of the next.
-export function openingMonth(year: number, now = new Date()): string {
+export function openingMonth(year: number, now: Date): string {
   const current = currentYear(now);
   if (year === current) return dayText(now).slice(0, 7);
   return year < current ? `${year}-12` : `${year}-01`;

@@ -77,7 +77,7 @@ vi.mock("@/components/pages/dashboard/YearGoal", () => ({
   YearGoalSkeleton: ({ className }: { className?: string }) => <p className={className}>Loading goal</p>,
 }));
 
-const YEAR = currentYear();
+const YEAR = currentYear(new Date());
 
 // A Server Component: awaited, then rendered.
 const show = async () => render(await Dashboard());
@@ -105,7 +105,7 @@ describe("Dashboard", () => {
     expect(screen.getByText("Currently reading")).toBeTruthy();
     expect(screen.getByText(`Year goal of ${YEAR}`)).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Year shown" }).textContent).toContain(String(YEAR));
-    expect(getDashboardYears).toHaveBeenCalledWith("user-1");
+    expect(getDashboardYears).toHaveBeenCalledWith("user-1", expect.any(Date));
     expect(loadDashboardYear).not.toHaveBeenCalled();
   });
 

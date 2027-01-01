@@ -88,13 +88,14 @@ const Note = ({
 // The year's records (11i8), each on a sticky note (the look the user chose).
 export const RecordNotes = ({
   year,
+  current,
   records,
-}: Readonly<{ year: number; records: YearRecords }>) => {
+}: Readonly<{ year: number; current: number; records: YearRecords }>) => {
   const notes = recordNotes(records);
   if (notes.length === 0) {
     return (
       <p className='text-center text-lg text-balance text-muted-foreground'>
-        No records {notYet(year)}. They come from the books you finish and the
+        No records {notYet(year, current)}. They come from the books you finish and the
         progress you log.
       </p>
     );

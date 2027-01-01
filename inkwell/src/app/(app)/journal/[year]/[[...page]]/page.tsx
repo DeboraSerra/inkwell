@@ -44,6 +44,7 @@ export async function generateMetadata({
 export default async function JournalPageRoute({ params }: JournalRouteProps) {
   const {
     user,
+    today,
     known,
     series,
     seriesCount,
@@ -65,7 +66,7 @@ export default async function JournalPageRoute({ params }: JournalRouteProps) {
   const data = await readSections(
     user.id,
     known,
-    { series, graves },
+    { series, graves, today },
     nearbyPages(pages, path),
   );
   return (

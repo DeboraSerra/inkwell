@@ -11,6 +11,7 @@ import { listReadingDays } from "@/server/stats/stats.model";
 import { getJournalYears } from "@/server/stats/stats.service";
 import { listTbrYears } from "@/server/tbr/tbr.service";
 
+vi.mock("@/server/auth/user.model");
 vi.mock("@/server/notebook/notebook.model");
 vi.mock("@/server/challenges/challenge.model");
 vi.mock("@/server/series/tracked-series.model");

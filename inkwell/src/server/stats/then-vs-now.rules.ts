@@ -15,7 +15,7 @@ function dayLastYear(now: Date) {
 // `before` is as much of the year before as has gone by of this one, or all of it once this one
 // is over, and null before it starts. A read with only a month known is on its first day (the
 // user's choice), where it's stored, and one with only a year is only in `whole`.
-export function comparedReads<T extends ComparedRead>(reads: readonly T[], year: number, now = new Date()): ComparedReads<T> {
+export function comparedReads<T extends ComparedRead>(reads: readonly T[], year: number, now: Date): ComparedReads<T> {
   const endedIn = (wanted: number) => reads.filter(({ endedAt }) => endedAt?.getUTCFullYear() === wanted);
   const whole = endedIn(year - 1);
   const current = currentYear(now);

@@ -16,9 +16,8 @@ export function refreshPhoto(id: string, photoUrl: string, db: Db = prisma) {
   return db.user.updateMany({ where: { id, photoEdited: false }, data: { photoUrl } });
 }
 
-// Only for a user with none, so it never replaces a timezone they chose.
-export function setDefaultTimeZone(id: string, timeZone: string, db: Db = prisma) {
-  return db.user.updateMany({ where: { id, timeZone: null }, data: { timeZone } });
+export function setTimeZone(id: string, timeZone: string, db: Db = prisma) {
+  return db.user.update({ where: { id }, data: { timeZone } });
 }
 
 export function updateProfile(id: string, data: ProfileChanges & { photoEdited?: boolean }, db: Db = prisma) {

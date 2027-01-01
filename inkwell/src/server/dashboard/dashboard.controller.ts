@@ -2,7 +2,9 @@
 
 import { YearSections } from "@/components/pages/dashboard/YearSections";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
 import { DomainError } from "@/server/errors";
+import { currentYear } from "@/server/goals/goal.rules";
 import { getDashboardYears } from "@/server/stats/stats.service";
 import type { SaveSectionResult } from "@/types/dashboard.type";
 import type { LoadYearResult } from "@/types/stats.type";
@@ -31,10 +33,11 @@ export async function hideExtensionGuide(): Promise<void> {
 // the address. Only the years the select offers.
 export async function loadDashboardYear(year: unknown): Promise<LoadYearResult> {
   const user = await requireUser();
-  const known = (await getDashboardYears(user.id)).find((option) => option === year);
+  const today = readerDay(user);
+  const known = (await getDashboardYears(user.id, today)).find((option) => option === year);
   if (!known) return { error: "That year isn't available." };
   const sections = await dashboardService.getShownSections(user.id);
-  return { sections: createElement(YearSections, { year: known, sections }) };
+  return { sections: createElement(YearSections, { year: known, current: currentYear(today), sections }) };
 }
 
 // Shows or hides a section of the reader's own dashboard (Phase 10e).

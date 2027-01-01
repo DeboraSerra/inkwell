@@ -56,7 +56,7 @@ describe("CurrentlyReading", () => {
     await show();
     expect(listCurrentlyReading).toHaveBeenCalledWith("user-1");
     expect(getReadingStreak).toHaveBeenCalledWith("user-1");
-    expect(getFirstLogYear).toHaveBeenCalledWith("user-1");
+    expect(getFirstLogYear).toHaveBeenCalledWith("user-1", expect.any(Date));
     expect(document.querySelector("[data-first-year='2024']")).toBeTruthy();
     expect(
       within(

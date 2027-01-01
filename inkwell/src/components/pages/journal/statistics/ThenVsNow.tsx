@@ -2,7 +2,6 @@ import { MissingPages } from "@/components/common/MissingPages";
 import { booksPerSpine } from "@/lib/added-spines";
 import { FORMAT_LABELS } from "@/lib/formats";
 import { differenceText } from "@/lib/year-text";
-import { currentYear } from "@/server/goals/goal.rules";
 import type {
   Compared,
   ThenVsNow as Comparison,
@@ -109,17 +108,19 @@ const Difference = ({
   compared,
   unit,
   year,
+  current,
   byDay = "",
   isTight,
 }: Readonly<{
   compared: Compared;
   unit: "book" | "page";
   year: number;
+  current: number;
   byDay?: string;
   isTight: boolean;
 }>) => {
   const difference = differenceText(compared, unit);
-  const isPart = year >= currentYear() && compared.whole !== null;
+  const isPart = year >= current && compared.whole !== null;
   return (
     <p
       className={cn(
@@ -138,8 +139,7 @@ const Difference = ({
   );
 };
 
-function nothingText(year: number) {
-  const current = currentYear();
+function nothingText(year: number, current: number) {
   if (year < current)
     return `No books finished in ${year - 1}, so there's nothing to compare ${year} with.`;
   if (year > current)
@@ -151,10 +151,12 @@ function nothingText(year: number) {
 // isn't over. Fewer isn't shown as worse.
 export const ThenVsNow = ({
   year,
+  current,
   compared: { books, pages, missing, formats, genres },
   favorites = [],
 }: Readonly<{
   year: number;
+  current: number;
   compared: Comparison;
   // Those of the two years that have one.
   favorites?: YearFavorite[];
@@ -162,7 +164,7 @@ export const ThenVsNow = ({
   if (books.before === null) {
     return (
       <p className='text-center text-lg text-balance text-muted-foreground'>
-        {nothingText(year)}
+        {nothingText(year, current)}
       </p>
     );
   }
@@ -208,10 +210,11 @@ export const ThenVsNow = ({
             compared={books}
             unit='book'
             year={year}
-            byDay={year < currentYear() ? "" : " by this day"}
+            current={current}
+            byDay={year < current ? "" : " by this day"}
             isTight={isTight}
           />
-          <Difference compared={pages} unit='page' year={year} isTight={isTight} />
+          <Difference compared={pages} unit='page' year={year} current={current} isTight={isTight} />
         </div>
         <MirroredBars
           title='Formats'
@@ -237,7 +240,7 @@ export const ThenVsNow = ({
           <YearFavorites
             year={year}
             favorites={favorites}
-            isPast={year < currentYear()}
+            isPast={year < current}
           />
         )}
       </div>

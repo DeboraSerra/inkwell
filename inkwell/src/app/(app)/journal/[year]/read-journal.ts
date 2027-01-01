@@ -2,8 +2,10 @@ import "server-only";
 import { challengeGroups, challengeName, challengeNumbers } from "@/lib/challenge-kinds";
 import { journalPages, shownSections } from "@/lib/journal-pages";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
 import { getChallenges, getStartedCards, getTropeGenres } from "@/server/challenges/challenge.service";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
+import { currentYear } from "@/server/goals/goal.rules";
 import { getYearGoals } from "@/server/goals/goal.service";
 import { graveyardPageCount } from "@/server/graveyard/graveyard.rules";
 import { getGraves } from "@/server/graveyard/graveyard.service";
@@ -35,18 +37,19 @@ import { cache } from "react";
 // What decides how many pages a year has, read once for the page and its title.
 const readYear = cache(async (year: string) => {
   const user = await requireUser();
-  const known = (await getJournalYears(user.id)).find(
+  const today = readerDay(user);
+  const known = (await getJournalYears(user.id, today)).find(
     (option) => String(option) === year,
   );
   const [series, finished, cards, graves, isWide, journals] = await Promise.all([
     known ? getTrackedSeries(user.id, known) : [],
     known ? getFinishedCount(user.id, known) : 0,
     known ? getStartedCards(user.id, known) : [],
-    known ? getGraves(user.id, known) : [],
+    known ? getGraves(user.id, known, today) : [],
     isNotebookWide(),
-    known ? describeJournals(user.id, [known]) : [],
+    known ? describeJournals(user.id, [known], today) : [],
   ]);
-  return { user, known, series, finished, cards, graves, isWide, hidden: journals.at(0)?.hidden ?? [] };
+  return { user, today, known, series, finished, cards, graves, isWide, hidden: journals.at(0)?.hidden ?? [] };
 });
 
 // A signed-in reader's year and its pages, which `isWide` counts for two side by side; without
@@ -81,7 +84,7 @@ const readMonths = async (userId: string, year: number) => {
 export const readSections = async (
   userId: string,
   year: number,
-  { series, graves }: Pick<Awaited<ReturnType<typeof readYear>>, "series" | "graves">,
+  { series, graves, today }: Pick<Awaited<ReturnType<typeof readYear>>, "series" | "graves" | "today">,
   pages: readonly JournalPage[],
 ): Promise<JournalData> => {
   const hasReadingTracker = pages.some(
@@ -147,10 +150,10 @@ export const readSections = async (
         ? getYearRecords(userId, year)
         : undefined,
       pages.some(({ section }) => section?.slug === "statistics")
-        ? getThenVsNow(userId, year)
+        ? getThenVsNow(userId, year, today)
         : undefined,
       pages.some(({ section }) => section?.slug === "statistics")
-        ? getYearFavorites(userId, [year - 1, year])
+        ? getYearFavorites(userId, [year - 1, year], today)
         : undefined,
       pages.some(({ section }) => section?.slug === "reading-list")
         ? getReadingList(userId, year)
@@ -163,6 +166,7 @@ export const readSections = async (
         : undefined,
     ]);
   return {
+    current: currentYear(today),
     coverMessage,
     tbr,
     series,

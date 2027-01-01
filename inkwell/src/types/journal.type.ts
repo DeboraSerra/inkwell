@@ -112,6 +112,8 @@ export type OpenedPage = PagesBeside & { page: JournalPage; spread: JournalSprea
 
 // What's written on a year's pages. Each is only there when a page that needs it is.
 export type JournalData = {
+  // The year it is for the reader.
+  current: number;
   coverMessage?: string | null;
   tbr?: TbrYears;
   series?: TrackedSeries[];

@@ -6,10 +6,11 @@ import { AuthorLink } from "./AuthorLink";
 // The authors of the year's finished books (F33), most read first.
 export const AuthorTracker = ({
   year,
+  current,
   rows,
-}: Readonly<{ year: number; rows: DrawerRow[] }>) =>
+}: Readonly<{ year: number; current: number; rows: DrawerRow[] }>) =>
   rows.length === 0 ? (
-    <p className='text-center'>No books finished {notYet(year)}.</p>
+    <p className='text-center'>No books finished {notYet(year, current)}.</p>
   ) : (
     <Cabinet
       label={`Authors in ${year}`}

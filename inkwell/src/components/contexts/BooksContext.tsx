@@ -8,7 +8,7 @@
 // stays mounted. A layout can't load the books on the server, since it never
 // sees the query string.
 import { toast } from "@/components/ui/toast";
-import { useDefaultTimeZone } from "@/hooks/use-default-time-zone";
+import { useSaveTimeZone } from "@/hooks/use-save-time-zone";
 import { loadShelf } from "@/server/library/library.controller";
 import { parseShelfFilters, searchParamsRecord, shelfHref, shelfPath } from "@/server/library/shelf-filters";
 import type { ShelfType, UserType } from "@/types";
@@ -16,6 +16,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import type { ShelfParams, ShelfView, ShelfViewState } from "@/types/shelf.type";
 import type { BooksContextProps } from "@/types/ui.type";
+import { timeZoneContext } from "./TimeZoneContext";
 
 const SHELVES_PATH = "/books/shelves";
 
@@ -36,7 +37,7 @@ export const booksContext = createContext<BooksContextProps | null>(null);
 
 export const BooksContext = ({ user, children }: Readonly<{ user: UserType; children: ReactNode }>) => {
   // Here because this is on every page of the app and has the user.
-  useDefaultTimeZone(user.timeZone);
+  useSaveTimeZone(user.timeZone);
   const router = useRouter();
   const pathname = usePathname();
   const onShelves = pathname === SHELVES_PATH;
@@ -103,5 +104,9 @@ export const BooksContext = ({ user, children }: Readonly<{ user: UserType; chil
     () => ({ user, filters, shelf, isLoading, refresh, showShelf, prepareShelf, canGoBack }),
     [user, filters, shelf, isLoading, refresh, showShelf, prepareShelf, canGoBack],
   );
-  return <booksContext.Provider value={value}>{children}</booksContext.Provider>;
+  return (
+    <timeZoneContext.Provider value={user.timeZone}>
+      <booksContext.Provider value={value}>{children}</booksContext.Provider>
+    </timeZoneContext.Provider>
+  );
 };

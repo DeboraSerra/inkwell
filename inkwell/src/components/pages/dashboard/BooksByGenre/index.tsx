@@ -2,6 +2,8 @@ import { Frame } from "@/components/common/Frame";
 import { TapTooltip } from "@/components/common/TapTooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
+import { currentYear } from "@/server/goals/goal.rules";
 import { getGenreBreakdown } from "@/server/stats/stats.service";
 import { Donut } from "../Donut";
 import { notYet, soFar } from "@/lib/year-text";
@@ -23,6 +25,7 @@ export async function BooksByGenre({
   className,
 }: Readonly<{ year: number; className?: string }>) {
   const user = await requireUser();
+  const current = currentYear(readerDay(user));
   const { finished, parts, other } = await getGenreBreakdown(user.id, year);
   const top = parts.at(0)?.genre;
   const inOther = other.map((genre) => genre ?? "No genre").join(", ");
@@ -42,14 +45,14 @@ export async function BooksByGenre({
             {top && (
               <span className='text-2xl font-bold text-accent'>{top}</span>
             )}
-            <span className='text-sm text-muted-foreground'>{soFar(year)}</span>
+            <span className='text-sm text-muted-foreground'>{soFar(year, current)}</span>
           </p>
         )
       }
     >
       {finished <= 0 && (
         <p className='text-sm text-muted-foreground'>
-          No books finished {notYet(year)}.
+          No books finished {notYet(year, current)}.
         </p>
       )}
       <div className='flex grow flex-wrap items-center justify-around gap-x-6 gap-y-4'>

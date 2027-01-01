@@ -9,6 +9,7 @@ import { ClosedYearError } from "@/server/notebook/notebook.rules";
 import { listTopics } from "@/server/books/book.service";
 import { getJournalYears } from "@/server/stats/stats.service";
 
+vi.mock("@/server/auth/user.model");
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
 vi.mock("@/server/challenges/challenge.model");
 vi.mock("@/server/stats/stats.service");

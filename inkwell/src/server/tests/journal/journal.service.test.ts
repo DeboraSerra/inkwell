@@ -7,6 +7,7 @@ import { createReads, findNewestRead, updateReadDates } from "@/server/library/r
 import { getFirstLogYear } from "@/server/stats/stats.service";
 import type { ProgressEntry } from "@/types/journal.type";
 
+vi.mock("@/server/auth/user.model");
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
 vi.mock("@/server/journal/reading-session.model");
 vi.mock("@/server/library/library.model");
@@ -246,7 +247,7 @@ describe("saveLogDay", () => {
     await expect(saveLogDay("user-1", new Date("2025-12-31"), { added: ["ub-1"], removed: ["ub-2"] })).rejects.toThrow(
       new ValidationError("Pick a day from 2026 on."),
     );
-    expect(getFirstLogYear).toHaveBeenCalledWith("user-1");
+    expect(getFirstLogYear).toHaveBeenCalledWith("user-1", expect.any(Date));
     expect(model.deleteDaySessions).not.toHaveBeenCalled();
     expect(model.createSession).not.toHaveBeenCalled();
     await expect(saveLogDay("user-1", new Date("2026-01-01"), { added: [], removed: [] })).resolves.toEqual({ moved: false });
