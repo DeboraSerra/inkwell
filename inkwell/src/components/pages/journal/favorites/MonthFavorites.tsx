@@ -16,7 +16,6 @@ import { cn } from "cn";
 import { useState } from "react";
 import { MonthChoice } from "./MonthChoice";
 import { Rosette } from "./Rosette";
-import { YearBook } from "./YearBook";
 
 const PER_STRING = 4;
 const STRINGS = [0, 1, 2];
@@ -172,7 +171,6 @@ export const MonthFavorites = ({
           })}
         </ol>
       </div>
-      {matrix && <YearBook year={year} matrix={matrix} today={today} />}
       <Popover handle={popup}>
         {({ payload }) => {
           const favorite = favorites.find(({ month }) => month === payload);

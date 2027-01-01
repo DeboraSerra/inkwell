@@ -253,7 +253,7 @@ After Fable's chart (the user's screenshot, 2026-12-26): a row per month, Januar
 **Outcome**
 
 - `components/pages/dashboard/ExtensionGuide.tsx`, in the dashboard's first slot: what the extension does and three steps (install, or load unpacked while `NEXT_PUBLIC_EXTENSION_URL` is empty or not `https://`; "Create a token" → `/settings?tab=tokens`; Amazon's Manage Your Content and Devices page, on amazon.com).
-- Dismiss: the card's ✕ calls `dashboard/dashboard.controller.hideExtensionGuide` (httpOnly `extensionGuide=hidden` cookie, a year), with a toast saying where to bring it back. When hidden, Settings → Extension tokens shows "Show the extension guide on the dashboard" (`showExtensionGuide`: clears the cookie, opens `/`). Cookie name and parsing in `dashboard/extension-guide.rules.ts`; `Dashboard` reads the cookie and the store address.
+- Dismiss: the card's ✕ calls `dashboard/dashboard.controller.hideExtensionGuide` (httpOnly `extensionGuide=hidden` cookie, a year), with a toast saying where to bring it back. When hidden, Settings → Extension tokens shows "Show the extension guide on the dashboard" (`showExtensionGuide`: clears the cookie, opens `/`). Cookie name and parsing in `dashboard/extension-guide.rules.ts`; `Dashboard` reads the cookie and the store address. *(Since F18, 2026-12-31, nothing brings it back: the guide is always in the settings.)*
 - Deviation: a small `src/server/dashboard/` module (rules and controller) holds the cookie, since `stats` has no mutations.
 - Settings opens on `?tab=` (`profile` or `tokens`, anything else Profile).
 - Tests: the rules, the controller, the card (steps, unpacked vs store, dismiss, axe), the settings tab, and the Tokens link.

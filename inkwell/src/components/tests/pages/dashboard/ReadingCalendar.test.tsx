@@ -184,6 +184,7 @@ describe("ReadingCalendar", () => {
 
   it("opens a past year on its last month, with the arrows still working", async () => {
     const last = `${currentYear() - 1}-12`;
+    vi.mocked(useToday).mockReturnValue(`${currentYear()}-06-15`);
     vi.mocked(getReadingMonth).mockResolvedValue({ month: last, days: [] });
     render(await ReadingCalendar({ year: currentYear() - 1 }));
     expect(getReadingMonth).toHaveBeenCalledWith("user-1", expect.objectContaining({ month: last }));

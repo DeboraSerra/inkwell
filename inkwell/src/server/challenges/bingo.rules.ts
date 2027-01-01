@@ -1,7 +1,8 @@
 import { BookFormat, LengthCategory } from "@/generated/prisma/enums";
-import { mainTitle, normalizeTagText } from "@/server/books/dedupe";
 import type { BingoPrompt, ChallengeBook, ChallengeCard, ChallengeSquare } from "@/types/challenges.type";
 import { pickSome } from "./pick.rules";
+import { promptTag } from "./portuguese-tags.rules";
+import { hasColor, hasDeath, hasLove, hasNight, hasNumber, startsWithThe, titleWords } from "./title-words.rules";
 
 // The bingo card (Phase 11g4): 24 prompts from a ready list, around a free square.
 // Pure functions with no I/O. A prompt only asks what's known of nearly every book:
@@ -30,7 +31,7 @@ const trope =
 const tag =
   (...names: string[]) =>
   (book: ChallengeBook) =>
-    book.tags.some((one) => names.includes(normalizeTagText(one)));
+    book.tags.some((one) => names.includes(promptTag(one)));
 
 const either =
   (...tests: ((book: ChallengeBook) => boolean)[]) =>
@@ -41,59 +42,6 @@ const length =
   (...lengths: LengthCategory[]) =>
   (book: ChallengeBook) =>
     book.length !== null && lengths.includes(book.length);
-
-const wordsOf = (title: string) =>
-  mainTitle(title)
-    .toLowerCase()
-    .match(/[\p{L}\p{N}'’]+/gu) ?? [];
-const hasWord = (title: string, words: readonly string[]) =>
-  wordsOf(title).some((word) => words.includes(word));
-
-const NUMBERS = [
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-  "eleven",
-  "twelve",
-  "thirteen",
-  "hundred",
-  "thousand",
-  "million",
-  "first",
-  "second",
-  "third",
-];
-const COLORS = [
-  "black",
-  "white",
-  "red",
-  "blue",
-  "green",
-  "yellow",
-  "gold",
-  "golden",
-  "silver",
-  "pink",
-  "purple",
-  "orange",
-  "brown",
-  "gray",
-  "grey",
-  "scarlet",
-  "crimson",
-  "violet",
-];
-
-const LOVE = ["love", "loves", "loved", "lover", "lovers", "heart", "hearts", "kiss"];
-const DEATH = ["death", "deaths", "dead", "deadly", "die", "dies", "dying", "murder", "murders", "kill", "killer", "killing"];
-const NIGHT = ["night", "nights", "midnight", "dark", "darkness", "moon", "moonlight", "star", "stars", "starlight"];
 
 const WEEK = 7;
 const MONTH = 30;
@@ -378,15 +326,11 @@ export const PROMPTS: readonly BingoPrompt[] = [
     fits: ({ formats }) => formats.includes(BookFormat.PHYSICAL),
   },
   { asks: "More than one format", fits: ({ formats }) => formats.length > 1 },
-  { asks: "One-word title", fits: ({ title }) => wordsOf(title).length === 1 },
-  { asks: "A long title", fits: ({ title }) => wordsOf(title).length >= 6 },
-  {
-    asks: "A number in the title",
-    fits: ({ title }) =>
-      /\p{N}/u.test(mainTitle(title)) || hasWord(title, NUMBERS),
-  },
-  { asks: "A color in the title", fits: ({ title }) => hasWord(title, COLORS) },
-  { asks: "Two authors", fits: ({ authors }) => authors >= 2 },
+  { asks: "One-word title", fits: ({ title }) => titleWords(title).length === 1 },
+  { asks: "A long title", fits: ({ title }) => titleWords(title).length >= 6 },
+  { asks: "A number in the title", fits: ({ title }) => hasNumber(title) },
+  { asks: "A color in the title", fits: ({ title }) => hasColor(title) },
+  { asks: "Two authors", fits: ({ authors }) => authors.length >= 2 },
   // Any book not read yet could be.
   {
     asks: "Read in a week",
@@ -475,10 +419,10 @@ export const PROMPTS: readonly BingoPrompt[] = [
   { asks: "From Brazil", fits: tag("brazilian literature", "brazilian", "brazil") },
   { asks: "A sequel", fits: tag("sequel", "second book", "book two") },
   { asks: "First in a series", fits: tag("series opener", "book one", "first in series", "first book") },
-  { asks: "Starts with “The”", fits: ({ title }) => /^the\s/i.test(mainTitle(title)) },
-  { asks: "Love in the title", fits: ({ title }) => hasWord(title, LOVE) },
-  { asks: "Death in the title", fits: ({ title }) => hasWord(title, DEATH) },
-  { asks: "Night in the title", fits: ({ title }) => hasWord(title, NIGHT) },
+  { asks: "Starts with “The”", fits: ({ title }) => startsWithThe(title) },
+  { asks: "Love in the title", fits: ({ title }) => hasLove(title) },
+  { asks: "Death in the title", fits: ({ title }) => hasDeath(title) },
+  { asks: "Night in the title", fits: ({ title }) => hasNight(title) },
   { asks: "An ebook", fits: ({ formats }) => formats.includes(BookFormat.EBOOK) },
   {
     asks: "Read in three days",

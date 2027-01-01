@@ -91,8 +91,8 @@ describe("signIn", () => {
 });
 
 describe("signOut", () => {
-  it("clears the cookie and redirects to /login", async () => {
-    await expect(signOut()).rejects.toThrow("redirect /login");
+  it("clears the cookie and redirects to the home page", async () => {
+    await expect(signOut()).rejects.toThrow(/^redirect \/$/);
     expect(clearSessionCookie).toHaveBeenCalled();
   });
 });

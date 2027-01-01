@@ -25,23 +25,28 @@ import {
 import type { JournalInfo } from "@/types/journal.type";
 import { ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useRef } from "react";
 import { SidebarLink } from "./SidebarLink";
 
-// A year's notebook, folded until the reader is in it or opens it: its
+// A year's notebook, folded until it's opened (JournalYears.tsx): its
 // cover and contents, then the first page of each section. The narrow sidebar has a small
 // notebook instead, which opens the cover.
-export const JournalYear = ({ journal: { year, hidden } }: Readonly<{ journal: JournalInfo }>) => {
+export const JournalYear = ({
+  journal: { year, hidden },
+  isHere,
+  isOpen,
+  onOpenChange,
+}: Readonly<{
+  journal: JournalInfo;
+  // Whether the reader is in it.
+  isHere: boolean;
+  isOpen: boolean;
+  // With the row that was pressed.
+  onOpenChange: (isOpen: boolean, row: HTMLElement | null) => void;
+}>) => {
   const pathname = usePathname();
   const { state, isMobile } = useSidebar();
-  const isHere = `${pathname}/`.startsWith(`${journalPath(year)}/`);
-  const [wasHere, setWasHere] = useState(isHere);
-  const [isOpen, setIsOpen] = useState(isHere);
-  // Unfolds on arriving at the notebook, and can still be folded while there.
-  if (isHere !== wasHere) {
-    setWasHere(isHere);
-    if (isHere) setIsOpen(true);
-  }
+  const row = useRef<HTMLButtonElement>(null);
 
   if (state === "collapsed" && !isMobile) {
     return (
@@ -68,13 +73,13 @@ export const JournalYear = ({ journal: { year, hidden } }: Readonly<{ journal: J
   return (
     <Collapsible
       open={isOpen}
-      onOpenChange={setIsOpen}
+      onOpenChange={(next) => onOpenChange(next, row.current)}
       className='group/collapsible'
       render={<SidebarMenuItem />}
     >
       <SidebarGroup>
         <SidebarGroupLabel className='group/label text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground cursor-pointer'>
-          <CollapsibleTrigger className='flex items-center cursor-pointer w-full rounded-sm focus-ring'>
+          <CollapsibleTrigger ref={row} className='flex items-center cursor-pointer w-full rounded-sm focus-ring'>
             {year}
             <ChevronRight
               size={16}
@@ -83,7 +88,8 @@ export const JournalYear = ({ journal: { year, hidden } }: Readonly<{ journal: J
             />
           </CollapsibleTrigger>
         </SidebarGroupLabel>
-        <CollapsibleContent>
+        {/* Hidden at once, not a frame later, so the list is held where it is (useSteadyScroll). */}
+        <CollapsibleContent className='data-closed:hidden'>
           <SidebarGroupContent>
             <SidebarMenuSub className='mr-0 pr-0'>
               {/* A section's first page stands for all of it. */}

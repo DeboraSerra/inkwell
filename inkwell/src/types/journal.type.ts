@@ -1,3 +1,12 @@
+import type { Challenge, TropeGenre } from "@/types/challenges.type";
+import type { MonthFavorite } from "@/types/favorites.type";
+import type { Grave } from "@/types/graveyard.type";
+import type { DrawerRow } from "@/types/drawers.type";
+import type { ListedRead } from "@/types/reading-list.type";
+import type { Matrix, YearFavorite } from "@/types/matrix.type";
+import type { TrackedSeries } from "@/types/series.type";
+import type { AddedYear, FinishedYear, Mosaic, ThenVsNow, YearNumbers, YearRecords } from "@/types/stats.type";
+import type { TbrYears } from "@/types/tbr.type";
 import type { useSquarePopup } from "@/hooks/use-square-popup";
 import type { BookFormat, DatePrecision, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import type { PROGRESS_MEASURES } from "@/server/journal/progress.rules";
@@ -101,6 +110,36 @@ type PagesBeside = { previous?: JournalPage; next?: JournalPage };
 // the left page of those beside that.
 export type OpenedPage = PagesBeside & { page: JournalPage; spread: JournalSpread; besideSpread: PagesBeside };
 
+// What's written on a year's pages. Each is only there when a page that needs it is.
+export type JournalData = {
+  coverMessage?: string | null;
+  tbr?: TbrYears;
+  series?: TrackedSeries[];
+  // The year before's, which an empty tracker offers to take.
+  unfinishedSeries?: number;
+  readingDays?: TrackerDay[];
+  // A percentage, when the year has one.
+  dailyGoal?: number | null;
+  // In books, when the year has one.
+  yearGoal?: number | null;
+  mosaic?: Mosaic;
+  challenges?: Challenge[];
+  // Those a tropes card can be of.
+  tropeGenres?: TropeGenre[];
+  favorites?: MonthFavorite[];
+  matrix?: Matrix;
+  finishedYears?: FinishedYear[];
+  yearNumbers?: YearNumbers;
+  addedYears?: AddedYear[];
+  yearRecords?: YearRecords;
+  thenVsNow?: ThenVsNow;
+  yearFavorites?: YearFavorite[];
+  graves?: Grave[];
+  readingList?: ListedRead[];
+  authors?: DrawerRow[];
+  publishers?: DrawerRow[];
+};
+
 // What an address brings: the page to open, and what's written on it and on
 // those nearby, by path. `coverMessage` is undefined when the cover isn't nearby.
 // `isWide` is whether the pages were counted for two side by side.
@@ -137,8 +176,8 @@ export type PageTurn = {
 export type NotebookSheet = { page?: JournalPage; isLeft: boolean; role: "shown" | "beside" | "front" | "back" | "sizer" };
 
 // What a page of the notebook knows of its own place: its sheet's role, or that a
-// page is turning.
-export type NotebookPageState = NotebookSheet["role"] | "turning";
+// page is turning, or that it's being drawn as an image, with nothing moving.
+export type NotebookPageState = NotebookSheet["role"] | "turning" | "image";
 
 // A daily goal reached for half a year, a whole month or the whole year.
 export type GoalMilestone = "half" | "month" | "year";
@@ -186,7 +225,20 @@ export type PageGestures = {
   lift: (event: PointerEvent, side: "previous" | "next") => boolean;
 };
 
+// The shapes a page can be saved in, to share (F10).
+export type ImageShape = "post" | "story";
+
+// A page of the notebook to save as an image. Neither until it's drawn.
+export type PageImage = { path: string; title: string; blob?: Blob; url?: string; isFailed?: boolean };
+
+// What the hidden copy of the notebook (app/journal-images) says as it draws its pages.
+export type DrawingMessage =
+  | { kind: "pages"; pages: { path: string; title: string }[] }
+  | { kind: "page"; path: string; blob: Blob }
+  | { kind: "failed"; path: string };
+
 // /journal/<year>, then a section, then its page's number.
+export type JournalImagesRouteProps = Readonly<{ params: Promise<{ year: string }> }>;
 export type JournalRouteProps = Readonly<{ params: Promise<{ year: string; page?: string[] }> }>;
 
 // A year's cover. Null is the ready-made message.

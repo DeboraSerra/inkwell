@@ -35,7 +35,7 @@ export async function signIn(idToken: string, next?: string, details?: FormData)
 
 export async function signOut() {
   await clearSessionCookie();
-  redirect("/login");
+  redirect("/");
 }
 
 // A new password ends every session of the account, this one too. The browser has

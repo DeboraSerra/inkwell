@@ -8,7 +8,7 @@ export const bookWith = (known: Partial<ChallengeBook> = {}): ChallengeBook => (
   tags: [],
   length: null,
   formats: [],
-  authors: 1,
+  authors: [],
   daysOwned: null,
   isReread: false,
   read: null,

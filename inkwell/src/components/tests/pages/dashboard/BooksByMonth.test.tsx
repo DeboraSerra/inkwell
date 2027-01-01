@@ -55,6 +55,16 @@ describe("BooksByMonth", () => {
     expect([width(/March/), width(/April/)]).toEqual(["10%", "100%"]);
   });
 
+  it("has the covers as far apart in every month, by the fullest one", async () => {
+    const books = (count: number, of: string) => Array.from({ length: count }, (_, index) => book(`${of}${index}`, `${of}${index}`, `Book ${index}`));
+    await show({ "2026-02": books(1, "a"), "2026-11": books(12, "b"), "2026-12": books(10, "c") });
+    const steps = screen.getAllByRole("button").map((track) => (track.firstElementChild as HTMLElement).style.getPropertyValue("--step"));
+    expect(steps).toHaveLength(3);
+    expect(new Set(steps)).toEqual(new Set(["min(1rem, (100cqw - 1.625rem) / 11)"]));
+    expect(width(/November/)).toBe("100%");
+    expect(Number.parseFloat(width(/December/))).toBeCloseTo((10 / 12) * 100, 2);
+  });
+
   it("opens a month's books, a reread twice, each linking to its page", async () => {
     await show({ "2026-12": [book("1", "d", "Dune"), book("2", "e", "Emma"), book("3", "d", "Dune")] });
     await userEvent.click(screen.getByRole("button", { name: "December: 3 books" }));

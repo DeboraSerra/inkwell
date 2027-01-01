@@ -7,7 +7,7 @@ import {
 import { useCelebration } from "@/hooks/use-celebration";
 import { squareLabel } from "@/lib/challenge-squares";
 import { popDelay, popsSooner } from "@/lib/goal-celebration";
-import type { Challenge, ChallengeSquare } from "@/types/challenges.type";
+import type { Challenge, ChallengeSquare, SquarePopupContent } from "@/types/challenges.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import { useRef, useState } from "react";
@@ -51,11 +51,13 @@ const Photo = ({
 
 // A card's tropes as photos taped to the page (11g3), chosen by the user. Clicking
 // one says its book, or suggests some. With all of them filled, they pop up one by
-// one and end in fireworks, each time the page opens.
+// one and end in fireworks, each time the page opens. Also a custom challenge's prompts
+// (F26), with an `info` of their own.
 export const TropesCard = ({
   challenge: { id, genre, squares, filled },
   isPast,
-}: Readonly<{ challenge: Challenge; isPast?: boolean }>) => {
+  info,
+}: Readonly<{ challenge: Challenge; isPast?: boolean; info?: SquarePopupContent }>) => {
   // One popup for all the photos.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   const list = useRef<HTMLOListElement>(null);
@@ -101,7 +103,7 @@ export const TropesCard = ({
           const square = squares.find(({ place }) => place === payload);
           return (
             <PopoverContent className='max-h-(--available-height) w-64 overflow-y-auto'>
-              {square && (
+              {square && (info?.(square, () => popup.close()) ?? (
                 <SquareInfo
                   challengeId={id}
                   square={square}
@@ -109,7 +111,7 @@ export const TropesCard = ({
                   isCover={false}
                   nothing={`Nothing in your TBR is ${genre} with ${square.asks}.`}
                 />
-              )}
+              ))}
             </PopoverContent>
           );
         }}

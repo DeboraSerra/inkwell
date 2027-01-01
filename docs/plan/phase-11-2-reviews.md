@@ -43,10 +43,16 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
 
 - **Build:** which formats the book was read in, on the review: any of ebook, physical and audiobook, more than one when it was read in several. Starts with the format the book is owned in when there's only one.
 - **Data:** `Review.formatsRead`, empty until it's known.
-- **Obs. (asked by the user, 2026-12-28): update the formats in "The year in numbers" (11i2).** Its Ebooks, Audio and Physical columns count the formats owned for now. Once a review has the formats read, count the read in each of those instead, and fall back to the formats owned only when it's empty.
-  - Where: `stats.model.listNumberedReads` also selects the review's `formatsRead`, and `stats.service.getYearNumbers` passes it as the read's `formats` when it isn't empty. `year-numbers.rules.ts` then counts them by itself.
-- **Tests:** one format, two, none, and one the reader doesn't own (a borrowed copy).
-- **Done when:** a book owned in two formats and read in one counts once.
+- **Every statistic of what was read uses the format read** (asked by the user, 2026-12-29; for the year in numbers, 2026-12-28). They count the formats owned for now. Once a review has the formats read, the read counts in each of those instead, and in the formats owned only when it's empty. One rule for all of them, in a pure helper, never written again in each:
+  - **The dashboard's books by format:** `stats.model.listFinishedFormats`, `stats.service.getFormatBreakdown`.
+  - **The year in numbers** (11i2), its Ebooks, Audio and Physical columns: `listNumberedReads`, `getYearNumbers`.
+  - **Then vs now** (11i6), its formats: `listComparedReads`, `getThenVsNow`.
+  - **The reading list's format icon** (F14), once built: `reading-list.model.listReadsFinished`.
+  - Any statistic added before this step. Search `src/server/` for `formats` when it starts.
+- **What stays with the formats owned,** since it's about the books and not the reads: the books added each year (11i3), the TBR tracker, the shelves, the Librarian and how progress is tracked.
+- **Changing the format read** on a review updates all of them, past years too.
+- **Tests:** one format, two, none, and one the reader doesn't own (a borrowed copy), in each of the statistics, and a reread in another format counting in its own.
+- **Done when:** a book owned in two formats and read in one counts once, and the dashboard, the year in numbers and then vs now show the same numbers for the same year.
 
 ## 11.2c — The review text
 
@@ -64,6 +70,18 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
 - **Tests:** the order, a page over the book's length refused only when the length is known, an audiobook with no pages, and the limit of 100 quotes a read.
 - **Done when:** three quotes can be added in a row without leaving the keyboard.
 
+## 11.2d1 — Quotes on the dashboard
+
+Asked by the user on 2026-12-31. Question 5 first.
+
+- **Build:** a "Quotes" section on the dashboard with one saved quote, its book, author and page, and a button for another. It links to the book's page until the review has its link (11.2g).
+- **Data:** nothing new. A service in `server/reviews/` picks from the reader's own quotes, with chance passed in, and never the same one twice in a row when there are others.
+- **In the settings:** a new name in `SECTIONS` (`dashboard/sections.rules.ts`), so it can be hidden, and a place in `lib/dashboard-layout.ts` that leaves no gap. With no quotes, the section isn't there.
+- **Long ones** (up to 2,000 characters) are cut with a way to read the rest, so the dashboard doesn't jump.
+- **Private,** as the reviews are: only their reader sees them.
+- **Tests:** none, one, many, a very long one, one with no page, a deleted one, another reader's never shown, the section hidden, the layout with and without it, 320px and axe.
+- **Done when:** a quote saved on a review shows on the dashboard, and another can be read in one click.
+
 ## 11.2e — Year first published
 
 - **Now:** `Book.publishedYear` is mixed: a book added by search has the year it was first published, one added by ISBN has its edition's.
@@ -71,6 +89,7 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
 - **Books already there:** a one-time script fills in what Open Library knows, a few at a time to respect its limits, and never writes over a value.
 - **Tests:** the lookup with recorded answers, blanks only, the reader's value first, and a year in the future refused.
 - **Done when:** an old classic in a new edition shows the right year.
+- **Next:** F23, the challenge of a book from every decade ([fixes](phase-11-fixes.md)), waits for this step.
 
 ## 11.2f — Original language
 
@@ -94,6 +113,18 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
 - **The whole line is the target,** with the title as the link's name.
 - **Tests:** no stars yet, a line on a further page, Back, and the keyboard.
 - **Done when:** the list can be read review by review, going back each time without losing the place.
+
+## 11.2h1 — Authors and publishers by rating
+
+Asked by the user on 2026-12-31.
+
+- **Build:** in the journal's author and publisher trackers (F33 and F27), those with the same number of books are ordered by the ratings of the reads counted there, best first, instead of by name. The number of books still comes first.
+- **An author's or publisher's rating** is the average of their rated reads of that year (question 6). Those with none rated go after the rated ones with as many books, and equal ones stay in order of name.
+- **It also decides who gets a drawer,** since many have a single book: the best rated ones do, and the rest are in "Other", in the same order.
+- **"No publisher"** keeps its place, just before "Other".
+- **Where:** `groupByAuthor` (`authors/authors.rules.ts`), `groupByPublisher` (`publishers/publishers.rules.ts`), with the ratings read by their models, by `userId`. The rating isn't shown in the drawers.
+- **Tests:** the number of books before the rating, a tie by rating, one with only some reads rated, none rated, a reread with two ratings, a book by two authors, and which are left for "Other".
+- **Done when:** of two authors with one book each, the one whose book was rated higher comes first, and the same for publishers.
 
 ## 11.2i — The space and the cover
 
@@ -171,6 +202,7 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
 - **On the user's phone:** a review, a collage and a photo.
 - **Then** the plan, its README and `AGENTS.md` are updated, with the Supabase migrations to apply before the deploy, and the phase is closed.
 - **Done when:** a finished book can be rated and reviewed, and is reached from the reading list, and all checks pass.
+- **Next:** F25, the previous book challenge ([fixes](phase-11-fixes.md)), waits for this phase.
 
 ## Open questions
 
@@ -179,3 +211,6 @@ Asked before 11.2a.
 1. One review per read, so a reread has its own (recommended, since notebooks are by year), or one per book? Do DNF books get a review?
 2. Whole or half stars (recommended: half)? Is the year shown the one it was first published (recommended) or the edition's?
 3. **The rating system (11.2b), TBD:** how does it work, and where is it given and shown? Asked again before 11.2b if it isn't settled by then. Replaces the stars part of question 2.
+4. **The format read (11.2b):** do the bingo's squares about formats ("An ebook", an audiobook, a physical book, "More than one format") also go by the format read (recommended, since they're filled by reads)? A card already filled could then change.
+5. **Quotes on the dashboard (11.2d1):** one at a time, the same all day, with a button for another (recommended), or a list of the latest? Do they follow the dashboard's year, or come from all of them (recommended)?
+6. **Authors and publishers by rating (11.2h1):** with several rated books, does their average count (recommended), or their best one?

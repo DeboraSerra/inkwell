@@ -213,6 +213,9 @@
   --pencil: color-mix(in oklab, var(--color-abbey-600) 10%, var(--color-abbey-500));
   --shelf: var(--color-merino-700);
   --band: var(--color-anzac-200);
+  /* The two near the ends of a book's spine (11i1). For one gradient: with a background for
+     each, the page's image (lib/page-image.ts) loses their size and one covers the spine. */
+  --spine-bands: transparent 2px, var(--band) 2px 3.5px, transparent 3.5px calc(100% - 3.5px), var(--band) calc(100% - 3.5px) calc(100% - 2px), transparent calc(100% - 2px);
   /* The reading list's library card and its stamps (11k). */
   --card-paper: #fffaf0;
   --card-paper-aged: #f8eed6;
@@ -231,6 +234,11 @@
   --grass-1: #5f7a4a;
   --grass-2: #7d9560;
   --grass-3: #4b6640;
+  /* The card catalogue of the authors and the publishers (F27). */
+  --cabinet: #7a5a33;
+  --drawer: #a37c49;
+  --drawer-open: #b28a55;
+  --brass: #e3c25a;
   /* Sticky notes (11i8). */
   --note-1: #f3dc7a;
   --note-2: #b9d6e8;
@@ -309,6 +317,8 @@
   --mosaic-genre-8: #b4d77b;
   --mosaic-genre-9: #eba8dd;
   --mosaic-genre-10: #d4d0c5;
+  /* What isn't known, in any triangle (F13). */
+  --mosaic-unknown: #77736b;
 }
 
 /* Four dots to every three lines of text (18px and 24px), the spacing the user
@@ -326,11 +336,11 @@
    width is worked out as in Notebook.tsx. What fills a page grows by it, so the
    page is as full on a big screen. */
 @utility page-extra {
-  --notebook: min(100cqw, 36rem, max(24rem, (100svh - 10rem) * 0.75));
+  --notebook: min(100cqw, 36rem, max(24rem, (100svh - 12rem) * 0.75));
   --page-extra: max(0rem, (var(--notebook) - 1rem) * 4 / 3 - 33rem);
 
   @container (min-width: 56rem) {
-    --notebook: min(100cqw, 72rem, max(56rem, (100svh - 10rem) * 1.5));
+    --notebook: min(100cqw, 72rem, max(56rem, (100svh - 12rem) * 1.5));
     --page-extra: calc((var(--notebook) - 56rem) * 2 / 3);
   }
 }
@@ -344,12 +354,13 @@
 }
 
 /* A gravestone (11j): speckled, stained, lit from its left and dark at its foot. Its color is the
-   background color, and its worn edges are a filter (graveyard/Graveyard.tsx). */
+   background color, and its worn edges are a filter (graveyard/Graveyard.tsx). The speckles are a
+   file, since written here they come out black in the page's image (lib/page-image.ts). */
 @utility stone {
   background-image:
     linear-gradient(to top, #1c2414b3, #1c241433 0.625rem, transparent 1rem),
     linear-gradient(100deg, #ffffff73, transparent 40%, #00000024),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .15 2.6 0 0 0 -1.2'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.03 .045' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .24 0 0 0 0 .22 3 0 0 0 -1.35'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23b)' opacity='.3'/%3E%3Crect width='220' height='220' filter='url(%23a)' opacity='.38'/%3E%3C/svg%3E");
+    url("/assets/stone.svg");
   box-shadow:
     inset 2px 2px 1px #ffffff8c,
     inset -3px -2px 3px #00000038,
@@ -477,6 +488,95 @@
   z-index: 60;
 }
 
+/* The cloths the public home page's books are bound in (F32c), each with its stamped
+   text's, all at least 4.5:1. */
+:root {
+  --cloth-0: #5c1f22;
+  --cloth-text-0: #f0d9a0;
+  --cloth-1: #1f3a55;
+  --cloth-text-1: #eed9a6;
+  --cloth-2: #2a4430;
+  --cloth-text-2: #efdca8;
+  --cloth-3: #6e4c12;
+  --cloth-text-3: #fbeec6;
+  --cloth-4: #432d4d;
+  --cloth-text-4: #efd9b8;
+  --cloth-5: #574f3c;
+  --cloth-text-5: #f7ebca;
+  --cloth-6: #6b3a1c;
+  --cloth-text-6: #f6e2b4;
+  --cloth-7: #1d4246;
+  --cloth-text-7: #ecdcae;
+  --cloth-8: #241c1a;
+  --cloth-text-8: #dcb565;
+}
+
+/* Rounded across, and lit from above. A lying one is the same, turned. */
+@utility cloth-spine {
+  background: linear-gradient(90deg, #0009, #fff1 24%, #fff2 38%, transparent 62%, #0008), linear-gradient(#ffc27a1f, #0000 30%, #0005), var(--cloth);
+}
+
+@utility cloth-lying {
+  background: linear-gradient(#0003, #fff2 26%, transparent 60%, #0008), linear-gradient(90deg, #0005, transparent 8% 92%, #0005), var(--cloth);
+}
+
+/* The paper inside a book's cover, in a light shade of its cloth. */
+@utility endpaper {
+  --endpaper: color-mix(in oklab, var(--cloth) 45%, var(--color-merino-200));
+  background: repeating-linear-gradient(45deg, #fff2 0 1px, transparent 1px 14px), repeating-linear-gradient(-45deg, #fff2 0 1px, transparent 1px 14px), var(--endpaper);
+}
+
+/* The night on the public home page (F32a): its clouds, stars and candles. */
+@theme {
+  --animate-drift: drift 150s linear infinite;
+  --animate-twinkle: twinkle 3s ease-in-out infinite;
+  --animate-flicker: flicker 2s ease-in-out infinite;
+  --animate-candle-glow: candle-glow 2.3s ease-in-out infinite;
+
+  @keyframes drift {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes twinkle {
+    50% {
+      opacity: 0.15;
+      transform: scale(0.6);
+    }
+  }
+
+  @keyframes flicker {
+    18% {
+      transform: scale(0.94, 1.06) skewX(-2deg);
+    }
+    34% {
+      transform: scale(1.05, 0.9) skewX(3deg);
+    }
+    52% {
+      transform: scale(0.96, 1.1) skewX(1deg);
+    }
+    71% {
+      transform: scale(1.04, 0.94) skewX(-4deg);
+    }
+  }
+
+  @keyframes candle-glow {
+    22% {
+      opacity: 0.82;
+    }
+    41% {
+      opacity: 1;
+    }
+    58% {
+      opacity: 0.7;
+    }
+    80% {
+      opacity: 0.92;
+    }
+  }
+}
+
 /* A book's square popping up on the mosaic (11f5). */
 @theme {
   --animate-square-pop: square-pop 0.4s ease-out both;
@@ -493,6 +593,20 @@
     100% {
       opacity: 1;
       transform: scale(1);
+    }
+  }
+}
+
+/* The last piece falling into place in Booktris, a step at a time (F29). */
+@theme {
+  --animate-piece-fall: piece-fall 1.4s steps(16, end) both;
+
+  @keyframes piece-fall {
+    from {
+      transform: translateY(var(--fall));
+    }
+    to {
+      transform: none;
     }
   }
 }

@@ -20,8 +20,11 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
   },
   { slug: "series", title: "Series tracker", isBuilt: true, isHighlighted: true },
   { slug: "reading-tracker", title: "Reading tracker", isBuilt: true, isHighlighted: true },
+  { slug: "authors", title: "Author tracker", isBuilt: true, isHighlighted: true },
+  { slug: "publishers", title: "Publisher tracker", isBuilt: true, isHighlighted: true },
   // The key, then the books.
   { slug: "mosaic", title: "Reading mosaic", isBuilt: true, isHighlighted: true },
+  { slug: "booktris", title: "Booktris", isBuilt: true, isHighlighted: true },
   // Picking one, then a page for each started (challenge-kinds.ts).
   { slug: "challenges", title: "Reading challenges", isBuilt: true, isHighlighted: true },
   { slug: "favorites", title: "Book of the month", isBuilt: true, isHighlighted: true },
@@ -87,6 +90,15 @@ export const shownNumber = (page: JournalPage) => continuedNumber(page) ?? page.
 
 // What those it's numbered with are together, such as "Trope challenges".
 export const groupTitle = ({ section, number }: JournalPage) => section?.moreTitles?.[number - 2];
+
+// Those that can be saved as images (F10): all but a list to pick a challenge from and
+// the statistics' own contents.
+const NOT_IMAGES = new Set(["challenges", "statistics"]);
+export const imagePages = (pages: readonly JournalPage[]) =>
+  pages.filter(({ section, number }) => !section || number > 1 || !NOT_IMAGES.has(section.slug));
+
+// Whether an address is in a year's notebook.
+export const isInYear = (year: number, pathname: string) => `${pathname}/`.startsWith(`${journalPath(year)}/`);
 
 // Whether an address is a page's section, on any of its pages.
 export const isPageOpen = ({ section, path }: JournalPage, pathname: string) =>

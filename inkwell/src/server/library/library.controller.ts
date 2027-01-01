@@ -201,7 +201,7 @@ export async function loadShelf(params: unknown): Promise<LoadShelfResult> {
   const user = await requireUser();
   const parsed = shelfParamsSchema.safeParse(params);
   if (!parsed.success) return { error: INVALID_REQUEST };
-  const { status, owned, formats, genres, tropes, year, search, page, perPage, sort } = parseShelfFilters(parsed.data);
+  const { status, owned, formats, genres, tropes, year, lengths, onlyPages, languages, search, page, perPage, sort } = parseShelfFilters(parsed.data);
   const pageSize = resolvePageSize({
     url: perPage,
     cookie: (await cookies()).get(PAGE_SIZE_COOKIE)?.value,
@@ -209,7 +209,7 @@ export async function loadShelf(params: unknown): Promise<LoadShelfResult> {
   });
   const shelf = await libraryService.listShelfPage(
     user.id,
-    { status, owned, formats, genres, tropes, year, search, sort },
+    { status, owned, formats, genres, tropes, year, lengths, onlyPages, languages, search, sort },
     page,
     pageSize,
   );

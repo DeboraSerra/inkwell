@@ -1,9 +1,10 @@
 import type { ComparedBar } from "@/types/stats.type";
 import { cn } from "cn";
 
-// The heading of a comparison, and how it is with less room.
-export const BARS_TITLE = "mt-2 mb-1 border-b text-center text-lg leading-5.5 font-bold";
-export const BARS_TITLE_TIGHT = "mt-2 mb-0.5 text-base leading-4.5 @4xl:mt-3";
+// The heading of a comparison, and how it is with less room. On a bigger page they, the rows
+// and the covers take most of what it has more (page-extra), so it's as full as a small one.
+export const BARS_TITLE = "mt-[calc(0.5rem+var(--page-extra)/16)] mb-1 border-b text-center text-lg leading-5.5 font-bold";
+export const BARS_TITLE_TIGHT = "mb-0.5 text-base leading-4.5 @4xl:mt-[calc(0.75rem+var(--page-extra)/16)]";
 
 const Side = ({
   count,
@@ -32,7 +33,8 @@ const Side = ({
           backgroundColor: color,
         }}
         className={cn(
-          isTight ? "h-3 shrink-0" : "h-4 shrink-0",
+          "shrink-0",
+          isTight ? "h-[calc(0.75rem+var(--page-extra)/36)]" : "h-[calc(1rem+var(--page-extra)/36)]",
           isLeft ? "rounded-l-xs" : "rounded-r-xs",
         )}
       />
@@ -71,7 +73,11 @@ export const MirroredBars = ({
       </p>
       <ul
         aria-label={title}
-        className={isTight ? "text-base leading-4" : "text-lg leading-5.5"}
+        className={
+          isTight
+            ? "text-base leading-[calc(1rem+var(--page-extra)/24)]"
+            : "text-lg leading-[calc(1.375rem+var(--page-extra)/24)]"
+        }
       >
         {rows.map(({ name, before, now }) => (
           <li key={name}>
@@ -86,7 +92,7 @@ export const MirroredBars = ({
               <span
                 className={cn(
                   "truncate text-center",
-                  name.length > 15 && (isTight ? "text-sm leading-4" : "text-base leading-5.5"),
+                  name.length > 15 && (isTight ? "text-sm leading-[inherit]" : "text-base leading-[inherit]"),
                 )}
               >
                 {name}

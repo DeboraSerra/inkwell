@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "What Inkwell and its Kindle import extension collect, and where it goes.",
 };
 
-const LAST_UPDATED = "28 December 2026";
+const LAST_UPDATED = "31 December 2026";
 
 function Section({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   return (
@@ -50,14 +50,15 @@ export default function PrivacyPage() {
         <p>
           Inkwell stores the books you add, and for each one the list it’s on, the formats you own,
           your read dates, the days you read it, how far you got and how you track it, when you got it, when it entered or left your TBR, an audiobook’s
-          length, and any cover, authors, page
-          count, genre, trope or tags you edit. It also stores the reading goals you set for each year, the message on each year’s journal cover, the series you track in it, the challenges you start, the books you pick for each month and which of them you liked more, the epitaphs you write for books you gave up on and which dashboard sections you hide. Only you can see your library, goals and journal.
+          length, and any cover, authors, publisher, page
+          count, genre, trope or tags you edit. It also stores the reading goals you set for each year, the message on each year’s journal cover, the series you track in it, the challenges you start and those you write yourself, the books you pick for each month and which of them you liked more, the epitaphs you write for books you gave up on and which dashboard sections you hide. Only you can see your library, goals and journal.
         </p>
         <p>
           When you look up a book by ISBN or search for one, the ISBN or the words you typed are sent
           to Open Library and Google Books to find its details and cover. To find a synopsis for a
           book that doesn’t have one, its ISBN or its Open Library or Google Books identifier is sent
-          to them too. Nothing about you is sent with them.
+          to them too. To find the publisher of a book that was finished, its ISBN, or its title and
+          author, are sent to them, except for your personal documents. Nothing about you is sent with them.
         </p>
       </Section>
 
@@ -75,9 +76,10 @@ export default function PrivacyPage() {
 
       <Section title='Genres, tropes and tags'>
         <p>
-          Inkwell suggests a genre, a trope, tags and a length for each book with Anthropic’s Claude
+          Inkwell suggests a genre, a trope, tags, a length and a language for each book with Anthropic’s Claude
           API. For that, a book’s title, subtitle, authors, publication year, page count and synopsis
-          are sent to Anthropic: once per book, or up to three times if a suggestion fails. Books in Inkwell’s shared catalog are sent on their own. Your
+          are sent to Anthropic: once per book, or up to three times if a suggestion fails. For books added before
+          Inkwell suggested languages, the title and subtitle are sent once more. Books in Inkwell’s shared catalog are sent on their own. Your
           personal documents from the Docs tab are only sent when you choose “Enrich with AI” for them, one
           or a selection, and then only those details, never the file itself. Nothing about you is sent: not your
           account, your lists, your dates, or the genres, tropes and tags you set yourself.

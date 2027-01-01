@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 const findFirst = vi.fn(async (_args: unknown) => null);
+const findMany = vi.fn(async (_args: unknown) => []);
 const updateMany = vi.fn(async (_args: unknown) => ({ count: 1 }));
 const deleteMany = vi.fn(async (_args: unknown) => ({ count: 1 }));
-vi.mock("@/server/db", () => ({ prisma: { book: { findFirst, updateMany, deleteMany } } }));
+vi.mock("@/server/db", () => ({ prisma: { book: { findFirst, findMany, updateMany, deleteMany } } }));
 
 const model = await import("@/server/books/book.model");
 
@@ -13,8 +14,10 @@ describe("findLibraryBookByDedupeKey", () => {
     expect(findFirst).toHaveBeenCalledWith({
       where: {
         dedupeKey: "my notes|",
-        OR: [{ ownerId: null }, { ownerId: "user-1" }],
-        userBooks: { some: { userId: "user-1" } },
+        AND: [
+          { OR: [{ ownerId: null }, { ownerId: "user-1" }] },
+          { OR: [{ userBooks: { some: { userId: "user-1" } } }, { editions: { some: { userId: "user-1" } } }] },
+        ],
       },
       orderBy: [{ ownerId: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     });
@@ -24,7 +27,7 @@ describe("findLibraryBookByDedupeKey", () => {
 describe("deletePrivateBook", () => {
   it("only deletes this owner's book, once nobody has it", async () => {
     await expect(model.deletePrivateBook("user-1", "doc-1")).resolves.toBe(true);
-    expect(deleteMany).toHaveBeenCalledWith({ where: { id: "doc-1", ownerId: "user-1", userBooks: { none: {} } } });
+    expect(deleteMany).toHaveBeenCalledWith({ where: { id: "doc-1", ownerId: "user-1", userBooks: { none: {} }, editions: { none: {} } } });
     deleteMany.mockResolvedValueOnce({ count: 0 });
     await expect(model.deletePrivateBook("user-1", "doc-1")).resolves.toBe(false);
   });
@@ -170,5 +173,32 @@ describe("fillBookIsbn", () => {
     const other = new Prisma.PrismaClientKnownRequestError("Timed out", { code: "P1008", clientVersion: "7" });
     await expect(model.fillBookIsbn("b1", { isbn13: "978" }, failing(other))).rejects.toBe(other);
     await expect(model.fillBookIsbn("b1", { isbn13: "978" }, failing(new Error("down")))).rejects.toThrow("down");
+  });
+});
+
+describe("publishers", () => {
+  const before = new Date("2026-12-01");
+
+  it("lists only shared books someone finished, not looked up lately", async () => {
+    await model.listBooksWithoutPublisher(before, 40);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        take: 40,
+        where: {
+          ownerId: null,
+          AND: [{ OR: [{ publisher: null }, { publisher: "" }] }, { OR: [{ publisherCheckedAt: null }, { publisherCheckedAt: { lt: before } }] }],
+          guessedPublisher: null,
+          userBooks: { some: { readThroughs: { some: { outcome: "FINISHED" } } } },
+        },
+      }),
+    );
+  });
+
+  it("only fills an empty one on a shared book", async () => {
+    await expect(model.savePublisherCheck("b1", { publisher: "Ace" }, before)).resolves.toBe(true);
+    expect(updateMany).toHaveBeenLastCalledWith({
+      where: { id: "b1", ownerId: null, OR: [{ publisher: null }, { publisher: "" }] },
+      data: { publisher: "Ace", publisherCheckedAt: before },
+    });
   });
 });

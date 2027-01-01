@@ -9,7 +9,7 @@ const cells = (name: string) => within(screen.getByRole("row", { name: new RegEx
 
 it("has a row for every month, those to come left empty, and says which are estimates", async () => {
   render(<TbrTracker tbr={[month(1298, 14, 9, true), month(1303, 0, 3), ...Array(10).fill(null)]} />);
-  expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Month", "Initial", "Added", "Removed", "Total"]);
+  expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Month", "Initial", "Added", "Read", "Total"]);
   expect(screen.getAllByRole("rowheader").map((header) => header.textContent).slice(0, 3)).toEqual(["January (estimated)", "February", "March"]);
   expect(screen.getAllByRole("rowheader")).toHaveLength(12);
   expect(cells("January")).toEqual(["1298", "14", "9", "1303"]);

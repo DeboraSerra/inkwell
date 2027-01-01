@@ -4,7 +4,7 @@ import type { TbrYear } from "@/types/tbr.type";
 const COLUMNS = [
   ["initial", "Initial"],
   ["added", "Added"],
-  ["removed", "Removed"],
+  ["removed", "Read"],
   ["total", "Total"],
 ] as const;
 

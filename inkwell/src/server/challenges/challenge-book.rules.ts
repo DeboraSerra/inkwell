@@ -19,7 +19,7 @@ function details(row: ChallengeBookRow) {
     ...shownTopics(readerTopics(row), catalogTopics(book)),
     length: book.lengthCategory,
     formats: row.formats,
-    authors: (row.authors.length ? row.authors : book.authors).length,
+    authors: row.authors.length ? row.authors : book.authors,
   };
 }
 

@@ -47,6 +47,8 @@ const full: BookDetails = {
   source: "AMAZON_IMPORT",
   addedAt: new Date("2025-01-02T10:00:00Z"),
   acquired: { date: new Date("2019-03-01T00:00:00Z"), precision: "MONTH" },
+  editions: [],
+  hasOwnDetails: false,
   reads: [
     { id: "r2", outcome: "FINISHED", ended: { date: new Date("2024-05-01T00:00:00Z"), precision: "DAY" } },
     { id: "r1", outcome: "DNF", started: { date: new Date("2019-01-01T00:00:00Z"), precision: "YEAR" } },
@@ -56,6 +58,8 @@ const empty: BookDetails = {
   ...bookWith("ub-2", { title: "Untitled draft", authors: [], status: "WISHLIST", formats: [], pageCount: null }),
   source: "MANUAL",
   addedAt: new Date("2026-11-28T10:00:00Z"),
+  editions: [],
+  hasOwnDetails: false,
   reads: [],
 };
 

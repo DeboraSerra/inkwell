@@ -26,63 +26,35 @@ export function ShelfFilterBar({
   topics,
   libraryTopics,
   finishedYears,
+  libraryLanguages,
   onlyMyTopics,
 }: Readonly<{
   filters: ShelfFilters;
   topics: TopicLists;
   libraryTopics: TopicNames;
   finishedYears: FinishedYear[];
+  libraryLanguages: string[];
   onlyMyTopics: boolean;
 }>) {
   const { showShelf } = useBooksContext();
-  const { shelf, formats, genres, tropes, year, search } = filters;
+  const { formats, genres, tropes, year, search } = filters;
   const [text, setText] = useState(search);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // The search this box last asked for, so its own navigation doesn't reset
   // what's being typed meanwhile.
   const requested = useRef(search);
 
-  const toggleFormat = (format: BookFormat, checked: boolean) => {
-    const next = checked
-      ? [...formats, format]
-      : formats.filter((item) => item !== format);
-    // Includes what's typed but not searched yet.
+  // Back on the first page, with what's typed but not searched yet.
+  const change = (next: Partial<ShelfFilters>) => {
     requested.current = text.trim();
-    showShelf({
-      shelf,
-      formats: next,
-      genres,
-      tropes,
-      year,
-      search: requested.current,
-      perPage: filters.perPage,
-      sort: filters.sort,
-    });
+    showShelf({ ...filters, ...next, search: requested.current, page: 1 });
   };
 
-  const changeTopics = (nextGenres: string[], nextTropes: string[]) => {
-    requested.current = text.trim();
-    showShelf({
-      shelf,
-      formats,
-      genres: nextGenres,
-      tropes: nextTropes,
-      year,
-      search: requested.current,
-      perPage: filters.perPage,
-      sort: filters.sort,
-    });
-  };
+  const toggleFormat = (format: BookFormat, checked: boolean) =>
+    change({ formats: checked ? [...formats, format] : formats.filter((item) => item !== format) });
 
-  const changeYear = (next?: FinishedYear) => {
-    requested.current = text.trim();
-    showShelf({ ...filters, year: next, search: requested.current, page: 1 });
-  };
-
-  const clearTopics = () => {
-    requested.current = text.trim();
-    showShelf({ ...filters, genres: [], tropes: [], year: undefined, search: requested.current, page: 1 });
-  };
+  const clearTopics = () =>
+    change({ genres: [], tropes: [], year: undefined, lengths: [], onlyPages: undefined, languages: [] });
 
   // A search changed from outside (a tag on a card, clearing the filters) shows in the box.
   useEffect(() => {
@@ -94,26 +66,10 @@ export function ShelfFilterBar({
 
   // A pending search runs on the shelf and filters showing when it fires, not
   // the ones it was typed on.
-  const current = useRef({
-    shelf,
-    formats,
-    genres,
-    tropes,
-    year,
-    perPage: filters.perPage,
-    sort: filters.sort,
-  });
+  const current = useRef(filters);
   useEffect(() => {
-    current.current = {
-      shelf,
-      formats,
-      genres,
-      tropes,
-      year,
-      perPage: filters.perPage,
-      sort: filters.sort,
-    };
-  }, [shelf, formats, genres, tropes, year, filters.perPage, filters.sort]);
+    current.current = filters;
+  }, [filters]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -122,7 +78,7 @@ export function ShelfFilterBar({
     const next = value.trim();
     if (next === requested.current) return;
     requested.current = next;
-    showShelf({ ...current.current, search: next });
+    showShelf({ ...current.current, search: next, page: 1 });
   };
 
   // Emptying the box in any way (its ✕, Escape, deleting the text) shows the
@@ -205,8 +161,13 @@ export function ShelfFilterBar({
             tropes={tropes}
             years={filters.status === ReadingStatus.FINISHED ? finishedYears : []}
             year={year}
-            onChange={changeTopics}
-            onYearChange={changeYear}
+            lengths={filters.lengths}
+            onlyPages={filters.onlyPages}
+            libraryLanguages={libraryLanguages}
+            languages={filters.languages}
+            onChange={(nextGenres, nextTropes) => change({ genres: nextGenres, tropes: nextTropes })}
+            onYearChange={(next) => change({ year: next })}
+            onDetailsChange={change}
             onClear={clearTopics}
           />
           <ShelfOrderControls />

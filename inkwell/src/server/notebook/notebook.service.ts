@@ -13,22 +13,22 @@ import * as notebookModel from "./notebook.model";
 import { FEWEST_COMPARED, hiddenSections, isPastYear } from "./notebook.rules";
 
 // These years' notebooks, each with the sections it doesn't have. Only past years can miss
-// any, so the others cost no query.
+// any but the matrix, so what decides the others is read only when there's one.
 export async function describeJournals(userId: string, years: number[], now = new Date()): Promise<JournalInfo[]> {
   const past = years.filter((year) => isPastYear(year, now));
-  if (past.length === 0) return years.map((year) => ({ year, hidden: [] }));
+  const ifPast = async <T>(list: () => Promise<T[]>): Promise<T[]> => (past.length > 0 ? list() : []);
   const [tbr, series, readingDays, challenges, pickYears, graveYears] = await Promise.all([
-    listTbrYears(userId, past),
-    listSeriesYears(userId),
-    listReadingDays(userId),
-    listChallengeYears(userId),
+    ifPast(() => listTbrYears(userId, past)),
+    ifPast(() => listSeriesYears(userId)),
+    ifPast(() => listReadingDays(userId)),
+    ifPast(() => listChallengeYears(userId)),
     listMonthPickYears(userId),
-    listGraveYears(userId),
+    ifPast(() => listGraveYears(userId)),
   ]);
   // A pick can stop counting, so the books are what's counted.
   const picks = new Map(
     await Promise.all(
-      past
+      years
         .filter((year) => pickYears.includes(year))
         .map(async (year) => [year, (await getMonthFavorites(userId, year)).filter(({ pick }) => pick).length] as const),
     ),
@@ -46,9 +46,9 @@ export async function describeJournals(userId: string, years: number[], now = ne
   });
 }
 
-// The reader's notebooks for the sidebar, oldest first.
+// The reader's notebooks for the sidebar, most recent first.
 export async function listJournals(userId: string, now = new Date()): Promise<JournalInfo[]> {
-  return describeJournals(userId, await getJournalYears(userId, now), now);
+  return describeJournals(userId, (await getJournalYears(userId, now)).toReversed(), now);
 }
 
 // The reader's own message on a year's cover, or null for the ready-made one.

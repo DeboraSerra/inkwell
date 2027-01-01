@@ -18,7 +18,7 @@ vi.mock("next/headers", () => ({
 vi.mock("@/server/dashboard/dashboard.controller", () => ({ loadDashboardYear: vi.fn() }));
 vi.mock("@/server/dashboard/dashboard.service", () => ({ getShownSections: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getDashboardYears: vi.fn() }));
-vi.mock("@/components/pages/dashboard/ExtensionGuide", () => ({ ExtensionGuide: () => <p>Extension guide</p> }));
+vi.mock("@/components/common/ExtensionGuide", () => ({ ExtensionGuide: () => <p>Extension guide</p> }));
 vi.mock("@/components/pages/dashboard/CurrentlyReading", () => ({
   CurrentlyReading: ({ className }: { className?: string }) => {
     if (loading.value) throw new Promise(() => undefined);

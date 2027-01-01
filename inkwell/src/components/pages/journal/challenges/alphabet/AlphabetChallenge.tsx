@@ -44,7 +44,7 @@ export const AlphabetChallenge = ({
 
   return (
     <>
-      <div className='mb-1 flex items-center justify-center gap-2'>
+      <div data-not-in-image className='mb-1 flex items-center justify-center gap-2'>
         {/* Each word picks its own look, so clicking the one shown changes nothing. */}
         <Label
           htmlFor={`${id}-look`}
@@ -70,7 +70,7 @@ export const AlphabetChallenge = ({
         </Label>
       </div>
       <AlphabetCard challenge={{ ...challenge, look }} isPast={isPast} />
-      <div className="mt-8 flex gap-2 justify-center align-center">
+      <div className="mt-2 flex gap-2 justify-center align-center">
         <BackToList year={year} slug='challenges'>
           All challenges
         </BackToList>

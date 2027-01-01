@@ -400,7 +400,7 @@ Defined by the user on 2026-12-27, with photos of their paper one: a square for 
 
 - **Build:** a whole page of squares, in rows of 8, facing the key, whatever the goal. Each finished read fills the next one, in the order they were finished.
 - **When the page is full,** a second one is added, but only once there's a read for its first square, and so on (question 15).
-- **Drawn as SVG,** so it stays sharp, with a thin outline on every triangle so an unknown one is seen to be empty.
+- **Drawn as SVG,** so it stays sharp, with a thin outline on every triangle so an unknown one is seen to be empty. (Unknown ones are grey since F13.)
 - **Tests:** none, some, exactly a full page and one more; rereads; and a full page at 320px.
 - **Done when:** the filled squares are the year's finished count.
 - **Outcome:** `mosaic/MosaicPage.tsx`, `stats.service.getMosaic` and `getFinishedCount`, `mosaic.rules.mosaicPageCount`. A page has 88 squares (8 by 11) at every width, so an address always has the same books. The section is in the deployed notebook from now on.

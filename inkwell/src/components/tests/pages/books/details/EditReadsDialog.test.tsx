@@ -16,6 +16,8 @@ const book: BookDetails = {
   ...bookWith("ub-1", { title: "Dune", status: "READING" }),
   source: "MANUAL",
   addedAt: new Date("2025-01-01T00:00:00Z"),
+  editions: [],
+  hasOwnDetails: false,
   reads: [
     { id: "open", outcome: null, started: { date: new Date("2026-11-28T00:00:00Z"), precision: "DAY" } },
     {

@@ -1,14 +1,14 @@
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { useBingoCelebration } from "@/hooks/use-bingo-celebration";
 import { linesSooner, popsSooner } from "@/lib/goal-celebration";
-import type { BingoLine, Challenge } from "@/types/challenges.type";
+import type { BingoLine, Challenge, SquarePopupContent } from "@/types/challenges.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { useRef, useState } from "react";
 import { Finale } from "../../Finale";
+import { AddFinishedBook, ChangeBook } from "../ChangeBook";
 import { SquareInfo } from "../SquareInfo";
 import { BingoCard } from "./BingoCard";
 import { BingoLines } from "./BingoLines";
-import { AddFinishedBook, ChangeBook } from "./ChangeBook";
 
 // With the free one.
 const SQUARES = 25;
@@ -19,8 +19,9 @@ const namesOf = (lines: readonly BingoLine[]) => inWords.format(lines.map(({ nam
 // A started bingo (11g5). Clicking a square says its book,
 // which can be changed once, or suggests some, or takes a finished one. Each time
 // the page opens, its lines draw themselves and end in confetti, and a full card is stamped
-// again and ends in fireworks, and so does what a book added there just finished. Chosen by the user.
-export const PlayedBingo = ({ challenge: { id, shape, squares }, isPast, className }: Readonly<{ challenge: Challenge; isPast?: boolean; className: string }>) => {
+// again and ends in fireworks, and so does what a book added there just finished. Chosen by the user. `info` is what a
+// custom challenge's popup says instead (F26).
+export const PlayedBingo = ({ challenge: { id, shape, squares }, isPast, className, info }: Readonly<{ challenge: Challenge; isPast?: boolean; className: string; info?: SquarePopupContent }>) => {
   // One popup for all the squares.
   const [popup] = useState(() => PopoverPrimitive.createHandle<unknown>());
   const card = useRef<HTMLDivElement>(null);
@@ -42,7 +43,8 @@ export const PlayedBingo = ({ challenge: { id, shape, squares }, isPast, classNa
           const square = squares.find(({ place }) => place === payload);
           return (
             <PopoverContent className='max-h-(--available-height) w-64 overflow-y-auto'>
-              {square && (
+              {square && info?.(square, () => popup.close())}
+              {square && !info && (
                 <SquareInfo
                   challengeId={id}
                   square={{ ...square, asks: `“${square.asks}”` }}
@@ -52,7 +54,7 @@ export const PlayedBingo = ({ challenge: { id, shape, squares }, isPast, classNa
                   finished={!square.isChanged && <AddFinishedBook challengeId={id} place={square.place} onDone={() => popup.close()} />}
                 />
               )}
-              {square?.read && !square.isChanged && !isPast && <ChangeBook key={square.place} challengeId={id} place={square.place} onDone={() => popup.close()} />}
+              {square?.read && !info && !square.isChanged && !isPast && <ChangeBook key={square.place} challengeId={id} place={square.place} onDone={() => popup.close()} />}
             </PopoverContent>
           );
         }}

@@ -15,6 +15,7 @@ const poor: CatalogDetails = {
   pageCount: null,
   publishedYear: null,
   publisher: null,
+  language: null,
   openLibraryId: "OL62430938M",
   googleBooksId: null,
 };

@@ -58,6 +58,10 @@ export type BookDetails = ShelfBook & {
   source: UserBookSource;
   addedAt: Date;
   acquired?: PartialDate;
+  // The main one first; always at least one.
+  editions: BookEditionDetails[];
+  // The reader edited its cover, authors, publisher or pages.
+  hasOwnDetails: boolean;
   reads: BookDetailsRead[];
 };
 
@@ -73,6 +77,54 @@ export type LibraryCopy = { status: ReadingStatus; formats: BookFormat[]; acquir
 // One of the reader's own documents that a found book can replace (8.3b).
 // `id` is its library entry, and `copy` is what the reader has once replaced.
 export type ReplaceableDocument = { id: string; title: string; authors: string[]; copy: LibraryCopy };
+
+// What a provider or the catalog says of a book, before the reader's own details.
+export type FoundDetails = {
+  title: string;
+  subtitle?: string;
+  authors: string[];
+  coverUrl?: string;
+  pageCount?: number;
+  publishedYear?: number;
+  publisher?: string;
+  language?: string;
+};
+
+// What tells two editions of a book apart (F8).
+export type EditionDetails = { isbn13?: string | null; publisher?: string | null; language?: string | null };
+
+// One edition of a book in the library, for its page (F8).
+export type BookEditionDetails = FoundDetails & {
+  bookId: string;
+  // The one shown everywhere, with the reader's own details.
+  main: boolean;
+  isbn13?: string;
+  formats: BookFormat[];
+};
+
+// One side of a replacement, as text; empty when unknown.
+export type EditionSide = Record<
+  "title" | "subtitle" | "authors" | "coverUrl" | "pageCount" | "publishedYear" | "publisher" | "language" | "isbn13",
+  string
+>;
+
+// What a found edition is, and what replacing the book with it would change (F8).
+export type EditionPreview = {
+  now: EditionSide;
+  next: EditionSide;
+  // `next` with the reader's own cover, authors, publisher and pages kept.
+  nextWithEdits: EditionSide;
+  hasEdits: boolean;
+  // What the reader has after it.
+  status: ReadingStatus;
+  formats: BookFormat[];
+  reads: number;
+  // Set when the edition is already in the library: the two become one. `repeated` reads
+  // ended on the same day in both.
+  merges?: { status: ReadingStatus; repeated: number };
+  // It's one of this book's other editions already, so it can't be added.
+  alreadyEdition: boolean;
+};
 
 export type IsbnPreview = {
   // Missing for a search result with no ISBN, which is added by `ref` instead.
@@ -123,7 +175,6 @@ export type BookFormBook = {
   coverUrl?: string | null;
   pageCount?: number | null;
   isbn13?: string;
-  // Shown locked, never sent: the catalog's alone (8.2c).
   publisher?: string;
   formats?: string[];
   status?: ReadingStatus;
@@ -182,6 +233,12 @@ export type DescribedBook = CatalogBookIds & {
 
 export type EnrichableBook = DescribedBook & { aiEnrichedAt: Date | null };
 
+// What a book's publisher can be known by, besides the reader's own.
+export type CatalogPublisher = { publisher: string | null; guessedPublisher: string | null; authors: string[] };
+
+// A finished book to find the publisher of.
+export type UnpublishedBook = { id: string; title: string; authors: string[]; dedupeKey: string; isbn13: string | null; language: string | null };
+
 export type CatalogDetails = {
   ownerId: string | null;
   title: string;
@@ -191,6 +248,7 @@ export type CatalogDetails = {
   pageCount: number | null;
   publishedYear: number | null;
   publisher: string | null;
+  language: string | null;
   openLibraryId: string | null;
   googleBooksId: string | null;
 };
@@ -205,6 +263,7 @@ export type CatalogBlanks = {
   pageCount?: number;
   publishedYear?: number;
   publisher?: string;
+  language?: string;
   openLibraryId?: string;
   googleBooksId?: string;
 };

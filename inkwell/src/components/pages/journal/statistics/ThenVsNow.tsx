@@ -202,7 +202,7 @@ export const ThenVsNow = ({
           isTight={isTight}
         />
       </ul>
-      <div className={cn("shrink-0 pt-1.5", isTight && "pt-0.5")}>
+      <div className={cn("shrink-0 pt-[calc(0.375rem+var(--page-extra)/16)]", isTight && "pt-[calc(0.125rem+var(--page-extra)/16)]")}>
         <div className={cn("mb-5", isTight && "mb-1")}>
           <Difference
             compared={books}

@@ -32,11 +32,17 @@ describe("the mosaic's colors", () => {
     const colors = colorsOf(detail);
     expect(colors.map(({ place }) => place)).toEqual(bands.map(({ band }) => band + 1));
     for (const [index, { color }] of colors.entries()) {
-      // One too near the paper would look unknown.
+      // One too near the paper would look like a square with no book.
       expect(distance(color, PAPER), `${detail} ${index + 1} and the paper`).toBeGreaterThan(0.08);
       for (const other of colors.slice(index + 1)) {
         expect(distance(color, other.color), `${detail} ${index + 1} and ${other.place}`).toBeGreaterThan(0.05);
       }
     }
+  });
+
+  it("has one of its own for what isn't known, unlike all of them", () => {
+    const [, unknown] = /--mosaic-unknown: (#[\da-f]{6});/.exec(css) ?? [];
+    const others = ["month", "days", "pages", "genre"].flatMap(colorsOf).map(({ color }) => color);
+    for (const color of [PAPER, ...others]) expect(distance(unknown, color), color).toBeGreaterThan(0.1);
   });
 });

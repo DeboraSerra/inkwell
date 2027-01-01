@@ -1,10 +1,13 @@
 import "server-only";
 import * as bookModel from "@/server/books/book.model";
+import { dedupeKey, mainTitle, normalizeTitle } from "@/server/books/dedupe";
+import { isAuthorsName, isLikelyReprint } from "@/server/books/publisher.rules";
 import { cleanIsbn, toIsbn13 } from "@/server/books/isbn";
 import { ValidationError } from "@/server/errors";
 import { googleBooks } from "./google-books.provider";
 import { ProviderError } from "./http";
 import { openLibrary } from "./open-library.provider";
+import type { UnpublishedBook } from "@/types/books.type";
 import type { BookMetadata, IsbnLookup, MetadataProvider, MetadataSourceName } from "@/types/metadata.type";
 
 const SEARCH_LIMIT = 10;
@@ -140,4 +143,33 @@ export async function findDescriptionByIsbn(isbn13: string): Promise<string | un
     if (description) return description;
   }
   return undefined;
+}
+
+// The publisher of the edition with this ISBN, from the first provider that says.
+export async function findPublisherByIsbn(isbn13: string, authors: readonly string[]): Promise<string | undefined> {
+  for (const provider of PROVIDERS) {
+    const metadata = await tryProvider(() => provider.lookupIsbn(isbn13), null);
+    if (metadata?.publisher && !isAuthorsName(metadata.publisher, authors)) return metadata.publisher;
+  }
+  return undefined;
+}
+
+// The publisher of an edition with exactly this title and authors, not in another language.
+// A title alone isn't enough: many books share one. A reprint's only when there's no other, and never
+// the author's own name.
+export async function findPublisherByTitle({ title, authors, dedupeKey: key, language }: Omit<UnpublishedBook, "id" | "isbn13">): Promise<string | undefined> {
+  if (authors.length === 0 || !normalizeTitle(title)) return undefined;
+  let reprint: string | undefined;
+  const query = `${mainTitle(title)} ${authors[0]}`.slice(0, MAX_QUERY_LENGTH);
+  for (const provider of PROVIDERS) {
+    const results = await tryProvider(() => provider.search(query, SEARCH_LIMIT), []);
+    const matches = results.filter(
+      (result) => dedupeKey(result.title, result.authors) === key && (!language || !result.language || result.language === language),
+    );
+    const publishers = matches.flatMap(({ publisher }) => (publisher && !isAuthorsName(publisher, authors) ? publisher : []));
+    const publisher = publishers.find((name) => !isLikelyReprint(name));
+    if (publisher) return publisher;
+    reprint ??= publishers.at(0);
+  }
+  return reprint;
 }

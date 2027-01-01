@@ -1,33 +1,38 @@
 import "server-only";
-import { type BookFormat, DatePrecision, ReadingStatus, ReadOutcome, UserBookSource } from "@/generated/prisma/enums";
-import { fillMissingDescription, fillMissingDetails, fillMissingIsbn, findExistingBook, findOrCreateManualBook, findOrCreateMetadataBook, findTopicIds } from "@/server/books/book.service";
-import { authorSearchText, dedupeKey, normalizeAuthor, normalizeAuthorName, normalizeTagText, normalizeTitle, tagSearchText } from "@/server/books/dedupe";
+import { type BookFormat, type DatePrecision, ReadingStatus, ReadOutcome, UserBookSource } from "@/generated/prisma/enums";
+import { fillMissingDescription, fillMissingDetails, fillMissingIsbn, findExistingBook, findOrCreateManualBook, findOrCreateMetadataBook } from "@/server/books/book.service";
+import { authorSearchText, dedupeKey, normalizeAuthor, normalizeAuthorName, normalizeTagText, normalizeTitle } from "@/server/books/dedupe";
 import { transaction } from "@/server/db";
-import { deletePrivateBook } from "@/server/books/book.model";
+import { withBlanksFilled } from "@/server/books/catalog-blanks.rules";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { findPendingBookIds } from "@/server/enrichment/enrichment.model";
 import { enrichBook } from "@/server/enrichment/enrichment.service";
 import { lookupById, lookupIsbn, searchBooks } from "@/server/metadata/metadata.service";
 import { consumeRateLimit } from "@/server/rate-limit/rate-limit.service";
-import { moveSeriesBook } from "@/server/series/tracked-series.model";
 import { recordTbrChanges } from "@/server/tbr/tbr.service";
+import { firstPublisher, shownPublisher } from "@/server/books/publisher.rules";
 import type { BookChange } from "@/types/tbr.type";
 import * as libraryModel from "./library.model";
 import * as readModel from "./read-through.model";
+import { readerTopicFields } from "./reader-topics.service";
 import { canTransition, changeFormats, initialState, notStartedStatusFor, readChangeFor } from "./status.rules";
 import { toDateValues, toEditedReadFields, toReadFields } from "./partial-date.rules";
-import type { BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, ReplaceableDocument, SearchResult, ShelfBook, ShelfRead, LibraryCopy } from "@/types/books.type";
+import type { CatalogPublisher, BookDetails, EnrichableBook, IsbnPreview, IsbnPreviewResult, ProviderRef, ReplaceableDocument, SearchResult, ShelfBook, ShelfRead, LibraryCopy } from "@/types/books.type";
 import { matchDocuments, titleSpellings } from "./document-match.rules";
-import { catalogTopics, readerTopics, shownTopics, topicEdits, topicsInUse } from "./book-topics.rules";
+import { catalogTopics, readerTopics, shownTopics, topicsInUse } from "./book-topics.rules";
+import { acquiredFields, acquiredOf, isEarlierAcquired } from "./acquired.rules";
 import { sortByAcquired } from "./acquired-order.rules";
 import { finishedYears } from "./finished-years.rules";
 import { heartedFirst } from "./hearted-order.rules";
+import { languagesInUse } from "./language-filter.rules";
 import { sortByLength } from "./length-order.rules";
+import { mergedState } from "./merge.rules";
 import { sortByLastFinished, sortReads, sortReadsByTime } from "./read-order.rules";
+import { addEditionFormats, listEditions, replaceBook, syncEditions } from "./editions.service";
 import { parsePageSize } from "./shelf-filters";
 import type { ManualBookDetails } from "@/types/books.type";
 import type { PartialDate, ReadDates } from "@/types/dates.type";
-import type { ActedOn, AddBookInput, LibraryCatalogRow, JustAddedBook, ReadEdit, TopicChoice, TopicRows, BookEdit, FoundLookup, LookupChoices, OwnDocument, PastRead, ReadChange, ReadingState, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookEntry, UserBookFilters } from "@/types/library.type";
+import type { ActedOn, AddBookInput, EntryToReplace, LibraryCatalogRow, JustAddedBook, ReadEdit, BookEdit, FoundLookup, LookupChoices, OwnDocument, PastRead, ReadChange, ReadingState, ReaderDetails, ShownDetails, SkippedBook, StoredRead, UserBookFilters } from "@/types/library.type";
 import type { BookMetadata } from "@/types/metadata.type";
 import type { Tx } from "@/types/server.type";
 import type { PageSize, ShelfSort } from "@/types/shelf.type";
@@ -56,7 +61,8 @@ async function findToChange(userId: string, userBookId: string, tx: Tx) {
 }
 
 // Saves a book's list and formats, and what that does to the TBR.
-async function saveState(userId: string, before: ReadingState & { id: string }, after: ReadingState, tx: Tx) {
+async function saveState(userId: string, before: ReadingState & { id: string; bookId: string }, after: ReadingState, tx: Tx) {
+  if (!sameList(before.formats, after.formats)) await syncEditions(userId, before, after.formats, tx);
   const updated = await libraryModel.updateUserBookState(userId, before.id, after, tx);
   await recordTbrChanges(userId, [{ userBookId: before.id, before, after }], tx);
   return updated;
@@ -119,7 +125,7 @@ async function applyReadChanges(
 // Only real differences from what the reader was shown are kept as theirs, so
 // later catalog fixes still reach the book. Empty means the catalog's.
 function readerDetails(
-  edit: { authors?: string[]; pageCount?: number; coverUrl?: string },
+  edit: { authors?: string[]; pageCount?: number; coverUrl?: string; publisher?: string },
   shown: ShownDetails,
 ): ReaderDetails {
   const authors = edit.authors && !sameList(edit.authors, shown.authors) ? edit.authors : [];
@@ -128,28 +134,17 @@ function readerDetails(
     authorSearch: authorSearchText(authors),
     pageCount: edit.pageCount === undefined || edit.pageCount === shown.pageCount ? null : edit.pageCount,
     coverUrl: edit.coverUrl === undefined || edit.coverUrl === shown.coverUrl ? null : edit.coverUrl,
+    publisher: edit.publisher === undefined || edit.publisher === shown.publisher ? null : edit.publisher,
   };
 }
 
 // What a looked-up book's preview showed: the catalog's details, with its
 // blanks filled from the provider's record (see previewLookup).
-const shownDetails = (book: ShownDetails, metadata?: BookMetadata): ShownDetails => ({
+const shownDetails = (book: ShownDetails & CatalogPublisher, metadata?: BookMetadata): ShownDetails => ({
   authors: book.authors.length ? book.authors : (metadata?.authors ?? []),
   pageCount: book.pageCount ?? metadata?.pageCount ?? null,
   coverUrl: book.coverUrl || metadata?.coverUrl || null,
-});
-
-// The earliest known date is when the book became the reader's, so a later
-// date (another format bought since) never replaces an earlier one.
-const isEarlierAcquired = (current: Date | null, candidate?: PartialDate) =>
-  candidate !== undefined && (current === null || candidate.date.getTime() < current.getTime());
-
-const acquiredOf = (book: { acquiredAt: Date | null; acquiredAtPrecision: DatePrecision }): PartialDate | undefined =>
-  book.acquiredAt ? { date: book.acquiredAt, precision: book.acquiredAtPrecision } : undefined;
-
-const acquiredFields = (acquired?: PartialDate) => ({
-  acquiredAt: acquired?.date ?? null,
-  acquiredAtPrecision: acquired?.precision ?? DatePrecision.DAY,
+  publisher: firstPublisher([book.publisher, metadata?.publisher, book.guessedPublisher], book.authors.length ? book.authors : (metadata?.authors ?? [])),
 });
 
 // Adding a book already in the library only ever adds formats, and an
@@ -170,6 +165,7 @@ function addFormats(
     if (isEarlierAcquired(current.acquiredAt, acquired)) {
       current = await libraryModel.updateAcquired(userId, current.id, acquiredFields(acquired), tx);
     }
+    await addEditionFormats(userId, current.id, bookId, formats, tx);
     const next = changeFormats(current, [...current.formats, ...formats]);
     if (next.formats.length === current.formats.length) return current;
     return saveState(userId, current, next, tx);
@@ -206,39 +202,20 @@ export async function addBookToLibrary(userId: string, input: AddBookInput, oute
   return { userBook: await addFormats(userId, bookId, formats, outerTx, acquired), created: false };
 }
 
-// Reads, or days read whose read is gone, which deleting a document would lose.
-const hasHistory = ({ _count }: OwnDocument) => _count.readThroughs + _count.sessions > 0;
-
-// Swaps one of the reader's own documents for the public book they found
-// (8.3b). The library entry moves to that book, so its list, reads, dates and
-// the reader's own edits stay. When the reader has the public book too, its
-// entry stays instead and takes the document's formats and earlier acquired
-// date; a document with reads of its own is then left alone, so none are lost.
-// The private book goes once nothing uses it. Returns whether it was replaced.
+// Swaps one of the reader's own documents for the public book they found (8.3b).
 async function replaceDocument(userId: string, documentId: string, bookId: string, tx: Tx) {
-  await libraryModel.lockUserBook(userId, { id: documentId }, tx);
   const document = await libraryModel.findOwnDocument(userId, documentId, tx);
   if (!document) throw new NotFoundError("That document is no longer in your library. Look the book up again.");
-  const existing = await libraryModel.findUserBookByBookId(userId, bookId, tx);
-  if (existing) {
-    if (hasHistory(document)) return false;
-    // Its squares in the series tracker go to the book that stays.
-    await moveSeriesBook(userId, document.id, existing.id, tx);
-    await libraryModel.deleteUserBook(userId, document.id, tx);
-    await recordTbrChanges(userId, [{ userBookId: document.id, before: document, after: null }], tx);
-    await addFormats(userId, bookId, document.formats, tx, acquiredOf(document));
-  } else {
-    await libraryModel.changeUserBookBook(userId, document.id, bookId, tx);
-  }
-  await deletePrivateBook(userId, document.bookId, tx);
+  await replaceBook(userId, document.id, bookId, tx);
   return true;
 }
 
 // Adds a typed-in book, reusing the catalog entry if the book is already known.
-// Dates are only the ones the user gave, so a read can have none.
+// Dates are only the ones the user gave, so a read can have none. A publisher typed is only
+// theirs, as the user decided (F27).
 export function addManualBook(
   userId: string,
-  details: ManualBookDetails,
+  { publisher, ...details }: ManualBookDetails & { publisher?: string },
   formats: BookFormat[],
   status?: ReadingStatus,
   dates?: ReadDates,
@@ -250,7 +227,18 @@ export function addManualBook(
     const book = await findOrCreateManualBook(details, tx);
     const added = await addBookToLibrary(
       userId,
-      { bookId: book.id, formats, source: UserBookSource.MANUAL, status, at: null, dates, audioMinutes, pastReads, acquired },
+      {
+        bookId: book.id,
+        formats,
+        source: UserBookSource.MANUAL,
+        status,
+        at: null,
+        dates,
+        audioMinutes,
+        pastReads,
+        acquired,
+        details: publisher ? readerDetails({ publisher }, shownDetails(book)) : undefined,
+      },
       tx,
     );
     return { ...added, book };
@@ -265,29 +253,20 @@ const libraryCopy = (book: Pick<OwnDocument, "status" | "formats" | "acquiredAt"
 
 // What the reader has once the document is replaced, as replaceDocument
 // leaves it: `existing` is their entry for the public book, if any.
-function copyAfterReplacing(document: OwnDocument, existing: UserBookEntry | null): LibraryCopy {
+function copyAfterReplacing(document: OwnDocument, existing: EntryToReplace | null): LibraryCopy {
   if (!existing) return libraryCopy(document);
   const acquired = isEarlierAcquired(existing.acquiredAt, acquiredOf(document)) ? document : existing;
   return libraryCopy({
-    ...changeFormats(existing, [...existing.formats, ...document.formats]),
+    ...mergedState(existing, document),
     acquiredAt: acquired.acquiredAt,
     acquiredAtPrecision: acquired.acquiredAtPrecision,
   });
 }
 
 // The reader's own documents this found book can replace (8.3b).
-async function findReplaceable(
-  userId: string,
-  found: { title: string; subtitle?: string; authors: string[] },
-  existing: UserBookEntry | null,
-) {
+async function findReplaceable(userId: string, found: { title: string; subtitle?: string; authors: string[] }) {
   if (!normalizeTitle(found.title)) return { close: [] };
-  const documents = await libraryModel.findOwnDocuments(userId, titleSpellings(found.title));
-  // One with reads of its own isn't merged into an entry the reader has.
-  return matchDocuments(
-    found,
-    existing ? documents.filter((document) => !hasHistory(document)) : documents,
-  );
+  return matchDocuments(found, await libraryModel.findOwnDocuments(userId, titleSpellings(found.title)));
 }
 
 // What adding this book would add. A provider's book that matches a catalog
@@ -299,24 +278,13 @@ async function previewLookup(userId: string, lookup: FoundLookup): Promise<IsbnP
   const metadata = lookup.found === "provider" ? lookup.metadata : null;
   const match = lookup.found === "catalog" ? lookup.book : await findExistingBook(lookup.metadata);
   const catalog = match && !match.ownerId ? match : null;
-  const userBook = catalog ? await libraryModel.findUserBookByBookId(userId, catalog.id) : null;
+  const entry = catalog && (await libraryModel.findUserBookByBookId(userId, catalog.id));
+  const userBook = entry && (await libraryModel.findEntryToReplace(userId, entry.id));
 
-  // A catalog book's blanks show what the provider's record would fill them
-  // with, as adding does (fillMissingDetails).
-  const details = catalog
-    ? {
-        title: catalog.title,
-        subtitle: catalog.subtitle || metadata?.subtitle,
-        authors: catalog.authors.length ? catalog.authors : (metadata?.authors ?? []),
-        coverUrl: catalog.coverUrl || metadata?.coverUrl,
-        pageCount: catalog.pageCount ?? metadata?.pageCount,
-        publishedYear: catalog.publishedYear ?? metadata?.publishedYear,
-        publisher: catalog.publisher || metadata?.publisher,
-      }
-    : // A catalog lookup always has a shared book, so only a provider's gets here.
-      (metadata as BookMetadata);
+  // A catalog lookup always has a shared book, so only a provider's has none.
+  const details = catalog ? withBlanksFilled(catalog, metadata) : (metadata as BookMetadata);
 
-  const { perfect, close } = await findReplaceable(userId, details, userBook);
+  const { perfect, close } = await findReplaceable(userId, details);
   const replaceable = (document: OwnDocument): ReplaceableDocument => ({
     id: document.id,
     title: document.book.title,
@@ -334,7 +302,7 @@ async function previewLookup(userId: string, lookup: FoundLookup): Promise<IsbnP
     coverUrl: mine?.coverUrl ?? details.coverUrl,
     pageCount: mine?.pageCount ?? details.pageCount,
     publishedYear: details.publishedYear,
-    publisher: details.publisher,
+    publisher: mine?.publisher ?? firstPublisher([details.publisher, catalog?.guessedPublisher], details.authors) ?? undefined,
     from: catalog ? "CATALOG" : (metadata?.source ?? "CATALOG"),
     inLibrary: replaces?.copy ?? (userBook ? libraryCopy(userBook) : undefined),
     replaces,
@@ -371,8 +339,10 @@ export async function searchForLibrary(userId: string, query: string): Promise<S
   const isbns = results.flatMap((result) => result.isbn13 ?? []);
   const owned = await libraryModel.findUserBooksMatching(userId, { isbn13s: isbns, dedupeKeys: keys });
 
+  const books = owned.flatMap(({ status, book, editions }) => [book, ...editions.map((edition) => edition.book)].map((held) => ({ status, book: held })));
+
   return results.map((result, index) => {
-    const matches = owned.filter(
+    const matches = books.filter(
       ({ book }) => (result.isbn13 && book.isbn13 === result.isbn13) || book.dedupeKey === keys[index],
     );
     // The published book first, when the reader has it and a document of it.
@@ -539,6 +509,9 @@ const toUserBookFilter = (filters: UserBookFilters) => {
     genres: filters.genres?.length ? filters.genres : undefined,
     tropes: filters.tropes?.length ? filters.tropes : undefined,
     finishedIn: filters.year,
+    lengths: filters.lengths?.length ? filters.lengths : undefined,
+    onlyPages: filters.onlyPages || undefined,
+    languages: filters.languages?.length ? filters.languages : undefined,
   };
 };
 
@@ -565,26 +538,6 @@ const latestReadValues = (read?: {
       }
     : {};
 
-// A reader's genre, trope and tags, stored only where they differ from what the
-// catalog shows (topicEdits). Names are checked against the curated lists.
-async function readerTopicFields(topics: TopicChoice, book: TopicRows, tx: Tx) {
-  const catalog = shownTopics(
-    { genre: null, genreEdited: false, trope: null, tropeEdited: false, tags: [], tagsEdited: false },
-    catalogTopics(book),
-  );
-  const edits = topicEdits(topics, catalog);
-  const { genreId, tropeId } = await findTopicIds({ genre: edits.genre.name, trope: edits.trope.name }, tx);
-  return {
-    genreId,
-    genreEdited: edits.genre.edited,
-    tropeId,
-    tropeEdited: edits.trope.edited,
-    tags: edits.tags.tags,
-    tagsEdited: edits.tags.edited,
-    tagSearch: tagSearchText(edits.tags.tags),
-  };
-}
-
 // Only the dates that are known, each with how much of it is known.
 const toShelfRead = (read?: StoredRead): ShelfRead | null =>
   read
@@ -606,7 +559,7 @@ async function findInOrder(userId: string, ids: string[]) {
 // empties the page being viewed. Only the allowed page sizes are used.
 export async function listShelfPage(
   userId: string,
-  filters: Pick<UserBookFilters, "status" | "owned" | "formats" | "genres" | "tropes" | "year" | "search" | "sort">,
+  filters: Pick<UserBookFilters, "status" | "owned" | "formats" | "genres" | "tropes" | "year" | "lengths" | "onlyPages" | "languages" | "search" | "sort">,
   requestedPage = 1,
   requestedSize: number = DEFAULT_SHELF_PAGE_SIZE,
 ) {
@@ -677,11 +630,13 @@ export async function getBookDetails(userId: string, userBookId: string): Promis
     ...toShelfBook(row, await pendingEnrichmentIds([row])),
     description: book.description ?? undefined,
     publishedYear: book.publishedYear ?? undefined,
-    publisher: book.publisher ?? undefined,
+    publisher: shownPublisher(row.publisher, book) ?? undefined,
     lengthCategory: book.lengthCategory ?? undefined,
     source: row.source,
     addedAt: row.addedAt,
     acquired: row.acquiredAt ? { date: row.acquiredAt, precision: row.acquiredAtPrecision } : undefined,
+    editions: await listEditions(userId, row),
+    hasOwnDetails: row.authors.length > 0 || row.pageCount !== null || row.coverUrl !== null || row.publisher !== null,
     reads: sortReadsByTime(row.readThroughs).map((read) => ({ id: read.id, outcome: read.outcome, ...toShelfRead(read) })),
   };
 }
@@ -840,6 +795,7 @@ export function editUserBook(userId: string, userBookId: string, edit: BookEdit)
     const owned = changeFormats(current, edit.formats);
     const status = edit.status ?? notStartedStatusFor(owned.formats);
     const change = readChangeFor(owned, status);
+    await syncEditions(userId, current, owned.formats, tx);
     const actedOn = await applyReadChanges(userId, [{ userBookId, change }], null, tx);
     // Only real differences are kept, so later catalog fixes still reach this book.
     const updated = await libraryModel.updateEditedUserBook(
@@ -848,7 +804,7 @@ export function editUserBook(userId: string, userBookId: string, edit: BookEdit)
       {
         status,
         formats: owned.formats,
-        ...readerDetails(edit, current.book),
+        ...readerDetails(edit, shownDetails(current.book)),
         audioMinutes: edit.audioMinutes ?? null,
         ...acquiredFields(edit.acquired),
         ...(edit.topics ? await readerTopicFields(edit.topics, current.book, tx) : {}),
@@ -895,6 +851,11 @@ export function removeUserBooks(userId: string, userBookIds: string[]) {
 // shelf filter. The same on every shelf.
 export async function listLibraryTopics(userId: string) {
   return topicsInUse(await libraryModel.listLibraryTopics(userId));
+}
+
+// The languages the shelves can be filtered by.
+export async function listLibraryLanguages(userId: string) {
+  return languagesInUse(await libraryModel.listLanguages(userId));
 }
 
 // The years the Finished shelf can be filtered by, newest first.

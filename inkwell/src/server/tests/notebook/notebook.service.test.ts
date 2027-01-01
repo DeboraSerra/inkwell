@@ -46,10 +46,10 @@ describe("notebook.service", () => {
       vi.mocked(listGraveYears).mockResolvedValue([]);
     });
 
-    it("leaves out of a past year what it never used, and nothing of this one", async () => {
+    it("leaves out of a past year what it never used, and only the matrix of this one", async () => {
       await expect(listJournals("user-1", now)).resolves.toEqual([
+        { year: 2026, hidden: ["matrix"] },
         { year: 2024, hidden: ["tbr", "series", "reading-tracker", "challenges", "matrix", "graveyard"] },
-        { year: 2026, hidden: [] },
       ]);
       expect(getMonthFavorites).not.toHaveBeenCalled();
       expect(listTbrYears).toHaveBeenCalledWith("user-1", [2024]);
@@ -64,20 +64,20 @@ describe("notebook.service", () => {
       vi.mocked(listMonthPickYears).mockResolvedValue([2024]);
       vi.mocked(getMonthFavorites).mockResolvedValue(picks(2));
       vi.mocked(listGraveYears).mockResolvedValue([2024]);
-      expect((await listJournals("user-1", now))[0].hidden).toEqual([]);
+      expect((await listJournals("user-1", now)).at(-1)).toEqual({ year: 2024, hidden: [] });
     });
 
-    it("has a matrix only with two books of the month that still count", async () => {
-      vi.mocked(listMonthPickYears).mockResolvedValue([2024]);
+    it.each([2024, 2026])("has a matrix in %i only with two books of the month that still count", async (year) => {
+      vi.mocked(listMonthPickYears).mockResolvedValue([year]);
       vi.mocked(getMonthFavorites).mockResolvedValueOnce(picks(1)).mockResolvedValueOnce(picks(2));
-      const hidden = async () => (await describeJournals("user-1", [2024], now))[0].hidden;
+      const hidden = async () => (await describeJournals("user-1", [year], now))[0].hidden;
       expect(await hidden()).toContain("matrix");
       expect(await hidden()).not.toContain("matrix");
     });
 
-    it("asks the database nothing for years that aren't over", async () => {
-      await expect(describeJournals("user-1", [2026], now)).resolves.toEqual([{ year: 2026, hidden: [] }]);
-      expect(listTbrYears).not.toHaveBeenCalled();
+    it("reads only the books of the month for years that aren't over", async () => {
+      await expect(describeJournals("user-1", [2026], now)).resolves.toEqual([{ year: 2026, hidden: ["matrix"] }]);
+      for (const read of [listTbrYears, listSeriesYears, listChallengeYears, listReadingDays, listGraveYears]) expect(read).not.toHaveBeenCalled();
     });
   });
 

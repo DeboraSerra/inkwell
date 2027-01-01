@@ -44,8 +44,8 @@ import {
 } from "./BookPreview";
 import { CloseMatchDialog } from "./CloseMatchDialog";
 import { FormatsField } from "./FormatsField";
-import { IsbnLookupField } from "./IsbnLookupField";
-import { TitleSearchField } from "./TitleSearchField";
+import { IsbnLookupField } from "@/components/common/FormFields/IsbnLookupField";
+import { TitleSearchField } from "@/components/common/FormFields/TitleSearchField";
 import { TopicsField } from "./TopicsField";
 
 const REQUIRED_FIELDS = [
@@ -69,6 +69,7 @@ const bookFormValues = (book?: BookFormBook): ManualBookValues | undefined =>
     authors: book.authors.join("; "),
     coverUrl: book.coverUrl ?? "",
     pageCount: book.pageCount?.toString() ?? "",
+    publisher: book.publisher ?? "",
     isbn: book.isbn13 ? formatIsbn(book.isbn13) : "",
     formats: book.formats ?? [],
     status: formStatus(book.status),
@@ -85,7 +86,7 @@ const searchAdd = actionSubmit(addSearchBook);
 // editing a shelf book.
 // - `book` fills every field. `defaultIsbn` fills the ISBN of a blank form.
 // - `canEdit` false locks the catalog's title, subtitle and ISBN (disabled
-//   fields aren't sent); the reader's own authors, pages and cover stay
+//   fields aren't sent); the reader's own authors, pages, publisher and cover stay
 //   editable, and only then are title and authors required.
 // - `submit` saves it. It's called from the submit handler rather than as a
 //   form action, which React would reset, losing what was typed on an error.
@@ -406,16 +407,6 @@ export default function AddBookForm({
             </div>
           }
         />
-        {formBook?.publisher && (
-          // The catalog's alone: shown for a found book, locked, never sent.
-          <TextField
-            name='publisher'
-            id={`${uid}-publisher`}
-            label='Publisher'
-            defaultValue={formBook.publisher}
-            disabled
-          />
-        )}
         <TextField
           name='authors'
           id={`${uid}-authors`}
@@ -432,6 +423,13 @@ export default function AddBookForm({
           label='Pages'
           inputMode='numeric'
           defaultValue={values?.pageCount}
+          disabled={lockReader}
+        />
+        <TextField
+          name='publisher'
+          id={`${uid}-publisher`}
+          label='Publisher'
+          defaultValue={values?.publisher}
           disabled={lockReader}
         />
 
@@ -468,8 +466,8 @@ export default function AddBookForm({
         ) : (
           !formCanEdit && (
             <FieldDescription>
-              Authors, cover, pages, genre, trope and tags only change for you.
-              Leave authors, cover or pages empty to go back to the original.
+              Authors, cover, pages, publisher, genre, trope and tags only change for you.
+              Leave authors, cover, pages or publisher empty to go back to the original.
             </FieldDescription>
           )
         )}

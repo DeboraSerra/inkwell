@@ -19,7 +19,8 @@ beforeEach(() => {
 it("picks for the signed-in reader, and says why when it can't", async () => {
   expect(await pickMonthBook(2026, 3, READ)).toEqual({});
   expect(service.pickMonthBook).toHaveBeenCalledWith("user-1", 2026, { year: 2026, month: 3, readId: READ });
-  expect(revalidatePath).toHaveBeenCalledTimes(1);
+  // The sidebar has the matrix or not.
+  expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/", "layout");
   vi.mocked(service.pickMonthBook).mockRejectedValueOnce(new ValidationError("No.")).mockRejectedValueOnce(new Error("bug"));
   expect(await pickMonthBook(2026, 3, READ)).toEqual({ error: "No." });
   await expect(pickMonthBook(2026, 3, READ)).rejects.toThrow("bug");

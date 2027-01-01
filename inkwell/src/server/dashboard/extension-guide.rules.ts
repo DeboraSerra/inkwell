@@ -1,5 +1,5 @@
-// The dashboard's extension guide shows until the reader hides it, and a link
-// in settings brings it back. Remembered in a cookie: a display preference.
+// The dashboard's extension guide shows until the reader hides it. It's always in the
+// settings too. Remembered in a cookie: a display preference.
 export const EXTENSION_GUIDE_COOKIE = "extensionGuide";
 
 export const showsExtensionGuide = (cookie?: string) => cookie !== "hidden";

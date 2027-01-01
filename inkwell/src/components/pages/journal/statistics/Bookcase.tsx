@@ -44,7 +44,7 @@ export const Bookcase = ({
                         }}
                         className={cn(
                           "@container-size flex shrink-0 items-center justify-center rounded-t-xs border-r border-background transition-opacity motion-reduce:transition-none",
-                          "bg-[linear-gradient(var(--band),var(--band)),linear-gradient(var(--band),var(--band))] bg-size-[100%_1.5px] bg-position-[0_2px,0_calc(100%-2px)] bg-no-repeat",
+                          "bg-[linear-gradient(to_bottom,var(--spine-bands))]",
                           lit !== null && lit !== year && "opacity-40",
                         )}
                       >

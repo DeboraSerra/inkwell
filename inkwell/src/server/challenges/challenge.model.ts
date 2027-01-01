@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import { type BingoShape, type ChallengeKind, type ChallengeLook, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
+import { type BingoShape, type ChallengeFormat, type ChallengeKind, type ChallengeLook, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
 import type { SquareChange, StoredSquare } from "@/types/challenges.type";
 import type { Db, Tx } from "@/types/server.type";
@@ -13,6 +13,8 @@ const CARD = {
   kind: true,
   look: true,
   genre: true,
+  name: true,
+  format: true,
   number: true,
   shape: true,
   squares: { select: { place: true, asks: true, readId: true, keptEmpty: true, passedOver: true }, orderBy: { place: "asc" } },
@@ -51,7 +53,7 @@ export function listChallenges(userId: string, year: number, db: Db = prisma) {
 
 // Only which ones there are, in the same order.
 export function listStarted(userId: string, year: number, db: Db = prisma) {
-  return db.challenge.findMany({ where: { userId, year }, select: { id: true, kind: true, genre: true }, orderBy: ORDER });
+  return db.challenge.findMany({ where: { userId, year }, select: { id: true, kind: true, genre: true, name: true }, orderBy: ORDER });
 }
 
 // The years this reader started any challenge in.
@@ -66,12 +68,12 @@ export function findChallenge(userId: string, id: string, db: Db = prisma) {
 // Null when the year already has one of that kind, genre and number.
 export async function createChallenge(
   userId: string,
-  challenge: { year: number; kind: ChallengeKind; genre: string; number: number; shape: BingoShape | null },
+  challenge: { year: number; kind: ChallengeKind; genre: string; name?: string; format?: ChallengeFormat; number: number; shape: BingoShape | null },
   squares: StoredSquare[],
   tx: Tx,
 ) {
   const [created] = await tx.challenge.createManyAndReturn({
-    data: [{ year: challenge.year, kind: challenge.kind, genre: challenge.genre, number: challenge.number, shape: challenge.shape, userId }],
+    data: [{ year: challenge.year, kind: challenge.kind, genre: challenge.genre, name: challenge.name, format: challenge.format, number: challenge.number, shape: challenge.shape, userId }],
     skipDuplicates: true,
     select: { id: true },
   });
@@ -111,6 +113,16 @@ export function listFinishedReads(userId: string, from: Date, to: Date, db: Db =
       userBook: { select: { id: true, coverUrl: true, ...DETAILS, book: { select: CATALOG_DETAILS } } },
     },
   });
+}
+
+// The authors of every book this reader has started, finished or given up on, one that is
+// back in the TBR included.
+export async function listKnownAuthors(userId: string, db: Db = prisma): Promise<string[]> {
+  const rows = await db.userBook.findMany({
+    where: { userId, OR: [{ status: { notIn: [ReadingStatus.TO_READ, ReadingStatus.WISHLIST] } }, { readThroughs: { some: {} } }] },
+    select: { authors: true, book: { select: { authors: true } } },
+  });
+  return rows.flatMap(({ authors, book }) => (authors.length ? authors : book.authors));
 }
 
 export function listTbrBooks(userId: string, db: Db = prisma) {

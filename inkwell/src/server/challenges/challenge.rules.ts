@@ -1,24 +1,13 @@
 import type { ChallengeKind } from "@/generated/prisma/enums";
 import type { ChallengeBook, ChallengeCard, ChallengeRead, ChallengeSquare, GenreTropes, SquareChange, StoredSquare, TropeGenre } from "@/types/challenges.type";
+import { isAuthorName, normalizeAuthorName } from "@/server/books/dedupe";
 import { fitsPrompt } from "./bingo.rules";
 import { pickSome } from "./pick.rules";
+import { titleLetter } from "./title-words.rules";
 
 // The rules of the reading challenges (Phase 11g). Pure functions with no I/O.
 
 const ALPHABET = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
-
-// The letter a title counts for: its first, without accents, skipping "The", "A"
-// and "An". Null for one starting with a number, or with a letter that isn't A to Z.
-export function titleLetter(title: string): string | null {
-  const plain = title
-    .normalize("NFKD")
-    .replaceAll(/\p{M}/gu, "")
-    .replace(/^[^\p{L}\p{N}]+/u, "")
-    .replace(/^(?:the|an?)\s+(?=\S)/i, "")
-    .replace(/^[^\p{L}\p{N}]+/u, "");
-  const letter = plain.charAt(0).toUpperCase();
-  return ALPHABET.includes(letter) ? letter : null;
-}
 
 // A new card's squares, asking for each of these in order.
 export const newSquares = (asks: readonly string[] = ALPHABET) => asks.map((one, index) => ({ place: index + 1, asks: one }));
@@ -27,6 +16,10 @@ const FITS: Record<ChallengeKind, (card: ChallengeCard, asks: string, book: Chal
   ALPHABET: (_, asks, { title }) => titleLetter(title) === asks,
   TROPES: (card, asks, { genre, trope }) => genre === card.genre && trope === asks,
   BINGO: (_, asks, book) => fitsPrompt(asks, book),
+  AUTHORS: (_, asks, { authors }) => authors.some((name) => normalizeAuthorName(name) === normalizeAuthorName(asks)),
+  GENRES: (_, asks, { genre }) => genre === asks,
+  // Free text can't be checked: the reader chooses every book.
+  CUSTOM: () => false,
 };
 
 export const fits = (card: ChallengeCard, asks: string, book: ChallengeBook) => FITS[card.kind](card, asks, book);
@@ -61,6 +54,31 @@ export function cardTropes(genre: string, tropes: readonly GenreTropes[], books:
     .sort((a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0))
     .slice(0, TROPES_PER_CARD);
 }
+
+export const AUTHORS_PER_CARD = 10;
+export const GENRES_PER_CARD = 12;
+
+// The authors of these books the reader knows none of, each once however it's written (F21).
+export function newAuthors(waiting: readonly string[], known: readonly string[]): string[] {
+  const seen = new Set(known.map(normalizeAuthorName));
+  return waiting.filter((name) => {
+    const key = normalizeAuthorName(name);
+    if (seen.has(key) || !isAuthorName(name)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+// Never on a genre card, as asked by the user.
+const LEFT_OUT_GENRES = new Set(["How-To", "Nonfiction", "Textbook"]);
+
+// The genres these books have that a card can ask for, each once (F22).
+export const genresOf = (books: readonly Pick<ChallengeBook, "genre">[]) =>
+  [...new Set(books.flatMap(({ genre }) => genre ?? []))].filter((genre) => !LEFT_OUT_GENRES.has(genre));
+
+// A card as it was drawn: `count` names, each once and among those to draw from.
+export const isDrawnCard = (names: readonly string[], count: number, drawnFrom: readonly string[]) =>
+  names.length === count && new Set(names).size === names.length && names.every((name) => drawnFrom.includes(name));
 
 // The reads the reader chose for squares, by place. One that's no longer among the
 // year's finished ones doesn't count, and its square fills by itself again.

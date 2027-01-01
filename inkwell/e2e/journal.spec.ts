@@ -18,6 +18,7 @@ const STATISTICS = [
   ["statistics/5", "The year's records"],
   ["statistics/6", "Then vs now"],
 ] as const;
+// No matrix until two months have a book.
 const THIS_YEARS = [
   ["contents", "Contents"],
   ["tbr", "TBR tracker"],
@@ -26,10 +27,12 @@ const THIS_YEARS = [
   ["tbr/4", "Audiobook TBR"],
   ["series", "Series tracker"],
   ["reading-tracker", "Reading tracker"],
+  ["authors", "Author tracker"],
+  ["publishers", "Publisher tracker"],
   ["mosaic", "Reading mosaic"],
+  ["booktris", "Booktris"],
   ["challenges", "Reading challenges"],
   ["favorites", "Book of the month"],
-  ["matrix", "Book matrix"],
   ...STATISTICS,
   ["graveyard", "DNF graveyard"],
   ["reading-list", "Reading list"],
@@ -38,8 +41,11 @@ const THIS_YEARS = [
 const LAST_YEARS = [
   ["contents", "Contents"],
   ["series", "Series tracker"],
+  ["authors", "Author tracker"],
+  ["publishers", "Publisher tracker"],
   ["mosaic", "Reading mosaic"],
   ["mosaic/2", "Reading mosaic, page 2"],
+  ["booktris", "Booktris"],
   ["favorites", "Book of the month"],
   ["matrix", "Book matrix"],
   ...STATISTICS,
@@ -123,6 +129,16 @@ test.describe("journal", () => {
       await open(page, `/journal/${LAST_YEAR}/${path}`);
       await expect(page).toHaveURL(new RegExp(`/journal/${LAST_YEAR}/contents$`));
     }
+  });
+
+  test("closes the notebook from any page, and opens it again on going back", async ({ page }) => {
+    await open(page, `/journal/${LAST_YEAR}/reading-list`);
+    await page.getByRole("button", { name: "Close notebook" }).press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/journal/${LAST_YEAR}$`));
+    await expectLanded(page, "My year in books");
+    await expect(page.getByRole("button", { name: "Close notebook" })).toHaveCount(0);
+    await page.goBack();
+    await expectLanded(page, "Reading list");
   });
 
   test("picks the book of the month", async ({ page }) => {
@@ -295,12 +311,25 @@ test.describe("journal", () => {
     await expectAccessible(page);
   });
 
+  test("has the year's books on the Booktris board", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/booktris`);
+    await expect(title(page)).toHaveText("Booktris");
+    // The list itself has no height: its pieces are placed over the drawing.
+    const pieces = page.getByRole("list", { name: `Booktris of ${THIS_YEAR}: 2 books finished` }).getByRole("button");
+    await expect(pieces).toHaveCount(2);
+    for (const piece of await pieces.all()) await expect(piece).toBeVisible();
+    await expectAccessible(page);
+  });
+
   test("offers the challenges", async ({ page }) => {
     await open(page, `/journal/${THIS_YEAR}/challenges`);
     await expect(title(page)).toHaveText("Reading challenges");
     await expect(page.getByRole("button", { name: "Alphabet challenge Start" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Trope challenge Start" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Bingo challenge Start" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Author challenge Start" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Genre challenge Start" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Custom challenge Start" })).toBeVisible();
     await expectAccessible(page);
   });
 
@@ -359,6 +388,23 @@ test.describe("journal", () => {
     await open(page, `/journal/${THIS_YEAR}`);
     await page.getByRole("button", { name: "Next: Contents" }).click();
     await expectLanded(page, "Contents");
+  });
+
+  test("draws the open page and saves it as an image", async ({ page }) => {
+    test.slow();
+    // Downloaded on the phone too, where the test can't answer the sharing sheet.
+    await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
+    await open(page, `/journal/${THIS_YEAR}/graveyard`);
+    await page.getByRole("button", { name: "Save pages as images" }).click();
+    const dialog = page.getByRole("dialog", { name: "Save pages as images" });
+    await expect(dialog.getByRole("button", { name: "DNF graveyard", pressed: true }).locator("img")).toBeVisible({ timeout: 30_000 });
+    await expect(dialog.getByText("Every page is ready")).toBeVisible({ timeout: 60_000 });
+    await expect(dialog.getByText("couldn’t be drawn")).toHaveCount(0);
+    await expectAccessible(page);
+    const download = page.waitForEvent("download");
+    await dialog.getByRole("button", { name: "Save 1 image" }).click();
+    expect((await download).suggestedFilename()).toBe(`inkwell-${THIS_YEAR}-graveyard-post.png`);
+    await expect(dialog).toHaveCount(0);
   });
 });
 

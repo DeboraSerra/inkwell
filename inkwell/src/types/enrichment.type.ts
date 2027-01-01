@@ -15,6 +15,7 @@ export type EnrichmentBook = {
   description: string | null;
   pageCount: number | null;
   publishedYear: number | null;
+  language: string | null;
   aiEnrichedAt: Date | null;
   aiAttempts: number;
 };
@@ -25,6 +26,7 @@ export type Enrichment = {
   tropeIds: string[];
   tags: string[];
   lengthCategory: LengthCategory | null;
+  language: string | null;
 };
 
 export type EnrichmentParse = { ok: true; enrichment: Enrichment } | { ok: false; reason: string };

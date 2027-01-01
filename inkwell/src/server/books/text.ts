@@ -28,3 +28,13 @@ function decodeEntity(match: string, body: string) {
 // that really says "&amp;" isn't decoded twice. Unknown entities and invalid
 // code points stay as they are.
 export const decodeEntities = (text: string) => text.replaceAll(ENTITY, decodeEntity);
+
+// Open Library's synopses are Markdown, with other editions listed under a rule and links
+// to sources at the end. This is only the synopsis, as plain text.
+export const plainSynopsis = (text: string) =>
+  text
+    .split(/-{3,}|\[\d{1,2}\]:/, 1)[0]
+    .replaceAll(/\(?\[source\](?:\([^()\s]{0,300}\)|\[\d{1,2}\])?\)?/gi, "")
+    .replaceAll(/\[([^[\]]{1,200})\](?:\([^()\s]{0,300}\)|\[\d{1,2}\])/g, "$1")
+    .replaceAll(/\*+|^#+ ?/gm, "")
+    .trim();

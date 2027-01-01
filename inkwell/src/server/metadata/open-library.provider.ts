@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { toIsbn13 } from "@/server/books/isbn";
+import { cleanLanguage } from "@/server/books/language.rules";
 import { fetchProviderJson } from "./http";
 import {
   cleanAuthors,
@@ -27,7 +28,7 @@ const BASE = "https://openlibrary.org";
 // which can be any language.
 const SEARCH_FIELDS = [
   "key,title,subtitle,author_name,isbn,cover_i,number_of_pages_median,first_publish_year,edition_key",
-  "editions,editions.key,editions.title,editions.subtitle,editions.isbn,editions.cover_i,editions.publisher",
+  "editions,editions.key,editions.title,editions.subtitle,editions.isbn,editions.cover_i,editions.publisher,editions.language",
 ].join(",");
 // A work can list hundreds of ISBNs; only the first few are looked at.
 const MAX_ISBNS_SCANNED = 50;
@@ -59,6 +60,7 @@ const matchedEdition = z.object({
   isbn: z.array(z.unknown()).catch([]),
   cover_i: field,
   publisher: z.array(z.unknown()).catch([]),
+  language: z.array(z.unknown()).catch([]),
 });
 
 const searchResponse = z.object({
@@ -162,6 +164,7 @@ export function parseSearchResponse(json: unknown, limit: number): BookMetadata[
       publishedYear: cleanYear(doc.first_publish_year),
       // The edition's own; a work's publisher list mixes every edition.
       publisher: cleanText(edition?.publisher.at(0), LIMITS.publisher),
+      language: cleanLanguage(edition?.language.at(0)),
     });
     if (results.length === limit) break;
   }
@@ -221,11 +224,23 @@ async function search(query: string, limit: number) {
   return parseSearchResponse(json, limit);
 }
 
+// The ISBN answer has no language, which only the search gives. Best effort: without it the
+// book is still found.
+async function languageOf(isbn13: string, sourceId: string) {
+  try {
+    const [found] = await search(`isbn:${isbn13}`, 1);
+    return found?.sourceId === sourceId ? found.language : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export const openLibrary: MetadataProvider = {
   async lookupIsbn(isbn13) {
     const params = new URLSearchParams({ bibkeys: `ISBN:${isbn13}`, format: "json", jscmd: "data" });
     const json = await fetchProviderJson(PROVIDER, `${BASE}/api/books?${params}`, headers());
-    return parseIsbnResponse(json, isbn13);
+    const book = parseIsbnResponse(json, isbn13);
+    return book && { ...book, language: await languageOf(isbn13, book.sourceId) };
   },
 
   search,

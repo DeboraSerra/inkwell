@@ -1,4 +1,6 @@
 import { LengthCategory } from "@/generated/prisma/enums";
+import { cleanLanguage, LANGUAGE_NAMES } from "@/server/books/language.rules";
+import { lengthFromPages } from "@/server/books/length.rules";
 import { enrichmentReplySchema } from "./enrichment.schema";
 import type { Message, MessageCreateParamsNonStreaming } from "@anthropic-ai/sdk/resources/messages";
 import type { EnrichmentBook, EnrichmentListItem, EnrichmentLists, EnrichmentParse } from "@/types/enrichment.type";
@@ -16,17 +18,13 @@ export const SYNOPSIS_LOOKUPS_PER_RUN = 40;
 // Enough for a synopsis; a longer one only costs tokens.
 const MAX_DESCRIPTION_LENGTH = 3000;
 
-// Fewer than 150 pages is a novella, under 250 short, up to 500 medium.
-export function lengthFromPages(pageCount: number | null): LengthCategory | null {
-  if (!pageCount || pageCount < 1) return null;
-  if (pageCount < 150) return LengthCategory.NOVELLA;
-  if (pageCount < 250) return LengthCategory.SHORT;
-  if (pageCount <= 500) return LengthCategory.MEDIUM;
-  return LengthCategory.LONG;
-}
-
 const listText = (items: EnrichmentListItem[]) =>
   items.map(({ name, description }) => (description ? `- ${name}: ${description}` : `- ${name}`)).join("\n");
+
+// "und" is the standard code for an undetermined language.
+export const LANGUAGE_CODES = [...LANGUAGE_NAMES.keys(), "und"];
+export const LANGUAGE_GUIDE =
+  'give the one this edition is in, judging by the language its title and subtitle are written in, not by the author or the language it was first written in. Any synopsis may be in another language. Use "und" when the title doesn\'t tell, as with a name or a word that is the same in several languages.';
 
 // Stays the same for every book, so the model sees the lists the same way.
 function systemPrompt(lists: EnrichmentLists) {
@@ -36,6 +34,7 @@ function systemPrompt(lists: EnrichmentLists) {
     "Pick only from the lists below, using the names exactly as written. Pick at most 1 genre and at most 1 trope, the one that fits best, and only if it clearly fits; an empty list is fine when nothing fits or the details are too thin to tell.",
     "Tags are short, lower-case keywords: always at least 1, at most 10. They may name other genres or tropes from the lists that also fit (not the ones you picked), and free-form keywords for setting, period, themes or tone. Never use a tag for the book's length or page count (no \"short read\", \"novella\", \"long\" or similar); length is a separate field.",
     "When asked for a length category, estimate it from what you know of the book: NOVELLA under 150 pages, SHORT under 250, MEDIUM up to 500, LONG over 500.",
+    `When asked for a language, ${LANGUAGE_GUIDE}`,
     "",
     "Genres:",
     listText(lists.genres),
@@ -45,7 +44,7 @@ function systemPrompt(lists: EnrichmentLists) {
   ].join("\n");
 }
 
-function replyJsonSchema(lists: EnrichmentLists, askLength: boolean) {
+function replyJsonSchema(lists: EnrichmentLists, askLength: boolean, askLanguage: boolean) {
   const names = (items: EnrichmentListItem[]) => ({
     type: "array",
     items: { type: "string", enum: items.map((item) => item.name) },
@@ -56,6 +55,7 @@ function replyJsonSchema(lists: EnrichmentLists, askLength: boolean) {
     tags: { type: "array", items: { type: "string" }, minItems: 1 },
   };
   if (askLength) properties.lengthCategory = { type: "string", enum: Object.values(LengthCategory) };
+  if (askLanguage) properties.language = { type: "string", enum: LANGUAGE_CODES };
   return {
     type: "object",
     properties,
@@ -93,7 +93,7 @@ export function enrichmentRequest(
     max_tokens: 2048,
     system: cache ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] : system,
     messages: [{ role: "user", content: bookJson(book) }],
-    output_config: { effort: "low", format: { type: "json_schema", schema: replyJsonSchema(lists, askLength) } },
+    output_config: { effort: "low", format: { type: "json_schema", schema: replyJsonSchema(lists, askLength, book.language === null) } },
   };
 }
 
@@ -156,6 +156,7 @@ export function parseEnrichmentReply(
       tropeIds,
       tags: normalizeTags(reply.tags, picked),
       lengthCategory: lengthFromPages(book.pageCount) ?? reply.lengthCategory ?? null,
+      language: cleanLanguage(reply.language) ?? null,
     },
   };
 }

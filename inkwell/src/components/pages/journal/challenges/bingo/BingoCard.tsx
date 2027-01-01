@@ -21,6 +21,9 @@ const STAMPS = [
   { rotate: "-5deg", translate: "1px 0" },
 ];
 
+// One wider than a small phone's square, as in a prompt the reader wrote, is split.
+const LONG_WORD = /\S{10}/;
+
 const Stamp = ({
   shape,
   place,
@@ -118,7 +121,7 @@ export const BingoCard = ({
                   className='absolute inset-0 flex cursor-pointer items-center justify-center px-0.5 leading-[inherit] hover:bg-anzac-300/20 focus-ring focus-visible:ring-inset data-popup-open:bg-anzac-300/20'
                 >
                   <span className='sr-only'>{squareLabel(square)}</span>
-                  <span aria-hidden className='wrap-break-word'>
+                  <span aria-hidden className={cn("wrap-break-word", LONG_WORD.test(square.asks) && "max-w-full wrap-anywhere hyphens-auto")}>
                     {asks}
                   </span>
                 </PopoverTrigger>

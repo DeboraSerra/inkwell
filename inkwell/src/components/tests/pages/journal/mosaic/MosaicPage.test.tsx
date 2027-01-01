@@ -21,20 +21,22 @@ const squares = (count: number) => Array.from({ length: count }, (_, index) => s
 const fills = (drawn: Element) => [...drawn.querySelectorAll("path")].map((path) => path.style.fill);
 const button = (index: number) => screen.getByRole("button", { name: new RegExp(`^Book ${index}\\.`) });
 
-it.each([0, 1, 62, 88])("is a full page of squares with %i books, that many colored", async (count) => {
+it.each([0, 1, 62, 140])("is a full page of squares with %i books, that many colored", async (count) => {
   const { container } = render(<MosaicPage year={2026} squares={squares(count)} finished={count} goal={null} />);
   const mosaic = screen.getByLabelText(`Mosaic of 2026: ${count} ${count === 1 ? "book" : "books"} finished`);
   expect(container.querySelectorAll("[data-filled]")).toHaveLength(count);
   expect(within(mosaic).queryAllByRole("button")).toHaveLength(count);
-  expect(within(mosaic).queryAllByText("Not read yet")).toHaveLength(88 - count);
+  expect(within(mosaic).queryAllByText("Not read yet")).toHaveLength(140 - count);
+  const rows = mosaic.querySelectorAll("tr");
+  expect([rows.length, rows[0].children.length]).toEqual([14, 10]);
   await expectAccessible();
 });
 
-it("colors the triangles by the key, and leaves what isn't known blank", () => {
+it("colors the triangles by the key, with one for what isn't known", () => {
   const { container } = render(<MosaicPage year={2026} squares={[square(0), square(1, { bands: { ...bands, days: null } })]} finished={2} goal={null} />);
   const [first, second, ...others] = container.querySelectorAll("[data-filled]");
   expect(fills(first)).toEqual(["var(--mosaic-month-3)", "var(--mosaic-days-12)", "var(--mosaic-pages-9)", "var(--mosaic-genre-10)"]);
-  expect(fills(second)[1]).toBe("var(--background)");
+  expect(fills(second)[1]).toBe("var(--mosaic-unknown)");
   expect(others).toEqual([]);
 });
 
@@ -82,12 +84,12 @@ it("says what isn't known", () => {
 });
 
 it("is one stop for the keyboard, moved with the arrows", () => {
-  render(<MosaicPage year={2026} squares={squares(20)} finished={20} goal={null} />);
+  render(<MosaicPage year={2026} squares={squares(24)} finished={24} goal={null} />);
   const stops = () => screen.getAllByRole("button").filter(({ tabIndex }) => tabIndex === 0);
   expect(stops()).toEqual([button(0)]);
   button(0).focus();
   const press = (key: string) => fireEvent.keyDown(document.activeElement as Element, { key });
-  for (const [key, place] of [["ArrowLeft", 0], ["ArrowUp", 0], ["End", 7], ["ArrowRight", 8], ["ArrowLeft", 7], ["ArrowDown", 15], ["ArrowDown", 15], ["Home", 8], ["ArrowDown", 16], ["End", 19], ["ArrowRight", 19], ["ArrowUp", 11]] as const) {
+  for (const [key, place] of [["ArrowLeft", 0], ["ArrowUp", 0], ["End", 9], ["ArrowRight", 10], ["ArrowLeft", 9], ["ArrowDown", 19], ["ArrowDown", 19], ["Home", 10], ["ArrowDown", 20], ["End", 23], ["ArrowRight", 23], ["ArrowUp", 13]] as const) {
     press(key);
     expect(document.activeElement).toBe(button(place));
     expect(stops()).toEqual([button(place)]);
@@ -103,13 +105,13 @@ describe("the year's goal of books", () => {
     expect(starred()).toBeUndefined();
     rerender(page(10, 10));
     expect(screen.getByText("Goal reached: 10 books")).toBeTruthy();
-    expect(starred()).toBe("translate(100 100)");
+    expect(starred()).toBe("translate(900 0)");
     await expectAccessible();
     rerender(page(11, 10));
     expect(screen.queryByText(/^Goal reached/)).toBeNull();
     const strong = [...document.querySelectorAll("[data-filled]")].filter((one) => fills(one).some((fill) => fill.startsWith("oklch(from var(--mosaic-")));
     expect(strong).toEqual([document.querySelector("[data-goal]")]);
-    expect(starred()).toBe("translate(100 100)");
+    expect(starred()).toBe("translate(900 0)");
     expect(button(9).getAttribute("aria-label")).toMatch(/Genre: Poetry\. Reached the goal of 10 books$/);
     expect(button(8).getAttribute("aria-label")).not.toContain("goal");
     fireEvent.click(button(9));
@@ -117,9 +119,9 @@ describe("the year's goal of books", () => {
   });
 
   it("marks it only on its own page", () => {
-    const { rerender } = render(page(88, 90));
+    const { rerender } = render(page(140, 142));
     expect(starred()).toBeUndefined();
-    rerender(page(12, 90, 88));
+    rerender(page(12, 142, 140));
     expect(starred()).toBe("translate(100 0)");
   });
 });
@@ -161,7 +163,7 @@ describe("opening the page", () => {
     expect(document.querySelector("canvas")).toBeNull();
   });
 
-  it.each([["the goal is reached", 21, 21], ["the page is full", 88, null]])("ends in a celebration that goes away when %s", (_, count, goal) => {
+  it.each([["the goal is reached", 21, 21], ["the page is full", 140, null]])("ends in a celebration that goes away when %s", (_, count, goal) => {
     render(page(count, goal));
     expect(document.querySelector("canvas")?.getAttribute("aria-hidden")).toBe("true");
     wait(CELEBRATION_MS);
@@ -184,7 +186,7 @@ describe("opening the page", () => {
     render(page(0, 21));
     expect(phase()).toBe("done");
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
-    render(page(88, 21));
+    render(page(140, 21));
     expect([...document.querySelectorAll("[data-celebration]")].map((one) => one.getAttribute("data-celebration"))).toEqual(["done", "done"]);
     expect(document.querySelector("canvas")).toBeNull();
   });

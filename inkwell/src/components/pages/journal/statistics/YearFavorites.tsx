@@ -26,7 +26,7 @@ const Favorite = ({
       <>
         <BookCover
           src={favorite.coverUrl}
-          className='h-16.5 w-11 shadow-md @xs:h-18.75 @xs:w-12.5 @4xl:h-22.5 @4xl:w-15'
+          className='aspect-2/3 h-[calc(4.125rem+var(--page-extra)/4)] w-auto shadow-md @xs:h-[calc(4.6875rem+var(--page-extra)/4)] @4xl:h-[calc(5.625rem+var(--page-extra)/4)]'
           width={60}
           height={90}
         />

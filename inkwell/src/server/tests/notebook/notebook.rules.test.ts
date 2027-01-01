@@ -9,9 +9,11 @@ it("leaves out of past years what they never used", () => {
   expect(hiddenSections(2025, { ...unused, tbr: true }, now)).toEqual(["series", "reading-tracker", "challenges", "matrix", "graveyard"]);
 });
 
-it("has everything this year and the next", () => {
-  expect(hiddenSections(2026, unused, now)).toEqual([]);
-  expect(hiddenSections(2027, unused, now)).toEqual([]);
+it("misses only the matrix this year and the next, until it has books to compare", () => {
+  for (const year of [2026, 2027]) {
+    expect(hiddenSections(year, unused, now)).toEqual(["matrix"]);
+    expect(hiddenSections(year, { ...unused, matrix: true }, now)).toEqual([]);
+  }
 });
 
 it("closes a year once it's over", () => {

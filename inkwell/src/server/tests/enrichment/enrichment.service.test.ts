@@ -34,6 +34,7 @@ const book = {
   description: null,
   pageCount: 600,
   publishedYear: 1965,
+  language: null,
   aiEnrichedAt: null,
   aiAttempts: 0,
 };
@@ -62,7 +63,7 @@ describe("enrichBook", () => {
     await expect(enrichBook("b1")).resolves.toBe("enriched");
     expect(model.saveEnrichment).toHaveBeenCalledWith(
       "b1",
-      { genreIds: ["g-sf"], tropeIds: ["t-chosen"], tags: ["desert"], lengthCategory: "LONG" },
+      { genreIds: ["g-sf"], tropeIds: ["t-chosen"], tags: ["desert"], lengthCategory: "LONG", language: null },
       null,
       "tx",
     );

@@ -338,6 +338,7 @@ describe("fillMissingDetails", () => {
     pageCount: null,
     publishedYear: null,
     publisher: null,
+    language: null,
     openLibraryId: "OL62430938M",
     googleBooksId: null,
   };
@@ -439,5 +440,31 @@ describe("findTopicIds", () => {
     topics.findGenreId.mockResolvedValue(null);
     topics.findTropeId.mockResolvedValue(null);
     await expect(service.findTopicIds(names)).rejects.toThrow(message);
+  });
+});
+
+describe("findEdition", () => {
+  const found = { source: "OPEN_LIBRARY" as const, sourceId: "OL9M", title: "The Hobbit", authors: ["J.R.R. Tolkien"], language: "pt" };
+
+  it("never settles for the book being replaced, or an edition in another language", async () => {
+    model.findBooksByDedupeKey.mockResolvedValue([{ id: "current" }, { id: "english", language: "en" }] as never);
+    expect(await service.findEdition(found, "current")).toBeNull();
+    model.findBooksByDedupeKey.mockResolvedValue([{ id: "current" }, { id: "portuguese", language: "pt" }] as never);
+    expect(await service.findEdition(found, "current")).toMatchObject({ id: "portuguese" });
+  });
+
+  it("goes by the ISBN first, and never by a private book", async () => {
+    model.findBookByIsbn13.mockResolvedValue({ id: "isbn", ownerId: null } as never);
+    expect(await service.findEdition({ ...found, isbn13: "9780261102217" }, "current")).toMatchObject({ id: "isbn" });
+    model.findBookByIsbn13.mockResolvedValue({ id: "private", ownerId: "user-2" } as never);
+    model.findBooksByDedupeKey.mockResolvedValue([]);
+    expect(await service.findEdition({ ...found, isbn13: "9780261102217" }, "current")).toBeNull();
+  });
+
+  it("makes the edition when the catalog has none", async () => {
+    model.findBooksByDedupeKey.mockResolvedValue([]);
+    model.createBook.mockResolvedValue({ id: "made" } as never);
+    expect(await service.findOrCreateEdition(found, "current")).toMatchObject({ id: "made" });
+    expect(model.createBook).toHaveBeenCalledWith(expect.objectContaining({ language: "pt", openLibraryId: "OL9M" }), undefined);
   });
 });

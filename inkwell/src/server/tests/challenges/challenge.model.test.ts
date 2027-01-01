@@ -46,6 +46,14 @@ it("removes only this reader's, and suggests only from their TBR", async () => {
   expect(db.userBook.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "user-1", status: "TO_READ" } }));
 });
 
+it("lists the authors of this reader's started books, their own names first", async () => {
+  db.userBook.findMany.mockResolvedValueOnce([{ authors: ["Own"], book: { authors: ["Catalog"] } }, { authors: [], book: { authors: ["Ann Lee", "Bo Ek"] } }]);
+  expect(await model.listKnownAuthors("user-1")).toEqual(["Own", "Ann Lee", "Bo Ek"]);
+  expect(db.userBook.findMany).toHaveBeenLastCalledWith(
+    expect.objectContaining({ where: { userId: "user-1", OR: [{ status: { notIn: ["TO_READ", "WISHLIST"] } }, { readThroughs: { some: {} } }] } }),
+  );
+});
+
 it("changes the look of only this reader's", async () => {
   db.challenge.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
   expect([await model.updateLook("user-1", "c1", "TITLES"), await model.updateLook("user-1", "c1", "TITLES")]).toEqual([true, false]);

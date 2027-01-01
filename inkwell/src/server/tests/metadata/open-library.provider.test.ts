@@ -357,3 +357,26 @@ describe("fetchDescription", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("language", () => {
+  const answers = (search: unknown) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        Response.json(url.includes("/search.json") ? search : { [`ISBN:${DUNE}`]: { key: "/books/OL1M", title: "Duna" } }),
+      ),
+    );
+  const matched = (key: string) => ({ docs: [{ key: "/works/OL1W", title: "Dune", editions: { docs: [{ key, title: "Duna", language: ["por"] }] } }] });
+
+  it("comes from the search, since the ISBN answer has none", async () => {
+    answers(matched("/books/OL1M"));
+    await expect(openLibrary.lookupIsbn(DUNE)).resolves.toMatchObject({ title: "Duna", language: "pt" });
+  });
+
+  it("is left out when the search finds another edition or fails", async () => {
+    answers(matched("/books/OL2M"));
+    expect((await openLibrary.lookupIsbn(DUNE))?.language).toBeUndefined();
+    answers("nonsense");
+    expect((await openLibrary.lookupIsbn(DUNE))?.title).toBe("Duna");
+  });
+});

@@ -1,28 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { cardTropes, countFillable, fillSquares, fits, newSquares, titleLetter, tropeGenres } from "@/server/challenges/challenge.rules";
+import { AUTHORS_PER_CARD, cardTropes, countFillable, fillSquares, fits, genresOf, isDrawnCard, newAuthors, newSquares, tropeGenres } from "@/server/challenges/challenge.rules";
 import { pickSome } from "@/server/challenges/pick.rules";
 import type { ChallengeBook } from "@/types/challenges.type";
 import { bookWith } from "./book-with";
-
-describe("titleLetter", () => {
-  it.each([
-    ["Dune", "D"],
-    ["the Hobbit", "H"],
-    ["A Court of Thorns and Roses", "C"],
-    ["An Ember in the Ashes", "E"],
-    ["Anathem", "A"],
-    ["Theo", "T"],
-    ["A", "A"],
-    ["Élan", "E"],
-    ["“The Raven”", "R"],
-    ["The 'Salem Witch", "S"],
-    ["'Salem's Lot", "S"],
-    ["1984", null],
-    ["The 100", null],
-    ["Война и мир", null],
-    ["", null],
-  ])("%s counts for %s", (title, letter) => expect(titleLetter(title)).toBe(letter));
-});
 
 it("has a square for each letter of the alphabet", () => {
   const squares = newSquares();
@@ -142,4 +122,37 @@ describe("the tropes", () => {
     expect(cardTropes("Romance", tropes, books, (below) => below - 1)).not.toContain("Trope 1");
     expect(cardTropes("Fantasy", tropes, [], () => 0)).toHaveLength(12);
   });
+});
+
+describe("the authors", () => {
+  it("fit any book of theirs, however the name is written", () => {
+    const card = { kind: "AUTHORS", genre: "" } as const;
+    expect(fits(card, "José Saramago", bookWith({ authors: ["SARAMAGO, Jose"] }))).toBe(true);
+    expect(fits(card, "Neil Gaiman", bookWith({ authors: ["Terry Pratchett", "Neil Gaiman"] }))).toBe(true);
+    expect(fits(card, "Neil Gaiman", bookWith({ authors: ["Neil Gaimann"] }))).toBe(false);
+    expect(fits(card, "Neil Gaiman", bookWith())).toBe(false);
+  });
+
+  it("are new when the reader knows none of their books, each once", () => {
+    const waiting = ["José Saramago", "Saramago, Jose", "Ann Leckie", "Unknown", "", "x".repeat(81), "Neil Gaiman"];
+    expect(newAuthors(waiting, ["ann leckie"])).toEqual(["José Saramago", "Neil Gaiman"]);
+  });
+
+  it("make a card only when whole, each once, and all of those to draw from", () => {
+    const from = Array.from({ length: 12 }, (_, index) => `Author ${index}`);
+    const card = from.slice(0, AUTHORS_PER_CARD);
+    expect(isDrawnCard(card, AUTHORS_PER_CARD, from)).toBe(true);
+    expect(isDrawnCard(card.slice(1), AUTHORS_PER_CARD, from)).toBe(false);
+    expect(isDrawnCard([...card.slice(1), card[1]], AUTHORS_PER_CARD, from)).toBe(false);
+    expect(isDrawnCard([...card.slice(1), "Someone else"], AUTHORS_PER_CARD, from)).toBe(false);
+  });
+});
+
+it("the genres fit a book of the genre it shows, and are those of the books, each once", () => {
+  const card = { kind: "GENRES", genre: "" } as const;
+  expect(fits(card, "Horror", bookWith({ genre: "Horror" }))).toBe(true);
+  expect(fits(card, "Horror", bookWith({ genre: "Romance" }))).toBe(false);
+  expect(fits(card, "Horror", bookWith())).toBe(false);
+  expect(genresOf([bookWith({ genre: "Horror" }), bookWith(), bookWith({ genre: "War" }), bookWith({ genre: "Horror" })])).toEqual(["Horror", "War"]);
+  expect(genresOf([bookWith({ genre: "How-To" }), bookWith({ genre: "Nonfiction" }), bookWith({ genre: "Textbook" }), bookWith({ genre: "War" })])).toEqual(["War"]);
 });

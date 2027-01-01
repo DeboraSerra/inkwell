@@ -47,7 +47,7 @@ export type FinishedBook = { readId: string; id: string; title: string; coverUrl
 export type FinishedMonth = { month: string; books: FinishedBook[] };
 
 // A book in the list a calendar day or a month opens.
-export type ListedBook = { id: string; title: string; coverUrl: string | null; finished?: boolean; readId?: string };
+export type ListedBook = { id: string; title: string; coverUrl: string | null; finished?: boolean; readId?: string; times?: number };
 
 // The finished reads by the formats their books are owned in, null for those
 // with none. A book with several formats is in each part, but once in `finished`.

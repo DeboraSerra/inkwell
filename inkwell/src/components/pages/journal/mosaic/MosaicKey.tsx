@@ -35,6 +35,16 @@ const TRIANGLES = [
   },
 ] as const;
 
+const LINE = "flex h-(--line) items-center gap-2 whitespace-nowrap @4xl:gap-3";
+
+const Swatch = ({ color }: Readonly<{ color: string }>) => (
+  <span
+    aria-hidden
+    style={{ backgroundColor: color }}
+    className='size-[round(calc(var(--line)*0.8),1px)] shrink-0 border border-foreground'
+  />
+);
+
 // What the mosaic's colors mean (11f2): a square with its triangles numbered, which
 // say what they are on hover, focus or a tap, then the colors of each. The genres are those most of the reader's own books have.
 export const MosaicKey = ({ genres }: Readonly<{ genres: string[] }>) => {
@@ -90,19 +100,22 @@ export const MosaicKey = ({ genres }: Readonly<{ genres: string[] }>) => {
             </h2>
             <ul>
               {bands.map(({ name, band }) => (
-                <li
-                  key={name}
-                  className='flex h-(--line) items-center gap-2 whitespace-nowrap @4xl:gap-3'
-                >
-                  <span
-                    aria-hidden
-                    style={{ backgroundColor: bandColor(detail, band) }}
-                    className='size-[round(calc(var(--line)*0.8),1px)] shrink-0 border border-foreground'
-                  />
+                <li key={name} className={LINE}>
+                  <Swatch color={bandColor(detail, band)} />
                   {name}
                 </li>
               ))}
             </ul>
+            {/* On the one line the key has free. */}
+            {detail === "pages" && (
+              <p className={LINE}>
+                <Swatch color={bandColor(detail, null)} />
+                <span>
+                  <span aria-hidden>1–4. </span>Not known
+                  <span className='sr-only'>, in any triangle</span>
+                </span>
+              </p>
+            )}
           </section>
         ))}
       </div>

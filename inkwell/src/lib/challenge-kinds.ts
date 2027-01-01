@@ -7,11 +7,16 @@ export const CHALLENGES: readonly ChallengeInfo[] = [
   { kind: "ALPHABET", name: "Alphabet challenge" },
   { kind: "TROPES", name: "Trope challenge" },
   { kind: "BINGO", name: "Bingo challenge" },
+  { kind: "AUTHORS", name: "Author challenge" },
+  { kind: "GENRES", name: "Genre challenge" },
+  { kind: "CUSTOM", name: "Custom challenge" },
 ];
 
-// Once started, a trope challenge is named after its genre.
-export const challengeName = ({ kind, genre }: ChallengeCard) =>
-  kind === "TROPES" ? `${genre} trope challenge` : (CHALLENGES.find((one) => one.kind === kind)?.name ?? "Challenge");
+// Once started, a trope challenge is named after its genre, and a custom one by the reader.
+export const challengeName = ({ kind, genre, name }: ChallengeCard) => {
+  if (kind === "TROPES") return `${genre} trope challenge`;
+  return name ?? CHALLENGES.find((one) => one.kind === kind)?.name ?? "Challenge";
+};
 
 // What a card is called with the others it's numbered with, if any: the trope challenges,
 // and the bingos once a year has two.
@@ -30,7 +35,7 @@ export const challengeNumbers = (cards: readonly ChallengeCard[]) => {
 };
 
 // More than a year can have: beyond it, an address was never a challenge's page.
-export const MOST_CHALLENGES = 30;
+export const MOST_CHALLENGES = 40;
 
 // The number of a challenge's page, by its place among the year's: they come after
 // the page to pick one.

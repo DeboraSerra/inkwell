@@ -8,7 +8,7 @@ import { expectNoSidewaysScroll, tabThrough } from "./page-checks";
 // VoiceOver and browser zoom stay manual (docs/plan/phase-8-accessibility-tests.md).
 
 const PAGES = ["/", "/books/shelves?shelf=tbr", "/books/new", "/librarian", "/journal", "/settings"];
-const PUBLIC_PAGES = ["/login", "/privacy"];
+const PUBLIC_PAGES = ["/", "/login", "/privacy"];
 
 const openShelf = async (page: Page) => {
   await page.goto("/books/shelves?shelf=tbr");
@@ -89,7 +89,8 @@ test.describe("keyboard, signed in", () => {
 
   test("Escape closes a book page's actions and gives focus back", async ({ page }) => {
     await openBookPage(page);
-    await expectEscapeCloses(page, page.getByRole("button", { name: /^Actions for / }), page.getByRole("menu"));
+    // The edition has its own, further down.
+    await expectEscapeCloses(page, page.getByRole("button", { name: /^Actions for (?!the edition )/ }), page.getByRole("menu"));
   });
 
   test("a book's page doesn't scroll sideways at 320px", async ({ page }) => {

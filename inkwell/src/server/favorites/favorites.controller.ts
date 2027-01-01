@@ -19,6 +19,7 @@ export async function pickMonthBook(year: unknown, month: unknown, readId: unkno
     if (problem instanceof DomainError) return { error: problem.message };
     throw problem;
   }
-  revalidatePath("/journal/[year]/[[...page]]", "page");
+  // The layout too: the sidebar gets the matrix with the second book picked (F15).
+  revalidatePath("/", "layout");
   return {};
 }

@@ -14,6 +14,7 @@ vi.mock("next/link", () => ({ default: (props: Record<string, unknown>) => <a {.
 const JOURNALS = [{ year: 2024, hidden: ["series", "challenges"] }, { year: 2026, hidden: [] }];
 const show = () => render(<Content journals={JOURNALS} />, { wrapper: withSidebar });
 const year = (name: string) => screen.getByRole("button", { name });
+const openYears = () => screen.queryAllByRole("button", { expanded: true }).map((button) => button.textContent);
 
 beforeEach(() => {
   pathname = "/";
@@ -40,7 +41,7 @@ describe("Sidebar Content", () => {
     await user.click(year("2024"));
     expect(year("2024").getAttribute("aria-expanded")).toBe("true");
     expect(year("2026").getAttribute("aria-expanded")).toBe("false");
-    expect(list.getAllByRole("link")).toHaveLength(11);
+    expect(list.getAllByRole("link")).toHaveLength(14);
     expect(list.queryByRole("link", { name: "Series tracker" })).toBeNull();
     expect(list.queryByRole("link", { name: "Reading challenges" })).toBeNull();
     expect(list.getByRole("link", { name: "Cover" }).getAttribute("href")).toBe("/journal/2024");
@@ -60,6 +61,41 @@ describe("Sidebar Content", () => {
     // It can still be folded.
     await user.click(year("2026"));
     expect(year("2026").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("has only one year unfolded, or none, and keeps the focus on the one pressed", async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(year("2024"));
+    year("2026").focus();
+    await user.keyboard("{Enter}");
+    expect(openYears()).toEqual(["2026"]);
+    expect(document.activeElement).toBe(year("2026"));
+    await expectAccessible();
+    await user.keyboard(" ");
+    expect(openYears()).toEqual([]);
+    expect(document.activeElement).toBe(year("2026"));
+  });
+
+  it("unfolds the year the reader goes to, and folds the one they leave", async () => {
+    const user = userEvent.setup();
+    pathname = "/journal/2024/mosaic";
+    const { rerender } = show();
+    const go = (path: string) => {
+      pathname = path;
+      rerender(<Content journals={JOURNALS} />);
+    };
+    expect(openYears()).toEqual(["2024"]);
+    go("/journal/2026");
+    expect(openYears()).toEqual(["2026"]);
+    // Turning its pages leaves what the reader opened since.
+    await user.click(year("2024"));
+    go("/journal/2026/contents");
+    expect(openYears()).toEqual(["2024"]);
+    go("/books/shelves");
+    expect(openYears()).toEqual(["2024"]);
+    go("/journal/2026");
+    expect(openYears()).toEqual(["2026"]);
   });
 
   it("has a small notebook for each year while collapsed", async () => {

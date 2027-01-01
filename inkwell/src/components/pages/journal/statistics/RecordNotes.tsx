@@ -7,7 +7,16 @@ import Link from "next/link";
 
 // How each place's note was stuck on: its color, and a little crooked.
 const COLORS = ["bg-(--note-1)", "bg-(--note-2)", "bg-(--note-3)"];
-const TILTS = ["-rotate-[1.4deg]", "rotate-1", "rotate-[0.8deg]", "-rotate-[1.2deg]", "-rotate-[0.8deg]", "rotate-[1.4deg]", "rotate-[1.2deg]", "-rotate-1"];
+const TILTS = [
+  "-rotate-[1.4deg]",
+  "rotate-1",
+  "rotate-[0.8deg]",
+  "-rotate-[1.2deg]",
+  "-rotate-[0.8deg]",
+  "rotate-[1.4deg]",
+  "rotate-[1.2deg]",
+  "-rotate-1",
+];
 
 const Note = ({
   note: { name, value, book, detail },
@@ -19,7 +28,7 @@ const Note = ({
       aria-hidden
       className={cn(
         "absolute inset-x-1.5 bottom-0.5 h-5 shadow-[0_0.375rem_0.375rem_#0005]",
-        place % 2 ? "rotate-[1.5deg]" : "-rotate-[1.5deg]",
+        place % 2 ? "rotate-[1.5deg]" : "rotate-[-1.5deg]",
       )}
     />
     <div
@@ -27,7 +36,9 @@ const Note = ({
         "relative flex h-full items-center gap-1.5 px-1.5 pt-3 pb-1 @xs:gap-2 @xs:px-2 @4xl:gap-3 @4xl:px-3",
         // Darker where the glue is, lighter where it curls.
         "bg-[linear-gradient(#0000000f_0_1rem,transparent_1.375rem),linear-gradient(170deg,transparent_60%,#ffffff55)]",
-        place % 2 ? "rounded-bl-[1.375rem_0.3125rem]" : "rounded-br-[1.375rem_0.3125rem]",
+        place % 2
+          ? "rounded-bl-[1.375rem_0.3125rem]"
+          : "rounded-br-[1.375rem_0.3125rem]",
         COLORS[place % COLORS.length],
         !book && "justify-center text-center",
       )}
@@ -45,7 +56,8 @@ const Note = ({
         <span
           className={cn(
             "text-lg leading-5.5 font-bold whitespace-nowrap @xs:text-xl @4xl:text-2xl @4xl:leading-7",
-            !book && "text-2xl leading-7 @xs:text-2xl @4xl:text-3xl @4xl:leading-8",
+            !book &&
+              "text-2xl leading-7 @xs:text-2xl @4xl:text-3xl @4xl:leading-8",
           )}
         >
           {value}
@@ -63,7 +75,11 @@ const Note = ({
             {book.title}
           </Link>
         )}{" "}
-        {detail && <span className={cn("line-clamp-2 pr-1", !book && "pl-1")}>{detail}</span>}
+        {detail && (
+          <span className={cn("line-clamp-2 pr-1", !book && "pl-1")}>
+            {detail}
+          </span>
+        )}
       </span>
     </div>
   </li>

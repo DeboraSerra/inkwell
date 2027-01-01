@@ -6,9 +6,9 @@ import { daysToRead } from "@/server/library/read-label.rules";
 import type { FinaleKind } from "@/types/journal.type";
 import type { MosaicBands, MosaicRead } from "@/types/stats.type";
 
-// The mosaic's squares are in rows of 8, and 11 rows fill a page.
-export const MOSAIC_COLUMNS = 8;
-export const MOSAIC_PER_PAGE = MOSAIC_COLUMNS * 11;
+// Rows of 10 squares, easy to count, as asked by the user (F13), and 14 of them fill a page.
+export const MOSAIC_COLUMNS = 10;
+export const MOSAIC_PER_PAGE = MOSAIC_COLUMNS * 14;
 
 // How many pages a year's mosaic takes: its key, a page of squares, and another
 // only once there's a read for its first square.

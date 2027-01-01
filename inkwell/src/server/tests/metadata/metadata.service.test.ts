@@ -250,3 +250,51 @@ describe("findDescriptionByIsbn", () => {
     await expect(service.findDescriptionByIsbn(DUNE)).resolves.toBeUndefined();
   });
 });
+
+describe("findPublisherByIsbn", () => {
+  it("asks the next provider when the first has none or is down", async () => {
+    ol.lookupIsbn.mockResolvedValueOnce(fromOl).mockRejectedValueOnce(down);
+    gb.lookupIsbn.mockResolvedValue({ ...fromGb, publisher: "Ace" });
+    await expect(service.findPublisherByIsbn(DUNE, ["Frank Herbert"])).resolves.toBe("Ace");
+    await expect(service.findPublisherByIsbn(DUNE, ["Frank Herbert"])).resolves.toBe("Ace");
+  });
+
+  it("finds none when no provider says", async () => {
+    await expect(service.findPublisherByIsbn(DUNE, ["Frank Herbert"])).resolves.toBeUndefined();
+  });
+});
+
+describe("findPublisherByTitle", () => {
+  const book = { title: "Dune (Dune Chronicles Book 1)", authors: ["Frank Herbert"], dedupeKey: "dune|herbert", language: "en" };
+
+  it("takes only the same title and authors, not in another language", async () => {
+    ol.search.mockResolvedValue([
+      { ...fromOl, title: "Dune Messiah", publisher: "Wrong title" },
+      { ...fromOl, authors: ["Someone Else"], publisher: "Wrong author" },
+      { ...fromOl, language: "pt", publisher: "Wrong language" },
+      fromOl,
+    ]);
+    gb.search.mockResolvedValue([{ ...fromGb, title: "Dune: A Novel", publisher: "Ace" }]);
+    await expect(service.findPublisherByTitle(book)).resolves.toBe("Ace");
+    expect(ol.search).toHaveBeenCalledWith("Dune Frank Herbert", 10);
+  });
+
+  it("takes a reprint's only when there's no other", async () => {
+    ol.search.mockResolvedValue([{ ...fromOl, publisher: "Independently Published" }]);
+    await expect(service.findPublisherByTitle(book)).resolves.toBe("Independently Published");
+    gb.search.mockResolvedValue([{ ...fromGb, title: "Dune", authors: ["Frank Herbert"], publisher: "Ace" }]);
+    await expect(service.findPublisherByTitle(book)).resolves.toBe("Ace");
+  });
+
+  it("never takes the author's own name", async () => {
+    ol.search.mockResolvedValue([{ ...fromOl, publisher: "Herbert, Frank" }, { ...fromOl, publisher: "Ace" }]);
+    await expect(service.findPublisherByTitle(book)).resolves.toBe("Ace");
+    ol.lookupIsbn.mockResolvedValue({ ...fromOl, publisher: "Frank Herbert Books" });
+    await expect(service.findPublisherByIsbn(DUNE, book.authors)).resolves.toBeUndefined();
+  });
+
+  it("isn't tried without an author", async () => {
+    await expect(service.findPublisherByTitle({ ...book, authors: [], dedupeKey: "dune|" })).resolves.toBeUndefined();
+    expect(ol.search).not.toHaveBeenCalled();
+  });
+});

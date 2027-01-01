@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
-import { changeChallengeLook, changeSquareBook, dealBingo, loadSquareChoices, loadSuggestions, removeChallenge, startChallenge } from "@/server/challenges/challenge.controller";
+import { changeChallengeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, loadSquareChoices, loadSuggestions, removeChallenge, startChallenge, startCustom } from "@/server/challenges/challenge.controller";
 import * as service from "@/server/challenges/challenge.service";
 import { ValidationError } from "@/server/errors";
 
@@ -21,9 +21,9 @@ it("changes the signed-in reader's challenges, and refreshes the journal", async
   expect(await startChallenge(2026, "ALPHABET")).toEqual({ place: 1 });
   expect(await changeChallengeLook(ID, "TITLES")).toEqual({});
   expect(await removeChallenge(ID)).toEqual({});
-  expect(service.startChallenge).toHaveBeenCalledWith("user-1", 2026, "ALPHABET", "", undefined);
+  expect(service.startChallenge).toHaveBeenCalledWith("user-1", 2026, "ALPHABET", "", undefined, undefined);
   await startChallenge(2026, "TROPES", "Romance");
-  expect(service.startChallenge).toHaveBeenLastCalledWith("user-1", 2026, "TROPES", "Romance", undefined);
+  expect(service.startChallenge).toHaveBeenLastCalledWith("user-1", 2026, "TROPES", "Romance", undefined, undefined);
   expect(service.changeLook).toHaveBeenCalledWith("user-1", ID, "TITLES");
   expect(service.removeChallenge).toHaveBeenCalledWith("user-1", ID);
   expect(revalidatePath).toHaveBeenCalledTimes(4);
@@ -41,6 +41,19 @@ it("deals the signed-in reader a bingo card without refreshing", async () => {
   expect(revalidatePath).not.toHaveBeenCalled();
 });
 
+it("deals the signed-in reader new authors, and starts with them", async () => {
+  vi.mocked(service.dealAuthors).mockResolvedValueOnce(["Ann Lee"]).mockRejectedValueOnce(new ValidationError("Too few.")).mockRejectedValueOnce(new Error("bug"));
+  expect(await dealAuthors(2026)).toEqual({ card: ["Ann Lee"] });
+  expect(service.dealAuthors).toHaveBeenCalledWith("user-1", 2026);
+  expect(await dealAuthors(2026)).toEqual({ error: "Too few." });
+  await expect(dealAuthors(2026)).rejects.toThrow("bug");
+  vi.mocked(service.dealGenres).mockResolvedValueOnce(["War"]);
+  expect(await dealGenres(2026)).toEqual({ card: ["War"] });
+  expect(service.dealGenres).toHaveBeenCalledWith("user-1", 2026);
+  await startChallenge(2026, "AUTHORS", "", undefined, ["Ann Lee"]);
+  expect(service.startChallenge).toHaveBeenCalledWith("user-1", 2026, "AUTHORS", "", undefined, ["Ann Lee"]);
+});
+
 it("gives suggestions without refreshing", async () => {
   vi.mocked(service.suggestBooks).mockResolvedValue([dune]);
   expect(await loadSuggestions(ID, 4)).toEqual({ suggestions: [dune] });
@@ -55,6 +68,12 @@ it("refuses what isn't a year, a challenge or a square", async () => {
     startChallenge(2026, "BINGO", "", ["A classic"]),
     startChallenge(2026, "BINGO", "", { prompts: ["A classic"], shape: "GHOST" }),
     dealBingo("2026"),
+    dealAuthors("2026"),
+    dealGenres("2026"),
+    startCustom("2026", { name: "Summer", format: "TAGS", prompts: "A gift" }),
+    startCustom(2026, null),
+    startChallenge(2026, "AUTHORS", "", undefined, Array(13).fill("Ann Lee")),
+    startChallenge(2026, "AUTHORS", "", undefined, ["x".repeat(81)]),
     startChallenge(2026, "BINGO", "", { prompts: ["x".repeat(61)], shape: "CAT" }),
     startChallenge(2026, "BINGO", "", { prompts: Array(25).fill("A classic"), shape: "CAT" }),
     startChallenge(2026, "TROPES", 4),
@@ -95,4 +114,13 @@ it("changes the book of the signed-in reader's square, and says why when it can'
   expect([await changeSquareBook(ID, 4, ID), await changeSquareBook(ID, 5, null)]).toEqual([{}, {}]);
   expect(vi.mocked(service.changeSquareBook).mock.calls).toEqual([["user-1", ID, 4, ID], ["user-1", ID, 5, null]]);
   expect(revalidatePath).toHaveBeenCalledTimes(2);
+});
+
+it("starts a challenge the signed-in reader wrote, and says what's wrong with one", async () => {
+  vi.mocked(service.startCustom).mockResolvedValueOnce(2).mockRejectedValueOnce(new ValidationError("Too many."));
+  const typed = { name: "Summer", format: "TAGS", prompts: "By the sea\nA gift" };
+  expect(await startCustom(2026, typed)).toEqual({ place: 2 });
+  expect(service.startCustom).toHaveBeenCalledExactlyOnceWith("user-1", 2026, { name: "Summer", format: "TAGS", prompts: ["By the sea", "A gift"] });
+  expect(await startCustom(2026, { ...typed, name: "" })).toEqual({ error: "Enter a name.", field: "name" });
+  expect(await startCustom(2026, typed)).toEqual({ error: "Too many." });
 });

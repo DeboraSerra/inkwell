@@ -16,7 +16,7 @@ vi.mock("@/server/db", () => ({
 }));
 
 const model = await import("@/server/enrichment/enrichment.model");
-const enrichment = { genreIds: ["g1"], tropeIds: ["t1"], tags: ["desert"], lengthCategory: "LONG" as const };
+const enrichment = { genreIds: ["g1"], tropeIds: ["t1"], tags: ["desert"], lengthCategory: "LONG" as const, language: "pt" };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -39,7 +39,7 @@ describe("saveEnrichment", () => {
     });
   });
 
-  it("fills tags and length only while they're blank", async () => {
+  it("fills tags, length and language only while they're blank", async () => {
     await model.saveEnrichment("b1", enrichment);
     expect(updateMany).toHaveBeenCalledWith({
       where: { id: "b1", ownerId: null, OR: [{ tags: { isEmpty: true } }, { tags: { equals: null } }] },
@@ -49,6 +49,7 @@ describe("saveEnrichment", () => {
       where: { id: "b1", ownerId: null, lengthCategory: null },
       data: { lengthCategory: "LONG" },
     });
+    expect(updateMany).toHaveBeenCalledWith({ where: { id: "b1", ownerId: null, language: null }, data: { language: "pt" } });
   });
 
   it("writes nothing to a private or already-enriched book", async () => {
@@ -60,7 +61,7 @@ describe("saveEnrichment", () => {
   });
 
   it("skips empty suggestions", async () => {
-    await model.saveEnrichment("b1", { genreIds: [], tropeIds: [], tags: [], lengthCategory: null });
+    await model.saveEnrichment("b1", { genreIds: [], tropeIds: [], tags: [], lengthCategory: null, language: null });
     expect(updateMany).toHaveBeenCalledTimes(1);
     expect(genreCreateMany).not.toHaveBeenCalled();
   });

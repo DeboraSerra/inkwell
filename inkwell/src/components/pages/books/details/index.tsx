@@ -18,6 +18,7 @@ import { ChevronLeft, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { useBooksContext } from "@/hooks/use-books-context";
+import { Editions } from "./Editions";
 import { EditReadsDialog } from "./EditReadsDialog";
 import { ReadsTimeline } from "./ReadsTimeline";
 import { Synopsis } from "./Synopsis";
@@ -87,6 +88,12 @@ export function BookDetailsPage({
   // a bookmark), to the last shelf as it was left.
   const goBack = () => (canGoBack ? router.back() : router.push(shelfPath(filters.shelf)));
   const [editingReads, setEditingReads] = useState(false);
+  // A merge can leave the book in another library entry, whose page this becomes.
+  const showEntry = (userBookId: string) => {
+    refresh();
+    if (userBookId === book.id) router.refresh();
+    else router.replace(`/books/${userBookId}`);
+  };
 
   return (
     <TopicsProvider topics={topics}>
@@ -157,6 +164,8 @@ export function BookDetailsPage({
             ))}
           </dl>
         </section>
+
+        <Editions book={book} onChanged={showEntry} />
 
         <section
           aria-labelledby='book-reads-heading'

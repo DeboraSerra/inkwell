@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BINGO_PROMPTS, bingoSquares, canStartBingo, dealPrompts, FREE_PLACE, fitsPrompt, isBingoCard, PROMPTS } from "@/server/challenges/bingo.rules";
 import genres from "../../../../assets/lists/genres";
 import type { ChallengeBook } from "@/types/challenges.type";
+import { IN_ENGLISH } from "@/server/challenges/portuguese-tags.rules";
 import { bookWith } from "./book-with";
 
 describe("the list of prompts", () => {
@@ -53,8 +54,8 @@ describe("fitsPrompt", () => {
     ["A number in the title", { title: "Someone Like You" }, false],
     ["A color in the title", { title: "Red, White & Royal Blue" }, true],
     ["A color in the title", { title: "Redemption" }, false],
-    ["Two authors", { authors: 2 }, true],
-    ["Two authors", { authors: 1 }, false],
+    ["Two authors", { authors: ["One", "Two"] }, true],
+    ["Two authors", { authors: ["One"] }, false],
     ["Read in a week", { read: { days: 7 } }, true],
     ["Read in a week", { read: { days: 8 } }, false],
     ["Read in a week", { read: { days: null } }, false],
@@ -72,11 +73,26 @@ describe("fitsPrompt", () => {
     ["Read in three days", { read: { days: 4 } }, false],
     ["Read right away", { daysOwned: 30 }, true],
     ["Read right away", { daysOwned: 31 }, false],
+    // A Portuguese book fits what its English edition would (F31).
+    ["A number in the title", { title: "Os Sete Maridos de Evelyn Hugo" }, true],
+    ["Starts with “The”", { title: "O Alquimista" }, true],
+    ["A holiday story", { tags: ["Natal"] }, true],
+    ["Magic", { tags: ["bruxas"] }, true],
+    ["Magic", { tags: ["Realismo  Mágico"] }, true],
+    ["Dragons", { tags: ["dragões"] }, true],
+    ["Set in summer", { tags: ["natal"] }, false],
     ["Taken off the list", { genre: "Romance" }, false],
   ])("%s, for %o: %s", (asks, known, expected) => expect(fitsPrompt(asks, bookWith(known))).toBe(expected));
 });
 
 const TAGS = ["small town", "winter", "summer", "england", "sea", "holiday", "humor", "cozy mystery", "sleuth", "serial killer", "secrets", "twist", "magic", "vampires", "fairy tale", "gods", "royalty", "dystopian", "coming of age", "family", "friendship", "sports", "workplace", "second chance", "slow burn", "lgbtq", "dogs", "rivals", "fake dating", "forbidden love", "fated mates", "opposites attract", "roommates", "arranged marriage", "love triangle", "first love", "found family", "chosen one", "quest", "adventure", "dragons", "fae", "time travel", "aliens", "rebellion", "war", "survival", "spy", "fbi", "murder", "kidnapping", "revenge", "high school", "college", "single dad", "age gap", "billionaire", "new york", "paris", "scotland", "autumn", "cowboy", "library", "celebrity", "anthology", "brazil", "sequel", "book one"];
+
+it("puts each Portuguese tag into one that a prompt asks for", () => {
+  const unused = Object.values(IN_ENGLISH).filter((tag) => !PROMPTS.some((prompt) => prompt.fits(bookWith({ tags: [tag] })) && !prompt.fits(bookWith({}))));
+  expect(unused).toEqual([]);
+  // Written as they're looked up.
+  expect(Object.keys(IN_ENGLISH).filter((tag) => tag !== tag.normalize("NFKD").replaceAll(/\p{M}/gu, "").toLowerCase())).toEqual([]);
+});
 
 describe("dealing a card", () => {
   const random = (below: number) => Math.floor(Math.random() * below);
@@ -91,7 +107,7 @@ describe("dealing a card", () => {
   const everyPrompt = () => [
     ...["Romance", "Mystery", "Fantasy", "Thriller", "Classics", "Science Fiction", "Young Adult", "Nonfiction", "Horror", "Historical Fiction", "Food"].map((genre) => bookWith({ genre })),
     ...TAGS.map((tag) => bookWith({ tags: [tag] })),
-    ...[{ length: "LONG" as const }, { length: "SHORT" as const }, { formats: ["AUDIO" as const] }, { formats: ["PHYSICAL" as const] }, { formats: ["EBOOK" as const, "PHYSICAL" as const] }, { title: "Circe" }, { title: "Where the Crawdads Sing at Night" }, { title: "Fahrenheit 451" }, { title: "Red Rising" }, { title: "The Martian" }, { title: "Love, Theoretically" }, { title: "Dead Wake" }, { title: "Night Watch" }, { formats: ["EBOOK" as const] }, { authors: 2 }, { daysOwned: 400 }, { daysOwned: 1 }, { isReread: true }].map(bookWith),
+    ...[{ length: "LONG" as const }, { length: "SHORT" as const }, { formats: ["AUDIO" as const] }, { formats: ["PHYSICAL" as const] }, { formats: ["EBOOK" as const, "PHYSICAL" as const] }, { title: "Circe" }, { title: "Where the Crawdads Sing at Night" }, { title: "Fahrenheit 451" }, { title: "Red Rising" }, { title: "The Martian" }, { title: "Love, Theoretically" }, { title: "Dead Wake" }, { title: "Night Watch" }, { formats: ["EBOOK" as const] }, { authors: ["One", "Two"] }, { daysOwned: 400 }, { daysOwned: 1 }, { isReread: true }].map(bookWith),
   ];
 
   it("has 24 prompts, each once: 18 the TBR can fill and 6 it can't", () => {
