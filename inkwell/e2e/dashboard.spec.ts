@@ -49,7 +49,7 @@ test.describe("dashboard with a library", () => {
     await page.keyboard.press("Enter");
     await page.getByRole("menuitem", { name: "Open book details" }).press("Enter");
     await expect(page.getByRole("heading", { name: "Glass Harbour" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Actions for / })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Actions for Glass Harbour", exact: true })).toBeVisible();
   });
 
   test("keeps an audiobook's times on one line with the way it's tracked", async ({ page }) => {

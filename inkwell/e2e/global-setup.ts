@@ -53,6 +53,14 @@ const BOOKS: { title: string; authors: string[]; status: string; formats: string
 // The month each was finished in last year, as its book. All but one of the matrix's pairs are left to choose.
 const READ_LAST_YEAR: Readonly<Record<string, string>> = { "Glass Harbour": "03", "The Ninth Bell": "07", "Winter Ledger": "10" };
 
+// A calendar day some days ago, at midnight as the app stores it, but never before this year:
+// the journal's tests need last year to have only what's put there on purpose, in January too.
+function dayThisYear(daysAgo: number) {
+  const now = new Date();
+  const [year, month, day] = [now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()];
+  return new Date(Math.max(Date.UTC(year, month, day - daysAgo), Date.UTC(year, 0, 1)));
+}
+
 // The test user's library, replaced on every run. Shared catalog rows are keyed by id, so reruns reuse them.
 async function seedLibrary(userId: string) {
   const client = new pg.Client({ connectionString: DATABASE_URL });
@@ -86,7 +94,7 @@ async function seedLibrary(userId: string) {
       }
       const userBook = await client.query<{ id: string }>(
         `INSERT INTO "UserBook" ("id", "userId", "bookId", "formats", "status", "source", "addedAt", "updatedAt")
-         VALUES (gen_random_uuid()::text, $1, $2, $3::"BookFormat"[], $4::"ReadingStatus", 'MANUAL', now() - $5 * interval '1 day', now())
+         VALUES (gen_random_uuid()::text, $1, $2, $3::"BookFormat"[], $4::"ReadingStatus", 'MANUAL', now() - $5 * interval '1 second', now())
          RETURNING "id"`,
         [userId, bookId, book.formats, book.status, index],
       );
@@ -94,8 +102,8 @@ async function seedLibrary(userId: string) {
         const outcome = book.status === "READING" ? null : book.status;
         await client.query(
           `INSERT INTO "ReadThrough" ("id", "userBookId", "startedAt", "endedAt", "outcome", "updatedAt")
-           VALUES (gen_random_uuid()::text, $1, now() - interval '20 days', $2, $3::"ReadOutcome", now())`,
-          [userBook.rows[0].id, outcome ? new Date() : null, outcome],
+           VALUES (gen_random_uuid()::text, $1, $2, $3, $4::"ReadOutcome", now())`,
+          [userBook.rows[0].id, dayThisYear(20).toISOString(), outcome ? dayThisYear(0).toISOString() : null, outcome],
         );
       }
       // Read last year too, which gives that year a notebook.
@@ -117,7 +125,8 @@ async function seedLibrary(userId: string) {
       if (book.status === "READING") {
         await client.query(
           `INSERT INTO "ReadingSession" ("id", "userBookId", "date", "percent")
-           VALUES (gen_random_uuid()::text, $1, $2::date - 1, 20), (gen_random_uuid()::text, $1, $2::date, 35)`,
+           SELECT gen_random_uuid()::text, $1, day, percent FROM (VALUES ($2::date - 1, 20), ($2::date, 35)) AS read (day, percent)
+           WHERE date_part('year', day) = date_part('year', $2::date)`,
           // This machine's day, which the browser is on too; the database's can be ahead.
           [userBook.rows[0].id, new Date().toLocaleDateString("en-CA")],
         );

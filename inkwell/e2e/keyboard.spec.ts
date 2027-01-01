@@ -89,7 +89,8 @@ test.describe("keyboard, signed in", () => {
 
   test("Escape closes a book page's actions and gives focus back", async ({ page }) => {
     await openBookPage(page);
-    await expectEscapeCloses(page, page.getByRole("button", { name: /^Actions for / }), page.getByRole("menu"));
+    // The edition has its own, further down.
+    await expectEscapeCloses(page, page.getByRole("button", { name: /^Actions for (?!the edition )/ }), page.getByRole("menu"));
   });
 
   test("a book's page doesn't scroll sideways at 320px", async ({ page }) => {
