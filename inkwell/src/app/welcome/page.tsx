@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Inkwell" };
 // Each visit gets one of these picks at random, and each is made at most once an hour. So
 // however many visits there are, they cost the database next to nothing.
 const PICKS = 40;
-const pickedBooks = unstable_cache((_pick: number) => getPublicBooks(), ["shelf-books"], { revalidate: 3600 });
+const pickedBooks = unstable_cache((_pick: number) => getPublicBooks(), ["opened-books"], { revalidate: 3600 });
 
 export default async function WelcomePage() {
   // Drawn anew for each visit, not once in the build.

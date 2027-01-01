@@ -3,7 +3,7 @@ import { onPicture, placeBooks, TALL_SHELVES, titleSize, WIDE_SHELVES } from "@/
 import type { PlacedBook, PublicBook } from "@/types/welcome.type";
 
 const books = (pageCount: number | null, count = 56): PublicBook[] =>
-  Array.from({ length: count }, (_, index) => ({ id: `book-${index * 37}`, title: `Book ${index}`, authors: ["Ann"], coverUrl: null, pageCount }));
+  Array.from({ length: count }, (_, index) => ({ id: `book-${index * 37}`, title: `Book ${index}`, authors: ["Ann"], coverUrl: null, pageCount, publishedYear: null, length: null, genre: null, trope: null, tags: [], description: null }));
 
 // The left and right ends of a book, its lean included.
 const ends = ({ x, width, height, lean }: PlacedBook) => {

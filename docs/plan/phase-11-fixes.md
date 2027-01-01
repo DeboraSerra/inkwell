@@ -48,7 +48,7 @@
 | F29 | Booktris | ✅ built (2026-12-31) |
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | ✅ built (2026-12-31) |
-| F32 | A public home page (last), the shelves first | F32a to F32c ✅ (2026-12-31); next, F32d |
+| F32 | A public home page (last), the shelves first | F32a to F32d ✅ (2026-12-31); next, F32e |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -742,7 +742,7 @@ A first version was built and removed the same day, at the user's request. What 
 | F32a | **The shelves:** the room and its empty bookcase, on a computer and on a phone. Examples first, then the page with the one picked | ✅ built (2026-12-31) |
 | F32b | **What fills them:** decided with the user, on the finished shelves (questions 52 to 54). Nothing is built | ✅ decided (2026-12-31) |
 | F32c | **Filling them:** the books and objects on the shelves, and the journal on the seat or the windowsill, still closed | ✅ built (2026-12-31) |
-| F32d | **Opening a book:** how it leaves the shelf, and what's inside it | After F32c |
+| F32d | **Opening a book:** how it leaves the shelf, and what's inside it | ✅ built (2026-12-31) |
 | F32e | **Opening the journal:** the real notebook, turning between its fun pages, with made-up data | After F32c |
 | F32f | **Going public:** "Create an account" beside "Sign in", search engines and sharing, `/privacy`, `AGENTS.md` and the browser tests | Last |
 
@@ -772,7 +772,7 @@ A first version was built and removed the same day, at the user's request. What 
 
 **F32c, the books (2026-12-31):**
 
-- **56 books on a computer and 14 on a phone,** standing, leaning, lying, and four (one on a phone) with their covers facing out. First 30, until the user asked for the 6 empty shelves cut off at the sides to be filled too; narrower windows show fewer of those. They're elements over the picture (`welcome/Books.tsx`), closed, and don't do anything until F32d.
+- **56 books on a computer and 14 on a phone,** standing, leaning, lying, and four (one on a phone) with their covers facing out. First 30, until the user asked for the 6 empty shelves cut off at the sides to be filled too; narrower windows show fewer of those. They're elements over the picture (`welcome/Books.tsx`) that open since F32d.
 - **Where each one goes** is worked out in `lib/bookshelves.ts`, from the free part of each shelf, measured on the drawing. Thicker with more pages. Cloth colors are for each book's place, and titles are sized to fit their spine; the longest are cut.
 - **Picked by** `books/public-books.service.ts`, never the same title twice. There are 40 picks, each made again at most once an hour, and a visit gets one of them.
 - **Typewriter lettering** on the spines (asked by the user), turned with a rotation: Safari writes vertical text across the spine when it's also cut to two lines.
@@ -782,6 +782,15 @@ A first version was built and removed the same day, at the user's request. What 
 
 - **One closed notebook,** lying on the window seat on a computer, and on the windowsill, between the candles, on a phone. It's navy with a gold elastic band and a ribbon, as the app's own. The foot of its pages faces the room, since its cover can hardly be seen lying down. On a phone it's turned at an angle, so its spine shows too (asked by the user).
 - **A piece of its own** (`welcome/Journal.tsx`, placed by `lib/journal-places.ts`): it was drawn in the room, then cut out with its shadow, so F32e can take it from there. The rooms' pictures don't have it.
+
+**F32d, outcome (2026-12-31):**
+
+- **How it leaves:** a book slides out of its place, spine first, turns to its cover on the way to the middle, and its cover opens to the left. One lying down straightens as it goes, and one facing out starts from its cover. It goes back the same way, quicker, with "Put it back", Escape or a click beside it, and its place on the shelf is empty meanwhile (`lib/book-flight.ts`, `hooks/use-book-flight.ts`). With reduced motion it's just open.
+- **Inside** (`welcome/OpenBook.tsx`, `BookPages.tsx`): a library card glued inside the cover with what's known about the book, its tags in the last row, and a page with its title and synopsis. The pages are smaller than the covers, a short synopsis is written larger, and a long one scrolls. On a phone there's one page, with the card after the synopsis.
+- **Synopses are cleaned** of Open Library's Markdown, source links and lists of other editions (`plainSynopsis` in `books/text.ts`).
+- **Every book on the page comes with its details,** so opening one asks the server for nothing. What's sent is only the catalog's, never a reader's.
+- Books are a little thicker on the phone, to be tapped easily. Those almost all past the window's sides can't be reached with the keyboard (`hooks/use-cut-off.ts`).
+- Don't give the open book's pages an outer shadow: Chrome then draws them over the cover while the book turns.
 
 **Rules, whatever fills the shelves:**
 

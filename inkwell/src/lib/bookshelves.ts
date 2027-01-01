@@ -3,6 +3,7 @@ import type { BookPose, FreeShelf, PlacedBook, PublicBook, RoomShelves } from "@
 // Measured in the drawing of the pictures in public/assets/library, so they change together.
 // What's free is what the objects and the hanging vines leave.
 export const WIDE_SHELVES: RoomShelves = {
+  thinnest: 0.083,
   middle: 1,
   width: 4.16,
   height: 2.6,
@@ -10,7 +11,7 @@ export const WIDE_SHELVES: RoomShelves = {
     { y: 1.62, from: -1.55, to: -1.09, wall: "left", poses: ["stand", "stand", "stand", "lean"] },
     { y: 1.62, from: 0.765, to: 1.22, wall: "left", poses: ["stand", "stand", "face"] },
     { y: 1.22, from: -1.33, to: -0.765, wall: "right", poses: ["stand", "stand", "stand", "face"] },
-    { y: 1.22, from: 1.08, to: 1.25, wall: "left", poses: ["stand", "stand"] },
+    { y: 1.22, from: 1.08, to: 1.26, wall: "left", poses: ["stand", "stand"] },
     { y: 0.82, from: -1.55, to: -1, wall: "left", poses: ["stand", "stand", "pile"] },
     { y: 0.82, from: 0.765, to: 1.27, wall: "left", poses: ["stand", "stand", "pair"] },
     { y: 0.42, from: -1.26, to: -0.765, wall: "right", poses: ["stand", "stand", "stand", "lean"] },
@@ -27,6 +28,7 @@ export const WIDE_SHELVES: RoomShelves = {
 };
 
 export const TALL_SHELVES: RoomShelves = {
+  thinnest: 0.1,
   middle: 1.05,
   width: 1.2569,
   height: 2.72,
@@ -46,14 +48,14 @@ const between = (low: number, value: number, high: number) => Math.min(high, Mat
 // A number for each book, always the same, so it looks the same wherever it's put.
 export const bookNumber = ({ id }: PublicBook) => [...id].reduce((sum, letter) => (sum * 31 + (letter.codePointAt(0) ?? 0)) % 9973, 7);
 
-// Thicker with more pages, and never too thin for its title.
-const spineSize = (book: PublicBook) => ({
-  width: between(0.074, 0.05 + (book.pageCount ?? 320) * 0.0001, 0.108),
+// Thicker with more pages, and never too thin to tap.
+const spineSize = (book: PublicBook, thinnest: number) => ({
+  width: between(thinnest, 0.05 + (book.pageCount ?? 320) * 0.0001, 0.108),
   height: 0.245 + (bookNumber(book) % 6) * 0.009,
 });
 
 // The books of one shelf, from its left end at 0. `thin` narrows the standing ones.
-function lineUp(groups: readonly { pose: BookPose; books: readonly PublicBook[] }[], thin: number): { placed: Omit<PlacedBook, "shelf">[]; end: number } {
+function lineUp(groups: readonly { pose: BookPose; books: readonly PublicBook[] }[], thinnest: number, thin: number): { placed: Omit<PlacedBook, "shelf">[]; end: number } {
   const placed: Omit<PlacedBook, "shelf">[] = [];
   let end = 0;
   let before = 0;
@@ -64,17 +66,17 @@ function lineUp(groups: readonly { pose: BookPose; books: readonly PublicBook[] 
       before = COVER.height;
     } else if (pose === "flat" || pose === "pair" || pose === "pile") {
       // The largest at the bottom.
-      const lying = books.map((book) => ({ book, ...spineSize(book) })).sort((one, two) => two.height - one.height);
+      const lying = books.map((book) => ({ book, ...spineSize(book, thinnest) })).sort((one, two) => two.height - one.height);
       const longest = lying[0].height;
       let y = 0;
       for (const { book, width, height } of lying) {
-        placed.push({ book, look: "lying", x: end + GAP * 3 + ((longest - height) * (bookNumber(book) % 5)) / 4, y, width: height, height: width * 0.92, lean: 0 });
-        y += width * 0.92;
+        placed.push({ book, look: "lying", x: end + GAP * 3 + ((longest - height) * (bookNumber(book) % 5)) / 4, y, width: height, height: Math.max(thinnest, width * 0.92), lean: 0 });
+        y += Math.max(thinnest, width * 0.92);
       }
       end += longest + GAP * 6;
       before = y;
     } else {
-      const { width, height } = spineSize(books[0]);
+      const { width, height } = spineSize(books[0], thinnest);
       const isLeaning = pose === "lean" && before > 0;
       const angle = isLeaning ? (LEAN * Math.PI) / 180 : 0;
       // Its corner touches the book before, or its side touches that book's top.
@@ -97,12 +99,12 @@ function takeBooks(left: PublicBook[], pose: BookPose): PublicBook[] {
 }
 
 // Fills a shelf with the first books of `left`, and takes them from it.
-function fillShelf({ y, from, to, wall, poses }: FreeShelf, left: PublicBook[]): PlacedBook[] {
+function fillShelf({ y, from, to, wall, poses }: FreeShelf, thinnest: number, left: PublicBook[]): PlacedBook[] {
   const groups = poses.map((pose) => ({ pose, books: takeBooks(left, pose) })).filter(({ books }) => books.length > 0);
-  const line = lineUp(groups, 1);
+  const line = lineUp(groups, thinnest, 1);
   const spines = line.placed.reduce((sum, { look, width }) => (look === "spine" ? sum + width : sum), 0);
   const tooWide = Math.max(0, line.end - (to - from));
-  const { placed } = tooWide > 0 && spines > 0 ? lineUp(groups, 1 - tooWide / spines) : line;
+  const { placed } = tooWide > 0 && spines > 0 ? lineUp(groups, thinnest, 1 - tooWide / spines) : line;
   return placed.map((one) => ({
     ...one,
     shelf: y,
@@ -112,9 +114,9 @@ function fillShelf({ y, from, to, wall, poses }: FreeShelf, left: PublicBook[]):
 }
 
 // Which book goes where in a room. One with fewer places than books shows the first ones.
-export function placeBooks({ shelves }: RoomShelves, books: readonly PublicBook[]): PlacedBook[] {
+export function placeBooks({ shelves, thinnest }: RoomShelves, books: readonly PublicBook[]): PlacedBook[] {
   const left = [...books];
-  return shelves.flatMap((shelf) => fillShelf(shelf, left));
+  return shelves.flatMap((shelf) => fillShelf(shelf, thinnest, left));
 }
 
 // The camera is level with this height, and books stand a little behind the shelf's edge, so

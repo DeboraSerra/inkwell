@@ -12,5 +12,5 @@ it("only ever reads the shared catalog, without erotica, and nothing about its r
   const [[list], [found]] = findMany.mock.calls;
   expect(list.where).toMatchObject({ ownerId: null, description: { not: null }, genres: { none: { genre: { name: "Erotica" } } } });
   expect(found.where).toEqual({ AND: [list.where, { id: { in: ["a"] } }] });
-  expect(Object.keys(found.select)).toEqual(["id", "title", "authors", "coverUrl", "pageCount"]);
+  for (const field of ["ownerId", "owner", "userBooks", "editions", "replacedIn", "asin", "createdAt"]) expect(found.select).not.toHaveProperty(field);
 });

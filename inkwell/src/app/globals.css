@@ -520,6 +520,12 @@
   background: linear-gradient(#0003, #fff2 26%, transparent 60%, #0008), linear-gradient(90deg, #0005, transparent 8% 92%, #0005), var(--cloth);
 }
 
+/* The paper inside a book's cover, in a light shade of its cloth. */
+@utility endpaper {
+  --endpaper: color-mix(in oklab, var(--cloth) 45%, var(--color-merino-200));
+  background: repeating-linear-gradient(45deg, #fff2 0 1px, transparent 1px 14px), repeating-linear-gradient(-45deg, #fff2 0 1px, transparent 1px 14px), var(--endpaper);
+}
+
 /* The night on the public home page (F32a): its clouds, stars and candles. */
 @theme {
   --animate-drift: drift 150s linear infinite;

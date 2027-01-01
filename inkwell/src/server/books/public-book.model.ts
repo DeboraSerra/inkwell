@@ -30,6 +30,18 @@ export function listPublicBookTitles(db: Db = prisma) {
 export function findPublicBooks(ids: readonly string[], db: Db = prisma) {
   return db.book.findMany({
     where: { AND: [PUBLIC, { id: { in: [...ids] } }] },
-    select: { id: true, title: true, authors: true, coverUrl: true, pageCount: true },
+    select: {
+      id: true,
+      title: true,
+      authors: true,
+      coverUrl: true,
+      pageCount: true,
+      publishedYear: true,
+      lengthCategory: true,
+      tags: true,
+      description: true,
+      genres: { select: { source: true, createdAt: true, genre: { select: { name: true } } } },
+      tropes: { select: { source: true, createdAt: true, trope: { select: { name: true } } } },
+    },
   });
 }
