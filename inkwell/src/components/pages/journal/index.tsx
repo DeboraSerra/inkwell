@@ -1,7 +1,7 @@
 import { imagePages, linesByPage, nearbyPages, reviewOn } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
 import { GRAVES_PER_PAGE } from "@/server/graveyard/graveyard.rules";
-import { READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
+import { cardOf, READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
 import { seriesPages } from "@/server/series/series.rules";
 import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
 import type { JournalData, JournalPage } from "@/types/journal.type";
@@ -144,7 +144,8 @@ const PageContent = ({
     );
   }
   if (page.section.slug === "reading-list") {
-    return <ReadingList year={year} current={current} reads={linesByPage(readingList, READS_PER_CARD)[page.number - 1] ?? []} card={page.number} total={readingList.length} />;
+    const hasReviews = pages.some(({ section }) => section?.slug === "reviews");
+    return <ReadingList year={year} current={current} reads={linesByPage(readingList, READS_PER_CARD)[page.number - 1] ?? []} card={page.number} total={readingList.length} hasReviews={hasReviews} />;
   }
   if (page.section.slug === "authors") {
     return <AuthorTracker year={year} current={current} rows={authors} />;
@@ -159,7 +160,16 @@ const PageContent = ({
     return <MatrixPage year={year} matrix={matrix} isPast={isPast} />;
   }
   if (page.section.slug === "reviews") {
-    return <ReviewPage year={year} current={current} review={reviews.find(({ id }) => id === reviewOn(page)?.id)} />;
+    return (
+      <>
+        <ReviewPage year={year} current={current} review={reviews.find(({ id }) => id === reviewOn(page)?.id)} />
+        {pages.some(({ section }) => section?.slug === "reading-list") && (
+          <BackToList year={year} slug='reading-list' number={cardOf(page.number)}>
+            Reading list
+          </BackToList>
+        )}
+      </>
+    );
   }
   return <p className='text-center'>This page is still to be written.</p>;
 };

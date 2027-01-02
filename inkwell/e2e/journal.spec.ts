@@ -218,13 +218,16 @@ test.describe("journal", () => {
     await expect(title(page)).toHaveText(/^Book review of /);
   });
 
-  test("lists the finished books, each opening its page", async ({ page }) => {
+  test("lists the finished books, each opening its review and back", async ({ page }) => {
     await open(page, `/journal/${THIS_YEAR}/reading-list`);
     const lines = page.getByRole("list", { name: "Finished books" }).getByRole("link");
     await expect(lines).toHaveCount(2);
     await lines.filter({ hasText: "The Tenth Bell" }).press("Enter");
-    await expect(page).toHaveURL(/\/books\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole("heading", { name: "The Tenth Bell" })).toBeVisible();
+    await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
+    await expect(title(page)).toHaveText(/^Book review of The Tenth Bell/);
+    await page.getByRole("button", { name: "Reading list", exact: true }).filter({ visible: true }).first().click();
+    await expect(page).toHaveURL(/\/reading-list$/);
+    await expect(lines.filter({ hasText: "The Tenth Bell" })).toBeFocused();
   });
 
   for (const year of [THIS_YEAR, LAST_YEAR]) {

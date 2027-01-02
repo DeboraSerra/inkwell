@@ -849,7 +849,7 @@ Moved to the mobile app's phase, as [14f](phase-14-mobile-app.md#14f--the-notebo
 3. **Deploy.**
 4. **Straight away, the first TBR count (11b3):** `npx tsx prisma/count-tbr.ts` on Supabase, check the preview, then again with `--apply`.
 
-**Known when deploying:** the reading list's stars are made up until 11.2h, for every reader.
+The reading list's stars, made up until 11.2h, are the reader's own since 2027-01-01.
 
 ## From the first plan
 

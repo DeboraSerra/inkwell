@@ -96,8 +96,12 @@ export const continuedNumber = ({ section, number }: JournalPage) =>
 export const reviewOn = ({ section, number }: JournalPage) => section?.reviews?.at(number - 1);
 
 // The number a page shows beside the year: where it is in its section, or for one with
-// a name of its own, among those it goes with.
-export const shownNumber = (page: JournalPage) => continuedNumber(page) ?? page.section?.moreNumbers?.[page.number - 2];
+// a name of its own, among those it goes with. The reviews are all numbered, unless there's
+// only one.
+export const shownNumber = (page: JournalPage) => {
+  if (reviewOn(page)) return page.section?.reviews?.at(1) && page.number;
+  return continuedNumber(page) ?? page.section?.moreNumbers?.[page.number - 2];
+};
 
 // What those it's numbered with are together, such as "Trope challenges".
 export const groupTitle = ({ section, number }: JournalPage) => section?.moreTitles?.[number - 2];

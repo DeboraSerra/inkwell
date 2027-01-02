@@ -26,7 +26,7 @@ beforeEach(() => vi.resetAllMocks());
 
 it("has a page for each read finished in the year, as they were finished, a reread too", async () => {
   const finished = (id: string, ended: string) => ({
-    id, startedAt: null, startedAtPrecision: "DAY" as const, endedAt: new Date(ended), endedAtPrecision: "DAY" as const,
+    id, startedAt: null, startedAtPrecision: "DAY" as const, endedAt: new Date(ended), endedAtPrecision: "DAY" as const, review: null,
     userBook: { id: "b", authors: [], formats: [], book: { title: "Emma", authors: [] } },
   });
   vi.mocked(listReadsFinished).mockResolvedValue([finished("again", "2026-09-01"), finished("first", "2026-01-04")]);

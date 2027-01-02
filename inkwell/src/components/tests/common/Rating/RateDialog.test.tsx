@@ -96,7 +96,8 @@ it("goes back a question, and closes them without rating", async () => {
   expect(document.activeElement?.textContent).toBe("Would you reread it?");
   await expectAccessible();
   await press("Back");
-  await press("Never mind");
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Back" }).disabled).toBe(true);
+  await press("Close");
   expect(said()).toBe("Not rated");
   await waitFor(() => expect(document.activeElement?.textContent).toContain("Help me choose"));
 });

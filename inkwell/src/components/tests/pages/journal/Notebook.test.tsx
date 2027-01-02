@@ -21,6 +21,7 @@ vi.mock("next/link", () => ({
     />
   ),
 }));
+vi.mock("@/server/reviews/reviews.controller", () => ({ saveRatings: vi.fn() }));
 vi.mock("@/server/notebook/notebook.controller", () => ({ saveCover: vi.fn() }));
 
 const pages = journalPages(2026, [{ slug: "list", title: "List", isBuilt: true }], { list: 8 });
@@ -647,4 +648,27 @@ describe("turning a page by swiping", () => {
     lift(120);
     expect(push).not.toHaveBeenCalled();
   });
+});
+
+it("gives the focus back to the reading list's line after its review", () => {
+  const year = journalPages(2026, [
+    { slug: "reading-list", title: "Reading list", isBuilt: true },
+    { slug: "reviews", title: "Book reviews", isBuilt: true, reviews: [{ id: "r1", title: "Emma" }, { id: "r2", title: "Dune" }] },
+  ]);
+  const readingList = ["Emma", "Dune"].map((name, index) => ({ id: `r${index + 1}`, bookId: "b", title: name, authors: [], formats: [], started: null, finished: "3 Jan", rating: null }));
+  const at = (path: string) => (
+    <NotebookProvider>
+      <Journal key={path} year={2026} current={2026} pages={structuredClone(year)} path={path} coverMessage='Dragons' readingList={readingList} />
+    </NotebookProvider>
+  );
+  const shown = render(at("/journal/2026/reading-list"));
+  shown.rerender(at("/journal/2026/reviews/r2"));
+  pass(3000);
+  expect(document.activeElement?.tagName).toBe("H1");
+  shown.rerender(at("/journal/2026/reading-list"));
+  pass(3000);
+  expect(document.activeElement?.getAttribute("href")).toBe("/journal/2026/reviews/r2");
+  shown.rerender(at("/journal/2026/contents"));
+  pass(3000);
+  expect(document.activeElement?.tagName).toBe("H1");
 });

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { continuedNumber, groupTitle, shownNumber } from "@/lib/journal-pages";
+import { continuedNumber, groupTitle, reviewOn, shownNumber } from "@/lib/journal-pages";
 import type { JournalPage } from "@/types/journal.type";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -10,9 +10,15 @@ import type { MouseEvent } from "react";
 // is "Page 1", which would otherwise have the opened page's own title, and from
 // another section it's only the section's name. The trope challenges do the same among
 // themselves, though each has a name of its own, and so do the bingos; going back to them
-// from another page only says "Trope challenges" (asked by the user).
+// from another page only says "Trope challenges" (asked by the user). The reviews are named
+// after their books, which are too long for these, so they're "Page 2" too (asked by the user).
 const namesOf = (page: JournalPage, current: JournalPage, isBack = false) => {
   const isSameSection = page.section?.slug === current.section?.slug;
+  const review = reviewOn(page);
+  if (review) {
+    const text = isSameSection ? `Page ${page.number}` : (page.section?.title ?? page.title);
+    return { text, name: `${text}, ${review.title}` };
+  }
   if (isSameSection && (continuedNumber(page) || continuedNumber(current))) {
     const text = `Page ${page.number}`;
     return { text, name: `${page.section?.title}, page ${page.number}` };

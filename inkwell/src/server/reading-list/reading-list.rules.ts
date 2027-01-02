@@ -12,7 +12,6 @@ export const cardBooks = (card: number, total: number) => ({
   last: Math.min(total, card * READS_PER_CARD),
 });
 
-// Made up, always the same for a read, until the reviews have real ones (11.2h; asked by
-// the user).
-export const dummyRating = (readId: string) =>
-  5 + ([...readId].reduce((sum, letter) => sum + (letter.codePointAt(0) ?? 0), 0) % 6);
+// The card with one of the year's books, from its place among them. The reviews are in the
+// same order, so it's also the card with a review's read (11.2h).
+export const cardOf = (place: number) => Math.ceil(place / READS_PER_CARD);

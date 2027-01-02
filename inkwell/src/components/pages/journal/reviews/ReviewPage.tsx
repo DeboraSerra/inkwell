@@ -84,7 +84,7 @@ export const ReviewPage = ({
       <p className='text-center'>No books finished {notYet(year, current)}.</p>
     );
   return (
-    <div className='flex h-[calc(28.5rem+var(--page-extra))] flex-col gap-5 @4xl:h-[calc(30rem+var(--page-extra))]'>
+    <div className='flex h-[calc(28.5rem+var(--page-extra))] flex-col gap-5 @4xl:mb-3 @4xl:h-[calc(29.25rem+var(--page-extra))]'>
       <div className='flex gap-3 @4xl:gap-6'>
         <div className='flex shrink-0 flex-col items-center gap-1 @4xl:gap-1.5'>
           <BookCover

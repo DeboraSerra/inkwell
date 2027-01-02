@@ -138,3 +138,13 @@ it("sorts reads by the day they ended, a month at its end, a year after it, and 
   const march = dates(null, "2026-03-01");
   expect(sortByEnd([none, year, march, february, lastDay, lateFebruary])).toEqual([lateFebruary, february, march, lastDay, year, none]);
 });
+
+it("puts reads that ended on the same day by when they started, and those with no start last, as they were given", () => {
+  const dates = (started: string | null, ended = "2026-07-28"): StoredReadDates => ({
+    startedAt: started ? day(started) : null, startedAtPrecision: "DAY", endedAt: day(ended), endedAtPrecision: "DAY",
+  });
+  const [unknown, unknownToo, late, early, before] = [dates(null), dates(null), dates("2026-07-20"), dates("2026-06-22"), dates("2026-07-26", "2026-07-27")];
+  const sorted = sortByEnd([unknown, late, unknownToo, early, before]);
+  expect(sorted).toEqual([before, early, late, unknown, unknownToo]);
+  expect(sorted[3]).toBe(unknown);
+});

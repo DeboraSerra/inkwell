@@ -436,7 +436,7 @@ describe("the journal", () => {
     await show("2026", "reading-list", "2");
     expect(getReadingList).toHaveBeenCalledWith("user-1", 2026);
     expect(screen.getByText("Card no. 2").parentElement?.textContent).toContain("9 of 9");
-    expect(within(screen.getByRole("list", { name: "Finished books" })).getAllByRole("link").map((line) => line.getAttribute("href"))).toEqual(["/books/b8"]);
+    expect(within(screen.getByRole("list", { name: "Finished books" })).getAllByRole("link").map((line) => line.getAttribute("href"))).toEqual(["/journal/2026/reviews/r8"]);
     await expect(JournalPage(props("2026", "reading-list", "3"))).rejects.toThrow();
   });
 
@@ -538,15 +538,27 @@ describe("the journal", () => {
 
     it("have a page for each finished read, a reread too, and are moved between", async () => {
       await show("2026", "reviews", "r2");
-      expect(papers()).toEqual(["Book review of Dune"]);
-      expect(within(screen.getByRole("region", { name: "Book review of Dune" })).getByText("Ann")).toBeTruthy();
-      expect(pageLink("Previous: Emma")).toBe("/journal/2026/reviews/r1");
-      expect(pageLink("Next: Emma")).toBe("/journal/2026/reviews/r3");
+      expect(papers()).toEqual(["Book review of Dune, page 2"]);
+      expect(within(screen.getByRole("region", { name: "Book review of Dune, page 2" })).getByText("Ann")).toBeTruthy();
+      expect(screen.getByText("· 2")).toBeTruthy();
+      expect(pageLink("Previous: Page 1, Emma")).toBe("/journal/2026/reviews/r1");
+      expect(pageLink("Next: Page 3, Emma")).toBe("/journal/2026/reviews/r3");
+      expect(pageLink("Reading list")).toBe("/journal/2026/reading-list");
       await expectAccessible();
       cleanup();
       await show("2026", "reviews", "r3");
       expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
       await expect(generateMetadata(props("2026", "reviews", "r2"))).resolves.toMatchObject({ title: "Dune · Journal 2026 · Inkwell" });
+    });
+
+    it("go back to the card of the reading list with their book, when there is one", async () => {
+      vi.mocked(listReviewPages).mockResolvedValue(Array.from({ length: 9 }, (_, index) => ({ id: `r${index + 1}`, title: "Emma" })));
+      await show("2026", "reviews", "r9");
+      expect(pageLink("Reading list")).toBe("/journal/2026/reading-list/2");
+      cleanup();
+      vi.mocked(describeJournals).mockResolvedValue([{ year: 2026, hidden: ["reading-list"] }]);
+      await show("2026", "reviews", "r9");
+      expect(screen.queryByRole("button", { name: "Reading list" })).toBeNull();
     });
 
     it("start at the year's first, which the contents lead to", async () => {

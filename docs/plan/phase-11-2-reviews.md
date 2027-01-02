@@ -18,7 +18,7 @@ Reviews are private: only their reader sees them, and they're never sent to the 
 
 - **Build:** `/journal/<year>/reviews/<read id>`: cover, title, authors, genre, year, pages or audiobook length, format, and start and end dates.
 - **Data:** a new `getReview(userId, readId)` in `server/reviews/`, with the reader's values first. The year in the address must be the one the read ended in; otherwise it goes to the right one.
-- **In the notebook:** the year's reviews are its pages, in the order the books were finished. The section's first page is the year's first review.
+- **In the notebook:** the year's reviews are its pages, in the order the books were finished, and those finished on the same day in the order they were started (2027-01-01, in the reading list and the graveyard too). The section's first page is the year's first review.
 - **Dates** as the book's page writes them (`read-label.rules`), partial ones too.
 - **Tests:** another reader's read is "not found", missing details, a reread with its own dates, and moving between reviews.
 - **Done when:** every read finished in the year has its page.
@@ -28,6 +28,7 @@ Reviews are private: only their reader sees them, and they're never sent to the 
   - `/journal/<year>/reviews` goes to the year's first review, and only has a page of its own in a year with no finished books.
   - Dates are the reading list's short ones ("3 Mar", "28 Dec 25"), to fit side by side on a phone. What isn't known is left blank.
   - The formats filled in are those owned, until 11.2b2. The length is the audiobook's when that's the only format.
+  - Each is numbered beside the year, and the buttons that turn pages say "Page 2" instead of the book's title (asked by the user, 2027-01-01).
   - Each review is also in "Save pages as images", and the section has its switch in the journal's settings.
   - No migration. The browser test in `e2e/journal.spec.ts` is written but not run.
 
@@ -120,12 +121,13 @@ Asked by the user on 2026-12-31. Question 5 first.
 - **Tests:** each way in, from the other spreads too, a bulk move giving no link, and a finish with no known date.
 - **Done when:** finishing a book leads to its review in one click, or can be ignored.
 
-## 11.2h — From the reading list
+## 11.2h — From the reading list ✅
 
 - **Build:** each line of the reading list (11k) shows its real stars, in place of the made-up ones it has had since 11k1 (`dummyRating` in `reading-list.rules.ts`, to remove, and `Stars.tsx`, to read out), and choosing it turns the notebook to that review, and Back returns to the same page with the focus on that line.
 - **The whole line is the target,** with the title as the link's name.
 - **Tests:** no stars yet, a line on a further page, Back, and the keyboard.
 - **Done when:** the list can be read review by review, going back each time without losing the place.
+- **Outcome (2027-01-01):** ✅ built, before 11.2b2 (asked by the user). Each line opens its review, with the read's real stars, or empty ones, said in words too. `dummyRating` is gone. Each review has a "Reading list" button (`BackToList`), to the card with its read (`reading-list.rules.cardOf`), and coming back any way gives the line the focus (`data-keeps-place`, `use-page-turn.ts`). With the reviews turned off (F39), a line opens the book's page as before, and with the reading list off there's no button. No migration. ⏳ `npm run test:a11y` still to be run.
 
 ## 11.2h1 — Authors and publishers by rating
 
