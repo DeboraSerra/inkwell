@@ -26,7 +26,7 @@ describe("the sections the reader shows", () => {
     const choices = journalChoices(["mosaic", "gone"]);
     expect(choices.map(({ slug }) => slug)).toEqual(SWITCHED_SLUGS);
     expect(choices.filter(({ isShown }) => !isShown)).toEqual([{ slug: "mosaic", title: "Reading mosaic", isShown: false }]);
-    expect(SWITCHED_SLUGS).not.toContain("reviews");
+    expect(SWITCHED_SLUGS.at(-1)).toBe("reviews");
   });
 
   it("hides one and shows it again, dropping names no longer there", () => {

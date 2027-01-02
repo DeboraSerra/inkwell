@@ -14,7 +14,7 @@ Reviews are private: only their reader sees them, and they're never sent to the 
 
 **Own photos:** photos need a file storage, which is a new service with a cost and privacy changes. To be confirmed with the user before 11.2m; without them, the reviews are done at 11.2l.
 
-## 11.2a — The review page
+## 11.2a — The review page ✅ built (2027-01-01)
 
 - **Build:** `/journal/<year>/reviews/<read id>`: cover, title, authors, genre, year, pages or audiobook length, format, and start and end dates.
 - **Data:** a new `getReview(userId, readId)` in `server/reviews/`, with the reader's values first. The year in the address must be the one the read ended in; otherwise it goes to the right one.
@@ -22,6 +22,14 @@ Reviews are private: only their reader sees them, and they're never sent to the 
 - **Dates** as the book's page writes them (`read-label.rules`), partial ones too.
 - **Tests:** another reader's read is "not found", missing details, a reread with its own dates, and moving between reviews.
 - **Done when:** every read finished in the year has its page.
+- **Look** (chosen by the user from pictures of paper journals): a small cover beside ruled lines, a circle filled in for the format, then a "Quotes" box and a "Thoughts" one under it, empty until 11.2d and 11.2c. Each detail is on one line, the title too. No drawings on it: the reader decorates it from 11.2i.
+- **Outcome:** `src/server/reviews/`, `components/pages/journal/reviews/ReviewPage.tsx`, and `JournalSection.reviews`, whose pages have the read in their address instead of a number.
+  - `getReviews(userId, readIds, year)` reads the reviews of the pages nearby together, instead of a `getReview` for each.
+  - `/journal/<year>/reviews` goes to the year's first review, and only has a page of its own in a year with no finished books.
+  - Dates are the reading list's short ones ("3 Mar", "28 Dec 25"), to fit side by side on a phone. What isn't known is left blank.
+  - The formats filled in are those owned, until 11.2b. The length is the audiobook's when that's the only format.
+  - Each review is also in "Save pages as images", and the section has its switch in the journal's settings.
+  - No migration. The browser test in `e2e/journal.spec.ts` is written but not run.
 
 ## 11.2b — The rating system
 
@@ -36,6 +44,16 @@ Until then, what follows is only a first idea, and so is what other steps say ab
 - **Where:** `common/StarRating.tsx`, with a small one that only shows, for the lists.
 - **Tests:** 1 and 10, 0 and 11 refused, clearing, a read still going refused, and a failed save putting the old stars back.
 - **Done when:** a rating given on a phone shows after a reload.
+
+### The spice rating
+
+Asked by the user on 2027-01-01: a review has a spice rating as well, for how spicy the book is, apart from how much the reader liked it.
+
+- **How it works: TBD** (question 7). Decided with the user before this step, with the rating.
+- **Data:** its own field on `Review`, empty until it's given. Empty isn't the same as "no spice".
+- **Privacy:** only its reader sees it, and it's never sent to the AI, as the rest of the review. `/privacy` lists it with the ratings (11.2g).
+- **Tests:** given, changed and cleared without touching the other rating, "no spice" told from empty, and named in words for screen readers.
+- **Done when:** a review can have either rating, both or none.
 
 ### The format read
 
@@ -55,6 +73,8 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
 - **Done when:** a book owned in two formats and read in one counts once, and the dashboard, the year in numbers and then vs now show the same numbers for the same year.
 
 ## 11.2c — The review text
+
+- **To settle first:** how a text longer than its box is read, without a taller notebook. Shown to the user on 2027-01-01, not chosen yet: a sheet that unfolds over the page with all of it (recommended; an image then only has what fits), or going on to more pages.
 
 - **Build:** a pencil turns the review into a text field on the paper, with Save and Cancel, as in the profile.
 - **Data:** `Review.body`, plain text up to 10,000 characters. Line breaks are kept, and nothing in it is run as HTML.
@@ -208,9 +228,10 @@ Asked by the user on 2026-12-31.
 
 Asked before 11.2a.
 
-1. One review per read, so a reread has its own (recommended, since notebooks are by year), or one per book? Do DNF books get a review?
+1. ✅ One review per read, so a reread has its own. DNF books don't get one (answered 2027-01-01).
 2. Whole or half stars (recommended: half)? Is the year shown the one it was first published (recommended) or the edition's?
 3. **The rating system (11.2b), TBD:** how does it work, and where is it given and shown? Asked again before 11.2b if it isn't settled by then. Replaces the stars part of question 2.
 4. **The format read (11.2b):** do the bingo's squares about formats ("An ebook", an audiobook, a physical book, "More than one format") also go by the format read (recommended, since they're filled by reads)? A card already filled could then change.
 5. **Quotes on the dashboard (11.2d1):** one at a time, the same all day, with a button for another (recommended), or a list of the latest? Do they follow the dashboard's year, or come from all of them (recommended)?
 6. **Authors and publishers by rating (11.2h1):** with several rated books, does their average count (recommended), or their best one?
+7. **The spice rating (11.2b), TBD:** what scale (recommended: 0 to 5 chili peppers, whole ones, where 0 is no spice)? Is it on every book's review, or only where the reader wants it? Is it shown anywhere besides the review, such as the reading list?

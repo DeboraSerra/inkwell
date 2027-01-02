@@ -1,4 +1,4 @@
-import { imagePages, linesByPage, nearbyPages } from "@/lib/journal-pages";
+import { imagePages, linesByPage, nearbyPages, reviewOn } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
 import { GRAVES_PER_PAGE } from "@/server/graveyard/graveyard.rules";
 import { READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
@@ -20,6 +20,7 @@ import { Graveyard } from "./graveyard/Graveyard";
 import { AuthorTracker } from "./authors/AuthorTracker";
 import { PublisherTracker } from "./publishers/PublisherTracker";
 import { ReadingList } from "./reading-list/ReadingList";
+import { ReviewPage } from "./reviews/ReviewPage";
 import { ImagePage } from "./images/ImagePage";
 import { PageDrawer } from "./images/PageDrawer";
 import { GoalsPage } from "./goals/GoalsPage";
@@ -68,6 +69,7 @@ const PageContent = ({
   yearFavorites = [],
   graves = [],
   readingList = [],
+  reviews = [],
   authors = [],
   publishers = [],
 }: Readonly<{ year: number; pages: JournalPage[]; page: JournalPage; isWide: boolean; isReadOnly?: boolean } & JournalData>) => {
@@ -155,6 +157,9 @@ const PageContent = ({
   }
   if (page.section.slug === "matrix" && matrix) {
     return <MatrixPage year={year} matrix={matrix} isPast={isPast} />;
+  }
+  if (page.section.slug === "reviews") {
+    return <ReviewPage year={year} current={current} review={reviews.find(({ id }) => id === reviewOn(page)?.id)} />;
   }
   return <p className='text-center'>This page is still to be written.</p>;
 };

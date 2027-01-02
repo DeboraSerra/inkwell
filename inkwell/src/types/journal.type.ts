@@ -4,6 +4,7 @@ import type { MonthFavorite } from "@/types/favorites.type";
 import type { Grave } from "@/types/graveyard.type";
 import type { DrawerRow } from "@/types/drawers.type";
 import type { ListedRead } from "@/types/reading-list.type";
+import type { Review, ReviewPage } from "@/types/reviews.type";
 import type { Matrix, YearFavorite } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
 import type { AddedYear, FinishedMonth, FinishedYear, Mosaic, ThenVsNow, YearNumbers, YearRecords } from "@/types/stats.type";
@@ -88,7 +89,9 @@ export type LogRead = FinishedRead & {
 // numbers those of them that go together, such as the trope challenges.
 // `moreTitles` says what those are together.
 // `isHighlighted` draws a highlighter under its title.
-export type JournalSection = { slug: string; title: string; isBuilt: boolean; more?: readonly string[]; moreNumbers?: readonly (number | undefined)[]; moreTitles?: readonly (string | undefined)[]; isHighlighted?: boolean };
+// `reviews` are its pages when it has one for each read, with the read in the address, and
+// `pageHeading` is then what each has for a title (11.2a).
+export type JournalSection = { slug: string; title: string; isBuilt: boolean; more?: readonly string[]; moreNumbers?: readonly (number | undefined)[]; moreTitles?: readonly (string | undefined)[]; isHighlighted?: boolean; reviews?: readonly ReviewPage[]; pageHeading?: string };
 
 // A page of a year's notebook, in order. The cover and the contents have no
 // section, and a long section goes on to pages 2, 3 and so on.
@@ -141,6 +144,7 @@ export type JournalData = {
   yearFavorites?: YearFavorite[];
   graves?: Grave[];
   readingList?: ListedRead[];
+  reviews?: Review[];
   authors?: DrawerRow[];
   publishers?: DrawerRow[];
 };

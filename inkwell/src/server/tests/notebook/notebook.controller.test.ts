@@ -45,7 +45,7 @@ describe("setJournalSectionShown", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
-  it.each([["reviews", false], ["contents", false], ["mosaic", "no"], [null, true], [["mosaic"], true]])("refuses %j, %j", async (slug, isShown) => {
+  it.each([["gone", false], ["contents", false], ["mosaic", "no"], [null, true], [["mosaic"], true]])("refuses %j, %j", async (slug, isShown) => {
     expect((await setJournalSectionShown(slug, isShown)).error).toBeTruthy();
     expect(notebookService.setJournalSectionShown).not.toHaveBeenCalled();
   });

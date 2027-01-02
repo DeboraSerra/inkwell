@@ -28,7 +28,7 @@ describe("Journal settings", () => {
   it("has the reader's own choice of sections", async () => {
     render(await Journal());
     expect(getJournalChoices).toHaveBeenCalledWith("user-1");
-    expect(within(screen.getByRole("region", { name: "Sections" })).getAllByRole("switch")).toHaveLength(14);
+    expect(within(screen.getByRole("region", { name: "Sections" })).getAllByRole("switch")).toHaveLength(15);
     expect(isOn("Reading mosaic")).toBe(false);
     expect(isOn("Booktris")).toBe(true);
     await expectAccessible();

@@ -9,6 +9,7 @@ import { JOURNAL_SECTIONS } from "@/lib/journal-pages";
 import { getGraves } from "@/server/graveyard/graveyard.service";
 import { getAuthors } from "@/server/authors/authors.service";
 import { getPublishers } from "@/server/publishers/publishers.service";
+import { findReviewYear, getReviews, listReviewPages } from "@/server/reviews/reviews.service";
 import { getReadingList } from "@/server/reading-list/reading-list.service";
 import { getMatrix, getYearFavorites } from "@/server/matrix/matrix.service";
 import { getMonthFavorites } from "@/server/favorites/favorites.service";
@@ -46,6 +47,7 @@ vi.mock("@/server/graveyard/graveyard.service", () => ({ getGraves: vi.fn() }));
 vi.mock("@/server/authors/authors.service", () => ({ getAuthors: vi.fn() }));
 vi.mock("@/server/publishers/publishers.service", () => ({ getPublishers: vi.fn() }));
 vi.mock("@/server/reading-list/reading-list.service", () => ({ getReadingList: vi.fn() }));
+vi.mock("@/server/reviews/reviews.service", () => ({ findReviewYear: vi.fn(), getReviews: vi.fn(), listReviewPages: vi.fn() }));
 vi.mock("@/server/matrix/matrix.service", () => ({ getMatrix: vi.fn(), getYearFavorites: vi.fn() }));
 vi.mock("@/server/matrix/matrix.controller", () => ({ chooseBook: vi.fn() }));
 vi.mock("@/server/favorites/favorites.controller", () => ({ pickMonthBook: vi.fn() }));
@@ -100,6 +102,9 @@ beforeEach(() => {
   vi.mocked(getYearFavorites).mockResolvedValue([]);
   vi.mocked(getGraves).mockResolvedValue([]);
   vi.mocked(getReadingList).mockResolvedValue([]);
+  vi.mocked(listReviewPages).mockResolvedValue([]);
+  vi.mocked(getReviews).mockResolvedValue([]);
+  vi.mocked(findReviewYear).mockResolvedValue(null);
   vi.mocked(getPublishers).mockResolvedValue([]);
   vi.mocked(getAuthors).mockResolvedValue([]);
   vi.mocked(getYearRecords).mockResolvedValue({ ...yearRecords([], [], 2026), pagesPerDay: 38 });
@@ -521,7 +526,50 @@ describe("the journal", () => {
     const built = JOURNAL_SECTIONS.filter(({ isBuilt }) => isBuilt).map(({ title }) => title);
     const lines = within(screen.getByRole("region", { name: "Contents" })).getAllByRole("link");
     expect(lines.map((line) => line.querySelector("span")?.textContent)).toEqual(built);
-    await expect(JournalPage(props("2026", "reviews"))).rejects.toThrow("not found");
+  });
+
+  describe("the reviews", () => {
+    const review = (id: string, title: string) => ({ id, title, authors: ["Ann"], coverUrl: null, genre: null, publishedYear: null, length: null, formats: [], started: null, finished: "3 Jan" });
+    const read = [review("r1", "Emma"), review("r2", "Dune"), review("r3", "Emma")];
+    beforeEach(() => {
+      vi.mocked(listReviewPages).mockImplementation(async (_user, year) => (year === 2026 ? read.map(({ id, title }) => ({ id, title })) : []));
+      vi.mocked(getReviews).mockImplementation(async (_user, ids) => read.filter(({ id }) => ids.includes(id)));
+    });
+
+    it("have a page for each finished read, a reread too, and are moved between", async () => {
+      await show("2026", "reviews", "r2");
+      expect(papers()).toEqual(["Book review of Dune"]);
+      expect(within(screen.getByRole("region", { name: "Book review of Dune" })).getByText("Ann")).toBeTruthy();
+      expect(pageLink("Previous: Emma")).toBe("/journal/2026/reviews/r1");
+      expect(pageLink("Next: Emma")).toBe("/journal/2026/reviews/r3");
+      await expectAccessible();
+      cleanup();
+      await show("2026", "reviews", "r3");
+      expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
+      await expect(generateMetadata(props("2026", "reviews", "r2"))).resolves.toMatchObject({ title: "Dune · Journal 2026 · Inkwell" });
+    });
+
+    it("start at the year's first, which the contents lead to", async () => {
+      await show("2026", "contents");
+      expect(link("Book reviews")).toBe("/journal/2026/reviews/r1");
+      await expect(JournalPage(props("2026", "reviews"))).rejects.toThrow("redirect /journal/2026/reviews/r1");
+    });
+
+    it("go to the year the read was finished in", async () => {
+      vi.mocked(findReviewYear).mockResolvedValue(2026);
+      await expect(JournalPage(props("2025", "reviews", "r1"))).rejects.toThrow("redirect /journal/2026/reviews/r1");
+      expect(findReviewYear).toHaveBeenCalledWith("user-1", "r1");
+    });
+
+    it("aren't found for another reader's read, or one not finished", async () => {
+      await expect(JournalPage(props("2026", "reviews", "theirs"))).rejects.toThrow("not found");
+      await expect(JournalPage(props("2026", "reviews", "r1", "2"))).rejects.toThrow("not found");
+    });
+
+    it("are out of the notebook when the reader turned them off", async () => {
+      vi.mocked(describeJournals).mockResolvedValue([{ year: 2026, hidden: ["reviews"] }]);
+      await expect(JournalPage(props("2026", "reviews", "r1"))).rejects.toThrow("redirect /journal/2026/contents");
+    });
   });
 
   it.each([["2024"], ["2027"], ["02026"], ["2026.0"], ["abc"], ["2026", "nope"], ["2026", "reviews", "2"]])("has no page at %s %s %s", async (year, ...page) => {

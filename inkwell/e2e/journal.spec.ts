@@ -206,6 +206,18 @@ test.describe("journal", () => {
     await expect(stone).not.toContainText("“");
   });
 
+  test("has a review for each finished book, from the first", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/reviews`);
+    await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
+    await expect(title(page)).toHaveText(/^Book review of /);
+    await expectAccessible(page);
+    await expectNoSidewaysScroll(page);
+    const first = page.url();
+    await page.getByRole("navigation", { name: "Pages" }).getByRole("button", { name: /^Next/ }).filter({ visible: true }).click();
+    await expect(page).not.toHaveURL(first);
+    await expect(title(page)).toHaveText(/^Book review of /);
+  });
+
   test("lists the finished books, each opening its page", async ({ page }) => {
     await open(page, `/journal/${THIS_YEAR}/reading-list`);
     const lines = page.getByRole("list", { name: "Finished books" }).getByRole("link");
