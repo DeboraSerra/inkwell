@@ -3,6 +3,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Metadata } from "next";
+import { SITE_URL } from "@/config/site";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -19,6 +20,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Inkwell",
   description: "Your online reading journal.",
+  metadataBase: new URL(SITE_URL),
+  // Only the pages that say otherwise are in search engines (F32f).
+  robots: { index: false },
 };
 
 export default function RootLayout({

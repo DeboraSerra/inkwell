@@ -79,8 +79,8 @@ async function sendResetLink(email: string) {
   }
 }
 
-export default function EmailSignInForm({ next }: Readonly<{ next?: string }>) {
-  const [mode, setMode] = useState<SignInMode>("signIn");
+export default function EmailSignInForm({ next, isNew = false }: Readonly<{ next?: string; isNew?: boolean }>) {
+  const [mode, setMode] = useState<SignInMode>(isNew ? "signUp" : "signIn");
   const [error, setError] = useState<string | null>(null);
   const [detailErrors, setDetailErrors] = useState<SaveProfileState["errors"]>();
   const [passwordsDiffer, setPasswordsDiffer] = useState(false);

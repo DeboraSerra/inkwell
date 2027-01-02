@@ -6,9 +6,11 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Privacy · Inkwell",
   description: "What Inkwell and its Kindle import extension collect, and where it goes.",
+  robots: { index: true },
+  alternates: { canonical: "/privacy" },
 };
 
-const LAST_UPDATED = "31 December 2026";
+const LAST_UPDATED = "1 January 2027";
 
 function Section({ title, children }: Readonly<{ title: string; children: React.ReactNode }>) {
   return (
@@ -31,6 +33,20 @@ export default function PrivacyPage() {
           it doesn’t sell or share your data.
         </p>
       </header>
+
+      <Section title='Visiting without an account'>
+        <p>
+          Anyone can open Inkwell’s home page, and nothing about you is stored when you do. Its
+          shelves have some books from Inkwell’s shared catalog, picked at random. Nothing says who
+          added or read them, and personal documents are never among them. The journal there is an
+          example with made-up reading. If you pause the page’s movement, your browser remembers it,
+          and Inkwell isn’t told.
+        </p>
+        <p>
+          There and in the rest of the app, some covers are loaded by your browser from the site
+          they’re on, such as Amazon, which can then see your IP address, as with any image on the web.
+        </p>
+      </Section>
 
       <Section title='Your account'>
         <p>

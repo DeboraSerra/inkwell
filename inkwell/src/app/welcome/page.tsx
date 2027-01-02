@@ -5,7 +5,17 @@ import { unstable_cache } from "next/cache";
 import { connection } from "next/server";
 
 // Public (F32): the proxy shows it at "/" to anyone not signed in.
-export const metadata: Metadata = { title: "Inkwell" };
+// Its picture for shared links is opengraph-image.jpg, here beside it: the room at 1200x630.
+const title = "Inkwell · Your reading journal";
+const description = "Keep your TBR, your wishlist and every book you read, in a journal that fills itself as you go.";
+export const metadata: Metadata = {
+  title,
+  description,
+  robots: { index: true },
+  alternates: { canonical: "/" },
+  openGraph: { title, description, url: "/", siteName: "Inkwell", type: "website" },
+  twitter: { card: "summary_large_image" },
+};
 
 // Each visit gets one of these picks at random, and each is made at most once an hour. So
 // however many visits there are, they cost the database next to nothing.

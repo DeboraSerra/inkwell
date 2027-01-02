@@ -21,7 +21,19 @@ it("shows the library, with a room of its own for a tall window", async () => {
   expect(screen.getByRole("img", { name: /library at night/ }).getAttribute("srcset")).toContain("objects.jpg");
   expect(container.querySelector("source")?.getAttribute("srcset")).toContain("shelves-tall.jpg");
   expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
+  expect(screen.getByRole("link", { name: "Create an account" }).getAttribute("href")).toBe("/login?new=1");
   await expectAccessible();
+});
+
+it("stops what moves, and starts it again", async () => {
+  const user = userEvent.setup();
+  render(<Welcome books={[]} />);
+  const room = screen.getByRole("main");
+  expect(room.dataset.paused).toBeUndefined();
+  await user.click(screen.getByRole("button", { name: "Pause the movement" }));
+  expect(room.dataset.paused).toBe("true");
+  await user.click(screen.getByRole("button", { name: "Play the movement" }));
+  expect(room.dataset.paused).toBeUndefined();
 });
 
 it("has a closed journal by the window of each room", () => {

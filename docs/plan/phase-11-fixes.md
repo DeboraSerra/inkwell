@@ -55,7 +55,7 @@
 | F38 | Physical books first in the challenges' suggestions | ✅ built (2027-01-01) |
 | F39 | Turn off the journal's sections in the settings | ✅ built (2027-01-01) |
 | F40 | Goals, and the dashboard's missing numbers, in the journal | ✅ built (2027-01-01) |
-| F32 | A public home page (last), the shelves first | F32a to F32e ✅ (2026-12-31); next, F32f |
+| F32 | A public home page (last), the shelves first | ✅ built (F32a to F32e 2026-12-31, F32f 2027-01-01) |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -858,7 +858,7 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 
 ## F32 — A public home page
 
-🚧 F32a built. Asked by the user on 2026-12-31, as the last of the fixes: a home page anyone can open, with the public books and an example of the journal.
+✅ Built. Asked by the user on 2026-12-31, as the last of the fixes: a home page anyone can open, with the public books and an example of the journal.
 
 A first version was built and removed the same day, at the user's request. What was wrong with it:
 
@@ -883,13 +883,13 @@ A first version was built and removed the same day, at the user's request. What 
 | F32c | **Filling them:** the books and objects on the shelves, and the journal on the seat or the windowsill, still closed | ✅ built (2026-12-31) |
 | F32d | **Opening a book:** how it leaves the shelf, and what's inside it | ✅ built (2026-12-31) |
 | F32e | **Opening the journal:** the real notebook, turning between its fun pages, with made-up data | ✅ built (2026-12-31) |
-| F32f | **Going public:** "Create an account" beside "Sign in", search engines and sharing, `/privacy`, `AGENTS.md` and the browser tests | Last |
+| F32f | **Going public:** "Create an account" beside "Sign in", search engines and sharing, `/privacy`, `AGENTS.md` and the browser tests | ✅ built (2027-01-01) |
 
 **F32a, outcome (2026-12-31):**
 
 - **The room,** picked by the user from four drawn examples: the moonlit window, with the shelves in the walnut of another example. A computer has the window between bookcases, with 16 shelves; a phone has 2 shelves under the moon, and all of it fits on the screen (the user, after trying 4).
 - It's shown at `/` to anyone not signed in, from now on (asked by the user), with only a "Sign in" button. `proxy.ts` rewrites `/` to `/welcome` when there's no session cookie; with an expired one, `/` still goes to `/login`.
-- **It moves** (asked by the user): clouds drift behind the window's bars, three stars twinkle, and the phone room's candles flicker (`welcome/Night.tsx`, placed by `lib/night-scenes.ts`). Still with reduced motion. For everyone else there's no way to pause it, which WCAG 2.2.2 may ask for: to settle in F32f.
+- **It moves** (asked by the user): clouds drift behind the window's bars, three stars twinkle, and the phone room's candles flicker (`welcome/Night.tsx`, placed by `lib/night-scenes.ts`). Still with reduced motion. For everyone else there's no way to pause it, which WCAG 2.2.2 may ask for (settled in F32f).
 - **Signing out goes to `/`,** so to the library (asked by the user).
 - The rooms are two pictures (`public/assets/library/objects.jpg` and `shelves-tall.jpg`; a changed picture needs a new name, or the old one stays cached), drawn for this page by a small ray tracer that isn't in the repository. Seen straight from the front, so every shelf is a rectangle that books can be placed on in F32c.
 - `components/pages/welcome/Library.tsx` fills the window with the picture at any size.
@@ -941,6 +941,15 @@ A first version was built and removed the same day, at the user's request. What 
 - **Covers are Open Library's,** by their number there. Books with no good one have the drawn cover.
 - **"Why I made it"** (`welcome/AboutPages.tsx`) was drafted from the user's answers and approved by them, unsigned. Don't reword it without asking.
 
+**F32f, outcome (2027-01-01):**
+
+- **"Create an account"** beside "Sign in", which opens the login page on creating one (`/login?new=1`). The buttons have the dark theme's colors whatever the reader's, as it's always night there.
+- **Search engines** (answered by the user: only the home page) can list `/` and `/privacy`, and nothing else: `app/layout.tsx` says no for every page, and those two say yes. `app/robots.ts` keeps them only from `/api/`, since a page they can't read can't tell them not to list it. Addresses come from `config/site.ts`, which reads Vercel's own `VERCEL_PROJECT_PRODUCTION_URL`.
+- **Shared links** (answered by the user: the library) show `app/welcome/opengraph-image.jpg`: the room with classics on its shelves and the app's name, drawn once from the real page. It doesn't change with the room, so draw it again if the room changes.
+- **A pause button** (answered by the user) in the top left corner stops the clouds, the stars and the candles, and the browser remembers it (`welcome/Room.tsx`, `hooks/use-night-paused.ts`). There's none with reduced motion, when nothing moves.
+- **`/privacy`** has a section on visiting without an account, and says that some covers are loaded by the browser from the site they're on.
+- **Browser tests** in `e2e/welcome.spec.ts`, with shared books of their own. **Not run yet:** the user runs `npm run test:a11y`.
+- **For the user:** after deploying, check that `/sitemap.xml` has the real domain. If it says localhost, turn on "Automatically expose System Environment Variables" in the project's settings on Vercel, and deploy again.
 
 **Rules, whatever fills the shelves:**
 

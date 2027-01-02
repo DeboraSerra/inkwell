@@ -26,7 +26,7 @@ Key files in `inkwell/`:
 
 | Path | Purpose |
 |---|---|
-| `src/proxy.ts` | Optimistic auth redirect (checks only that the cookie exists). Next 16 calls this `proxy`, not `middleware`. `/login`, `/privacy`, `/welcome` (the public home page being built, shown at `/` with no session cookie, F32) and public wishlist links (`/wishlist/<token>`, Phase 8.2f) are its only public pages. |
+| `src/proxy.ts` | Optimistic auth redirect (checks only that the cookie exists). Next 16 calls this `proxy`, not `middleware`. `/login`, `/privacy`, `/welcome` (the public home page, shown at `/` with no session cookie, F32) and public wishlist links (`/wishlist/<token>`, Phase 8.2f) are its only public pages. |
 | `src/app/privacy/page.tsx` | Public privacy policy, linked from the extension's store listing. **Keep it true:** update it when what the app or extension collects, or where data goes, changes. |
 | `src/server/` | **The backend**, split into model / service / controller layers by feature module. See "Backend architecture" below. |
 | `src/server/auth/` | `auth.guard.ts` (`getCurrentUser`, `requireUser`, `getRequestUser`), `auth.controller.ts` (sign-in/out and API-token server actions), `auth.service.ts`, `user.model.ts`, `api-token.model.ts` |
@@ -131,7 +131,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F38 built (2027-01-01): an empty challenge square suggests the TBR books owned as physical first (`challenge.service.suggestBooks`).
 - ✅ F39 built (2027-01-01): a "Journal" tab in the settings turns off sections of every year's notebook (`User.hiddenJournalSections`, `notebook.rules.journalChoices`). Before linking to a section from outside the journal, check `notebook.service.isSectionShown`. Supabase needs its migration before the next deploy.
 - ✅ F40 built (2027-01-01): the goals page, first in the journal (`journal/goals/`, `goals/goals-reached.service.ts`), and "Covers by month" in its statistics (`statistics/MonthCovers.tsx`).
-- ⏭️ Next: F24 (Bookopoly), skipped for now, and the last one, F32 (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ F32 built (2027-01-01): the public home page, a library at night with catalog books that open and an example journal (`components/pages/welcome/`, `books/public-books.service.ts`). **No page is in search engines unless its own metadata has `robots: { index: true }`** (only `/` and `/privacy`); full addresses come from `config/site.ts`. Its browser tests are in `e2e/welcome.spec.ts`.
+- ⏭️ Next: F24 (Bookopoly), skipped for now (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then Phase 11.2, book reviews (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

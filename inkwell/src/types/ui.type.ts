@@ -48,6 +48,8 @@ export type ShelfSelectionValue = {
   clear: () => void;
 };
 
+export type LoginPageProps = Readonly<{ searchParams: Promise<{ next?: string; new?: string }> }>;
+
 export type SignInMode = "signIn" | "signUp" | "reset";
 
 // The part of the Barcode Detection API the scanner uses, whether the
