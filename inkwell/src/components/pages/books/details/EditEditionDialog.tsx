@@ -7,7 +7,7 @@ import { LANGUAGE_NAMES } from "@/server/books/language.rules";
 import { updateEdition } from "@/server/library/editions.controller";
 import type { BookEditionDetails } from "@/types/books.type";
 import { type SubmitEvent, useId, useState, useTransition } from "react";
-import { EditionFormats } from "./EditionFormats";
+import { FormatChoice } from "@/components/common/FormFields/FormatChoice";
 
 const LANGUAGES = [
   { label: "Not set", value: "" },
@@ -67,7 +67,7 @@ export function EditEditionDialog({
             </SelectContent>
           </Select>
         </Field>
-        <EditionFormats formats={formats} onChange={setFormats} />
+        <FormatChoice legend='Formats owned in this edition' formats={formats} onChange={setFormats} />
         <FieldError>{error}</FieldError>
       </form>
     </BookDialog>

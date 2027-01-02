@@ -37,7 +37,7 @@ export function useBookActions(book: ShelfBook, { onChanged, onRemoved }: BookAc
     onChanged?.();
     if (changed.status !== filters.status) deselect([changed.id]);
     if (changed.status !== book.status) toast.add({ description: `Moved to ${LIST_NAMES[changed.status]}.` });
-    if (changed.finishedReadId) offerRating({ id: changed.finishedReadId, title: book.title });
+    if (changed.finishedReadId) offerRating({ id: changed.finishedReadId, title: book.title, owned: changed.formats });
   };
 
   const handle = ({ error, book: changed }: BookChangeResult) => {

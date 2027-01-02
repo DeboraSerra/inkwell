@@ -1,9 +1,11 @@
 "use client";
 
 import { BookDialog } from "@/components/common/BookDialogs";
+import { FormatChoice } from "@/components/common/FormFields/FormatChoice";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { ratingWords, spiceWords } from "@/lib/rating-words";
+import { inOrder } from "@/server/reviews/formats-read.rules";
 import { saveRatings } from "@/server/reviews/reviews.controller";
 import type { RatedRead } from "@/types/reviews.type";
 import { Flame, Lightbulb } from "lucide-react";
@@ -24,10 +26,11 @@ const choiceIn = (group: HTMLElement | null) =>
   group?.querySelector<HTMLElement>("[role=radio][aria-checked=true]") ??
   group?.querySelector<HTMLElement>("[role=radio]");
 
-// Both ratings of a finished read (11.2b): the stars, with questions that help choose them,
+// Both ratings of a finished read (11.2b) and the formats it was read in (11.2b2): the stars, with questions that help choose them,
 // and the spice, only where the reader adds it, each in a second dialog (asked by the
 // user). `isOffered` is when a book was just
-// finished, and they can be left for later.
+// finished, and they can be left for later: the formats are then only asked when they aren't
+// known already (asked by the user).
 export const RateDialog = ({
   read,
   isOffered = false,
@@ -36,6 +39,7 @@ export const RateDialog = ({
   const id = useId();
   const [rating, setRating] = useState(read.rating);
   const [spice, setSpice] = useState(read.spice);
+  const [formats, setFormats] = useState(read.formats);
   const [isAsking, setIsAsking] = useState(false);
   const [isAddingSpice, setIsAddingSpice] = useState(false);
   // Each opening of the questions starts them anew. Both second dialogs stay here when
@@ -72,18 +76,19 @@ export const RateDialog = ({
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSaving) return;
-    if (rating === read.rating && spice === read.spice) {
+    const isSame = rating === read.rating && spice === read.spice && inOrder(formats).join() === inOrder(read.formats).join();
+    if (isSame) {
       onClose();
       return;
     }
     startSaving(async () => {
-      const { error: problem } = await saveRatings(read.id, rating, spice);
+      const { error: problem } = await saveRatings(read.id, rating, spice, formats);
       if (problem) {
         setError(problem);
         return;
       }
       onClose();
-      toast.add({ description: "Your rating is saved." });
+      toast.add({ description: "Your review is saved." });
     });
   };
 
@@ -178,6 +183,9 @@ export const RateDialog = ({
               </Button>
             </div>
           </div>
+        )}
+        {(!isOffered || read.formats.length === 0) && (
+          <FormatChoice legend='How did you read it?' formats={formats} onChange={setFormats} />
         )}
         {error && (
           <p role='alert' className='text-sm text-destructive'>

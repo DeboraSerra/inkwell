@@ -7,6 +7,7 @@ import { transaction } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { currentYear, goalYear } from "@/server/goals/goal.rules";
 import { requireOpenYear } from "@/server/notebook/notebook.rules";
+import { countedFormats } from "@/server/reviews/formats-read.rules";
 import { getJournalYears } from "@/server/stats/stats.service";
 import type { ListedBook } from "@/types/books.type";
 import type { BingoDeal, Challenge, ChallengeBook, ChallengeCard, CustomCard, DealtBingo, FittingSquare, OpenChallenge, SquareChoice, StoredSquare, TropeGenre } from "@/types/challenges.type";
@@ -32,9 +33,9 @@ async function listWaitingBooks(userId: string) {
 async function listReads(userId: string, year: number) {
   const { startDate, endDate } = goalYear(year);
   const reads = await challengeModel.listFinishedReads(userId, startDate, endDate);
-  return reads.map(({ id, userBook, ...dates }) => ({
+  return reads.map(({ id, userBook, review, ...dates }) => ({
     read: { id, bookId: userBook.id, title: userBook.book.title, coverUrl: userBook.coverUrl ?? userBook.book.coverUrl, ...(dates.endedAt && { ended: { date: dates.endedAt, precision: dates.endedAtPrecision } }) },
-    book: readBook(userBook, { id, ...dates }),
+    book: readBook({ ...userBook, formats: countedFormats(review, userBook.formats) }, { id, ...dates }),
     authors: userBook.authors.length ? userBook.authors : userBook.book.authors,
   }));
 }

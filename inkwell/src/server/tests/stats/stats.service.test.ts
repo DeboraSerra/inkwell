@@ -216,7 +216,7 @@ describe("getFinishedByMonth", () => {
 
 describe("getFormatBreakdown", () => {
   it("counts this year's finished reads by format", async () => {
-    model.listFinishedFormats.mockResolvedValue([{ userBook: { formats: ["EBOOK"] } }, { userBook: { formats: [] } }]);
+    model.listFinishedFormats.mockResolvedValue([{ review: null, userBook: { formats: ["EBOOK"] } }, { review: null, userBook: { formats: [] } }]);
     await expect(getFormatBreakdown("user-1", 2026)).resolves.toEqual({
       finished: 2,
       parts: [{ format: "EBOOK", count: 1 }, { format: null, count: 1 }],
@@ -322,6 +322,7 @@ describe("getThenVsNow", () => {
     const row = (day: string, fields: object) => ({
       endedAt: new Date(day),
       endedAtPrecision: "DAY" as const,
+      review: null,
       userBook: {
         id: day,
         coverUrl: null,
@@ -355,7 +356,7 @@ describe("getThenVsNow", () => {
 
 describe("getYearNumbers", () => {
   it("counts this reader's year, their own details over the catalog's", async () => {
-    const read = { id: "r2", endedAt: new Date("2026-03-01"), endedAtPrecision: "DAY" as const };
+    const read = { id: "r2", endedAt: new Date("2026-03-01"), endedAtPrecision: "DAY" as const, review: null };
     const readThroughs = [{ id: "r1", endedAt: new Date("2020-01-01") }, { id: "r2", endedAt: read.endedAt }];
     const book = { title: "Dune", coverUrl: "https://a", pageCount: 280 };
     model.listNumberedReads.mockResolvedValue([
@@ -430,4 +431,28 @@ describe("getYearRecords", () => {
       expect(list).toHaveBeenCalledWith("user-1", day("2026-01-01"), day("2026-12-31"));
     }
   });
+});
+
+it.each([
+  ["one of the two owned", ["AUDIO"], [0, 0, 1]],
+  ["two", ["EBOOK", "AUDIO"], [1, 0, 1]],
+  ["a borrowed copy", ["PHYSICAL"], [0, 1, 0]],
+  ["those owned until it's known", [], [1, 0, 1]],
+] as const)("counts a read the same everywhere, in %s", async (_, formatsRead, [ebooks, physical, audiobooks]) => {
+  const row = {
+    id: "r1",
+    endedAt: new Date("2026-01-15"),
+    endedAtPrecision: "DAY" as const,
+    review: { formatsRead: [...formatsRead] },
+    userBook: { id: "a", coverUrl: null, pageCount: null, formats: ["EBOOK" as const, "AUDIO" as const], genreEdited: false, genre: null, book: { title: "Dune", coverUrl: null, pageCount: 200, genres: [] }, readThroughs: [] },
+  };
+  model.listFinishedFormats.mockResolvedValue([row]);
+  model.listNumberedReads.mockResolvedValue([row]);
+  model.listComparedReads.mockResolvedValue([row]);
+  const counts = Object.entries({ EBOOK: ebooks, PHYSICAL: physical, AUDIO: audiobooks }).filter(([, count]) => count > 0);
+  const { parts } = await getFormatBreakdown("user-1", 2026);
+  expect(Object.fromEntries(parts.map(({ format, count }) => [format, count]))).toEqual(Object.fromEntries(counts));
+  expect((await getYearNumbers("user-1", 2026)).total).toMatchObject({ ebooks, physical, audiobooks });
+  const compared = (await getThenVsNow("user-1", 2026, new Date("2026-03-10"))).formats;
+  expect(Object.fromEntries(compared.map(({ of, now }) => [of, now]))).toEqual(Object.fromEntries(counts));
 });

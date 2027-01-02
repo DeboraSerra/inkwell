@@ -3,14 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { RateDialog } from "@/components/common/Rating/RateDialog";
 import { saveRatings } from "@/server/reviews/reviews.controller";
-import type { Ratings } from "@/types/reviews.type";
+import type { RatedRead } from "@/types/reviews.type";
 import { expectAccessible } from "../../a11y";
 
 vi.mock("@/server/reviews/reviews.controller", () => ({ saveRatings: vi.fn() }));
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
 
 const onClose = vi.fn();
-const open = (ratings: Partial<Ratings> = {}) => render(<RateDialog read={{ id: "r1", title: "Emma", rating: null, spice: null, ...ratings }} onClose={onClose} />);
+const open = (ratings: Partial<RatedRead> = {}) => render(<RateDialog read={{ id: "r1", title: "Emma", rating: null, spice: null, formats: [], ...ratings }} onClose={onClose} />);
 const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 const stars = () => within(screen.getByRole("radiogroup", { name: "Your rating" }));
 const said = () => screen.getByRole("status").textContent;
@@ -27,7 +27,7 @@ it("saves half stars, and no spice when it wasn't added", async () => {
   await userEvent.click(stars().getByRole("radio", { name: "3 and a half stars" }));
   expect(said()).toBe("3 and a half stars");
   await press("Save");
-  expect(saveRatings).toHaveBeenCalledWith("r1", 7, null);
+  expect(saveRatings).toHaveBeenCalledWith("r1", 7, null, []);
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 });
 
@@ -40,7 +40,7 @@ it("changes the stars with the arrow keys, and takes them back", async () => {
   expect(said()).toBe("Not rated");
   await waitFor(() => expect(document.activeElement).toBe(stars().getAllByRole("radio")[0]));
   await press("Save");
-  expect(saveRatings).toHaveBeenCalledWith("r1", null, 2);
+  expect(saveRatings).toHaveBeenCalledWith("r1", null, 2, []);
 });
 
 it("chooses the spice in a second dialog, by what each pepper means, and removes it", async () => {
@@ -56,7 +56,7 @@ it("chooses the spice in a second dialog, by what each pepper means, and removes
   await waitFor(() => expect(document.activeElement).toBe(change));
   expect(screen.getByText("No spice")).toBeTruthy();
   await press("Save");
-  expect(saveRatings).toHaveBeenLastCalledWith("r1", 4, 0);
+  expect(saveRatings).toHaveBeenLastCalledWith("r1", 4, 0, []);
   await press("Remove the spice rating");
   await waitFor(() => expect(document.activeElement?.textContent).toContain("Add a spice rating"));
 });
@@ -116,4 +116,21 @@ it("keeps what was chosen when it can't be saved, and saves nothing unchanged", 
   await press("Save");
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(saveRatings).not.toHaveBeenCalled();
+});
+
+it("asks for the format after finishing only when it isn't known", async () => {
+  const offered = (formats: RatedRead["formats"]) => render(<RateDialog isOffered read={{ id: "r1", title: "Emma", rating: null, spice: null, formats }} onClose={onClose} />);
+  const { unmount } = offered(["EBOOK"]);
+  expect(screen.queryByRole("group", { name: "How did you read it?" })).toBeNull();
+  await userEvent.click(stars().getByRole("radio", { name: "4 stars" }));
+  await press("Save");
+  // It stays an ebook, even if another format is bought later.
+  expect(saveRatings).toHaveBeenLastCalledWith("r1", 8, null, ["EBOOK"]);
+  unmount();
+  offered([]);
+  expect(screen.getByRole("group", { name: "How did you read it?" })).toBeTruthy();
+  await expectAccessible();
+  await userEvent.click(screen.getByRole("checkbox", { name: "Physical" }));
+  await press("Save");
+  expect(saveRatings).toHaveBeenLastCalledWith("r1", null, null, ["PHYSICAL"]);
 });

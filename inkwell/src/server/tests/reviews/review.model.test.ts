@@ -15,6 +15,6 @@ it("reads only this reader's finished reads", async () => {
 });
 
 it("keeps one review a read", async () => {
-  await saveRatings("r1", { rating: 7, spice: 2 });
-  expect(upsert).toHaveBeenCalledWith({ where: { readThroughId: "r1" }, create: { readThroughId: "r1", rating: 7, spice: 2 }, update: { rating: 7, spice: 2 } });
+  await saveRatings("r1", { rating: 7, spice: 2, formatsRead: ["AUDIO"] });
+  expect(upsert).toHaveBeenCalledWith({ where: { readThroughId: "r1" }, create: { readThroughId: "r1", rating: 7, spice: 2, formatsRead: ["AUDIO"] }, update: { rating: 7, spice: 2, formatsRead: ["AUDIO"] } });
 });

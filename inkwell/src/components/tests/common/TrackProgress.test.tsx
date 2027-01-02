@@ -283,7 +283,7 @@ describe("TrackProgress", () => {
     expect(toast.add).toHaveBeenCalledWith({
       description: "Moved to Finished.",
     });
-    expect(offerRating).toHaveBeenCalledWith({ id: "r1", title: "Dune" });
+    expect(offerRating).toHaveBeenCalledWith({ id: "r1", title: "Dune", owned: expect.any(Array) });
   });
 
   it("stays open with what was typed when it's refused", async () => {

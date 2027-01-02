@@ -683,6 +683,8 @@ model Review {
   rating        Int?
   // From 0, for no spice, to 5, or null when the reader didn't add it.
   spice         Int?
+  // The formats it was read in, owned or not, or none until the reader says (Phase 11.2b2).
+  formatsRead   BookFormat[]
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 }

@@ -15,7 +15,7 @@ export function listReadsFinished(userId: string, from: Date, to: Date, db: Db =
       startedAtPrecision: true,
       endedAt: true,
       endedAtPrecision: true,
-      review: { select: { rating: true } },
+      review: { select: { rating: true, formatsRead: true } },
       userBook: { select: { id: true, authors: true, formats: true, book: { select: { title: true, authors: true } } } },
     },
   });

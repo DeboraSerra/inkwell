@@ -29,6 +29,7 @@ const read = (id: string, title: string, genre?: string, trope?: string) => ({
   startedAtPrecision: "DAY" as const,
   endedAt: new Date("2026-05-01"),
   endedAtPrecision: "DAY" as const,
+  review: null as { formatsRead: BookFormat[] } | null,
   userBook: { id: `book-${id}`, coverUrl: null as string | null, ...own, book: { title, authors: [] as string[], coverUrl: "https://covers.test/catalog", ...catalog(genre, trope) } },
 });
 const square = (place: number, asks: string, change: Partial<SquareChange> = {}) => ({ place, asks, readId: null, keptEmpty: false, passedOver: [], ...change });
@@ -220,6 +221,18 @@ describe("the tropes challenge", () => {
 });
 
 describe("the bingo", () => {
+  it("goes by the format read, and by those owned until it's known", async () => {
+    vi.mocked(model.listChallenges).mockResolvedValue([card("b1", 1, [{ place: 0, asks: "An ebook" }, { place: 1, asks: "More than one format" }])]);
+    vi.mocked(model.listTbrBooks).mockResolvedValue([]);
+    const filled = async (formatsRead: BookFormat[]) => {
+      const one = read("r1", "Emma");
+      vi.mocked(model.listFinishedReads).mockResolvedValue([{ ...one, review: { formatsRead }, userBook: { ...one.userBook, formats: ["EBOOK", "AUDIO"] as never } }]);
+      return (await getChallenges("user-1", 2026))[0].squares.filter((place) => place.read).length;
+    };
+    expect(await filled([])).toBeGreaterThan(0);
+    expect(await filled(["AUDIO"])).toBe(0);
+  });
+
   const [prompts, others] = [PROMPTS.slice(0, 24), PROMPTS.slice(24, 48)].map((some) => some.map(({ asks }) => asks));
   const card = (id: string, number: number, squares: { place: number; asks: string }[]) => ({ id, year: 2026, kind: "BINGO" as const, look: "COVERS" as const, genre: "", name: null, format: null, number, shape: "CAT" as const, squares: squares.map((one) => ({ ...square(one.place, one.asks), ...one })) });
 

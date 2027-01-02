@@ -5,7 +5,8 @@ import { shownGenre } from "@/server/library/book-topics.rules";
 import { shortDate } from "@/server/library/read-label.rules";
 import { sortByEnd } from "@/server/library/read-order.rules";
 import { listReadsFinished } from "@/server/reading-list/reading-list.model";
-import type { Ratings, Review, ReviewPage } from "@/types/reviews.type";
+import type { Review, ReviewAnswers, ReviewPage } from "@/types/reviews.type";
+import { knownFormats } from "./formats-read.rules";
 import * as reviewModel from "./review.model";
 import { reviewLength } from "./review.rules";
 
@@ -21,6 +22,7 @@ export async function getReviews(userId: string, readIds: string[], year: number
   const reads = await reviewModel.listReviewedReads(userId, readIds);
   return reads.map(({ id, userBook, review, startedAt, startedAtPrecision, endedAt, endedAtPrecision }) => {
     const { book } = userBook;
+    const formats = knownFormats(review, userBook.formats);
     return {
       id,
       title: book.title,
@@ -31,9 +33,8 @@ export async function getReviews(userId: string, readIds: string[], year: number
         book.genres.map(({ genre, source, createdAt }) => ({ name: genre.name, source, createdAt })),
       ),
       publishedYear: book.publishedYear,
-      length: reviewLength({ formats: userBook.formats, pageCount: userBook.pageCount ?? book.pageCount, audioMinutes: userBook.audioMinutes }),
-      // Those owned, until the review says which one was read (11.2b2).
-      formats: userBook.formats,
+      length: reviewLength({ formats, pageCount: userBook.pageCount ?? book.pageCount, audioMinutes: userBook.audioMinutes }),
+      formats,
       started: startedAt && shortDate(startedAt, startedAtPrecision, year),
       finished: endedAt && shortDate(endedAt, endedAtPrecision, year),
       rating: review?.rating ?? null,
@@ -48,8 +49,9 @@ export async function findReviewYear(userId: string, readId: string): Promise<nu
   return (await reviewModel.findFinishedRead(userId, readId))?.endedAt?.getUTCFullYear() ?? null;
 }
 
-// Saves both ratings of a finished read, null for one not given (11.2b).
-export async function saveRatings(userId: string, readId: string, ratings: Ratings) {
+// Saves both ratings of a finished read, null for one not given (11.2b), and the formats it
+// was read in (11.2b2).
+export async function saveRatings(userId: string, readId: string, answers: ReviewAnswers) {
   if (!(await reviewModel.findFinishedRead(userId, readId))) throw new NotFoundError("That book isn't among your finished ones anymore.");
-  await reviewModel.saveRatings(readId, ratings);
+  await reviewModel.saveRatings(readId, answers);
 }

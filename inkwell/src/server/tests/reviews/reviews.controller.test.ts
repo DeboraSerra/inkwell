@@ -17,9 +17,9 @@ beforeEach(() => {
 });
 
 it.each([[1, 0], [10, 5], [null, 3], [4, null], [null, null]])("saves %s half stars and %s peppers", async (rating, spice) => {
-  expect(await saveRatings(READ, rating, spice)).toEqual({});
-  expect(service.saveRatings).toHaveBeenCalledWith("user-1", READ, { rating, spice });
-  expect(revalidatePath).toHaveBeenCalledTimes(1);
+  expect(await saveRatings(READ, rating, spice, ["AUDIO", "EBOOK", "AUDIO"])).toEqual({});
+  expect(service.saveRatings).toHaveBeenCalledWith("user-1", READ, { rating, spice, formatsRead: ["EBOOK", "AUDIO"] });
+  expect(revalidatePath).toHaveBeenCalledWith("/");
 });
 
 it.each([
@@ -33,16 +33,21 @@ it.each([
   ["half a pepper", READ, 5, 1.5],
   ["another kind of id", "r1", 5, 1],
 ])("refuses %s", async (_, read, rating, spice) => {
-  expect((await saveRatings(read, rating, spice)).error).toBeTruthy();
+  expect((await saveRatings(read, rating, spice, [])).error).toBeTruthy();
+  expect(service.saveRatings).not.toHaveBeenCalled();
+});
+
+it.each([["another format", ["VINYL"]], ["text", "EBOOK"], ["nothing sent", undefined], ["too many", ["EBOOK", "EBOOK", "EBOOK", "EBOOK"]]])("refuses formats that are %s", async (_, formats) => {
+  expect((await saveRatings(READ, 5, null, formats)).error).toBeTruthy();
   expect(service.saveRatings).not.toHaveBeenCalled();
 });
 
 it("says why it can't save, and asks who is signed in first", async () => {
   vi.mocked(service.saveRatings).mockRejectedValueOnce(new NotFoundError("Gone.")).mockRejectedValueOnce(new Error("bug"));
-  expect(await saveRatings(READ, 5, null)).toEqual({ error: "Gone." });
-  await expect(saveRatings(READ, 5, null)).rejects.toThrow("bug");
+  expect(await saveRatings(READ, 5, null, [])).toEqual({ error: "Gone." });
+  await expect(saveRatings(READ, 5, null, [])).rejects.toThrow("bug");
   expect(revalidatePath).not.toHaveBeenCalled();
   vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
-  await expect(saveRatings(READ, 5, null)).rejects.toThrow("redirect");
+  await expect(saveRatings(READ, 5, null, [])).rejects.toThrow("redirect");
   expect(service.saveRatings).toHaveBeenCalledTimes(2);
 });

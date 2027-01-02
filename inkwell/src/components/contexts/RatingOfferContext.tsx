@@ -1,12 +1,13 @@
 "use client";
 
 import { RateDialog } from "@/components/common/Rating/RateDialog";
-import type { ReviewPage } from "@/types/reviews.type";
+import { knownFormats } from "@/server/reviews/formats-read.rules";
+import type { FinishedRead } from "@/types/reviews.type";
 import { createContext, type ReactNode, useState } from "react";
 
 // Offers to rate a read that was just finished (11.2b). Read with useOfferRating
 // (hooks/use-offer-rating.ts). Outside the app's layout nothing is offered.
-export const ratingOfferContext = createContext<(read: ReviewPage) => void>(
+export const ratingOfferContext = createContext<(read: FinishedRead) => void>(
   () => undefined,
 );
 
@@ -15,7 +16,7 @@ export const ratingOfferContext = createContext<(read: ReviewPage) => void>(
 export const RatingOfferContext = ({
   children,
 }: Readonly<{ children: ReactNode }>) => {
-  const [finished, setFinished] = useState<ReviewPage | null>(null);
+  const [finished, setFinished] = useState<FinishedRead | null>(null);
   return (
     <ratingOfferContext.Provider value={setFinished}>
       {children}
@@ -23,7 +24,7 @@ export const RatingOfferContext = ({
         <RateDialog
           key={finished.id}
           isOffered
-          read={{ ...finished, rating: null, spice: null }}
+          read={{ id: finished.id, title: finished.title, rating: null, spice: null, formats: knownFormats(null, finished.owned) }}
           onClose={() => setFinished(null)}
         />
       )}

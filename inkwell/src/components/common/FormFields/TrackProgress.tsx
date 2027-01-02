@@ -277,7 +277,7 @@ function ProgressForm({
           ? "Moved to Finished."
           : `Progress saved: ${shownPercent(saved)}%.`,
       });
-      if (finished && readId) offerRating({ id: readId, title: book.title });
+      if (finished && readId) offerRating({ id: readId, title: book.title, owned: book.formats });
     });
   };
 

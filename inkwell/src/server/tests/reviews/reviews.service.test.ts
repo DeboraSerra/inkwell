@@ -66,15 +66,22 @@ it("knows which year has a read's review", async () => {
 });
 
 it("has the ratings given, with no spice told from one not given", async () => {
-  vi.mocked(listReviewedReads).mockResolvedValue([read("both", { review: { rating: 7, spice: 0 } }), read("one", { review: { rating: 2, spice: null } })]);
+  vi.mocked(listReviewedReads).mockResolvedValue([read("both", { review: { rating: 7, spice: 0, formatsRead: [] } }), read("one", { review: { rating: 2, spice: null, formatsRead: [] } })]);
   expect((await getReviews("user-1", ["both", "one"], 2026)).map(({ rating, spice }) => [rating, spice])).toEqual([[7, 0], [2, null]]);
 });
 
 it("saves the ratings of this reader's finished reads only", async () => {
   vi.mocked(findFinishedRead).mockResolvedValueOnce({ endedAt: null }).mockResolvedValueOnce(null);
-  await saveRatings("user-1", "r1", { rating: 9, spice: null });
+  await saveRatings("user-1", "r1", { rating: 9, spice: null, formatsRead: [] });
   expect(findFinishedRead).toHaveBeenCalledWith("user-1", "r1");
-  expect(storeRatings).toHaveBeenCalledWith("r1", { rating: 9, spice: null });
-  await expect(saveRatings("user-1", "another reader's", { rating: 9, spice: null })).rejects.toThrow(NotFoundError);
+  expect(storeRatings).toHaveBeenCalledWith("r1", { rating: 9, spice: null, formatsRead: [] });
+  await expect(saveRatings("user-1", "another reader's", { rating: 9, spice: null, formatsRead: [] })).rejects.toThrow(NotFoundError);
   expect(storeRatings).toHaveBeenCalledTimes(1);
+});
+
+it("has the format read, and the length of an audiobook that was heard", async () => {
+  const both = { formats: ["EBOOK" as const, "AUDIO" as const], audioMinutes: 750 };
+  vi.mocked(listReviewedReads).mockResolvedValue([read("heard", { review: { rating: null, spice: null, formatsRead: ["AUDIO"] } }, both), read("unknown", {}, both)]);
+  const reviews = await getReviews("user-1", ["heard", "unknown"], 2026);
+  expect(reviews.map(({ formats, length }) => [formats, length])).toEqual([[["AUDIO"], "12 h 30 min"], [[], "400 pages"]]);
 });

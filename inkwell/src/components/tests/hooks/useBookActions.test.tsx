@@ -78,7 +78,7 @@ describe("useBookActions", () => {
     expect(offerRating).not.toHaveBeenCalled();
     actions.moveBookWithDates.mockResolvedValueOnce({ book: { id: "ub-1", status: "FINISHED", formats: [], finishedReadId: "r1" } });
     await act(async () => void (await result.current.actions.moveWithDates("FINISHED", new FormData())));
-    expect(offerRating).toHaveBeenCalledWith({ id: "r1", title: "Dune" });
+    expect(offerRating).toHaveBeenCalledWith({ id: "r1", title: "Dune", owned: expect.any(Array) });
   });
 
   it("keeps a book that stays on this list selected, with no toast", async () => {

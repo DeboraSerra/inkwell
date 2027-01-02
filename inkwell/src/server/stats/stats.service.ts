@@ -7,6 +7,7 @@ import { readingDays } from "@/server/journal/progress.rules";
 import { shownGenre } from "@/server/library/book-topics.rules";
 import { daysToRead } from "@/server/library/read-label.rules";
 import { sortReads } from "@/server/library/read-order.rules";
+import { countedFormats } from "@/server/reviews/formats-read.rules";
 import { booksAdded } from "./books-added.rules";
 import { mosaicBands, mosaicGenres } from "./mosaic.rules";
 import * as statsModel from "./stats.model";
@@ -145,7 +146,7 @@ export async function getFinishedYears(userId: string): Promise<FinishedYear[]> 
 export async function getFormatBreakdown(userId: string, year: number): Promise<FormatBreakdown> {
   const { startDate, endDate } = goalYear(year);
   const rows = await statsModel.listFinishedFormats(userId, startDate, endDate);
-  return formatBreakdown(rows.map(({ userBook }) => userBook.formats));
+  return formatBreakdown(rows.map(({ review, userBook }) => countedFormats(review, userBook.formats)));
 }
 
 const cardGenre = ({ genre, genreEdited, book }: Awaited<ReturnType<typeof statsModel.listOwnedGenres>>[number]) =>
@@ -220,11 +221,11 @@ export async function getYearNumbers(userId: string, year: number): Promise<Year
   const { startDate, endDate } = goalYear(year);
   const rows = await statsModel.listNumberedReads(userId, startDate, endDate);
   return yearNumbers(
-    rows.map(({ userBook: { id: bookId, coverUrl, pageCount, formats, book, readThroughs }, ...read }) => ({
+    rows.map(({ userBook: { id: bookId, coverUrl, pageCount, formats, book, readThroughs }, review, ...read }) => ({
       ...read,
       book: { id: bookId, title: book.title, coverUrl: coverUrl ?? book.coverUrl },
       pageCount: pageCount ?? book.pageCount,
-      formats,
+      formats: countedFormats(review, formats),
       finished: readThroughs,
     })),
   );
@@ -242,10 +243,10 @@ export async function getBooksAdded(userId: string, year: number): Promise<Added
 // catalog's.
 export async function getThenVsNow(userId: string, year: number, now: Date): Promise<ThenVsNow> {
   const rows = await statsModel.listComparedReads(userId, goalYear(year - 1).startDate, goalYear(year).endDate);
-  const reads = rows.map(({ userBook, ...read }) => ({
+  const reads = rows.map(({ userBook, review, ...read }) => ({
     ...read,
     ...pagesOf(userBook),
-    formats: userBook.formats,
+    formats: countedFormats(review, userBook.formats),
     genre: cardGenre(userBook),
   }));
   return thenVsNow(comparedReads(reads, year, now));

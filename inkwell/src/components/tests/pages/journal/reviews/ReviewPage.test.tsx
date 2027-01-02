@@ -12,13 +12,14 @@ const details = () => Object.fromEntries(screen.getAllByRole("term").map((term) 
 
 it("has what's known of the book and of this read", async () => {
   render(<ReviewPage year={2026} current={2026} review={REVIEW} />);
-  expect(details()).toEqual({ title: "Good Omens", author: "Terry Pratchett, Neil Gaiman", genre: "Fantasy", year: "1990", length: "412 pages", from: "3 Mar", to: "14 Mar", format: "Ebook" });
+  expect(details()).toEqual({ title: "Good Omens", author: "Terry Pratchett, Neil Gaiman", genre: "Fantasy", year: "1990", length: "412 pages", from: "3 Mar", to: "14 Mar", format: "Ebook. Change the format read" });
   await expectAccessible();
 });
 
 it("leaves blank what isn't known, and says so to a screen reader", async () => {
   render(<ReviewPage year={2026} current={2026} review={{ ...REVIEW, authors: [], genre: null, publishedYear: null, length: null, formats: [], started: null }} />);
-  const { title, to, ...rest } = details();
+  const { title, to, format, ...rest } = details();
+  expect(format).toBe("Not known. Choose the format read");
   expect([title, to]).toEqual(["Good Omens", "14 Mar"]);
   expect(new Set(Object.values(rest))).toEqual(new Set(["not known"]));
   expect(screen.getAllByText("not known").every(({ className }) => className === "sr-only")).toBe(true);

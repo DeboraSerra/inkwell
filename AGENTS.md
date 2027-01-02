@@ -136,7 +136,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ 11.2a built (2027-01-01): the review page (`journal/reviews/ReviewPage.tsx`), with empty "Thoughts" and "Quotes" boxes until 11.2c and 11.2d.
 - ✅ 11.2b built (2027-01-01): the ratings of a finished read (`Review`, `components/common/Rating/`), stars with halves and the reader's own questions to choose them (`lib/rating-guide.ts`), and a spice rating only where it's added, given on the review and offered after finishing a book (`RatingOfferContext`, `hooks/use-offer-rating.ts`). Supabase needs its migration before the next deploy.
 - ✅ 11.2h built (2027-01-01): the reading list's lines open their reviews, with the real ratings, and each review goes back to its card.
-- ⏭️ Next: F24 (Bookopoly), skipped for now (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then 11.2b2, the format read (`docs/plan/phase-11-2-reviews.md`), with its question asked first. Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ 11.2b2 built (2027-01-01): the formats a read was read in (`Review.formatsRead`), chosen on the review and after finishing. **Anything that counts what was read by format uses `countedFormats` (`reviews/formats-read.rules.ts`), never `UserBook.formats` alone.** Supabase needs its migration before the next deploy.
+- ⏭️ Next: F24 (Bookopoly), skipped for now (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then 11.2c, the review text (`docs/plan/phase-11-2-reviews.md`), with its question asked first. Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 

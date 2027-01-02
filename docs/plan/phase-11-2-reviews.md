@@ -27,7 +27,7 @@ Reviews are private: only their reader sees them, and they're never sent to the 
   - `getReviews(userId, readIds, year)` reads the reviews of the pages nearby together, instead of a `getReview` for each.
   - `/journal/<year>/reviews` goes to the year's first review, and only has a page of its own in a year with no finished books.
   - Dates are the reading list's short ones ("3 Mar", "28 Dec 25"), to fit side by side on a phone. What isn't known is left blank.
-  - The formats filled in are those owned, until 11.2b2. The length is the audiobook's when that's the only format.
+  - The formats filled in are those read (11.2b2). The length is the audiobook's when that's the only format.
   - Each is numbered beside the year, and the buttons that turn pages say "Page 2" instead of the book's title (asked by the user, 2027-01-01).
   - Each review is also in "Save pages as images", and the section has its switch in the journal's settings.
   - No migration. The browser test in `e2e/journal.spec.ts` is written but not run.
@@ -46,10 +46,9 @@ Settled with the user on 2027-01-01, with a picture of the rating system in thei
   - `/privacy` has the ratings.
   - Supabase needs the migration `20270101130000_add_reviews` before the next deploy.
 
-## 11.2b2 — The format read
+## 11.2b2 — The format read ✅ built (2027-01-01)
 
-Was part of 11.2b. Question 4 first.
-
+Was part of 11.2b.
 
 Asked by the user on 2026-12-28, for the year in numbers (11i2).
 
@@ -65,6 +64,12 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
 - **Changing the format read** on a review updates all of them, past years too.
 - **Tests:** one format, two, none, and one the reader doesn't own (a borrowed copy), in each of the statistics, and a reread in another format counting in its own.
 - **Done when:** a book owned in two formats and read in one counts once, and the dashboard, the year in numbers and then vs now show the same numbers for the same year.
+- **Outcome (2027-01-01):** ✅ `Review.formatsRead`, saved with the ratings (`reviews.controller.saveRatings`).
+  - **The one rule** is `reviews/formats-read.rules.countedFormats`: the formats read, or those owned until the reader says. The dashboard's formats, the year in numbers, then vs now, the reading list's icons and the bingo's format squares (question 4) use it.
+  - **On the review,** the format icons are dark, and first, only for what's known: those chosen, or the only one owned. The others are faded, all of them for a book owned in several until the reader chooses (the look is the user's). Pressing them opens the ratings' dialog, which has the formats too.
+  - **After finishing,** the dialog asks for the format only when the book is owned in several or in none (chosen by the user). With one, saving the rating keeps that one, so another bought later doesn't change it.
+  - `EditionFormats` became `common/FormFields/FormatChoice.tsx`, shared by both. `/privacy` has the formats read.
+  - Supabase needs the migration `20270101140000_add_review_formats_read` before the next deploy. ⏳ `npm run test:a11y` still to be run.
 
 ## 11.2c — The review text
 
@@ -226,7 +231,7 @@ Asked before 11.2a.
 1. ✅ One review per read, so a reread has its own. DNF books don't get one (answered 2027-01-01).
 2. Half stars (answered 2027-01-01). Still open: is the year shown the one it was first published (recommended) or the edition's?
 3. ✅ The rating system: see 11.2b (answered 2027-01-01).
-4. **The format read (11.2b2):** do the bingo's squares about formats ("An ebook", an audiobook, a physical book, "More than one format") also go by the format read (recommended, since they're filled by reads)? A card already filled could then change.
+4. ✅ The bingo's squares about formats go by the format read, so a card already filled can change (answered 2027-01-01).
 5. **Quotes on the dashboard (11.2d1):** one at a time, the same all day, with a button for another (recommended), or a list of the latest? Do they follow the dashboard's year, or come from all of them (recommended)?
 6. **Authors and publishers by rating (11.2h1):** with several rated books, does their average count (recommended), or their best one?
 7. ✅ The spice rating: see 11.2b (answered 2027-01-01). Whether it's shown anywhere besides the review is still open.

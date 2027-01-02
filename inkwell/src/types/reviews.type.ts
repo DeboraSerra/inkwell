@@ -5,8 +5,13 @@ export type ReviewPage = { id: string; title: string };
 
 // In half stars, from 1 to 10, and in peppers, from 0 for no spice to 5 (11.2b). Null when
 // the reader didn't give it.
-export type Ratings = { rating: number | null; spice: number | null };
-export type RatedRead = ReviewPage & Ratings;
+type Ratings = { rating: number | null; spice: number | null };
+// `formats` are those it was read in, as far as it's known (formats-read.rules.ts).
+export type RatedRead = ReviewPage & Ratings & { formats: BookFormat[] };
+// What the reader says of a read, all saved at once.
+export type ReviewAnswers = Ratings & { formatsRead: BookFormat[] };
+// A read just finished, with the formats its book is owned in.
+export type FinishedRead = ReviewPage & { owned: BookFormat[] };
 export type SaveRatingsResult = { error?: string };
 
 // What's known of a finished read, the reader's own details first. What isn't known is null.
@@ -17,7 +22,6 @@ export type Review = RatedRead & {
   publishedYear: number | null;
   // "532 pages" or "12 h 30 min".
   length: string | null;
-  formats: BookFormat[];
   started: string | null;
   finished: string | null;
 };
