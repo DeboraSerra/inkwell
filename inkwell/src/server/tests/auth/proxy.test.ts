@@ -18,6 +18,6 @@ it("sends anyone not signed in from the other pages to sign in, and back after",
 
 it("leaves what search engines and shared links read open to anyone", () => {
   const isChecked = (path: string) => new RegExp(`^${config.matcher[0]}$`).test(path);
-  for (const path of ["/robots.txt", "/sitemap.xml", "/welcome/opengraph-image.jpg"]) expect(isChecked(path)).toBe(false);
+  for (const path of ["/robots.txt", "/sitemap.xml", "/opengraph-image.jpg"]) expect(isChecked(path)).toBe(false);
   expect(isChecked("/settings")).toBe(true);
 });

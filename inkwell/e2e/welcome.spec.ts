@@ -60,10 +60,16 @@ test.describe("signed out", () => {
       await page.goto(path);
       await expect(robots).toHaveAttribute("content", content);
     }
-    await page.goto("/");
-    const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
-    const response = await page.request.get(new URL(picture ?? "").pathname);
-    expect(response.headers()["content-type"]).toBe("image/jpeg");
+  });
+
+  test("shared links have the page's own title, and the library's picture", async ({ page }) => {
+    for (const [path, title] of [["/", "Inkwell · Your reading journal"], ["/privacy", "Privacy · Inkwell"], ["/login", "Sign in · Inkwell"]] as const) {
+      await page.goto(path);
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", title);
+      const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
+      const response = await page.request.get(new URL(picture ?? "").pathname);
+      expect(response.headers()["content-type"]).toBe("image/jpeg");
+    }
   });
 });
 

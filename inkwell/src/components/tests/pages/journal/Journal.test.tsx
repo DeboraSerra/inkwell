@@ -206,7 +206,7 @@ describe("the journal", () => {
     expect(paper.getByText("2026").textContent).toBe("2026 · 2");
     expect(paper.getAllByRole("button", { name: /^Edit/ })).toHaveLength(1);
     expect(paper.getByRole("button", { name: "Edit Series 7" })).toBeTruthy();
-    await expect(generateMetadata(props("2026", "series", "2"))).resolves.toEqual({ title: "Series tracker, page 2 · Journal 2026 · Inkwell" });
+    await expect(generateMetadata(props("2026", "series", "2"))).resolves.toMatchObject({ title: "Series tracker, page 2 · Journal 2026 · Inkwell" });
     unmount();
     await show("2026", "contents");
     expect(screen.getByRole("link", { name: "Reading tracker" }).textContent).toContain("9");
@@ -529,8 +529,8 @@ describe("the journal", () => {
   });
 
   it("names each page in the browser's tab", async () => {
-    await expect(generateMetadata(props("2026", "tbr"))).resolves.toEqual({ title: "TBR tracker · Journal 2026 · Inkwell" });
-    await expect(generateMetadata(props("2026", "nope"))).resolves.toEqual({ title: "Journal · Inkwell" });
+    await expect(generateMetadata(props("2026", "tbr"))).resolves.toMatchObject({ title: "TBR tracker · Journal 2026 · Inkwell" });
+    await expect(generateMetadata(props("2026", "nope"))).resolves.toMatchObject({ title: "Journal · Inkwell" });
   });
 
   it("goes to this year's notebook from /journal, once signed in", async () => {

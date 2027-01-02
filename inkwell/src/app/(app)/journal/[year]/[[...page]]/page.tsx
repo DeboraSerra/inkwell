@@ -38,6 +38,7 @@ export async function generateMetadata({
     title: opened
       ? `${opened.page.title} · Journal ${year} · Inkwell`
       : "Journal · Inkwell",
+    description: opened ? `Your reading notebook for ${year}.` : "Your reading notebook, one for each year.",
   };
 }
 

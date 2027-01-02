@@ -28,7 +28,10 @@ const loadBook = cache(async (userBookId: string) => {
 export async function generateMetadata(props: Readonly<{ params: Promise<{ book: string }> }>): Promise<Metadata> {
   const { book } = await props.params;
   const details = await loadBook(book);
-  return { title: `${details.title} · Inkwell` };
+  return {
+    title: `${details.title} · Inkwell`,
+    description: `${details.title} in your library: its details, editions and read dates.`,
+  };
 }
 
 // The genre and trope lists are for the edit dialog's fields.

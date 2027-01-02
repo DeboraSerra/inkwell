@@ -10,6 +10,7 @@ import { getPublicWishlist } from "@/server/wishlist/wishlist.service";
 // never reaches a cover host.
 export const metadata: Metadata = {
   title: "Wishlist · Inkwell",
+  description: "A reader's wishlist: the books they'd love to have.",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
