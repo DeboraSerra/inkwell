@@ -232,6 +232,7 @@ How the TBR grows and shrinks, month by month. Needs 11b. Question 8 first.
 
 **Outcome (2026-12-27):** ✅ built as a page for each format instead of a filter, chosen by the user and like their paper journal: Ebook, Physical and Audiobook TBR come after the page with all books, at `/tbr/2` to `/tbr/4`. The four totals are the shelf's for every reader in the local database.
 
+- **A format added later** counts from the month the book came, not the one it was added in (changed 2027-01-01, asked by the user: a month's first number has every book they had by then in that format). So another format really got later counts from then too, as only the book has a date. One taken away and put back counts when it's back.
 - **A section's fixed pages** have their titles in `more` (`lib/journal-pages.ts`). The contents and the sidebar link only to a section's first page.
 - **Which sections face each other has changed,** and will again as sections get more pages: Book of the month no longer faces the Book matrix. 11f needs the key and the mosaic to face each other, so it has to see to that itself.
 - **On phones** the notebook's pages are at least 33rem tall now.
