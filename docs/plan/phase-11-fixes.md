@@ -232,6 +232,7 @@ Asked by the user on 2026-12-28, for the dashboard's reading calendar. Three loo
 - A book is in one entry only, as its main edition or another, so adds, imports, search and the shelf's search all find it by any of its editions.
 - `Book.language` (`books/language.rules.ts`) comes from Open Library and Google Books. Books already in the catalog have none until they're looked up again or the reader sets it. An Open Library lookup by ISBN makes one more request for it.
 - `ReplacedBook` remembers what was replaced or removed, so importing again adds the format to the entry instead of bringing the old book back.
+- **Fixed (2027-01-02, found by the user):** a replaced document came back when it was imported as "Books" instead of "Docs", since only the Docs import looked for it. Both do now. Documents replaced before F8 was deployed weren't remembered, so importing those again still brings them back.
 - `TitleSearchField`, `IsbnLookupField` and the two scan buttons moved to `components/common/FormFields/`, since two pages use them.
 - Every change was also run on the local database in a transaction that was rolled back.
 

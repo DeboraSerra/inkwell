@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { findOrCreateAmazonBook, findOrCreateAmazonDoc } from "@/server/books/book.service";
+import { findExistingBook, findOrCreateAmazonBook, findOrCreateAmazonDoc } from "@/server/books/book.service";
 import { findReplacement } from "@/server/library/editions.service";
+import { findUserBookByBookId } from "@/server/library/library.model";
 import { addBookToLibrary } from "@/server/library/library.service";
 
 vi.mock("@/server/books/book.service");
+vi.mock("@/server/library/library.model");
 vi.mock("@/server/library/library.service");
 vi.mock("@/server/library/editions.service");
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
@@ -63,7 +65,7 @@ describe("importAmazonDocs", () => {
 
 describe("books replaced with another edition (F8)", () => {
   it("adds the format to the edition that replaced a book", async () => {
-    vi.mocked(findReplacement).mockResolvedValue("new-edition");
+    vi.mocked(findReplacement).mockImplementation(async (_user, { bookId }) => (bookId === "b1" ? "new-edition" : null));
     vi.mocked(addBookToLibrary).mockResolvedValue({ created: false } as never);
     await importAmazonBooks("user-1", [book("x")]);
     expect(findReplacement).toHaveBeenCalledWith("user-1", { bookId: "b1" }, "tx");
@@ -78,6 +80,28 @@ describe("books replaced with another edition (F8)", () => {
     expect(findReplacement).toHaveBeenCalledWith("user-1", { bookId: null, dedupeKey: "notes|a" }, "tx");
     expect(findOrCreateAmazonDoc).not.toHaveBeenCalled();
     expect(addBookToLibrary).toHaveBeenCalledWith("user-1", expect.objectContaining({ bookId: "new-edition" }), "tx");
+  });
+});
+
+describe("a replaced document imported as a book", () => {
+  beforeEach(() => {
+    vi.mocked(findReplacement).mockImplementation(async (_user, { bookId }) => (bookId === null ? "new-edition" : null));
+    vi.mocked(addBookToLibrary).mockResolvedValue({ created: false } as never);
+  });
+
+  it("isn't made again either", async () => {
+    await importAmazonBooks("user-1", [book("notes")]);
+    expect(findReplacement).toHaveBeenCalledWith("user-1", { bookId: null, dedupeKey: "notes|a" }, "tx");
+    expect(findOrCreateAmazonBook).not.toHaveBeenCalled();
+    expect(addBookToLibrary).toHaveBeenCalledWith("user-1", expect.objectContaining({ bookId: "new-edition" }), "tx");
+  });
+
+  it("is the published book when the reader has that one too, and not when only others do", async () => {
+    vi.mocked(findExistingBook).mockResolvedValue({ id: "published", ownerId: null } as never);
+    vi.mocked(findUserBookByBookId).mockResolvedValueOnce({ id: "ub" } as never).mockResolvedValueOnce(null);
+    await importAmazonBooks("user-1", [book("notes"), book("notes")]);
+    expect(findUserBookByBookId).toHaveBeenCalledWith("user-1", "published", "tx");
+    expect(vi.mocked(addBookToLibrary).mock.calls.map((call) => call[1].bookId)).toEqual(["published", "new-edition"]);
   });
 });
 
