@@ -1,7 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { NotFoundError } from "@/server/errors";
 import { listReadsFinished } from "@/server/reading-list/reading-list.model";
-import { findFinishedRead, listReviewedReads } from "@/server/reviews/review.model";
-import { findReviewYear, getReviews, listReviewPages } from "@/server/reviews/reviews.service";
+import { findFinishedRead, listReviewedReads, saveRatings as storeRatings } from "@/server/reviews/review.model";
+import { findReviewYear, getReviews, listReviewPages, saveRatings } from "@/server/reviews/reviews.service";
 
 vi.mock("@/server/reading-list/reading-list.model");
 vi.mock("@/server/reviews/review.model");
@@ -16,6 +17,7 @@ const read = (id: string, dates: Partial<Row> = {}, own: Partial<Row["userBook"]
   startedAtPrecision: "DAY",
   endedAt: new Date("2026-03-14"),
   endedAtPrecision: "DAY",
+  review: null,
   ...dates,
   userBook: { ...OWN, book: CATALOG, ...own },
 });
@@ -39,7 +41,7 @@ it("has the catalog's details, and the reader's own over them", async () => {
   ]);
   const [catalog, own] = await getReviews("user-1", ["catalog", "own"], 2026);
   expect(listReviewedReads).toHaveBeenCalledWith("user-1", ["catalog", "own"]);
-  expect(catalog).toEqual({ id: "catalog", title: "Emma", authors: ["Jane Austen"], coverUrl: "https://a/catalog.jpg", genre: "Romance", publishedYear: 1815, length: "400 pages", formats: ["EBOOK"], started: "3 Mar", finished: "14 Mar" });
+  expect(catalog).toEqual({ id: "catalog", title: "Emma", authors: ["Jane Austen"], coverUrl: "https://a/catalog.jpg", genre: "Romance", publishedYear: 1815, length: "400 pages", formats: ["EBOOK"], started: "3 Mar", finished: "14 Mar", rating: null, spice: null });
   expect(own).toMatchObject({ authors: ["J. Austen"], coverUrl: "https://a/own.jpg", genre: "Classics", length: "380 pages" });
 });
 
@@ -61,4 +63,18 @@ it("knows which year has a read's review", async () => {
   await expect(findReviewYear("user-1", "undated")).resolves.toBeNull();
   await expect(findReviewYear("user-1", "another reader's")).resolves.toBeNull();
   expect(findFinishedRead).toHaveBeenCalledWith("user-1", "r1");
+});
+
+it("has the ratings given, with no spice told from one not given", async () => {
+  vi.mocked(listReviewedReads).mockResolvedValue([read("both", { review: { rating: 7, spice: 0 } }), read("one", { review: { rating: 2, spice: null } })]);
+  expect((await getReviews("user-1", ["both", "one"], 2026)).map(({ rating, spice }) => [rating, spice])).toEqual([[7, 0], [2, null]]);
+});
+
+it("saves the ratings of this reader's finished reads only", async () => {
+  vi.mocked(findFinishedRead).mockResolvedValueOnce({ endedAt: null }).mockResolvedValueOnce(null);
+  await saveRatings("user-1", "r1", { rating: 9, spice: null });
+  expect(findFinishedRead).toHaveBeenCalledWith("user-1", "r1");
+  expect(storeRatings).toHaveBeenCalledWith("r1", { rating: 9, spice: null });
+  await expect(saveRatings("user-1", "another reader's", { rating: 9, spice: null })).rejects.toThrow(NotFoundError);
+  expect(storeRatings).toHaveBeenCalledTimes(1);
 });

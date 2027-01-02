@@ -71,7 +71,7 @@ export function trackProgress(
     const readThroughId = book.readThroughs.at(0)?.id ?? (await openRead(userId, userBookId, tx));
     await sessionModel.createSession({ userBookId, readThroughId, date, percent }, tx);
     if (finished) await updateStatus(userId, userBookId, ReadingStatus.FINISHED, date, undefined, tx);
-    return percent;
+    return { percent, readId: readThroughId };
   });
 }
 

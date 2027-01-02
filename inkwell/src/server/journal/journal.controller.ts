@@ -15,11 +15,11 @@ export async function trackProgress(userBookId: unknown, formData: FormData): Pr
   const { userBookId: id, entry, error } = parseProgress(userBookId, formData, readerDay(user));
   if (!id || !entry) return { error };
   try {
-    const percent = await journalService.trackProgress(user.id, id, entry);
+    const saved = await journalService.trackProgress(user.id, id, entry);
     revalidatePath("/");
     revalidatePath(`/books/${id}`);
     if (entry.finished) revalidatePath("/books/shelves");
-    return { percent };
+    return saved;
   } catch (caught) {
     if (caught instanceof DomainError) return { error: caught.message };
     throw caught;

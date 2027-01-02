@@ -54,7 +54,8 @@ export type TrackerDay = { day: string; percent: number | null; books: { id: str
 // A book with its updates, to work those out.
 export type TrackerBook = { id: string; title: string; sessions: SessionPosition[] };
 
-export type TrackProgressResult = { error?: string; percent?: number };
+// `readId` is the read it was for.
+export type TrackProgressResult = { error?: string; percent?: number; readId?: string };
 
 // A book in a day of the streak log. `logged` is whether it was read that day.
 export type LogBook = {

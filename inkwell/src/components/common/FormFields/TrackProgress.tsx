@@ -42,6 +42,7 @@ import {
   useTransition,
 } from "react";
 import { useBooksContext } from "@/hooks/use-books-context";
+import { useOfferRating } from "@/hooks/use-offer-rating";
 import { localToday } from "@/lib/date-input";
 import { prefersStill } from "@/lib/prefers-still";
 
@@ -200,6 +201,7 @@ function ProgressForm({
   const uid = useId();
   const router = useRouter();
   const { refresh } = useBooksContext();
+  const offerRating = useOfferRating();
   const [measure, setMeasure] = useState<ProgressMeasure>(() =>
     startingMeasure(book),
   );
@@ -258,7 +260,7 @@ function ProgressForm({
     formData.set("today", localToday());
     if (finished) formData.set("finished", "1");
     startTransition(async () => {
-      const { error: problem, percent: saved } = await trackProgress(
+      const { error: problem, percent: saved, readId } = await trackProgress(
         book.id,
         formData,
       );
@@ -275,6 +277,7 @@ function ProgressForm({
           ? "Moved to Finished."
           : `Progress saved: ${shownPercent(saved)}%.`,
       });
+      if (finished && readId) offerRating({ id: readId, title: book.title });
     });
   };
 

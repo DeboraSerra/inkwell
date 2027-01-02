@@ -1,10 +1,11 @@
 import "server-only";
+import { NotFoundError } from "@/server/errors";
 import { goalYear } from "@/server/goals/goal.rules";
 import { shownGenre } from "@/server/library/book-topics.rules";
 import { shortDate } from "@/server/library/read-label.rules";
 import { sortByEnd } from "@/server/library/read-order.rules";
 import { listReadsFinished } from "@/server/reading-list/reading-list.model";
-import type { Review, ReviewPage } from "@/types/reviews.type";
+import type { Ratings, Review, ReviewPage } from "@/types/reviews.type";
 import * as reviewModel from "./review.model";
 import { reviewLength } from "./review.rules";
 
@@ -18,7 +19,7 @@ export async function listReviewPages(userId: string, year: number): Promise<Rev
 // These reviews, for a notebook of this year.
 export async function getReviews(userId: string, readIds: string[], year: number): Promise<Review[]> {
   const reads = await reviewModel.listReviewedReads(userId, readIds);
-  return reads.map(({ id, userBook, startedAt, startedAtPrecision, endedAt, endedAtPrecision }) => {
+  return reads.map(({ id, userBook, review, startedAt, startedAtPrecision, endedAt, endedAtPrecision }) => {
     const { book } = userBook;
     return {
       id,
@@ -31,10 +32,12 @@ export async function getReviews(userId: string, readIds: string[], year: number
       ),
       publishedYear: book.publishedYear,
       length: reviewLength({ formats: userBook.formats, pageCount: userBook.pageCount ?? book.pageCount, audioMinutes: userBook.audioMinutes }),
-      // Those owned, until the review says which one was read (11.2b).
+      // Those owned, until the review says which one was read (11.2b2).
       formats: userBook.formats,
       started: startedAt && shortDate(startedAt, startedAtPrecision, year),
       finished: endedAt && shortDate(endedAt, endedAtPrecision, year),
+      rating: review?.rating ?? null,
+      spice: review?.spice ?? null,
     };
   });
 }
@@ -43,4 +46,10 @@ export async function getReviews(userId: string, readIds: string[], year: number
 // finished, or one with no date.
 export async function findReviewYear(userId: string, readId: string): Promise<number | null> {
   return (await reviewModel.findFinishedRead(userId, readId))?.endedAt?.getUTCFullYear() ?? null;
+}
+
+// Saves both ratings of a finished read, null for one not given (11.2b).
+export async function saveRatings(userId: string, readId: string, ratings: Ratings) {
+  if (!(await reviewModel.findFinishedRead(userId, readId))) throw new NotFoundError("That book isn't among your finished ones anymore.");
+  await reviewModel.saveRatings(readId, ratings);
 }

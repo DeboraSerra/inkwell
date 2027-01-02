@@ -424,6 +424,7 @@ model ReadThrough {
   matrixFirsts       MatrixChoice[]   @relation("MatrixFirst")
   matrixSeconds      MatrixChoice[]   @relation("MatrixSecond")
   epitaph            Epitaph?
+  review             Review?
 
   @@index([userBookId])
 }
@@ -669,6 +670,19 @@ model Epitaph {
   readThrough   ReadThrough @relation(fields: [readThroughId], references: [id], onDelete: Cascade)
   readThroughId String      @unique
   text          String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+// What the reader thinks of a read they finished (Phase 11.2b). It's never sent to the AI.
+model Review {
+  id            String      @id @default(uuid())
+  readThrough   ReadThrough @relation(fields: [readThroughId], references: [id], onDelete: Cascade)
+  readThroughId String      @unique
+  // In half stars, from 1 to 10, or null when it isn't rated.
+  rating        Int?
+  // From 0, for no spice, to 5, or null when the reader didn't add it.
+  spice         Int?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 }

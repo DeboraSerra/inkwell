@@ -50,7 +50,8 @@ export const BookDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+        // Dimmed under a dialog opened from it, which has no backdrop of its own.
+        className="max-h-[90dvh] overflow-y-auto transition-[filter] data-nested-dialog-open:brightness-75 sm:max-w-lg"
         finalFocus={finalFocus}
         // Spread only when needed: an undefined role would remove the dialog's.
         {...(destructive && { role: "alertdialog", initialFocus: cancelRef })}

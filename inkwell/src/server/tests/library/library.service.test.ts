@@ -1068,7 +1068,8 @@ describe("editUserBook", () => {
       dated("past-2019", "FINISHED", "2019-01-01", "2026-11-14"),
       dated("read-2024", "FINISHED", "2024-05-01", "2024-05-01"),
     ] as never);
-    await service.editUserBook(USER, "ub-1", { formats: [PHYSICAL], status: FINISHED, dates });
+    // Already finished, so nothing was finished now.
+    expect((await service.editUserBook(USER, "ub-1", { formats: [PHYSICAL], status: FINISHED, dates })).finishedReadId).toBeUndefined();
     expect(reads.updateBookReadDates).toHaveBeenCalledWith(USER, "ub-1", "read-2024", expect.anything(), "tx");
   });
 
@@ -1076,7 +1077,7 @@ describe("editUserBook", () => {
     model.findUserBookWithCatalog.mockResolvedValue(stored(READING));
     reads.findChangeableReads.mockResolvedValue([read("open-read", null)] as never);
     reads.findBookReads.mockResolvedValue([dated("past-2019", "FINISHED", "2019-01-01", "2026-11-14")] as never);
-    await service.editUserBook(USER, "ub-1", { formats: [PHYSICAL], status: FINISHED, dates });
+    expect((await service.editUserBook(USER, "ub-1", { formats: [PHYSICAL], status: FINISHED, dates })).finishedReadId).toBe("open-read");
     expect(reads.closeReads).toHaveBeenCalledWith(USER, ["open-read"], "FINISHED", null, "tx");
     expect(reads.updateBookReadDates).toHaveBeenCalledWith(USER, "ub-1", "open-read", expect.anything(), "tx");
   });
@@ -1179,9 +1180,15 @@ describe("moveUserBook", () => {
   it("dates the open read it finishes, not the newest entry", async () => {
     model.findUserBook.mockResolvedValue(book(READING));
     reads.findChangeableReads.mockResolvedValue([read("open-read", null)] as never);
-    await service.moveUserBook(USER, "ub-1", FINISHED, { started });
+    await expect(service.moveUserBook(USER, "ub-1", FINISHED, { started })).resolves.toMatchObject({ finishedReadId: "open-read" });
     expect(reads.findNewestRead).not.toHaveBeenCalled();
     expect(reads.updateBookReadDates).toHaveBeenCalledWith(USER, "ub-1", "open-read", expect.anything(), "tx");
+  });
+
+  it("says which read it finished, one never started too, and none for another list", async () => {
+    model.findUserBook.mockResolvedValue(book(TO_READ));
+    await expect(service.moveUserBook(USER, "ub-1", FINISHED, {})).resolves.toMatchObject({ finishedReadId: "read-2" });
+    expect((await service.moveUserBook(USER, "ub-1", READING, {})).finishedReadId).toBeUndefined();
   });
 
   it("rejects a move the rules don't allow", async () => {

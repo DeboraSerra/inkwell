@@ -529,7 +529,7 @@ describe("the journal", () => {
   });
 
   describe("the reviews", () => {
-    const review = (id: string, title: string) => ({ id, title, authors: ["Ann"], coverUrl: null, genre: null, publishedYear: null, length: null, formats: [], started: null, finished: "3 Jan" });
+    const review = (id: string, title: string) => ({ id, title, authors: ["Ann"], coverUrl: null, genre: null, publishedYear: null, length: null, formats: [], rating: null, spice: null, started: null, finished: "3 Jan" });
     const read = [review("r1", "Emma"), review("r2", "Dune"), review("r3", "Emma")];
     beforeEach(() => {
       vi.mocked(listReviewPages).mockImplementation(async (_user, year) => (year === 2026 ? read.map(({ id, title }) => ({ id, title })) : []));

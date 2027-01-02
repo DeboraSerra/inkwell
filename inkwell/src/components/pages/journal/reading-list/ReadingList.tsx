@@ -2,11 +2,11 @@ import { BookFormat } from "@/generated/prisma/enums";
 import { FORMAT_LABELS } from "@/lib/formats";
 import { notYet } from "@/lib/year-text";
 import { cardBooks, READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
+import { Stars } from "@/components/common/Rating/Stars";
 import type { ListedRead } from "@/types/reading-list.type";
 import { cn } from "cn";
 import Link from "next/link";
 import { useId } from "react";
-import { Stars } from "./Stars";
 
 // How each stamp landed, and its ink.
 const STAMPS = [
@@ -59,7 +59,7 @@ const Line = ({ read, place, ink }: Readonly<{ read: ListedRead; place: number; 
         </span>{" "}
         <span className='flex items-center justify-between gap-1 text-base leading-4.5 @xs:gap-2 text-muted-foreground'>
           <span className='min-w-0 truncate pr-1'>{read.authors.join(", ")}</span>
-          <Stars rating={read.rating} />
+          <Stars rating={read.rating} size='size-3 @xs:size-3.5 @4xl:size-4' />
         </span>
       </span>
     </Link>

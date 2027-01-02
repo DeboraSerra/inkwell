@@ -220,6 +220,11 @@
   --chip-border: var(--color-abbey-600);
   --chip-selected: var(--color-anzac-700);
   --chip-selected-foreground: #ffffff;
+  /* A rating's stars and peppers (11.2b). */
+  --star: #a8831f;
+  --star-edge: #6b5010;
+  --spice: #b3322a;
+  --spice-edge: #6e1a15;
 }
 
 /* The journal's paper (11a1): cream with dots, whatever the app's theme. Each
@@ -260,6 +265,9 @@
   --stamp-2: var(--color-big-stone-500);
   --stamp-3: var(--color-big-stone-800);
   --star: #a8831f;
+  --star-edge: #6b5010;
+  --spice: #b3322a;
+  --spice-edge: #6e1a15;
   /* The graveyard's stones and grass (11j). */
   --stone-1: #c9ccd0;
   --stone-2: #b9bec4;
@@ -488,6 +496,10 @@
   --chip-border: var(--muted-foreground);
   --chip-selected: var(--color-anzac-500);
   --chip-selected-foreground: var(--color-big-stone-950);
+  --star: var(--color-anzac-400);
+  --star-edge: #8f6f1c;
+  --spice: #ec6a5c;
+  --spice-edge: #a23429;
 }
 
 @layer base {

@@ -90,7 +90,8 @@ export type BookEditionRow = Awaited<ReturnType<typeof findEditionsWithBooks>>[n
 
 export type BookChangeResult = {
   error?: string;
-  book?: { id: string; status: ReadingStatus; formats: BookFormat[] };
+  // `finishedReadId` is the read this change finished, if it did.
+  book?: { id: string; status: ReadingStatus; formats: BookFormat[]; finishedReadId?: string };
 };
 
 export type LoadShelfResult = {

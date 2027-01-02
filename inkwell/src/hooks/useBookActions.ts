@@ -13,6 +13,7 @@ import { LIST_NAMES } from "@/server/library/status.rules";
 import { useTransition } from "react";
 import { useOptionalShelfSelection } from "@/hooks/use-shelf-selection";
 import { useBooksContext } from "@/hooks/use-books-context";
+import { useOfferRating } from "@/hooks/use-offer-rating";
 import type { BookChangeResult } from "@/types/library.type";
 import type { BookActionsOptions, ChangedBook } from "@/types/ui.type";
 
@@ -21,6 +22,7 @@ const showError = (description: string) =>
 
 export function useBookActions(book: ShelfBook, { onChanged, onRemoved }: BookActionsOptions = {}) {
   const { filters, refresh } = useBooksContext();
+  const offerRating = useOfferRating();
   const deselect = useOptionalShelfSelection()?.deselect ?? (() => undefined);
   // Only this card is busy, so other cards stay usable meanwhile.
   const [busy, startTransition] = useTransition();
@@ -35,6 +37,7 @@ export function useBookActions(book: ShelfBook, { onChanged, onRemoved }: BookAc
     onChanged?.();
     if (changed.status !== filters.status) deselect([changed.id]);
     if (changed.status !== book.status) toast.add({ description: `Moved to ${LIST_NAMES[changed.status]}.` });
+    if (changed.finishedReadId) offerRating({ id: changed.finishedReadId, title: book.title });
   };
 
   const handle = ({ error, book: changed }: BookChangeResult) => {

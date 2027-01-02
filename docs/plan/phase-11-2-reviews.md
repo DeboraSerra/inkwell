@@ -27,35 +27,28 @@ Reviews are private: only their reader sees them, and they're never sent to the 
   - `getReviews(userId, readIds, year)` reads the reviews of the pages nearby together, instead of a `getReview` for each.
   - `/journal/<year>/reviews` goes to the year's first review, and only has a page of its own in a year with no finished books.
   - Dates are the reading list's short ones ("3 Mar", "28 Dec 25"), to fit side by side on a phone. What isn't known is left blank.
-  - The formats filled in are those owned, until 11.2b. The length is the audiobook's when that's the only format.
+  - The formats filled in are those owned, until 11.2b2. The length is the audiobook's when that's the only format.
   - Each review is also in "Save pages as images", and the section has its switch in the journal's settings.
   - No migration. The browser test in `e2e/journal.spec.ts` is written but not run.
 
-## 11.2b — The rating system
+## 11.2b — The ratings ✅ built (2027-01-01)
 
-- **How it works: TBD** (asked by the user, 2026-12-28). Decided with the user before this step.
-- **Where it goes: TBD** (same). Decided with the user before this step.
+Settled with the user on 2027-01-01, with a picture of the rating system in their paper journal:
 
-Until then, what follows is only a first idea, and so is what other steps say about stars (11.2g, 11.2h).
+- **Stars:** five, with halves. "Help me choose" asks the questions of their journal one at a time (liked all of it, would reread, would recommend, liked some of it, should have stopped) and fills in 1 to 5 stars, which can still be changed. Its "Did I finish it?" is left out, as only finished books are rated.
+- **Spice:** 0 to 5 whole chili peppers, each with what it means in their journal. 0 is no spice, which isn't the same as not given. Only on the reviews where the reader adds it.
+- **Where given:** on the review, by pressing the stars under the cover, and right after a book is marked as finished, where it can be skipped.
+- **Outcome:** `Review` (one per read, `rating` from 1 to 10, `spice` from 0 to 5, either can be empty), `reviews.controller.saveRatings`, and `components/common/Rating/`. The questions are in `lib/rating-guide.ts` and the words in `lib/rating-words.ts`.
+  - The stars under the cover are too small for halves, so they open a dialog, where nothing is saved until "Save". The questions and the peppers' table each open in a second dialog over it (asked by the user).
+  - After finishing, the dialog is opened by `RatingOfferContext` in the app's layout: from a book's menu, its edit form and "Mark as finished" on the dashboard. Not after a bulk move, or adding a book already finished.
+  - A read with no finish date can be rated when it's finished, but it has no review page to change it on until it has a date.
+  - `/privacy` has the ratings.
+  - Supabase needs the migration `20270101130000_add_reviews` before the next deploy.
 
-- **Build:** stars on the review page, saved at once.
-- **Data:** `Review`: one per read (`readThroughId` unique), `rating` from 1 to 10 or empty, dates. Deleted with its read.
-- **Stars:** halves if chosen in question 2. One control for mouse, touch and arrow keys, named in words ("3 and a half stars"), that can also be cleared.
-- **Where:** `common/StarRating.tsx`, with a small one that only shows, for the lists.
-- **Tests:** 1 and 10, 0 and 11 refused, clearing, a read still going refused, and a failed save putting the old stars back.
-- **Done when:** a rating given on a phone shows after a reload.
+## 11.2b2 — The format read
 
-### The spice rating
+Was part of 11.2b. Question 4 first.
 
-Asked by the user on 2027-01-01: a review has a spice rating as well, for how spicy the book is, apart from how much the reader liked it.
-
-- **How it works: TBD** (question 7). Decided with the user before this step, with the rating.
-- **Data:** its own field on `Review`, empty until it's given. Empty isn't the same as "no spice".
-- **Privacy:** only its reader sees it, and it's never sent to the AI, as the rest of the review. `/privacy` lists it with the ratings (11.2g).
-- **Tests:** given, changed and cleared without touching the other rating, "no spice" told from empty, and named in words for screen readers.
-- **Done when:** a review can have either rating, both or none.
-
-### The format read
 
 Asked by the user on 2026-12-28, for the year in numbers (11i2).
 
@@ -229,9 +222,9 @@ Asked by the user on 2026-12-31.
 Asked before 11.2a.
 
 1. ✅ One review per read, so a reread has its own. DNF books don't get one (answered 2027-01-01).
-2. Whole or half stars (recommended: half)? Is the year shown the one it was first published (recommended) or the edition's?
-3. **The rating system (11.2b), TBD:** how does it work, and where is it given and shown? Asked again before 11.2b if it isn't settled by then. Replaces the stars part of question 2.
-4. **The format read (11.2b):** do the bingo's squares about formats ("An ebook", an audiobook, a physical book, "More than one format") also go by the format read (recommended, since they're filled by reads)? A card already filled could then change.
+2. Half stars (answered 2027-01-01). Still open: is the year shown the one it was first published (recommended) or the edition's?
+3. ✅ The rating system: see 11.2b (answered 2027-01-01).
+4. **The format read (11.2b2):** do the bingo's squares about formats ("An ebook", an audiobook, a physical book, "More than one format") also go by the format read (recommended, since they're filled by reads)? A card already filled could then change.
 5. **Quotes on the dashboard (11.2d1):** one at a time, the same all day, with a button for another (recommended), or a list of the latest? Do they follow the dashboard's year, or come from all of them (recommended)?
 6. **Authors and publishers by rating (11.2h1):** with several rated books, does their average count (recommended), or their best one?
-7. **The spice rating (11.2b), TBD:** what scale (recommended: 0 to 5 chili peppers, whole ones, where 0 is no spice)? Is it on every book's review, or only where the reader wants it? Is it shown anywhere besides the review, such as the reading list?
+7. ✅ The spice rating: see 11.2b (answered 2027-01-01). Whether it's shown anywhere besides the review is still open.

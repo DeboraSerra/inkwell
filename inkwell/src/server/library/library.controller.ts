@@ -279,7 +279,7 @@ export async function editBook(userBookId: string, formData: FormData): Promise<
   try {
     const book = await libraryService.editUserBook(user.id, id, edit);
     revalidatePath(SHELVES_PATH);
-    return { book: { id: book.id, status: book.status, formats: book.formats } };
+    return { book: { id: book.id, status: book.status, formats: book.formats, finishedReadId: book.finishedReadId } };
   } catch (error) {
     if (error instanceof DomainError) return { error: error.message };
     throw error;
@@ -317,7 +317,7 @@ export async function moveBookWithDates(
       parsed.data.dates,
     );
     revalidatePath(SHELVES_PATH);
-    return { book: { id: book.id, status: book.status, formats: book.formats } };
+    return { book: { id: book.id, status: book.status, formats: book.formats, finishedReadId: book.finishedReadId } };
   } catch (error) {
     if (error instanceof DomainError) return { error: error.message };
     throw error;
