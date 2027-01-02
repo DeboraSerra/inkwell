@@ -49,7 +49,7 @@ export function Editions({
 
   return (
     <section aria-labelledby='book-editions-heading' className='flex flex-col gap-2'>
-      <div className='flex items-baseline justify-between gap-2 border-b pb-2'>
+      <div className='flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-b pb-2'>
         <h2 id='book-editions-heading' className='text-lg font-semibold'>
           Editions
         </h2>

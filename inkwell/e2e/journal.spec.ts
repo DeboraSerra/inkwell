@@ -229,8 +229,8 @@ test.describe("journal", () => {
     await expectAccessible(page);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Keep writing" }).click();
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Thoughts", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Change your thoughts" }).filter({ visible: true }).click();
     await expect(page.getByRole("region", { name: "Your thoughts" }).getByRole("listitem")).toHaveText("Slow, then lovely");
     await expectAccessible(page);
@@ -238,7 +238,7 @@ test.describe("journal", () => {
     await expect(field).toBeFocused();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.press("Backspace");
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("button", { name: "Change your thoughts" })).toHaveCount(0);
   });
 
