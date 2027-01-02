@@ -10,10 +10,10 @@ export const goalKind = (value: unknown): GoalKind => GOAL_KINDS.find((kind) => 
 // The day of December from which the next year can be planned.
 const NEXT_YEAR_OPENS = 20;
 
-export const currentYear = (now = new Date()) => now.getUTCFullYear();
+export const currentYear = (now: Date) => now.getUTCFullYear();
 
 // The years a goal can be set for: this one, and the next from 20 December.
-export function goalYears(now = new Date()): number[] {
+export function goalYears(now: Date): number[] {
   const year = currentYear(now);
   return now.getUTCMonth() === 11 && now.getUTCDate() >= NEXT_YEAR_OPENS ? [year, year + 1] : [year];
 }

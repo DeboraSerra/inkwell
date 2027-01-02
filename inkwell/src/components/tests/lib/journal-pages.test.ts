@@ -40,7 +40,7 @@ it("names the pages a section always has, and has one of each view of the TBR", 
     ["TBR", "/journal/2026/tbr"],
     ["Ebook TBR", "/journal/2026/tbr/2"],
   ]);
-  expect(JOURNAL_SECTIONS[0].more).toHaveLength(TBR_VIEWS.length - 1);
+  expect(JOURNAL_SECTIONS.find(({ slug }) => slug === "tbr")?.more).toHaveLength(TBR_VIEWS.length - 1);
 });
 
 describe("isPageOpen", () => {
@@ -102,7 +102,7 @@ describe("spreads", () => {
     expect(openPage(odd, "/journal/2026/list/3")?.spread).toEqual({ left: odd[4], right: undefined });
   });
 
-  it.each([[1, true], [2, false], [3, true]])("has the mosaic's key and squares face each other with %i pages of series: %s", (series, isFacing) => {
+  it.each([[1, false], [2, true], [3, false]])("has the mosaic's key and squares face each other with %i pages of series: %s", (series, isFacing) => {
     const year = journalPages(2026, shownSections(false), { series, mosaic: 2 });
     const { spread } = openPage(year, "/journal/2026/mosaic") ?? {};
     expect(spread?.right?.path === "/journal/2026/mosaic/2").toBe(isFacing);

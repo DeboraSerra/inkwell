@@ -1,4 +1,4 @@
 import { z } from "zod";
-import { SECTIONS } from "./sections.rules";
+import { SETTINGS } from "./sections.rules";
 
-export const sectionShownSchema = z.object({ section: z.enum(SECTIONS), isShown: z.boolean() });
+export const sectionShownSchema = z.object({ section: z.enum(SETTINGS), isShown: z.boolean() });

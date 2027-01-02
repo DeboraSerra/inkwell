@@ -21,6 +21,9 @@ vi.mock("@/server/enrichment/enrichment.controller", () => ({ enrichAllLibraryBo
 const context = vi.hoisted(() => ({ refresh: vi.fn(), filters: { status: "TO_READ" } }));
 vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => context }));
 
+const offerRating = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-offer-rating", () => ({ useOfferRating: () => offerRating }));
+
 const actions = vi.mocked(controller);
 const book = { id: "ub-1", title: "Dune", status: "TO_READ" } as ShelfBook;
 
@@ -66,6 +69,16 @@ describe("useBookActions", () => {
     expect(context.refresh).toHaveBeenCalled();
     expect(result.current.selection.selected).toEqual(["ub-2"]);
     expect(toast.add).toHaveBeenCalledWith({ description: "Moved to Finished." });
+  });
+
+  it("offers to rate a book it just finished, and no other", async () => {
+    const result = setup();
+    actions.moveBookWithDates.mockResolvedValueOnce({ book: { id: "ub-1", status: "READING", formats: [] } });
+    await act(async () => void (await result.current.actions.moveWithDates("READING", new FormData())));
+    expect(offerRating).not.toHaveBeenCalled();
+    actions.moveBookWithDates.mockResolvedValueOnce({ book: { id: "ub-1", status: "FINISHED", formats: [], finishedReadId: "r1" } });
+    await act(async () => void (await result.current.actions.moveWithDates("FINISHED", new FormData())));
+    expect(offerRating).toHaveBeenCalledWith({ id: "r1", title: "Dune", owned: expect.any(Array) });
   });
 
   it("keeps a book that stays on this list selected, with no toast", async () => {

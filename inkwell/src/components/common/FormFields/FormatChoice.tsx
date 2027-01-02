@@ -4,15 +4,16 @@ import { BookFormat } from "@/generated/prisma/enums";
 import { FORMAT_LABELS } from "@/lib/formats";
 import { useId } from "react";
 
-// The formats one edition is owned in.
-export function EditionFormats({
+// Any of the formats, such as those an edition is owned in.
+export function FormatChoice({
+  legend,
   formats,
   onChange,
-}: Readonly<{ formats: BookFormat[]; onChange: (formats: BookFormat[]) => void }>) {
+}: Readonly<{ legend: string; formats: BookFormat[]; onChange: (formats: BookFormat[]) => void }>) {
   const uid = useId();
   return (
     <FieldSet>
-      <FieldLegend variant='label'>Formats owned in this edition</FieldLegend>
+      <FieldLegend variant='label'>{legend}</FieldLegend>
       <div className='flex flex-wrap gap-4'>
         {Object.values(BookFormat).map((format) => (
           <Field key={format} orientation='horizontal' className='w-auto'>

@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { useReviewPath } from "@/hooks/use-review-path";
 import type { SeriesBook } from "@/types/series.type";
 import { cn } from "cn";
 import Link from "next/link";
@@ -15,7 +16,8 @@ export const BookSquare = ({
   book,
   onChoose,
 }: Readonly<{ book: SeriesBook; onChoose?: (button: HTMLElement) => void }>) => {
-  const { id, title, square, paint, note } = book;
+  const { id, readId, title, square, paint, note } = book;
+  const review = useReviewPath(readId);
   const [isOpen, setIsOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   return (
@@ -36,8 +38,8 @@ export const BookSquare = ({
           Book {square} · {note}
         </PopoverDescription>
         <div className='flex flex-wrap gap-2'>
-          <Button size='sm' variant='secondary' nativeButton={false} render={<Link href={`/books/${id}`} />}>
-            Open book
+          <Button size='sm' variant='secondary' nativeButton={false} render={review ? <Link href={review} prefetch={false} scroll={false} /> : <Link href={`/books/${id}`} />}>
+            {review ? "Open review" : "Open book"}
           </Button>
           {onChoose && (
             <Button

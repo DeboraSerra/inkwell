@@ -1,4 +1,5 @@
 import { formatPartialDate } from "@/server/library/read-label.rules";
+import { nothingFits } from "@/lib/challenge-squares";
 import type { Challenge, SquarePopupContent } from "@/types/challenges.type";
 import { cn } from "cn";
 import { SquaresCard } from "../SquaresCard";
@@ -29,7 +30,7 @@ export const GenresCard = ({ challenge, isPast, info }: Readonly<{ challenge: Ch
     className='grid-cols-3 grid-rows-4 gap-1.5'
     squareClass={() => "group/stamp flex items-center justify-center rounded-lg"}
     info={info}
-    nothing={(asks) => `Nothing in your TBR is ${asks}.`}
+    nothing={(asks) => nothingFits("GENRES", asks)}
   >
     {({ asks, read }, index) => (
       <span

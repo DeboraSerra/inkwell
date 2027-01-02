@@ -9,6 +9,8 @@ export const AUTH_STATE = "e2e/.auth/user.json";
 export const NEW_AUTH_STATE = "e2e/.auth/new-user.json";
 export const journalAuthState = (project: string) => `e2e/.auth/journal-${project}.json`;
 
+export const PRIVATE_DOCUMENT = "Ada's Private Notes";
+
 type TestUser = typeof TEST_USER;
 
 const emulator = (path: string, init?: RequestInit) =>
@@ -151,6 +153,33 @@ async function seedLibrary(userId: string) {
   }
 }
 
+// Enough of the shared catalog for the public home page's shelves, which only have books
+// with a synopsis, a cover, an author and a genre, and one document that must never be there.
+// The covers' address doesn't exist, so the tests ask other sites for nothing.
+async function seedPublicBooks(ownerId: string) {
+  const client = new pg.Client({ connectionString: DATABASE_URL });
+  await client.connect();
+  try {
+    const titles = [...Array.from({ length: 20 }, (_, index) => `Public Book ${index + 1}`), PRIVATE_DOCUMENT];
+    for (const [index, title] of titles.entries()) {
+      const id = `e2e-public-${index + 1}`;
+      await client.query(
+        `INSERT INTO "Book" ("id", "title", "authors", "dedupeKey", "pageCount", "description", "coverUrl", "ownerId", "metadataSource", "updatedAt")
+         VALUES ($1, $2, '{Ola Berg}', $3, 300, 'A lighthouse keeper finds a library under the sea.', 'https://covers.invalid/1.jpg', $4, 'MANUAL', now())
+         ON CONFLICT ("id") DO UPDATE SET "title" = excluded."title", "ownerId" = excluded."ownerId"`,
+        [id, title, `e2e ${title.toLowerCase()}`, title === PRIVATE_DOCUMENT ? ownerId : null],
+      );
+      await client.query(
+        `INSERT INTO "BookGenre" ("bookId", "genreId", "source")
+         SELECT $1, "id", 'AI' FROM "Genre" WHERE "name" = 'Fantasy' ON CONFLICT DO NOTHING`,
+        [id],
+      );
+    }
+  } finally {
+    await client.end();
+  }
+}
+
 // Each run's emulator accounts have new uids, so last run's User rows (same emails)
 // would block signing in. Their libraries, tokens and limits go with them.
 async function removeLastTestUsers() {
@@ -175,6 +204,7 @@ export default async function globalSetup() {
   await signIn(TEST_USER, AUTH_STATE);
   await signIn(NEW_USER, NEW_AUTH_STATE);
   await seedLibrary(userId);
+  await seedPublicBooks(userId);
   for (const user of JOURNAL_USERS) {
     const readerId = await createUser(user);
     await signIn(user, journalAuthState(user.project));

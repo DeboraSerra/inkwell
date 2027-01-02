@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import genres from "../../../../assets/lists/genres";
 import tropes from "../../../../assets/lists/tropes";
-import { dieFor, MOODS, pickAny, pickByAnswers, questionsFor, rollDie, traitsOf } from "@/server/librarian/librarian.rules";
+import { countMatches, dieFor, MOODS, pickAny, pickByAnswers, questionsFor, rollDie, traitsOf } from "@/server/librarian/librarian.rules";
 import type { LibrarianAnswers, TbrBook } from "@/types/librarian.type";
 
 const first = () => 0;
@@ -17,6 +17,16 @@ describe("pickAny", () => {
   it("can reach every book", () => {
     const ids = ["a", "b", "c"];
     expect([0, 1, 2].map((index) => pickAny(ids, [], () => index)?.id)).toEqual(ids);
+  });
+
+  it("picks the favored ones first, then the others, and starts over the same way", () => {
+    const ids = ["a", "b", "c", "d"];
+    const favored = new Set(["b", "d", "gone"]);
+    expect([0, 1].map((index) => pickAny(ids, [], () => index, favored)?.id)).toEqual(["b", "d"]);
+    expect(pickAny(ids, ["b"], first, favored)?.id).toBe("d");
+    expect(pickAny(ids, ["b", "d"], last, favored)).toEqual({ id: "c", startedOver: false });
+    expect(pickAny(ids, ["b", "d", "a", "c"], first, favored)).toEqual({ id: "b", startedOver: true });
+    expect(pickAny(["a", "b"], ["a", "b"], first, favored)).toEqual({ id: "a", startedOver: true });
   });
 
   it("starts over once they all were, without repeating the last one", () => {
@@ -138,6 +148,9 @@ describe("pickByAnswers", () => {
     expect(pickByAnswers(shelf, answers, ["both", "both-2"], first)).toEqual({ id: "both", startedOver: true, missed: [] });
     expect(pickByAnswers(shelf, {}, ["none"], first)).toEqual({ id: "genre", startedOver: false, missed: [] });
     expect(pickByAnswers([], answers, [], first)).toBeNull();
+    // A favored book comes first only among those that meet the answers.
+    expect(pickByAnswers(shelf, answers, [], first, new Set(["none", "both-2"]))?.id).toBe("both-2");
+    expect(pickByAnswers(shelf, answers, [], first, new Set(["none"]))?.id).toBe("both");
   });
 
   it("gives the closest when none does, the format, mood and series outweighing the rest", () => {
@@ -203,6 +216,8 @@ describe("the questions", () => {
     const traits = traitsOf(books);
     const walk = (answers: LibrarianAnswers, step: number) => {
       const question = questionsFor(traits, answers)[step];
+      // Each answer offered leaves a match.
+      expect(countMatches(traits, answers)).toBeGreaterThan(0);
       if (!question) expect(pickByAnswers(books, answers, [], first)?.missed).toEqual([]);
       else for (const option of question.options) walk({ ...answers, [question.id]: option }, step + 1);
     };

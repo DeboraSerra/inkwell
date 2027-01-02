@@ -45,6 +45,12 @@ describe("EmailSignInForm", () => {
     expect(vi.mocked(signInWithFirebase).mock.calls[0][1]).toBe("/books/shelves");
   });
 
+  it("starts on creating an account for someone new", () => {
+    render(<EmailSignInForm isNew />);
+    expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
+    expect(screen.getByLabelText("Repeat password")).toBeTruthy();
+  });
+
   it.each([
     ["auth/invalid-credential", "Wrong email or password."],
     ["auth/too-many-requests", "Too many attempts. Wait a moment and try again."],

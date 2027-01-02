@@ -30,7 +30,7 @@ describe("Dashboard settings", () => {
     const goals = within(screen.getByRole("region", { name: "Goals" }));
     expect(goals.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Edit 2026 goals", "Edit 2027 goals"]);
     expect(goals.getByText("24")).toBeTruthy();
-    expect(getOpenGoals).toHaveBeenCalledWith("user-1");
+    expect(getOpenGoals).toHaveBeenCalledWith("user-1", expect.any(Date));
     await expectAccessible();
   });
 

@@ -5,6 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
 import type { SaveGoalsResult, SetGoalResult } from "@/types/goals.type";
 import { GOAL_TAB_COOKIE, goalKind } from "./goal.rules";
 import { parseGoal, parseGoals } from "./goal.schema";
@@ -20,7 +21,7 @@ function refreshGoals() {
 // One goal, from the dashboard.
 export async function setGoal(kind: unknown, year: unknown, value: unknown): Promise<SetGoalResult> {
   const user = await requireUser();
-  const { goal, error } = parseGoal(kind, year, value);
+  const { goal, error } = parseGoal(kind, year, value, readerDay(user));
   if (!goal) return { error };
   await goalService.setGoal(user.id, goal);
   refreshGoals();
@@ -30,7 +31,7 @@ export async function setGoal(kind: unknown, year: unknown, value: unknown): Pro
 // All of a year's goals, from settings.
 export async function saveGoals(year: unknown, value: unknown): Promise<SaveGoalsResult> {
   const user = await requireUser();
-  const { parsed, ...problem } = parseGoals(year, value);
+  const { parsed, ...problem } = parseGoals(year, value, readerDay(user));
   if (!parsed) return problem;
   await goalService.saveGoals(user.id, parsed);
   refreshGoals();

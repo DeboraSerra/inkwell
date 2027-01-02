@@ -39,6 +39,15 @@ describe("Tokens", () => {
     await expectAccessible();
   });
 
+  it("dates them by the reader's timezone", async () => {
+    vi.mocked(requireUser).mockResolvedValue({ id: "user-1", timeZone: "America/Sao_Paulo" } as never);
+    vi.mocked(listApiTokens).mockResolvedValue([
+      { id: "t1", name: "Laptop", prefix: "ink_abcdef", createdAt: new Date("2027-01-01T01:00:00Z"), lastUsedAt: new Date("2027-01-01T12:00:00Z") },
+    ]);
+    await show();
+    expect(tokenList().textContent).toContain("created Dec 31, 2026 · last used Jan 1, 2027");
+  });
+
   it("revokes a token through the controller, by its id", async () => {
     vi.mocked(listApiTokens).mockResolvedValue([
       { id: "t1", name: "Laptop", prefix: "ink_abcdef", createdAt: new Date(), lastUsedAt: null },

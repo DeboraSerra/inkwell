@@ -5,14 +5,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
-import { squareLabel } from "@/lib/challenge-squares";
+import { nothingFits, squareLabel } from "@/lib/challenge-squares";
 import { popDelay, popsSooner } from "@/lib/goal-celebration";
 import type { Challenge, ChallengeSquare } from "@/types/challenges.type";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import { useRef, useState } from "react";
 import { Finale } from "../../Finale";
-import { SquareInfo } from "../SquareInfo";
+import { SquareInfo } from "@/components/common/SquareInfo";
 
 const Cover = ({
   asks,
@@ -128,7 +128,7 @@ export const AlphabetCard = ({
                   square={square}
                   isPast={isPast}
                   isCover={hasCovers}
-                  nothing={`Nothing in your TBR starts with ${square.asks}.`}
+                  nothing={nothingFits("ALPHABET", square.asks)}
                 />
               )}
             </PopoverContent>

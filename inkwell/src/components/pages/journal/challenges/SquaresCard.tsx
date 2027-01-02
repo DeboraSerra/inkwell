@@ -1,3 +1,4 @@
+import { SquareInfo } from "@/components/common/SquareInfo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCelebration } from "@/hooks/use-celebration";
 import { squareLabel } from "@/lib/challenge-squares";
@@ -7,7 +8,6 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import { type ReactNode, useRef, useState } from "react";
 import { Finale } from "../Finale";
-import { SquareInfo } from "./SquareInfo";
 
 // A card's squares, each drawn by `children`. Clicking one says its book, or suggests some.
 // With all of them filled, they pop up one by one and end in fireworks, each time the page

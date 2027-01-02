@@ -23,8 +23,8 @@ beforeEach(() => {
 
 describe("trackProgress", () => {
   it("saves the signed-in user's progress and shows it again", async () => {
-    service.trackProgress.mockResolvedValue(45);
-    await expect(trackProgress("ub-1", form({ measure: "PERCENT", value: "45" }))).resolves.toEqual({ percent: 45 });
+    service.trackProgress.mockResolvedValue({ percent: 45, readId: "r1" });
+    await expect(trackProgress("ub-1", form({ measure: "PERCENT", value: "45" }))).resolves.toEqual({ percent: 45, readId: "r1" });
     expect(service.trackProgress).toHaveBeenCalledWith(
       "user-1",
       "ub-1",
@@ -35,7 +35,7 @@ describe("trackProgress", () => {
   });
 
   it("shows the shelves again once a book is finished", async () => {
-    service.trackProgress.mockResolvedValue(100);
+    service.trackProgress.mockResolvedValue({ percent: 100, readId: "r1" });
     await trackProgress("ub-1", form({ measure: "PERCENT", finished: "1" }));
     expect(revalidatePath).toHaveBeenCalledWith("/books/shelves");
   });

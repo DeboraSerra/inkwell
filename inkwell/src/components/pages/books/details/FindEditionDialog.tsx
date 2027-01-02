@@ -16,7 +16,7 @@ import type { EditionChange, EditionChoice } from "@/types/library.type";
 import { Loader } from "lucide-react";
 import { type SubmitEvent, useId, useState, useTransition } from "react";
 import { EditionComparison } from "./EditionComparison";
-import { EditionFormats } from "./EditionFormats";
+import { FormatChoice } from "@/components/common/FormFields/FormatChoice";
 import { KeepEditsChoice } from "./KeepEditsChoice";
 
 // What the reader has once it's saved, in a sentence or two.
@@ -117,7 +117,7 @@ export function FindEditionDialog({
           )}
           {mode === "ADD" && (
             <>
-              <EditionFormats formats={formats} onChange={setFormats} />
+              <FormatChoice legend='Formats owned in this edition' formats={formats} onChange={setFormats} />
               <Field orientation='horizontal'>
                 <Checkbox id={`${uid}-main`} checked={main} onCheckedChange={setMain} />
                 <FieldLabel htmlFor={`${uid}-main`} className='font-normal'>

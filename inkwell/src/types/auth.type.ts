@@ -12,7 +12,6 @@ export type ProfileChanges = {
   name?: string | null;
   photoUrl?: string | null;
   birthDate?: Date | null;
-  timeZone?: string | null;
 };
 
 // What a reader can give when creating an account.

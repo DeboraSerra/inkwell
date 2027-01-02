@@ -8,7 +8,10 @@ import { getWishlistShare } from "@/server/wishlist/wishlist.service";
 import { cookies } from "next/headers";
 
 // Each page has its own title, so tabs and screen readers can tell them apart.
-export const metadata: Metadata = { title: "Shelves · Inkwell" };
+export const metadata: Metadata = {
+  title: "Shelves · Inkwell",
+  description: "Your books by list: wishlist, TBR, reading, finished and DNF.",
+};
 
 // The books come from the app-wide BooksContext, set up in the (app) layout.
 // The genre and trope names, for the filter, are the same for every shelf:

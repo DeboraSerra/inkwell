@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { BingoShape } from "@/generated/prisma/enums";
+import { type BookFormat, BingoShape } from "@/generated/prisma/enums";
 import * as model from "@/server/challenges/challenge.model";
-import { changeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, getChallenges, getStartedCards, getTropeGenres, listSquareChoices, removeChallenge, startChallenge, startCustom, suggestBooks } from "@/server/challenges/challenge.service";
+import { changeLook, changeSquareBook, dealAuthors, dealBingo, dealGenres, getChallenges, getFittingSquares, getOpenChallenges, getStartedCards, getTropeGenres, hasSquaresToFill, listSquareChoices, removeChallenge, startChallenge, startCustom, suggestBooks } from "@/server/challenges/challenge.service";
 import { bingoSquares, PROMPTS } from "@/server/challenges/bingo.rules";
 import type { SquareChange } from "@/types/challenges.type";
 import { NotFoundError, ValidationError } from "@/server/errors";
@@ -9,6 +9,7 @@ import { ClosedYearError } from "@/server/notebook/notebook.rules";
 import { listTopics } from "@/server/books/book.service";
 import { getJournalYears } from "@/server/stats/stats.service";
 
+vi.mock("@/server/auth/user.model");
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
 vi.mock("@/server/challenges/challenge.model");
 vi.mock("@/server/stats/stats.service");
@@ -28,6 +29,7 @@ const read = (id: string, title: string, genre?: string, trope?: string) => ({
   startedAtPrecision: "DAY" as const,
   endedAt: new Date("2026-05-01"),
   endedAtPrecision: "DAY" as const,
+  review: null as { formatsRead: BookFormat[] } | null,
   userBook: { id: `book-${id}`, coverUrl: null as string | null, ...own, book: { title, authors: [] as string[], coverUrl: "https://covers.test/catalog", ...catalog(genre, trope) } },
 });
 const square = (place: number, asks: string, change: Partial<SquareChange> = {}) => ({ place, asks, readId: null, keptEmpty: false, passedOver: [], ...change });
@@ -63,6 +65,27 @@ it("shows the reader's own cover before the catalog's", async () => {
   expect(squares.map((one) => one.read?.coverUrl)).toEqual([undefined, "https://covers.test/catalog", "https://covers.test/own"]);
 });
 
+it("gives the dashboard only those of the kinds shown, and reads nothing when none is", async () => {
+  const [challenge] = await getChallenges("user-1", 2026);
+  const [open] = await getOpenChallenges("user-1", 2026, [challenge.kind]);
+  expect(open).toMatchObject({ id: challenge.id, filled: challenge.filled, total: challenge.squares.length });
+  await expect(getOpenChallenges("user-1", 2026, ["CUSTOM"])).resolves.toEqual([]);
+  vi.mocked(model.listChallenges).mockClear();
+  await expect(getOpenChallenges("user-1", 2026, [])).resolves.toEqual([]);
+  expect(model.listChallenges).not.toHaveBeenCalled();
+});
+
+it("finds the TBR's books for this year's empty squares", async () => {
+  const waiting = (title: string) => ({ id: title, coverUrl: null, ...own, book: { title, authors: [], coverUrl: null, ...catalog() } });
+  vi.mocked(model.listTbrBooks).mockResolvedValue([waiting("Circe"), waiting("Dune"), waiting("Ulysses")]);
+  expect([...(await getFittingSquares("user-1"))]).toEqual([["Circe", [{ id: "c1", name: "Alphabet", page: 2, year: 2026, asks: "C" }]]]);
+  expect(model.listChallenges).toHaveBeenCalledWith("user-1", 2026);
+  expect(model.listTbrBooks).toHaveBeenCalledWith("user-1");
+  await expect(hasSquaresToFill("user-1")).resolves.toBe(true);
+  vi.mocked(model.listChallenges).mockResolvedValue([]);
+  await expect(hasSquaresToFill("user-1")).resolves.toBe(false);
+});
+
 describe("suggestBooks", () => {
   const tbr = (...titles: string[]) => titles.map((title) => ({ id: title, coverUrl: null as string | null, ...own, book: { title, authors: ["Catalog"], coverUrl: "https://covers.test/catalog", ...catalog() } }));
 
@@ -75,6 +98,25 @@ describe("suggestBooks", () => {
     expect(await suggestBooks("user-1", "c1", 5)).toEqual([{ id: "Emma", title: "Emma", authors: ["Catalog"], coverUrl: "https://covers.test/catalog" }]);
     expect(await suggestBooks("user-1", "c1", 3)).toEqual([]);
     expect(model.listTbrBooks).toHaveBeenCalledWith("user-1");
+  });
+
+  it("has those owned as physical first, then fills up with the others", async () => {
+    const owned = (formats: BookFormat[], ...titles: string[]) => tbr(...titles).map((one) => ({ ...one, formats }));
+    const ebooks = owned(["EBOOK"], "Dune", "Daisy Jones", "Dracula", "Dark Matter", "Deacon King Kong");
+    const suggested = async (...books: ReturnType<typeof owned>) => {
+      vi.mocked(model.listTbrBooks).mockResolvedValue(books);
+      return (await suggestBooks("user-1", "c1", 4)).map(({ title }) => title);
+    };
+    // One that doesn't fit isn't suggested for being physical.
+    const some = await suggested(...ebooks, ...owned(["EBOOK", "PHYSICAL"], "Dubliners"), ...owned(["PHYSICAL"], "Daughter", "Emma"));
+    expect(some.slice(0, 2).toSorted()).toEqual(["Daughter", "Dubliners"]);
+    expect(new Set(some).size).toBe(5);
+    expect(ebooks.map(({ id }) => id)).toEqual(expect.arrayContaining(some.slice(2)));
+    const many = ["Da", "De", "Di", "Do", "Du", "Dy"];
+    const full = await suggested(...ebooks, ...owned(["PHYSICAL"], ...many));
+    expect(full).toHaveLength(5);
+    expect(many).toEqual(expect.arrayContaining(full));
+    expect(await suggested(...ebooks)).toHaveLength(5);
   });
 
   it("shows the reader's own author and cover first", async () => {
@@ -179,6 +221,18 @@ describe("the tropes challenge", () => {
 });
 
 describe("the bingo", () => {
+  it("goes by the format read, and by those owned until it's known", async () => {
+    vi.mocked(model.listChallenges).mockResolvedValue([card("b1", 1, [{ place: 0, asks: "An ebook" }, { place: 1, asks: "More than one format" }])]);
+    vi.mocked(model.listTbrBooks).mockResolvedValue([]);
+    const filled = async (formatsRead: BookFormat[]) => {
+      const one = read("r1", "Emma");
+      vi.mocked(model.listFinishedReads).mockResolvedValue([{ ...one, review: { formatsRead }, userBook: { ...one.userBook, formats: ["EBOOK", "AUDIO"] as never } }]);
+      return (await getChallenges("user-1", 2026))[0].squares.filter((place) => place.read).length;
+    };
+    expect(await filled([])).toBeGreaterThan(0);
+    expect(await filled(["AUDIO"])).toBe(0);
+  });
+
   const [prompts, others] = [PROMPTS.slice(0, 24), PROMPTS.slice(24, 48)].map((some) => some.map(({ asks }) => asks));
   const card = (id: string, number: number, squares: { place: number; asks: string }[]) => ({ id, year: 2026, kind: "BINGO" as const, look: "COVERS" as const, genre: "", name: null, format: null, number, shape: "CAT" as const, squares: squares.map((one) => ({ ...square(one.place, one.asks), ...one })) });
 

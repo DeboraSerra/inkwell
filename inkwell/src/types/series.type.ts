@@ -14,10 +14,12 @@ export type SeriesBook = {
   paint: "now" | "before" | null;
   isInk: boolean;
   note: string;
+  // The read its color is from, when its day is known.
+  readId?: string;
 };
 
 // What decides that: the book's list, and its finished reads.
-export type SeriesBookState = { status: ReadingStatus; finished: { endedAt: Date | null }[] };
+export type SeriesBookState = { status: ReadingStatus; finished: { id?: string; endedAt: Date | null }[] };
 
 // One tracked in a year's notebook.
 export type TrackedSeries = SeriesDetails & { id: string; books: SeriesBook[] };

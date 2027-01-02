@@ -7,8 +7,19 @@ import { CONTENTS_LINE, ContentsLine, contentsLines } from "./ContentsLine";
 // others it has.
 export const Contents = ({ pages, of }: Readonly<{ pages: JournalPage[]; of?: string }>) => {
   const lines = pages.flatMap(({ section, number, title, path }, index) =>
-    section && (of ? section.slug === of && number > 1 : number === 1) ? [{ title, path, place: index }] : [],
+    section && (of ? section.slug === of && number > 1 : number === 1) ? [{ title: of ? title : section.title, path, place: index }] : [],
   );
+  // Only with every section turned off in the settings (F39).
+  if (lines.length === 0) {
+    return (
+      <p className='text-center'>
+        Every section is turned off.{" "}
+        <Link href='/settings?tab=journal' className='rounded-sm underline underline-offset-4 focus-ring'>
+          Choose what your journal has
+        </Link>
+      </p>
+    );
+  }
   return (
     <ol className='mx-auto max-w-md' style={contentsLines(lines.length)}>
       {lines.map(({ title, path, place }) => (

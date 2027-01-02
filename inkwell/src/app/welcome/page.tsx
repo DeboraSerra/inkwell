@@ -5,7 +5,11 @@ import { unstable_cache } from "next/cache";
 import { connection } from "next/server";
 
 // Public (F32): the proxy shows it at "/" to anyone not signed in.
-export const metadata: Metadata = { title: "Inkwell" };
+export const metadata: Metadata = {
+  title: "Inkwell · Your reading journal",
+  robots: { index: true },
+  alternates: { canonical: "/" },
+};
 
 // Each visit gets one of these picks at random, and each is made at most once an hour. So
 // however many visits there are, they cost the database next to nothing.

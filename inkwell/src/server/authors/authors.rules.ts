@@ -1,4 +1,4 @@
-import { booksOf } from "@/server/books/drawer-books.rules";
+import { booksOf, drawersInOrder } from "@/server/books/drawer-books.rules";
 import { isAuthorName, normalizeAuthorName } from "@/server/books/dedupe";
 import { commonSpelling } from "@/server/books/spelling.rules";
 import type { AuthoredBook, DrawerRow } from "@/types/drawers.type";
@@ -14,16 +14,17 @@ const byAuthor = (books: readonly AuthoredBook[]) =>
     ({ key }) => key,
   );
 
-// Each author with their finished reads, most read first, and their books on the TBR. One
+// Each author with their finished reads, in order (drawersInOrder), and their books on the TBR. One
 // only on the TBR isn't there (asked by the user).
 export function groupByAuthor(reads: readonly AuthoredBook[], waiting: readonly AuthoredBook[]): DrawerRow[] {
   const tbr = byAuthor(waiting);
-  return [...byAuthor(reads)]
-    .map(([key, group]) => ({
+  return drawersInOrder(
+    [...byAuthor(reads)].map(([key, group]) => ({
       name: commonSpelling(group.map(({ author }) => author)),
       count: group.length,
       finished: booksOf(group),
       tbr: booksOf(tbr.get(key) ?? []),
-    }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "en"));
+      reads: group,
+    })),
+  );
 }

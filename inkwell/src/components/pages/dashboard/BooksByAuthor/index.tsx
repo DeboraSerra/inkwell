@@ -1,6 +1,8 @@
 import { Frame } from "@/components/common/Frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
+import { currentYear } from "@/server/goals/goal.rules";
 import { getAuthorBreakdown } from "@/server/stats/stats.service";
 import { notYet, soFar } from "@/lib/year-text";
 
@@ -14,6 +16,7 @@ const FITS_COUNT = 0.4;
 // more finished reads.
 export async function BooksByAuthor({ year, className }: Readonly<{ year: number; className?: string }>) {
   const user = await requireUser();
+  const current = currentYear(readerDay(user));
   const { authors, more } = await getAuthorBreakdown(user.id, year);
   const top = authors.at(0);
   const scale = Math.max(MIN_SCALE, top?.count ?? 0);
@@ -25,7 +28,7 @@ export async function BooksByAuthor({ year, className }: Readonly<{ year: number
         top && (
           <p className='-mt-2 flex flex-col text-end'>
             <span className='text-2xl font-bold text-accent'>{top.name}</span>
-            <span className='text-sm text-muted-foreground'>{soFar(year)}</span>
+            <span className='text-sm text-muted-foreground'>{soFar(year, current)}</span>
           </p>
         )
       }
@@ -56,7 +59,7 @@ export async function BooksByAuthor({ year, className }: Readonly<{ year: number
           })}
         </ol>
       ) : (
-        <p className='text-sm text-muted-foreground'>No author with 2 or more reads {notYet(year)}.</p>
+        <p className='text-sm text-muted-foreground'>No author with 2 or more reads {notYet(year, current)}.</p>
       )}
       {more > 0 && (
         <p className='text-xs text-muted-foreground'>

@@ -7,6 +7,7 @@ import { createReads, findNewestRead, updateReadDates } from "@/server/library/r
 import { getFirstLogYear } from "@/server/stats/stats.service";
 import type { ProgressEntry } from "@/types/journal.type";
 
+vi.mock("@/server/auth/user.model");
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
 vi.mock("@/server/journal/reading-session.model");
 vi.mock("@/server/library/library.model");
@@ -43,7 +44,7 @@ describe("trackProgress", () => {
     [{ measure: "TIME_LISTENED", value: 60 }, 10],
     [{ measure: "TIME_LEFT", value: 60 }, 90],
   ] as const)("saves %j on the current read, as only a percentage", async (typed, percent) => {
-    await expect(trackProgress("user-1", "ub-1", entry(typed))).resolves.toBe(percent);
+    await expect(trackProgress("user-1", "ub-1", entry(typed))).resolves.toMatchObject({ percent });
     expect(model.findTrackedBook).toHaveBeenCalledWith("user-1", "ub-1", "tx");
     expect(model.createSession).toHaveBeenCalledWith(
       { userBookId: "ub-1", readThroughId: "r1", date, percent },
@@ -55,17 +56,17 @@ describe("trackProgress", () => {
 
   it("uses the reader's page count over the catalog's", async () => {
     tracked({ pageCount: 160 });
-    await expect(trackProgress("user-1", "ub-1", entry({ total: 160 }))).resolves.toBe(50);
+    await expect(trackProgress("user-1", "ub-1", entry({ total: 160 }))).resolves.toMatchObject({ percent: 50 });
     expect(updateTracking).toHaveBeenCalledWith("user-1", "ub-1", { trackBy: "PAGE" }, "tx");
   });
 
   it("saves a corrected length on the reader's copy, and counts from it", async () => {
-    await expect(trackProgress("user-1", "ub-1", entry({ total: 400 }))).resolves.toBe(20);
+    await expect(trackProgress("user-1", "ub-1", entry({ total: 400 }))).resolves.toMatchObject({ percent: 20 });
     expect(updateTracking).toHaveBeenCalledWith("user-1", "ub-1", { trackBy: "PAGE", pageCount: 400 }, "tx");
   });
 
   it("records a finished book as all read, and moves it to Finished that day", async () => {
-    await expect(trackProgress("user-1", "ub-1", entry({ value: undefined, finished: true }))).resolves.toBe(100);
+    await expect(trackProgress("user-1", "ub-1", entry({ value: undefined, finished: true }))).resolves.toMatchObject({ percent: 100 });
     expect(model.createSession).toHaveBeenCalledWith({ userBookId: "ub-1", readThroughId: "r1", date, percent: 100 }, "tx");
     expect(updateStatus).toHaveBeenCalledWith("user-1", "ub-1", "FINISHED", date, undefined, "tx");
   });
@@ -246,7 +247,7 @@ describe("saveLogDay", () => {
     await expect(saveLogDay("user-1", new Date("2025-12-31"), { added: ["ub-1"], removed: ["ub-2"] })).rejects.toThrow(
       new ValidationError("Pick a day from 2026 on."),
     );
-    expect(getFirstLogYear).toHaveBeenCalledWith("user-1");
+    expect(getFirstLogYear).toHaveBeenCalledWith("user-1", expect.any(Date));
     expect(model.deleteDaySessions).not.toHaveBeenCalled();
     expect(model.createSession).not.toHaveBeenCalled();
     await expect(saveLogDay("user-1", new Date("2026-01-01"), { added: [], removed: [] })).resolves.toEqual({ moved: false });

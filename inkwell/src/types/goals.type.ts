@@ -11,6 +11,10 @@ export type YearGoals = Record<GoalKind, number | null>;
 
 export type GoalsOfYear = { year: number; goals: YearGoals };
 
+// A year's goals and how they went (F40), for the notebook. By month, from January:
+// the books finished, and the days that reached the daily goal.
+export type GoalsReached = { goals: YearGoals; finished: number; monthBooks: number[]; monthDays: number[]; bestStreak: number };
+
 export type SetGoalResult = { error?: string };
 
 // `errors` are by the goal that has one.

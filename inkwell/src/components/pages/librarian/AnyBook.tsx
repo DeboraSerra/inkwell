@@ -8,7 +8,10 @@ import { PickButtons } from "./PickButtons";
 import { PickResult } from "./PickResult";
 
 // A random pick, for a reader in no particular mood.
-export function AnyBook({ count }: Readonly<{ count: number }>) {
+export function AnyBook({
+  count,
+  forChallenges,
+}: Readonly<{ count: number; forChallenges: boolean }>) {
   const pick = usePick();
   const { book, reading } = pick;
 
@@ -37,7 +40,12 @@ export function AnyBook({ count }: Readonly<{ count: number }>) {
         startedOverText="You've seen your whole TBR, so it started over."
       />
       {(count > 0 || book) && (
-        <PickButtons pick={pick} onPick={() => pick.pick(pickAnyBook)} />
+        <PickButtons
+          pick={pick}
+          onPick={() =>
+            pick.pick((picked) => pickAnyBook(picked, forChallenges))
+          }
+        />
       )}
     </Frame>
   );

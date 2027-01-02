@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
-vi.mock("@/hooks/use-default-time-zone", () => ({ useDefaultTimeZone: vi.fn() }));
+vi.mock("@/hooks/use-save-time-zone", () => ({ useSaveTimeZone: vi.fn() }));
 vi.mock("@/server/library/library.controller", () => ({ loadShelf: vi.fn() }));
 const url = vi.hoisted(() => ({ query: "", path: "/books/shelves" }));
 const router = vi.hoisted(() => ({ push: vi.fn() }));

@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { DomainError } from "@/server/errors";
 import { clearSessionCookie, requireUser, setSessionCookie } from "./auth.guard";
 import * as authService from "./auth.service";
+import { readerDay } from "./reader-day.rules";
 import { parseProfile, parseTimeZone, signUpFields } from "./profile.schema";
 import type { CreateTokenState, SaveProfileState } from "@/types/auth.type";
 
@@ -53,7 +54,7 @@ export async function renewSession(idToken: string): Promise<{ error?: string }>
 
 export async function updateProfile(_prev: SaveProfileState, formData: FormData): Promise<SaveProfileState> {
   const user = await requireUser();
-  const { changes, ...problem } = parseProfile(formData);
+  const { changes, ...problem } = parseProfile(formData, readerDay(user));
   if (!changes) return problem;
   try {
     await authService.updateProfile(user.id, changes);
@@ -66,12 +67,15 @@ export async function updateProfile(_prev: SaveProfileState, formData: FormData)
   return { saved: true };
 }
 
-// Sent by the app's layout for a reader with no timezone. A bad one is ignored:
-// the reader didn't type it.
-export async function saveDefaultTimeZone(value: unknown): Promise<void> {
+// Sent by the app's layout when the browser is in another timezone than the one stored
+// (F35). A bad one is ignored: the reader didn't type it.
+export async function saveTimeZone(value: unknown): Promise<void> {
   const user = await requireUser();
   const timeZone = parseTimeZone(value);
-  if (timeZone) await authService.setDefaultTimeZone(user.id, timeZone);
+  if (!timeZone || timeZone === user.timeZone) return;
+  await authService.saveTimeZone(user.id, timeZone);
+  // What's on the page was worked out for the day it was in the other one.
+  revalidatePath("/", "layout");
 }
 
 export async function createApiToken(

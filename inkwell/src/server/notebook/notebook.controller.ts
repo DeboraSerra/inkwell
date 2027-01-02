@@ -6,9 +6,9 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { requireUser } from "@/server/auth/auth.guard";
 import { DomainError } from "@/server/errors";
-import type { SaveCoverResult } from "@/types/journal.type";
+import type { SaveCoverResult, SaveJournalSectionResult } from "@/types/journal.type";
 import { NOTEBOOK_WIDTH_COOKIE } from "./notebook.request";
-import { parseCover } from "./notebook.schema";
+import { journalSectionSchema, parseCover } from "./notebook.schema";
 import * as notebookService from "./notebook.service";
 
 export async function saveCover(year: unknown, message: unknown): Promise<SaveCoverResult> {
@@ -22,6 +22,17 @@ export async function saveCover(year: unknown, message: unknown): Promise<SaveCo
     throw problem;
   }
   revalidatePath(`/journal/${cover.year}`);
+  return {};
+}
+
+// Takes a section out of every year of the reader's own journal, or puts it back (F39).
+export async function setJournalSectionShown(slug: unknown, isShown: unknown): Promise<SaveJournalSectionResult> {
+  const user = await requireUser();
+  const parsed = journalSectionSchema.safeParse({ slug, isShown });
+  if (!parsed.success) return { error: "That request isn't valid." };
+  await notebookService.setJournalSectionShown(user.id, parsed.data.slug, parsed.data.isShown);
+  // The sidebar has the sections too, on every page.
+  revalidatePath("/", "layout");
   return {};
 }
 

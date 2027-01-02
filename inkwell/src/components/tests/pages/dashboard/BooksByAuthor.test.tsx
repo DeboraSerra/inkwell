@@ -7,7 +7,7 @@ import type { AuthorBreakdown } from "@/types/stats.type";
 import { currentYear } from "@/server/goals/goal.rules";
 import { expectAccessible } from "../../a11y";
 
-const YEAR = currentYear();
+const YEAR = currentYear(new Date());
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getAuthorBreakdown: vi.fn() }));

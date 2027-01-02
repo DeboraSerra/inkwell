@@ -32,6 +32,8 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // Choose some TBR books, then roll the die that fits them to pick one. The server rolls; the die here only shows what it rolled.
 export function Dice({ count }: Readonly<{ count: number }>) {
   const [books, setBooks] = useState<ListedBook[]>([]);
+  // Put there for a challenge, so the reader ticked none of them.
+  const [isByChance, setIsByChance] = useState(false);
   const [isChoosing, setIsChoosing] = useState(false);
   const [face, setFace] = useState<DieFace>({});
   // It's on the Reading list now, so it can't be rolled again.
@@ -149,12 +151,13 @@ export function Dice({ count }: Readonly<{ count: number }>) {
       <DiceBooksDialog
         open={isChoosing}
         onClose={() => setIsChoosing(false)}
-        chosen={books}
-        onChoose={(next) => {
+        chosen={isByChance ? [] : books}
+        onChoose={(next, nextIsByChance) => {
           pick.clear();
           setFace({});
           justChose.current = true;
           setBooks(next);
+          setIsByChance(nextIsByChance);
         }}
       />
     </Frame>

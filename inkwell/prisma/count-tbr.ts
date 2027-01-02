@@ -1,6 +1,7 @@
 import "./load-env";
 import { prisma } from "@/server/db";
-import { dayIn, tbrChange, tbrTotals, uncountedBooks } from "@/server/tbr/tbr.rules";
+import { dayIn } from "@/server/auth/reader-day.rules";
+import { tbrChange, tbrTotals, uncountedBooks } from "@/server/tbr/tbr.rules";
 import type { Tx } from "@/types/server.type";
 
 // Counts the books on each reader's TBR when the recording began (Phase 11b3),

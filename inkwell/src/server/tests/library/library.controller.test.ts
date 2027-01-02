@@ -275,9 +275,9 @@ describe("removeBook", () => {
 
 describe("moveBookWithDates", () => {
   it("moves for the signed-in user with the chosen dates", async () => {
-    service.moveUserBook.mockResolvedValue({ id: "ub-1", status: ReadingStatus.FINISHED, formats: [] } as never);
+    service.moveUserBook.mockResolvedValue({ id: "ub-1", status: ReadingStatus.FINISHED, formats: [], finishedReadId: "r1" } as never);
     const result = await moveBookWithDates("ub-1", ReadingStatus.FINISHED, form({ endedYear: "2025" }));
-    expect(result.book?.status).toBe(ReadingStatus.FINISHED);
+    expect(result.book).toMatchObject({ status: ReadingStatus.FINISHED, finishedReadId: "r1" });
     expect(service.moveUserBook).toHaveBeenCalledWith(
       "user-1",
       "ub-1",

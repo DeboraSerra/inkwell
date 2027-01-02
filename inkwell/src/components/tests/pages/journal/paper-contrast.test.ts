@@ -66,6 +66,11 @@ describe("the notebook's colors", () => {
     expect(contrast(text, behind)).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Yellow is the titles' highlighter, which is see-through.
+  it.each(["orange", "pink", "green", "blue"])("text can be read on the %s highlighter", (color) => {
+    expect(contrast("--foreground", `--highlight-${color}`)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(Array.from({ length: 12 }, (_, index) => index + 1))("month %i can be read on the matrix", (month) => {
     expect(contrast(`--matrix-text-${month}`, `--matrix-month-${month}`)).toBeGreaterThanOrEqual(4.5);
   });
@@ -73,6 +78,7 @@ describe("the notebook's colors", () => {
   it.each(["--card-paper", "--card-paper-aged"])("a library card's %s can be read, with its stamps", (paper) => {
     for (const text of ["--foreground", "--muted-foreground", "--stamp-1", "--stamp-2", "--stamp-3"]) expect(contrast(text, paper)).toBeGreaterThanOrEqual(4.5);
     expect(contrast("--star", paper)).toBeGreaterThanOrEqual(3);
+    expect(contrast("--spice", paper)).toBeGreaterThanOrEqual(3);
   });
 
   it.each(["--card-rule", "--stamp-1", "--stamp-3"])("a passport stamp in %s can be read", (ink) => {

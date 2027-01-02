@@ -116,6 +116,24 @@ export type SquareChoice = ListedBook & { isFitting: boolean };
 
 export type ChoicesResult = { choices?: SquareChoice[]; error?: string };
 
+// A challenge with empty squares, as the dashboard shows it (F36). `page` is its page's
+// number in the journal.
+export type OpenChallenge = {
+  id: string;
+  kind: ChallengeKind;
+  genre: string;
+  name: string;
+  page: number;
+  filled: number;
+  total: number;
+  books: (Pick<ListedBook, "id" | "title" | "coverUrl"> & StoredSquare)[];
+  left: StoredSquare[];
+};
+
+// An empty square a book of the TBR fits (F37), on the challenge with this name and page.
+// `isUnlinked` when the reader took the challenges out of the journal (F39).
+export type FittingSquare = Pick<OpenChallenge, "id" | "name" | "page"> & { year: number; asks: string; isUnlinked?: boolean };
+
 export type Challenge = {
   id: string;
   kind: ChallengeKind;

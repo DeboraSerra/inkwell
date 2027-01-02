@@ -8,6 +8,7 @@ import { LENGTH_LABELS } from "@/lib/length-labels";
 import { TopicsProvider } from "@/components/contexts/TopicsContext";
 import { Button } from "@/components/ui/button";
 import { UserBookSource } from "@/generated/prisma/enums";
+import { dayIn } from "@/server/auth/reader-day.rules";
 import { formatAudioLength } from "@/server/library/audio-length.rules";
 import { formatPartialDate } from "@/server/library/read-label.rules";
 import { shelfPath } from "@/server/library/shelf-filters";
@@ -36,7 +37,7 @@ const pagesLabel = (count: number) =>
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Every detail the book has, in order; an empty one is left out.
-function detailRows(book: BookDetails): [string, ReactNode][] {
+function detailRows(book: BookDetails, timeZone: string | null): [string, ReactNode][] {
   const rows: [string, ReactNode | undefined][] = [
     [
       "Formats owned",
@@ -66,7 +67,7 @@ function detailRows(book: BookDetails): [string, ReactNode][] {
       "Added",
       book.acquired
         ? undefined
-        : formatPartialDate({ date: book.addedAt, precision: "DAY" }),
+        : formatPartialDate({ date: dayIn(timeZone, book.addedAt), precision: "DAY" }),
     ],
     ["Source", SOURCE_LABELS[book.source]],
   ];
@@ -83,7 +84,7 @@ export function BookDetailsPage({
   topics,
 }: Readonly<{ book: BookDetails; topics: TopicLists; }>) {
   const router = useRouter();
-  const { filters, refresh, canGoBack } = useBooksContext();
+  const { user, filters, refresh, canGoBack } = useBooksContext();
   // Back to the page that opened the book; with none in this tab (a new tab,
   // a bookmark), to the last shelf as it was left.
   const goBack = () => (canGoBack ? router.back() : router.push(shelfPath(filters.shelf)));
@@ -154,7 +155,7 @@ export function BookDetailsPage({
             Details
           </h2>
           <dl className='grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm'>
-            {detailRows(book).map(([term, value]) => (
+            {detailRows(book, user.timeZone).map(([term, value]) => (
               <div key={term} className='contents'>
                 <dt className=''>{term}</dt>
                 <dd className='text-muted-foreground wrap-break-word'>

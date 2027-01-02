@@ -92,7 +92,7 @@ describe("ProfileDetails", () => {
 
   it("shows what's stored, with no fields until it's edited", async () => {
     render(<ProfileDetails {...ADA} />);
-    for (const text of ["ada@example.com", "Ada", "December 5, 1990", "America/Sao Paulo"]) expect(screen.getByText(text)).toBeTruthy();
+    for (const text of ["ada@example.com", "Ada", "December 5, 1990", "Europe/Madrid"]) expect(screen.getByText(text)).toBeTruthy();
     expect(screen.queryByText("Photo address")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
@@ -105,17 +105,16 @@ describe("ProfileDetails", () => {
     expect(screen.getAllByText("Not set")).toHaveLength(2);
     expect(screen.getByText("Europe/Madrid")).toBeTruthy();
     await edit();
-    expect(field("Timezone").value).toBe("Europe/Madrid");
+    expect(screen.queryByLabelText("Timezone")).toBeNull();
   });
 
   it("opens every field filled in, with the email read-only", async () => {
     render(<ProfileDetails {...ADA} />);
     await edit();
     expect(document.activeElement).toBe(field("Name"));
-    expect([field("Name").value, field("Photo address").value, field("Timezone").value]).toEqual([
+    expect([field("Name").value, field("Photo address").value]).toEqual([
       "Ada",
       "https://example.com/ada.png",
-      "America/Sao Paulo",
     ]);
     expect(birthday().map(({ value }) => value)).toEqual(["05", "12", "1990"]);
     expect(screen.queryByLabelText("Email")).toBeNull();
@@ -128,9 +127,6 @@ describe("ProfileDetails", () => {
     await edit();
     await userEvent.clear(field("Name"));
     await userEvent.type(field("Name"), "Ada L.");
-    await userEvent.clear(field("Timezone"));
-    await userEvent.type(field("Timezone"), "lisb");
-    await userEvent.click(await screen.findByRole("option", { name: "Europe/Lisbon" }));
     await save();
     await waitFor(() => expect(toast.add).toHaveBeenCalledWith({ description: "Your profile is saved." }));
     expect(sent()).toEqual({
@@ -139,23 +135,13 @@ describe("ProfileDetails", () => {
       birthDay: "05",
       birthMonth: "12",
       birthYear: "1990",
-      timeZone: "Europe/Lisbon",
     });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit profile" })));
   });
 
-  it("clears the timezone", async () => {
-    render(<ProfileDetails {...ADA} />);
-    await edit();
-    await userEvent.clear(field("Timezone"));
-    await save();
-    await waitFor(() => expect(updateProfile).toHaveBeenCalled());
-    expect(sent().timeZone).toBe("");
-  });
-
   it("shows each field's error beside it and keeps what was typed", async () => {
     vi.mocked(updateProfile).mockResolvedValue({
-      errors: { photoUrl: "Bad address.", birthDate: "Birthday: enter the day, month and year.", timeZone: "Choose one." },
+      errors: { photoUrl: "Bad address.", birthDate: "Birthday: enter the day, month and year." },
     });
     render(<ProfileDetails {...ADA} />);
     await edit();
@@ -165,7 +151,6 @@ describe("ProfileDetails", () => {
     await save();
     expect(await screen.findByText("Bad address.")).toBeTruthy();
     expect(field("Photo address").getAttribute("aria-invalid")).toBe("true");
-    expect(field("Timezone").getAttribute("aria-invalid")).toBe("true");
     for (const part of birthday()) expect(part.getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByText("Birthday: enter the day, month and year.")).toBeTruthy();
     expect(field("Name").value).toBe("Typed");

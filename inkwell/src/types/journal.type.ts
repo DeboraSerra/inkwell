@@ -1,11 +1,13 @@
+import type { GoalsReached } from "@/types/goals.type";
 import type { Challenge, TropeGenre } from "@/types/challenges.type";
 import type { MonthFavorite } from "@/types/favorites.type";
 import type { Grave } from "@/types/graveyard.type";
 import type { DrawerRow } from "@/types/drawers.type";
 import type { ListedRead } from "@/types/reading-list.type";
+import type { Review, ReviewPage } from "@/types/reviews.type";
 import type { Matrix, YearFavorite } from "@/types/matrix.type";
 import type { TrackedSeries } from "@/types/series.type";
-import type { AddedYear, FinishedYear, Mosaic, ThenVsNow, YearNumbers, YearRecords } from "@/types/stats.type";
+import type { AddedYear, FinishedMonth, FinishedYear, Mosaic, ThenVsNow, YearNumbers, YearRecords } from "@/types/stats.type";
 import type { TbrYears } from "@/types/tbr.type";
 import type { useSquarePopup } from "@/hooks/use-square-popup";
 import type { BookFormat, DatePrecision, ReadingStatus, ReadOutcome } from "@/generated/prisma/enums";
@@ -52,7 +54,8 @@ export type TrackerDay = { day: string; percent: number | null; books: { id: str
 // A book with its updates, to work those out.
 export type TrackerBook = { id: string; title: string; sessions: SessionPosition[] };
 
-export type TrackProgressResult = { error?: string; percent?: number };
+// `readId` is the read it was for.
+export type TrackProgressResult = { error?: string; percent?: number; readId?: string };
 
 // A book in a day of the streak log. `logged` is whether it was read that day.
 export type LogBook = {
@@ -87,7 +90,9 @@ export type LogRead = FinishedRead & {
 // numbers those of them that go together, such as the trope challenges.
 // `moreTitles` says what those are together.
 // `isHighlighted` draws a highlighter under its title.
-export type JournalSection = { slug: string; title: string; isBuilt: boolean; more?: readonly string[]; moreNumbers?: readonly (number | undefined)[]; moreTitles?: readonly (string | undefined)[]; isHighlighted?: boolean };
+// `reviews` are its pages when it has one for each read, with the read in the address, and
+// `pageHeading` is then what each has for a title (11.2a).
+export type JournalSection = { slug: string; title: string; isBuilt: boolean; more?: readonly string[]; moreNumbers?: readonly (number | undefined)[]; moreTitles?: readonly (string | undefined)[]; isHighlighted?: boolean; reviews?: readonly ReviewPage[]; pageHeading?: string };
 
 // A page of a year's notebook, in order. The cover and the contents have no
 // section, and a long section goes on to pages 2, 3 and so on.
@@ -112,6 +117,8 @@ export type OpenedPage = PagesBeside & { page: JournalPage; spread: JournalSprea
 
 // What's written on a year's pages. Each is only there when a page that needs it is.
 export type JournalData = {
+  // The year it is for the reader.
+  current: number;
   coverMessage?: string | null;
   tbr?: TbrYears;
   series?: TrackedSeries[];
@@ -128,7 +135,9 @@ export type JournalData = {
   tropeGenres?: TropeGenre[];
   favorites?: MonthFavorite[];
   matrix?: Matrix;
+  goals?: GoalsReached;
   finishedYears?: FinishedYear[];
+  finishedMonths?: FinishedMonth[];
   yearNumbers?: YearNumbers;
   addedYears?: AddedYear[];
   yearRecords?: YearRecords;
@@ -136,6 +145,7 @@ export type JournalData = {
   yearFavorites?: YearFavorite[];
   graves?: Grave[];
   readingList?: ListedRead[];
+  reviews?: Review[];
   authors?: DrawerRow[];
   publishers?: DrawerRow[];
 };
@@ -255,7 +265,12 @@ export type SquarePopupState = ReturnType<typeof useSquarePopup>;
 // A year's notebook in the sidebar, and the sections it doesn't have.
 export type JournalInfo = { year: number; hidden: readonly string[] };
 
+// A section with a switch in the settings (F39).
+export type JournalChoice = Pick<JournalSection, "slug" | "title"> & { isShown: boolean };
+
+export type SaveJournalSectionResult = { error?: string };
+
 // Whether a year used each section that can go unused, by its slug. The mosaic and the
 // statistics can't: a past year only has a notebook if a book was finished in it. The books of the month always stay,
 // since they can be picked at any time (asked by the user).
-export type YearUse = Record<"tbr" | "series" | "reading-tracker" | "challenges" | "matrix" | "graveyard", boolean>;
+export type YearUse = Record<"goals" | "tbr" | "series" | "reading-tracker" | "challenges" | "matrix" | "graveyard", boolean>;

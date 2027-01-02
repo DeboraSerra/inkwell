@@ -11,20 +11,19 @@ const born = (birthDay: string, birthMonth: string, birthYear: string) => parse(
 
 describe("parseProfile", () => {
   it("reads and trims every field", () => {
-    const fields = { name: "  Ada ", photoUrl: " https://example.com/a.png ", timeZone: "Europe/Lisbon" };
+    const fields = { name: "  Ada ", photoUrl: " https://example.com/a.png " };
     expect(parse({ ...fields, birthDay: "10", birthMonth: "12", birthYear: "1990" })).toEqual({
       changes: {
         name: "Ada",
         photoUrl: "https://example.com/a.png",
-        timeZone: "Europe/Lisbon",
         birthDate: new Date("1990-12-10T00:00:00Z"),
       },
     });
   });
 
   it("clears blank fields", () => {
-    expect(parse({ name: "  ", photoUrl: "", timeZone: "", birthDay: "", birthMonth: "", birthYear: "" })).toEqual({
-      changes: { name: null, photoUrl: null, timeZone: null, birthDate: null },
+    expect(parse({ name: "  ", photoUrl: "", birthDay: "", birthMonth: "", birthYear: "" })).toEqual({
+      changes: { name: null, photoUrl: null, birthDate: null },
     });
   });
 
@@ -52,8 +51,8 @@ describe("parseProfile", () => {
     expect(errors).toHaveProperty("photoUrl");
   });
 
-  it("refuses an unknown timezone", () => {
-    expect(parse({ timeZone: "Mars/Olympus" }).errors).toHaveProperty("timeZone");
+  it("doesn't read a timezone, which is only ever the browser's", () => {
+    expect(parse({ timeZone: "Europe/Lisbon" })).toEqual({ changes: {} });
   });
 
   it("takes ages from 13 to 120", () => {
@@ -73,8 +72,8 @@ describe("parseProfile", () => {
   });
 
   it("changes nothing when any field is bad", () => {
-    const { changes, errors } = parse({ name: "Ada", photoUrl: "nope", timeZone: "nope" });
+    const { changes, errors } = parse({ name: "Ada", photoUrl: "nope" });
     expect(changes).toBeUndefined();
-    expect(Object.keys(errors ?? {})).toEqual(["photoUrl", "timeZone"]);
+    expect(Object.keys(errors ?? {})).toEqual(["photoUrl"]);
   });
 });

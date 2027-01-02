@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/hooks/use-books-context", () => ({ useBooksContext: () => ({ refresh: vi.fn() }) }));
 
 const ids = ["a", "b", "c", "d", "e", "f", "g"];
-const tbr = ids.map((id) => ({ id, title: `Title ${id}`, authors: [`Author ${id}`], coverUrl: null }));
+const tbr = ids.map((id) => ({ id, title: `Title ${id}`, authors: [`Author ${id}`], coverUrl: null, fits: [] }));
 const picked = (id: string): PickedBook => ({
   id,
   title: `Title ${id}`,
@@ -84,6 +84,84 @@ describe("Dice", () => {
     expect(shown("Roll the die")).toBe("4");
     await choose("c", "d", "e");
     expect(shown("Roll the die")).toBe("6");
+  });
+
+  describe("for a challenge", () => {
+    const square = (id: string, name: string, page: number) => ({ id, name, page, year: 2027, asks: "E" });
+    const [alphabet, bingo, genre] = [square("c1", "Alphabet", 2), square("c2", "Bingo", 3), square("c3", "Genre", 4)];
+    const fitting = (fits: Record<string, (typeof alphabet)[]>) => tbr.map((book) => ({ ...book, fits: fits[book.id] ?? [] }));
+    const openTab = async () => {
+      await userEvent.click(screen.getByRole("button", { name: /the books$/ }));
+      await userEvent.click(await screen.findByRole("tab", { name: "For a challenge" }));
+    };
+    const putOnDie = async () => {
+      await click("Put them on the die");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    };
+    const titles = () => onDie().map((label) => label?.replace(/^\d+, /, "")).toSorted();
+
+    it("puts the chosen one's books on the die, in place of those there", async () => {
+      vi.mocked(loadDiceBooks).mockResolvedValue({ books: fitting({ b: [alphabet], c: [alphabet, bingo], d: [bingo], e: [genre] }) });
+      render(<Dice count={7} />);
+      await choose("a", "b");
+      await openTab();
+      expect(screen.getAllByRole("radio").map((radio) => [radio.getAttribute("aria-checked"), radio.getAttribute("aria-disabled")])).toEqual([["true", null], ["false", null], ["false", "true"]]);
+      expect(screen.getByText("1 book, too few to roll")).toBeTruthy();
+      expect(screen.queryByRole("checkbox")).toBeNull();
+      await expectAccessible();
+      await userEvent.click(screen.getByRole("radio", { name: /^Bingo/ }));
+      await putOnDie();
+      expect(titles()).toEqual(["Title c", "Title d"]);
+      await openTab();
+      await putOnDie();
+      expect(titles()).toEqual(["Title b", "Title c"]);
+    });
+
+    it("has none ticked when opened again, until the reader ticks some", async () => {
+      vi.mocked(loadDiceBooks).mockResolvedValue({ books: fitting({ b: [bingo], c: [bingo] }) });
+      const ticked = async () => (await screen.findAllByRole("checkbox")).filter((box) => box.getAttribute("aria-checked") === "true").length;
+      render(<Dice count={7} />);
+      await openTab();
+      await putOnDie();
+      await click("Change the books");
+      expect(await ticked()).toBe(0);
+      expect(screen.getByText("0 of 20 chosen.")).toBeTruthy();
+      await click("Cancel");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(titles()).toEqual(["Title b", "Title c"]);
+      await choose("a", "d");
+      expect(titles()).toEqual(["Title a", "Title d"]);
+      await click("Change the books");
+      expect(await ticked()).toBe(2);
+    });
+
+    it("puts 20 of them at most, each once", async () => {
+      vi.mocked(loadDiceBooks).mockResolvedValue({ books: Array.from({ length: 30 }, (_, i) => ({ ...tbr[0], id: `m${i}`, title: `Many ${i}`, fits: [bingo] })) });
+      render(<Dice count={30} />);
+      await openTab();
+      expect(screen.getByText("30 books")).toBeTruthy();
+      await putOnDie();
+      expect(new Set(titles()).size).toBe(20);
+      expect(shown("Roll the die")).toBe("20");
+    });
+
+    it("keeps the ticked ones when the tab is only looked at", async () => {
+      vi.mocked(loadDiceBooks).mockResolvedValue({ books: fitting({ b: [bingo], c: [bingo] }) });
+      render(<Dice count={7} />);
+      await choose("a", "d");
+      await openTab();
+      await userEvent.click(screen.getByRole("tab", { name: "Whole TBR" }));
+      await putOnDie();
+      expect(titles()).toEqual(["Title a", "Title d"]);
+    });
+
+    it("has no tabs when none has two books", async () => {
+      vi.mocked(loadDiceBooks).mockResolvedValue({ books: fitting({ b: [bingo] }) });
+      render(<Dice count={7} />);
+      await click("Choose the books");
+      await screen.findAllByRole("checkbox");
+      expect(screen.queryByRole("tab")).toBeNull();
+    });
   });
 
   it("takes 20 books at most", async () => {

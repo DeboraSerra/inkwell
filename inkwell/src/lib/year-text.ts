@@ -1,12 +1,11 @@
-import { currentYear } from "@/server/goals/goal.rules";
 import type { Compared } from "@/types/stats.type";
 
 // How the charts name the year showing.
-export const soFar = (year: number, current = currentYear()) =>
+export const soFar = (year: number, current: number) =>
   year === current ? "so far this year" : `in ${year}`;
 
 // After "No books finished": more can still come, except in a past year.
-export function notYet(year: number, current = currentYear()) {
+export function notYet(year: number, current: number) {
   if (year === current) return "this year yet";
   return year < current ? `in ${year}` : `in ${year} yet`;
 }

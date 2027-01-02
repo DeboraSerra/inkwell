@@ -6,7 +6,7 @@ const jar = vi.hoisted(() => ({ set: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => jar }));
 const revalidatePath = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ revalidatePath }));
-const service = vi.hoisted(() => ({ getShownSections: vi.fn(), setSectionShown: vi.fn() }));
+const service = vi.hoisted(() => ({ getYearSections: vi.fn(), setSectionShown: vi.fn() }));
 vi.mock("@/server/dashboard/dashboard.service", () => service);
 vi.mock("@/server/auth/auth.guard");
 
@@ -35,10 +35,10 @@ describe("hideExtensionGuide", () => {
 
 describe("loadDashboardYear", () => {
   it("gives the sections of a year on offer, only those the reader shows", async () => {
-    service.getShownSections.mockResolvedValue(["goals"]);
+    service.getYearSections.mockResolvedValue({ shown: ["goals"], sections: ["goals"] });
     const { sections } = await loadDashboardYear(2025);
     expect(sections).toMatchObject({ props: { year: 2025, sections: ["goals"] } });
-    expect(service.getShownSections).toHaveBeenCalledWith("user-1");
+    expect(service.getYearSections).toHaveBeenCalledWith("user-1", 2025);
   });
 
   it.each([2024, 2027, "2025", null, {}])("refuses %j", async (year) => {
@@ -58,7 +58,12 @@ describe("setSectionShown", () => {
     expect(revalidatePath.mock.calls).toEqual([["/"], ["/settings"]]);
   });
 
-  it.each([["reading", true], ["goals", "yes"], [null, false], [["goals"], true]])("refuses %j, %j", async (section, isShown) => {
+  it("saves a kind of challenge", async () => {
+    await expect(setSectionShown("challenge:BINGO", false)).resolves.toEqual({});
+    expect(service.setSectionShown).toHaveBeenCalledWith("user-1", "challenge:BINGO", false);
+  });
+
+  it.each([["reading", true], ["challenge:CHESS", true], ["goals", "yes"], [null, false], [["goals"], true]])("refuses %j, %j", async (section, isShown) => {
     await expect(setSectionShown(section, isShown)).resolves.toEqual({ error: "That request isn't valid." });
     expect(service.setSectionShown).not.toHaveBeenCalled();
   });

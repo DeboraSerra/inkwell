@@ -30,6 +30,8 @@ model User {
   // The dashboard sections the reader hides (Phase 10e), so a new one shows for
   // everyone. The names are in sections.rules.ts.
   hiddenSections String[] @default([])
+  // The journal's, by their slugs in journal-pages.ts, in every year's notebook (F39).
+  hiddenJournalSections String[] @default([])
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   apiTokens ApiToken[]
@@ -422,6 +424,7 @@ model ReadThrough {
   matrixFirsts       MatrixChoice[]   @relation("MatrixFirst")
   matrixSeconds      MatrixChoice[]   @relation("MatrixSecond")
   epitaph            Epitaph?
+  review             Review?
 
   @@index([userBookId])
 }
@@ -667,6 +670,24 @@ model Epitaph {
   readThrough   ReadThrough @relation(fields: [readThroughId], references: [id], onDelete: Cascade)
   readThroughId String      @unique
   text          String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+// What the reader thinks of a read they finished (Phase 11.2b). It's never sent to the AI.
+model Review {
+  id            String      @id @default(uuid())
+  readThrough   ReadThrough @relation(fields: [readThroughId], references: [id], onDelete: Cascade)
+  readThroughId String      @unique
+  // In half stars, from 1 to 10, or null when it isn't rated.
+  rating        Int?
+  // From 0, for no spice, to 5, or null when the reader didn't add it.
+  spice         Int?
+  // The formats it was read in, owned or not, or none until the reader says (Phase 11.2b2).
+  formatsRead   BookFormat[]
+  // What the reader wrote, as the editor's nodes, never HTML, or null for nothing (Phase
+  // 11.2c). Its shape is in review-text.schema.ts.
+  body          Json?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 }

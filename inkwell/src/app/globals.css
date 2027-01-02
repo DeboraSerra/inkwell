@@ -20,6 +20,41 @@
   @apply outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background;
 }
 
+/* A row that's swiped fades at the ends that have more, and not at all when everything
+   fits, as there's no scroll to drive it. Browsers without scroll timelines have no fade. */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes fade-ends {
+  0% {
+    --fade-start: 0px;
+    --fade-end: 2.5rem;
+  }
+  15%,
+  85% {
+    --fade-start: 2.5rem;
+    --fade-end: 2.5rem;
+  }
+  100% {
+    --fade-start: 2.5rem;
+    --fade-end: 0px;
+  }
+}
+@utility fade-ends {
+  @supports (animation-timeline: scroll(self inline)) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+    animation: fade-ends linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
 /* A row that scrolls sideways (the tab lists) with no scrollbar showing:
    it's swiped on phones and followed by keyboard focus. */
 @utility scrollbar-none {
@@ -185,6 +220,11 @@
   --chip-border: var(--color-abbey-600);
   --chip-selected: var(--color-anzac-700);
   --chip-selected-foreground: #ffffff;
+  /* A rating's stars and peppers (11.2b). */
+  --star: #a8831f;
+  --star-edge: #6b5010;
+  --spice: #b3322a;
+  --spice-edge: #6e1a15;
 }
 
 /* The journal's paper (11a1): cream with dots, whatever the app's theme. Each
@@ -216,6 +256,12 @@
   /* The two near the ends of a book's spine (11i1). For one gradient: with a background for
      each, the page's image (lib/page-image.ts) loses their size and one covers the spine. */
   --spine-bands: transparent 2px, var(--band) 2px 3.5px, transparent 3.5px calc(100% - 3.5px), var(--band) calc(100% - 3.5px) calc(100% - 2px), transparent calc(100% - 2px);
+  /* The highlighter's colors in a review (11.2c). */
+  --highlight-yellow: color-mix(in oklab, var(--color-anzac-300) 70%, transparent);
+  --highlight-orange: #fbc99a;
+  --highlight-pink: #f7bccb;
+  --highlight-green: #c5dfa5;
+  --highlight-blue: #b5d8ec;
   /* The reading list's library card and its stamps (11k). */
   --card-paper: #fffaf0;
   --card-paper-aged: #f8eed6;
@@ -225,6 +271,9 @@
   --stamp-2: var(--color-big-stone-500);
   --stamp-3: var(--color-big-stone-800);
   --star: #a8831f;
+  --star-edge: #6b5010;
+  --spice: #b3322a;
+  --spice-edge: #6e1a15;
   /* The graveyard's stones and grass (11j). */
   --stone-1: #c9ccd0;
   --stone-2: #b9bec4;
@@ -345,6 +394,19 @@
   }
 }
 
+/* What the reader writes (11.2c), as it's typed and as it's read: on the paper's lines. */
+@utility written {
+  & h3 { font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+  & ul, & ol { padding-left: 1.25em; }
+  & ul { list-style: disc; }
+  & ol { list-style: decimal; }
+  & mark { background: var(--highlight-yellow); color: inherit; }
+  & mark[data-color="orange"] { background: var(--highlight-orange); }
+  & mark[data-color="pink"] { background: var(--highlight-pink); }
+  & mark[data-color="green"] { background: var(--highlight-green); }
+  & mark[data-color="blue"] { background: var(--highlight-blue); }
+}
+
 /* A library card's paper (11k), a little stained. */
 @utility library-card {
   background:
@@ -453,6 +515,10 @@
   --chip-border: var(--muted-foreground);
   --chip-selected: var(--color-anzac-500);
   --chip-selected-foreground: var(--color-big-stone-950);
+  --star: var(--color-anzac-400);
+  --star-edge: #8f6f1c;
+  --spice: #ec6a5c;
+  --spice-edge: #a23429;
 }
 
 @layer base {
@@ -533,6 +599,13 @@
   --animate-flicker: flicker 2s ease-in-out infinite;
   --animate-candle-glow: candle-glow 2.3s ease-in-out infinite;
 
+  /* A folded sheet of paper, opened towards the reader (11.2c). */
+  @keyframes sheet-unfold {
+    from {
+      transform: perspective(70rem) rotateX(-75deg);
+      opacity: 0.4;
+    }
+  }
   @keyframes drift {
     to {
       transform: translateX(-50%);

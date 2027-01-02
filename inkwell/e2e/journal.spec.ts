@@ -13,14 +13,16 @@ const LAST_YEAR = THIS_YEAR - 1;
 const STATISTICS = [
   ["statistics", "Reading statistics"],
   ["statistics/2", "Books by month"],
-  ["statistics/3", "The year in numbers"],
-  ["statistics/4", "Books added"],
-  ["statistics/5", "The year's records"],
-  ["statistics/6", "Then vs now"],
+  ["statistics/3", "Covers by month"],
+  ["statistics/4", "The year in numbers"],
+  ["statistics/5", "Books added"],
+  ["statistics/6", "The year's records"],
+  ["statistics/7", "Then vs now"],
 ] as const;
 // No matrix until two months have a book.
 const THIS_YEARS = [
   ["contents", "Contents"],
+  ["goals", "Reading goals"],
   ["tbr", "TBR tracker"],
   ["tbr/2", "Ebook TBR"],
   ["tbr/3", "Physical TBR"],
@@ -204,13 +206,61 @@ test.describe("journal", () => {
     await expect(stone).not.toContainText("“");
   });
 
-  test("lists the finished books, each opening its page", async ({ page }) => {
+  test("has a review for each finished book, from the first", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/reviews`);
+    await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
+    await expect(title(page)).toHaveText(/^Book review of /);
+    await expectAccessible(page);
+    await expectNoSidewaysScroll(page);
+    const first = page.url();
+    await page.getByRole("navigation", { name: "Pages" }).getByRole("button", { name: /^Next/ }).filter({ visible: true }).click();
+    await expect(page).not.toHaveURL(first);
+    await expect(title(page)).toHaveText(/^Book review of /);
+  });
+
+  test("writes a review on its sheet, asks before losing it, and removes it", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/reviews`);
+    await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
+    await page.getByRole("button", { name: "Write your thoughts" }).filter({ visible: true }).first().click();
+    const field = page.getByRole("textbox", { name: "Your thoughts" });
+    await expect(field).toBeFocused();
+    await page.keyboard.type("Slow, then lovely");
+    await page.getByRole("button", { name: "Bulleted list" }).click();
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Keep writing" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Thoughts", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Change your thoughts" }).filter({ visible: true }).click();
+    await expect(page.getByRole("region", { name: "Your thoughts" }).getByRole("listitem")).toHaveText("Slow, then lovely");
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(field).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Backspace");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Change your thoughts" })).toHaveCount(0);
+  });
+
+  test("lists the finished books, each opening its review and back", async ({ page }) => {
     await open(page, `/journal/${THIS_YEAR}/reading-list`);
     const lines = page.getByRole("list", { name: "Finished books" }).getByRole("link");
     await expect(lines).toHaveCount(2);
     await lines.filter({ hasText: "The Tenth Bell" }).press("Enter");
-    await expect(page).toHaveURL(/\/books\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole("heading", { name: "The Tenth Bell" })).toBeVisible();
+    await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
+    await expect(title(page)).toHaveText(/^Book review of The Tenth Bell/);
+    await page.getByRole("button", { name: "Reading list", exact: true }).filter({ visible: true }).first().click();
+    await expect(page).toHaveURL(/\/reading-list$/);
+    await expect(lines.filter({ hasText: "The Tenth Bell" })).toBeFocused();
+  });
+
+  test("opens a finished book's review from an author's drawer, which closes", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/authors`);
+    await page.getByRole("list", { name: /^Authors/ }).getByRole("button").first().click();
+    await page.getByRole("dialog").getByRole("link").first().click();
+    await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
+    await expect(title(page)).toHaveText(/^Book review of /);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   for (const year of [THIS_YEAR, LAST_YEAR]) {

@@ -17,6 +17,12 @@ describe("reading-goal.model", () => {
     expect(readingGoal.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "user-1", ...dates } }));
   });
 
+  it("lists the years this reader has goals for", async () => {
+    readingGoal.findMany.mockResolvedValue([{ startDate: new Date("2026-01-01") }, { startDate: new Date("2027-01-01") }]);
+    await expect(model.listGoalYears("user-1")).resolves.toEqual([2026, 2027]);
+    expect(readingGoal.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "user-1" }, distinct: ["startDate"] }));
+  });
+
   it.each([
     ["year", { metric: "BOOKS", period: "YEAR" }],
     ["month", { metric: "BOOKS", period: "MONTH" }],

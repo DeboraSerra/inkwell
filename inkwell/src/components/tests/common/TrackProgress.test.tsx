@@ -15,6 +15,8 @@ const context = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("@/hooks/use-books-context", () => ({
   useBooksContext: () => context,
 }));
+const offerRating = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-offer-rating", () => ({ useOfferRating: () => offerRating }));
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/components/ui/toast", () => ({ toast: { add: vi.fn() } }));
@@ -92,6 +94,7 @@ describe("TrackProgress", () => {
     expect(toast.add).toHaveBeenCalledWith({
       description: "Progress saved: 50%.",
     });
+    expect(offerRating).not.toHaveBeenCalled();
   });
 
   it("scrolls to the form when it opens, which can be below a phone's screen", async () => {
@@ -266,7 +269,7 @@ describe("TrackProgress", () => {
   });
 
   it("marks the book as finished, and shows the shelves again", async () => {
-    vi.mocked(trackProgress).mockResolvedValue({ percent: 100 });
+    vi.mocked(trackProgress).mockResolvedValue({ percent: 100, readId: "r1" });
     await open();
     await userEvent.click(
       screen.getByRole("checkbox", { name: "Mark as finished" }),
@@ -280,6 +283,7 @@ describe("TrackProgress", () => {
     expect(toast.add).toHaveBeenCalledWith({
       description: "Moved to Finished.",
     });
+    expect(offerRating).toHaveBeenCalledWith({ id: "r1", title: "Dune", owned: expect.any(Array) });
   });
 
   it("stays open with what was typed when it's refused", async () => {

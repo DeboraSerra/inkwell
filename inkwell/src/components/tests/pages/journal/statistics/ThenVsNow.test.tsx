@@ -17,7 +17,7 @@ const show = (year: number, fields: Partial<Comparison> = {}, favorites?: YearFa
   render(
     <main>
       <h1>Then vs now</h1>
-      <ThenVsNow year={year} compared={{ ...COMPARED, ...fields }} favorites={favorites} />
+      <ThenVsNow year={year} current={2026} compared={{ ...COMPARED, ...fields }} favorites={favorites} />
     </main>,
   );
 const lines = (name: string) =>

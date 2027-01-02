@@ -10,6 +10,8 @@ const newestFirst = (a: Date | null, b: Date | null) => {
   return b ? 1 : 0;
 };
 
+const earliestFirst = (a: Date | null, b: Date | null) => (a && b ? a.getTime() - b.getTime() : newestFirst(a, b));
+
 // The open read (no outcome) first, then by end date, then by start date,
 // newest first. Reads with no dates go last, newest entered first.
 export function compareReads(a: OrderedRead, b: OrderedRead) {
@@ -77,10 +79,11 @@ function lastDay(date: Date | null, precision: DatePrecision) {
 // How much of its date is known, for reads that end on the same day.
 const PRECISIONS: DatePrecision[] = [DatePrecision.DAY, DatePrecision.MONTH, DatePrecision.YEAR];
 
-// By the day each read ended, and those with no date last.
+// By the day each read ended, and those with no date last. Those that ended on the same day
+// go by the one started first, then those with no start, in the order given.
 export const sortByEnd = <T extends StoredReadDates>(reads: readonly T[]): T[] =>
   [...reads].sort((a, b) => {
     const [first, second] = [lastDay(a.endedAt, a.endedAtPrecision), lastDay(b.endedAt, b.endedAtPrecision)];
     if (first !== second) return first < second ? -1 : 1;
-    return PRECISIONS.indexOf(a.endedAtPrecision) - PRECISIONS.indexOf(b.endedAtPrecision);
+    return PRECISIONS.indexOf(a.endedAtPrecision) - PRECISIONS.indexOf(b.endedAtPrecision) || earliestFirst(a.startedAt, b.startedAt);
   });

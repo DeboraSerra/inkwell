@@ -45,8 +45,11 @@ export function usePageTurn(notebook: OpenNotebook) {
   // The last address whose page came. The same again is a refresh, not a move.
   const arrived = useRef(notebook.path);
   const wantsFocus = useRef(false);
+  // The page open before this one.
+  const left = useRef<string>(undefined);
 
   const change = (path: string, next?: PageTurn) => {
+    if (path !== now.current.at) left.current = now.current.at;
     now.current = { ...now.current, at: path, turn: next };
     setAt(path);
     setTurn(next);
@@ -145,12 +148,15 @@ export function usePageTurn(notebook: OpenNotebook) {
     if (turn && !turn.isHeld) settle(turn, turn.isForward);
   }, [turn]);
 
-  // What had the focus may be on the page that was turned.
+  // What had the focus may be on the page that was turned. Back on a list from what one of its
+  // lines opens, that line has it, to go on from there.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `at` changes without a turn too
   useEffect(() => {
     if (turn || !wantsFocus.current) return;
     wantsFocus.current = false;
-    stage.current?.querySelector("h1")?.focus();
+    const lines = stage.current?.querySelectorAll<HTMLElement>("[data-keeps-place]") ?? [];
+    const line = [...lines].find((one) => one.getAttribute("href") === left.current && one.checkVisibility?.() !== false);
+    (line ?? stage.current?.querySelector("h1"))?.focus();
   }, [turn, at]);
 
   useEffect(() => () => held.current?.listeners.abort(), []);

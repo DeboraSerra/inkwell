@@ -8,9 +8,11 @@ import { PageYear } from "./PageYear";
 // outside it, so they keep the app's. Of two pages side by side, the one the
 // address opens has the h1. A highlighted title is drawn under like the
 // months of the TBR tracker (11c1). A page that goes on with its section has the
-// same title, and its number beside the year.
+// same title, and its number beside the year. `of` is what it's about, when pages side by
+// side would have the same name.
 export function Paper({
   title,
+  of,
   heading: Heading = "h1",
   className,
   year,
@@ -20,6 +22,7 @@ export function Paper({
   children,
 }: Readonly<{
   title: string;
+  of?: string;
   heading?: "h1" | "h2";
   className?: string;
   year: number;
@@ -51,6 +54,8 @@ export function Paper({
         )}
       >
         {isHighlighted ? <span className='highlighter'>{title}</span> : title}
+        {of && " "}
+        {of && <span className='sr-only'>of {of}</span>}
         {pageNumber && <span className='sr-only'>, page {pageNumber}</span>}
       </Heading>
       <PageYear year={year} isLeft={isLeft} pageNumber={pageNumber} />

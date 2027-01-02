@@ -117,7 +117,7 @@ export const Board = ({
               piece && (
                 <>
                   <PopoverTitle className='wrap-anywhere'>
-                    <BookLink id={piece.read.book.id} className='rounded-sm underline-offset-4 hover:underline focus-ring'>
+                    <BookLink id={piece.read.book.id} readId={piece.read.id} className='rounded-sm underline-offset-4 hover:underline focus-ring'>
                       {piece.read.book.title}
                     </BookLink>
                   </PopoverTitle>

@@ -1,9 +1,15 @@
-import { continuedNumber, shownNumber } from "@/lib/journal-pages";
+import { continuedNumber, reviewOn, shownNumber } from "@/lib/journal-pages";
 import type { JournalPage } from "@/types/journal.type";
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { PageYear } from "./PageYear";
 import { Paper } from "./Paper";
+
+// What's written at the top of a page: its own title, unless others have the same one.
+const titleOf = (page: JournalPage) => {
+  if (reviewOn(page)) return page.section?.pageHeading ?? page.title;
+  return continuedNumber(page) ? (page.section?.title ?? page.title) : page.title;
+};
 
 // A page of the open notebook, or a blank one when there's none.
 export const NotebookPage = ({
@@ -22,7 +28,8 @@ export const NotebookPage = ({
     <div className='relative grid min-w-0'>
       {page ? (
         <Paper
-          title={continuedNumber(page) ? (page.section?.title ?? page.title) : page.title}
+          title={titleOf(page)}
+          of={reviewOn(page)?.title}
           pageNumber={shownNumber(page)}
           heading={heading}
           className={corners}

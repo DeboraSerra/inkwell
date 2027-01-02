@@ -14,30 +14,41 @@ Reviews are private: only their reader sees them, and they're never sent to the 
 
 **Own photos:** photos need a file storage, which is a new service with a cost and privacy changes. To be confirmed with the user before 11.2m; without them, the reviews are done at 11.2l.
 
-## 11.2a — The review page
+## 11.2a — The review page ✅ built (2027-01-01)
 
 - **Build:** `/journal/<year>/reviews/<read id>`: cover, title, authors, genre, year, pages or audiobook length, format, and start and end dates.
 - **Data:** a new `getReview(userId, readId)` in `server/reviews/`, with the reader's values first. The year in the address must be the one the read ended in; otherwise it goes to the right one.
-- **In the notebook:** the year's reviews are its pages, in the order the books were finished. The section's first page is the year's first review.
+- **In the notebook:** the year's reviews are its pages, in the order the books were finished, and those finished on the same day in the order they were started (2027-01-01, in the reading list and the graveyard too). The section's first page is the year's first review.
 - **Dates** as the book's page writes them (`read-label.rules`), partial ones too.
 - **Tests:** another reader's read is "not found", missing details, a reread with its own dates, and moving between reviews.
 - **Done when:** every read finished in the year has its page.
+- **Look** (chosen by the user from pictures of paper journals): a small cover beside ruled lines, a circle filled in for the format, then a "Quotes" box and a "Thoughts" one under it, empty until 11.2d and 11.2c. Each detail is on one line, the title too. No drawings on it: the reader decorates it from 11.2i.
+- **Outcome:** `src/server/reviews/`, `components/pages/journal/reviews/ReviewPage.tsx`, and `JournalSection.reviews`, whose pages have the read in their address instead of a number.
+  - `getReviews(userId, readIds, year)` reads the reviews of the pages nearby together, instead of a `getReview` for each.
+  - `/journal/<year>/reviews` goes to the year's first review, and only has a page of its own in a year with no finished books.
+  - Dates are the reading list's short ones ("3 Mar", "28 Dec 25"), to fit side by side on a phone. What isn't known is left blank.
+  - The formats filled in are those read (11.2b2). The length is the audiobook's when that's the only format.
+  - Each is numbered beside the year, and the buttons that turn pages say "Page 2" instead of the book's title (asked by the user, 2027-01-01).
+  - Each review is also in "Save pages as images", and the section has its switch in the journal's settings.
+  - No migration. The browser test in `e2e/journal.spec.ts` is written but not run.
 
-## 11.2b — The rating system
+## 11.2b — The ratings ✅ built (2027-01-01)
 
-- **How it works: TBD** (asked by the user, 2026-12-28). Decided with the user before this step.
-- **Where it goes: TBD** (same). Decided with the user before this step.
+Settled with the user on 2027-01-01, with a picture of the rating system in their paper journal:
 
-Until then, what follows is only a first idea, and so is what other steps say about stars (11.2g, 11.2h).
+- **Stars:** five, with halves. "Help me choose" asks the questions of their journal one at a time (liked all of it, would reread, would recommend, liked some of it, should have stopped) and fills in 1 to 5 stars, which can still be changed. Its "Did I finish it?" is left out, as only finished books are rated.
+- **Spice:** 0 to 5 whole chili peppers, each with what it means in their journal. 0 is no spice, which isn't the same as not given. Only on the reviews where the reader adds it.
+- **Where given:** on the review, by pressing the stars under the cover, and right after a book is marked as finished, where it can be skipped.
+- **Outcome:** `Review` (one per read, `rating` from 1 to 10, `spice` from 0 to 5, either can be empty), `reviews.controller.saveRatings`, and `components/common/Rating/`. The questions are in `lib/rating-guide.ts` and the words in `lib/rating-words.ts`.
+  - The stars under the cover are too small for halves, so they open a dialog, where nothing is saved until "Save". The questions and the peppers' table each open in a second dialog over it (asked by the user).
+  - After finishing, the dialog is opened by `RatingOfferContext` in the app's layout: from a book's menu, its edit form and "Mark as finished" on the dashboard. Not after a bulk move, or adding a book already finished.
+  - A read with no finish date can be rated when it's finished, but it has no review page to change it on until it has a date.
+  - `/privacy` has the ratings.
+  - Supabase needs the migration `20270101130000_add_reviews` before the next deploy.
 
-- **Build:** stars on the review page, saved at once.
-- **Data:** `Review`: one per read (`readThroughId` unique), `rating` from 1 to 10 or empty, dates. Deleted with its read.
-- **Stars:** halves if chosen in question 2. One control for mouse, touch and arrow keys, named in words ("3 and a half stars"), that can also be cleared.
-- **Where:** `common/StarRating.tsx`, with a small one that only shows, for the lists.
-- **Tests:** 1 and 10, 0 and 11 refused, clearing, a read still going refused, and a failed save putting the old stars back.
-- **Done when:** a rating given on a phone shows after a reload.
+## 11.2b2 — The format read ✅ built (2027-01-01)
 
-### The format read
+Was part of 11.2b.
 
 Asked by the user on 2026-12-28, for the year in numbers (11i2).
 
@@ -53,14 +64,27 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
 - **Changing the format read** on a review updates all of them, past years too.
 - **Tests:** one format, two, none, and one the reader doesn't own (a borrowed copy), in each of the statistics, and a reread in another format counting in its own.
 - **Done when:** a book owned in two formats and read in one counts once, and the dashboard, the year in numbers and then vs now show the same numbers for the same year.
+- **Outcome (2027-01-01):** ✅ `Review.formatsRead`, saved with the ratings (`reviews.controller.saveRatings`).
+  - **The one rule** is `reviews/formats-read.rules.countedFormats`: the formats read, or those owned until the reader says. The dashboard's formats, the year in numbers, then vs now, the reading list's icons and the bingo's format squares (question 4) use it.
+  - **On the review,** the format icons are dark, and first, only for what's known: those chosen, or the only one owned. The others are faded, all of them for a book owned in several until the reader chooses (the look is the user's). Pressing them opens the ratings' dialog, which has the formats too.
+  - **After finishing,** the dialog asks for the format only when the book is owned in several or in none (chosen by the user). With one, saving the rating keeps that one, so another bought later doesn't change it.
+  - `EditionFormats` became `common/FormFields/FormatChoice.tsx`, shared by both. `/privacy` has the formats read.
+  - Supabase needs the migration `20270101140000_add_review_formats_read` before the next deploy. ⏳ `npm run test:a11y` still to be run.
 
-## 11.2c — The review text
+## 11.2c — The review text ✅ built (2027-01-01)
 
-- **Build:** a pencil turns the review into a text field on the paper, with Save and Cancel, as in the profile.
-- **Data:** `Review.body`, plain text up to 10,000 characters. Line breaks are kept, and nothing in it is run as HTML.
-- **Not losing text:** leaving the page with unsaved text asks first, by turn, link, reload or closing the tab.
-- **Tests:** the limit, text that looks like HTML, saving an empty one, each way of leaving, and a failed save keeping what was typed.
-- **Done when:** a long review can be written on a phone and read back with its paragraphs.
+Settled with the user on 2027-01-01:
+
+- **Reading a long one:** the "Thoughts" box shows the start, and a sheet of paper unfolds over the page with all of it. A page saved as an image only has what fits in the box.
+- **Writing:** on that same large sheet, which fills a phone's screen above its keyboard.
+- **Rich text, not plain** (asked by the user): bold, italic, underline, strikethrough, a highlighter in five colors (yellow, orange, pink, green and blue), one heading size, bulleted and numbered lists. shadcn has no editor of its own, so its toggle buttons are on Tiptap 3.35.2, chosen by the user.
+- **Outcome:** `Review.body` (JSON), `reviews.controller.saveReviewText`, `reviews/Thoughts.tsx`, `ThoughtsSheet.tsx` and `WrittenText.tsx`, and `common/RichTextEditor.tsx`, which is loaded only when something is written.
+  - What's saved is the editor's tree of nodes, never HTML. `review-text.schema.ts` takes only what the editor can write, up to 10,000 characters (formatting doesn't count). A new format needs adding to both, and to `WrittenText.tsx`.
+  - Cancel, Escape, going back, a reload and closing the tab ask before losing unsaved text (`hooks/use-leave-warning.ts`). The notebook can't be turned under the sheet. Older browsers don't ask about going back.
+  - A failed save keeps what was typed. **Not covered:** if the session has ended, saving goes to the sign-in page and the text is lost.
+  - `/privacy` has the written reviews.
+  - The browser test in `e2e/journal.spec.ts` is written but not run.
+  - Supabase needs the migration `20270101150000_add_review_body` before the next deploy.
 
 ## 11.2d — Quotes
 
@@ -107,24 +131,27 @@ Asked by the user on 2026-12-31. Question 5 first.
 - **Tests:** each way in, from the other spreads too, a bulk move giving no link, and a finish with no known date.
 - **Done when:** finishing a book leads to its review in one click, or can be ignored.
 
-## 11.2h — From the reading list
+## 11.2h — From the reading list ✅
 
 - **Build:** each line of the reading list (11k) shows its real stars, in place of the made-up ones it has had since 11k1 (`dummyRating` in `reading-list.rules.ts`, to remove, and `Stars.tsx`, to read out), and choosing it turns the notebook to that review, and Back returns to the same page with the focus on that line.
 - **The whole line is the target,** with the title as the link's name.
 - **Tests:** no stars yet, a line on a further page, Back, and the keyboard.
 - **Done when:** the list can be read review by review, going back each time without losing the place.
+- **Outcome (2027-01-01):** ✅ built, before 11.2b2 (asked by the user). Each line opens its review, with the read's real stars, or empty ones, said in words too. `dummyRating` is gone. Each review has a "Reading list" button (`BackToList`), to the card with its read (`reading-list.rules.cardOf`), and coming back any way gives the line the focus (`data-keeps-place`, `use-page-turn.ts`). With the reviews turned off (F39), a line opens the book's page as before, and with the reading list off there's no button. No migration. ⏳ `npm run test:a11y` still to be run.
+- **From the journal's dropdowns (2027-01-01, asked by the user):** ✅ a finished book in any of them opens its review: the author and publisher drawers, the mosaic, Booktris, the challenges, the book of the month, the matrix, the series and the covers by month. A reread opens the last one of the year. TBR books, and those with no page count (whose page is where to add it), still open their own pages, as all do with the reviews turned off (`ReviewLinksContext`, `BookLink`'s `readId`).
 
-## 11.2h1 — Authors and publishers by rating
+## 11.2h1 — Authors and publishers by rating ✅ built (2027-01-01)
 
 Asked by the user on 2026-12-31.
 
 - **Build:** in the journal's author and publisher trackers (F33 and F27), those with the same number of books are ordered by the ratings of the reads counted there, best first, instead of by name. The number of books still comes first.
-- **An author's or publisher's rating** is the average of their rated reads of that year (question 6). Those with none rated go after the rated ones with as many books, and equal ones stay in order of name.
+- **An author's or publisher's rating** is the average of their rated reads of that year (chosen by the user). Those with none rated go after the rated ones with as many books, and equal ones stay in order of name.
 - **It also decides who gets a drawer,** since many have a single book: the best rated ones do, and the rest are in "Other", in the same order.
 - **"No publisher"** keeps its place, just before "Other".
 - **Where:** `groupByAuthor` (`authors/authors.rules.ts`), `groupByPublisher` (`publishers/publishers.rules.ts`), with the ratings read by their models, by `userId`. The rating isn't shown in the drawers.
 - **Tests:** the number of books before the rating, a tie by rating, one with only some reads rated, none rated, a reread with two ratings, a book by two authors, and which are left for "Other".
 - **Done when:** of two authors with one book each, the one whose book was rated higher comes first, and the same for publishers.
+- **Outcome:** `books/drawer-books.rules.drawersInOrder`, used by both trackers. The finished books inside a drawer stay in order of title. No migration.
 
 ## 11.2i — The space and the cover
 
@@ -208,9 +235,10 @@ Asked by the user on 2026-12-31.
 
 Asked before 11.2a.
 
-1. One review per read, so a reread has its own (recommended, since notebooks are by year), or one per book? Do DNF books get a review?
-2. Whole or half stars (recommended: half)? Is the year shown the one it was first published (recommended) or the edition's?
-3. **The rating system (11.2b), TBD:** how does it work, and where is it given and shown? Asked again before 11.2b if it isn't settled by then. Replaces the stars part of question 2.
-4. **The format read (11.2b):** do the bingo's squares about formats ("An ebook", an audiobook, a physical book, "More than one format") also go by the format read (recommended, since they're filled by reads)? A card already filled could then change.
+1. ✅ One review per read, so a reread has its own. DNF books don't get one (answered 2027-01-01).
+2. Half stars (answered 2027-01-01). Still open: is the year shown the one it was first published (recommended) or the edition's?
+3. ✅ The rating system: see 11.2b (answered 2027-01-01).
+4. ✅ The bingo's squares about formats go by the format read, so a card already filled can change (answered 2027-01-01).
 5. **Quotes on the dashboard (11.2d1):** one at a time, the same all day, with a button for another (recommended), or a list of the latest? Do they follow the dashboard's year, or come from all of them (recommended)?
-6. **Authors and publishers by rating (11.2h1):** with several rated books, does their average count (recommended), or their best one?
+6. ✅ Authors and publishers by rating (11.2h1): the average of their rated reads (answered 2027-01-01).
+7. ✅ The spice rating: see 11.2b (answered 2027-01-01). Whether it's shown anywhere besides the review is still open.

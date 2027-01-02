@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BookFormat, ReadingStatus, TbrReason } from "@/generated/prisma/enums";
 import { canTransition, changeFormats, initialState } from "@/server/library/status.rules";
-import { dayIn, tbrChange, tbrEffect, tbrHistory, tbrTotals, tbrYear, uncountedBooks } from "@/server/tbr/tbr.rules";
+import { tbrChange, tbrEffect, tbrHistory, tbrTotals, tbrYear, uncountedBooks } from "@/server/tbr/tbr.rules";
 import type { ReadingState } from "@/types/library.type";
 import type { ReadBook, TrackedTbrRow } from "@/types/tbr.type";
 
@@ -103,21 +103,6 @@ describe("tbrEffect", () => {
       const has = (format: BookFormat) => Number(on.includes(format));
       expect(total).toEqual({ ALL: Number(on.length > 0), EBOOK: has(EBOOK), PHYSICAL: has(PHYSICAL), AUDIO: has(AUDIO) });
     }
-  });
-});
-
-describe("dayIn", () => {
-  const now = new Date("2026-12-31T23:30:00Z");
-
-  it("is the reader's own day, either side of midnight", () => {
-    expect(dayIn("Europe/Berlin", now)).toEqual(new Date("2027-01-01"));
-    expect(dayIn("America/Los_Angeles", now)).toEqual(new Date("2026-12-31"));
-    expect(dayIn("Pacific/Kiritimati", new Date("2026-12-31T09:00:00Z"))).toEqual(new Date("2026-12-31"));
-  });
-
-  it("is UTC's without a timezone, or with one this server doesn't know", () => {
-    expect(dayIn(null, now)).toEqual(new Date("2026-12-31"));
-    expect(dayIn("Mars/Olympus", now)).toEqual(new Date("2026-12-31"));
   });
 });
 
@@ -266,7 +251,30 @@ describe("tbrYear", () => {
     expect(of("ALL")).toEqual(["2 +2 -0 =4", "4 +0 -0 =4", "4 +0 -1 =3"]);
     expect(of(EBOOK)).toEqual(["2 +1 -0 =3", "3 +0 -0 =3", "3 +0 -1 =2"]);
     expect(of(PHYSICAL)).toEqual(["0 +1 -0 =1", "1 +0 -0 =1", "1 +0 -0 =1"]);
-    expect(of(AUDIO)).toEqual(["0 +1 -0 =1", "1 +1 -1 =1", "1 +0 -1 =0"]);
+    expect(of(AUDIO)).toEqual(["0 +2 -0 =2", "2 +0 -1 =1", "1 +0 -1 =0"]);
+  });
+
+  describe("a format added to a book already on the TBR", () => {
+    const formats = (id: string, date: string, formatsBefore: BookFormat[], formatsAfter: BookFormat[]): TrackedTbrRow => ({ ...row(id, date, TbrReason.FORMATS), formatsBefore, formatsAfter });
+    const audio = (rows: TrackedTbrRow[], year = 2027) =>
+      tbrYear(tbrHistory(rows, [], now), year, AUDIO).map((month) => month && `${month.initial} +${month.added} -${month.removed} =${month.total}`);
+
+    it("is in January's first number when the book came before, in the month it was got", () => {
+      const rows = [row("a", "2026-12-27", COUNTED, "2026-11-09"), formats("a", "2027-01-05", [EBOOK], [EBOOK, AUDIO])];
+      expect(audio(rows)[0]).toBe("1 +0 -0 =1");
+      expect(audio(rows, 2026).slice(10)).toEqual(["0 +1 -0 =1", "1 +0 -0 =1"]);
+    });
+
+    it("counts once when it's taken away and put back", () => {
+      const rows = [row("a", "2026-12-27", COUNTED, "2026-11-09"), formats("a", "2027-01-05", [EBOOK], [EBOOK, AUDIO]), formats("a", "2027-02-05", [EBOOK, AUDIO], [EBOOK]), formats("a", "2027-03-05", [EBOOK], [EBOOK, AUDIO])];
+      expect(audio(rows).slice(0, 3)).toEqual(["1 +0 -0 =1", "1 +0 -1 =0", "0 +1 -0 =1"]);
+    });
+
+    it("counts from when the book came back, if it had left", () => {
+      const rows = [row("a", "2026-12-27", COUNTED, "2026-11-09"), row("a", "2026-12-28", STARTED), row("a", "2027-02-01", TbrReason.BACK), formats("a", "2027-03-05", [EBOOK], [AUDIO])];
+      expect(audio(rows).slice(0, 3)).toEqual(["0 +0 -0 =0", "0 +1 -0 =1", "1 +0 -0 =1"]);
+      expect(tbrYear(tbrHistory(rows, [], now), 2027, EBOOK)[2]).toMatchObject({ initial: 1, removed: 1, total: 0 });
+    });
   });
 
   it("ends on the number the rows add up to, whatever the dates", () => {

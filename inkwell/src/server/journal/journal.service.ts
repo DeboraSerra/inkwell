@@ -5,6 +5,7 @@ import { NotFoundError, ValidationError } from "@/server/errors";
 import { goalYear } from "@/server/goals/goal.rules";
 import { formatAudioLength } from "@/server/library/audio-length.rules";
 import { updateTracking } from "@/server/library/library.model";
+import { getReaderDay } from "@/server/auth/reader-day.service";
 import { updateStatus } from "@/server/library/library.service";
 import { createReads, findNewestRead, updateReadDates } from "@/server/library/read-through.model";
 import { getFirstLogYear } from "@/server/stats/stats.service";
@@ -70,7 +71,7 @@ export function trackProgress(
     const readThroughId = book.readThroughs.at(0)?.id ?? (await openRead(userId, userBookId, tx));
     await sessionModel.createSession({ userBookId, readThroughId, date, percent }, tx);
     if (finished) await updateStatus(userId, userBookId, ReadingStatus.FINISHED, date, undefined, tx);
-    return percent;
+    return { percent, readId: readThroughId };
   });
 }
 
@@ -150,7 +151,7 @@ async function unmarkRead(userId: string, userBookId: string, date: Date, tx: Tx
 
 // The streak log's calendar doesn't show earlier years, so they're refused too.
 async function checkLogYear(userId: string, date: Date) {
-  const first = await getFirstLogYear(userId);
+  const first = await getFirstLogYear(userId, await getReaderDay(userId));
   if (date.getUTCFullYear() < first) throw new ValidationError(`Pick a day from ${first} on.`);
 }
 

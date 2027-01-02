@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { findUserById } from "@/server/auth/user.model";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { ClosedYearError } from "@/server/notebook/notebook.rules";
 import { SERIES_PER_YEAR } from "@/server/series/series.rules";
@@ -7,6 +8,7 @@ import { addSeries, bringUnfinished, chooseBooks, countUnfinished, editSeries, g
 import * as model from "@/server/series/tracked-series.model";
 import { getJournalYears } from "@/server/stats/stats.service";
 
+vi.mock("@/server/auth/user.model");
 vi.mock("@/server/db", () => ({ transaction: (fn: (tx: unknown) => unknown) => fn("tx") }));
 vi.mock("@/server/library/library.model");
 vi.mock("@/server/series/tracked-series.model");
@@ -14,7 +16,7 @@ vi.mock("@/server/stats/stats.service");
 
 const inSquare = (square: number, title: string) => ({
   square,
-  userBook: { id: `book-${square}`, status: "FINISHED" as const, book: { title }, readThroughs: [{ endedAt: new Date("2026-02-01") }] },
+  userBook: { id: `book-${square}`, status: "FINISHED" as const, book: { title }, readThroughs: [{ id: `read-${square}`, endedAt: new Date("2026-02-01") }] },
 });
 const row = (id: string, name: string, position: number, bookCount = 7, books: ReturnType<typeof inSquare>[] = []) => ({ id, name, bookCount, position, books });
 const potter = row("s1", "Harry Potter", 1, 7, [inSquare(1, "The Philosopher's Stone"), inSquare(3, "The Prisoner of Azkaban"), inSquare(5, "The Order of the Phoenix")]);
@@ -40,7 +42,7 @@ it("lists a year's series without their places", async () => {
       name: "Harry Potter",
       bookCount: 7,
       books: [
-        { id: "book-1", title: "The Philosopher's Stone", square: 1, paint: "now", isInk: true, note: "Finished in 2026" },
+        { id: "book-1", title: "The Philosopher's Stone", square: 1, paint: "now", isInk: true, note: "Finished in 2026", readId: expect.stringMatching(/^read-/) },
         expect.objectContaining({ square: 3 }),
         expect.objectContaining({ square: 5 }),
       ],
@@ -216,4 +218,15 @@ it("only shows the series of a year that's over", async () => {
   await expect(chooseBooks("user-1", "s1", [], true)).rejects.toThrow(ClosedYearError);
   await expect(removeSeries("user-1", "s1")).rejects.toThrow(ClosedYearError);
   for (const change of [model.createTrackedSeries, model.updateTrackedSeries, model.replaceSeriesBooks, model.deleteTrackedSeries]) expect(change).not.toHaveBeenCalled();
+});
+
+it("closes a year when it's over for the reader, ahead of or behind UTC", async () => {
+  vi.mocked(model.deleteTrackedSeries).mockResolvedValue(true as never);
+  vi.mocked(model.findTrackedSeries).mockResolvedValue({ year: 2026 } as never);
+  vi.setSystemTime("2026-12-31T23:30:00Z");
+  vi.mocked(findUserById).mockResolvedValue({ timeZone: "Europe/Berlin" } as never);
+  await expect(removeSeries("user-1", "s1")).rejects.toThrow(ClosedYearError);
+  vi.setSystemTime("2027-01-01T01:00:00Z");
+  vi.mocked(findUserById).mockResolvedValue({ timeZone: "America/Sao_Paulo" } as never);
+  await expect(removeSeries("user-1", "s1")).resolves.toBeUndefined();
 });

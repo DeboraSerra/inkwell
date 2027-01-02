@@ -5,11 +5,13 @@ import type {
   OpenedPage,
 } from "@/types/journal.type";
 
-// The notebook's sections, in the order of a reading year: what's waiting to be
+// The notebook's sections, in the order of a reading year: its goals, what's waiting to be
 // read, the reading, the challenges, the favorites, then looking back. Reviews
 // are last since they take the most pages. One is only in the notebook once
 // it's built, so no link leads to an empty page.
 export const JOURNAL_SECTIONS: readonly JournalSection[] = [
+  // First, right after the contents (F40, asked by the user).
+  { slug: "goals", title: "Reading goals", isBuilt: true, isHighlighted: true },
   {
     slug: "tbr",
     title: "TBR tracker",
@@ -33,13 +35,13 @@ export const JOURNAL_SECTIONS: readonly JournalSection[] = [
   {
     slug: "statistics",
     title: "Reading statistics",
-    more: ["Books by month", "The year in numbers", "Books added", "The year's records", "Then vs now"],
+    more: ["Books by month", "Covers by month", "The year in numbers", "Books added", "The year's records", "Then vs now"],
     isBuilt: true,
     isHighlighted: true,
   },
   { slug: "graveyard", title: "DNF graveyard", isBuilt: true, isHighlighted: true },
   { slug: "reading-list", title: "Reading list", isBuilt: true, isHighlighted: true },
-  { slug: "reviews", title: "Book reviews", isBuilt: false },
+  { slug: "reviews", title: "Book reviews", pageHeading: "Book review", isBuilt: true, isHighlighted: true },
 ];
 
 // The cover and the contents.
@@ -57,6 +59,9 @@ export function journalPath(year: number, slug?: string, number = 1) {
   return parts.filter((part) => part !== undefined).join("/");
 }
 
+// A read's review, which keeps its address when others are finished before it.
+export const reviewPath = (year: number, readId: string) => `${journalPath(year, "reviews")}/${readId}`;
+
 // A year's pages: the cover, the contents, then each section's. `counts` has how many a
 // section takes when that depends on the reader.
 export function journalPages(
@@ -67,26 +72,36 @@ export function journalPages(
   const front = { section: null, number: 1 };
   const cover = { ...front, isCover: true, title: "Cover", path: journalPath(year) };
   const contents = { ...front, isCover: false, title: "Contents", path: journalPath(year, "contents") };
-  const rest = sections.flatMap((section) =>
-    Array.from({ length: counts[section.slug] ?? 1 + (section.more?.length ?? 0) }, (_, index) => ({
+  const rest = sections.flatMap((section) => {
+    if (section.reviews?.length) {
+      return section.reviews.map(({ id, title }, index) => ({ section, isCover: false, number: index + 1, title, path: reviewPath(year, id) }));
+    }
+    return Array.from({ length: counts[section.slug] ?? 1 + (section.more?.length ?? 0) }, (_, index) => ({
       section,
       isCover: false,
       number: index + 1,
       title: index > 0 ? (section.more?.[index - 1] ?? `${section.title}, page ${index + 1}`) : section.title,
       path: journalPath(year, section.slug, index + 1),
-    })),
-  );
+    }));
+  });
   return [cover, contents, ...rest];
 }
 
 // The number of a page that goes on with its section, or undefined for a first
 // page and for one with a name of its own.
 export const continuedNumber = ({ section, number }: JournalPage) =>
-  section && number > 1 && !section.more?.[number - 2] ? number : undefined;
+  section && number > 1 && !section.reviews?.length && !section.more?.[number - 2] ? number : undefined;
+
+// The review on a page, or undefined.
+export const reviewOn = ({ section, number }: JournalPage) => section?.reviews?.at(number - 1);
 
 // The number a page shows beside the year: where it is in its section, or for one with
-// a name of its own, among those it goes with.
-export const shownNumber = (page: JournalPage) => continuedNumber(page) ?? page.section?.moreNumbers?.[page.number - 2];
+// a name of its own, among those it goes with. The reviews are all numbered, unless there's
+// only one.
+export const shownNumber = (page: JournalPage) => {
+  if (reviewOn(page)) return page.section?.reviews?.at(1) && page.number;
+  return continuedNumber(page) ?? page.section?.moreNumbers?.[page.number - 2];
+};
 
 // What those it's numbered with are together, such as "Trope challenges".
 export const groupTitle = ({ section, number }: JournalPage) => section?.moreTitles?.[number - 2];

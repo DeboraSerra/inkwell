@@ -48,7 +48,14 @@
 | F29 | Booktris | ✅ built (2026-12-31) |
 | F30 | The books on each card of the reading list | ✅ built (2026-12-31) |
 | F31 | Portuguese titles in the challenges | ✅ built (2026-12-31) |
-| F32 | A public home page (last), the shelves first | F32a to F32e ✅ (2026-12-31); next, F32f |
+| F34 | The year's records look wrong as an image | ✅ built (2027-01-01), not yet checked in a saved image |
+| F35 | The reader's timezone everywhere | ✅ built (2027-01-01) |
+| F36 | Challenges on the dashboard | ✅ built (2027-01-01) |
+| F37 | The Librarian favors books for active challenges | ✅ built (2027-01-01) |
+| F38 | Physical books first in the challenges' suggestions | ✅ built (2027-01-01) |
+| F39 | Turn off the journal's sections in the settings | ✅ built (2027-01-01) |
+| F40 | Goals, and the dashboard's missing numbers, in the journal | ✅ built (2027-01-01) |
+| F32 | A public home page (last), the shelves first | ✅ built (F32a to F32e 2026-12-31, F32f 2027-01-01) |
 
 ## F1 — Filter the Finished shelf by year
 
@@ -717,9 +724,141 @@ A game, not a challenge, so it's done after them (the user, 2026-12-31).
 - **Opening a drawer lists its books** (asked by the user), each with its small cover and a link to its page, as the dashboard's popups do (`common/BookLinks.tsx`): those finished in the year and, for an author, those on the TBR as it is now, in a section of their own. The publishers' last drawer lists them under each name; the authors' has only each name and its number, and opens the Owned shelf searched by that author (`authors/AuthorLink.tsx`). Books in no format aren't on it.
 - `src/server/authors/` groups them. The cabinet is shared, in `journal/cabinet/`, and which have a drawer of their own is in `lib/drawers.ts`.
 
+## F34 — The year's records look wrong as an image
+
+✅ Built (2027-01-01), not yet checked in a saved image. Asked by the user on 2027-01-01: the image of "The year's records" (F10) looks weird.
+
+1. **Find the cause** by saving the page in Chrome and Safari, with every record and with only a few. One suspect, from the code and not confirmed: the notes stop growing at 8.5rem (`statistics/RecordNotes.tsx`), while the image's page is bigger, which leaves space under them. "Then vs now" had that problem in F10.
+2. **Fix it where it is:** in the page if the journal has it too at that size, or in the drawing (`lib/page-image.ts`) if only the image does.
+3. **Done when** the image looks as the page does in the notebook, as a post and as a story, in both browsers.
+
+**Outcome (F34)**
+
+- **The cause:** the image's page is bigger than a phone's, but the notes stopped growing at 8.5rem and their covers and text stayed a phone's size. It wasn't the drawing.
+- The four rows always fill the page now, and the covers and text grow with it (`--page-extra`, in `statistics/RecordNotes.tsx`). In the journal too, on a big notebook; the smallest ones look as they did.
+- Checked by drawing the page on its own in Chromium, with invented books, at the image's size, a phone's and a laptop's. **Still to check by the user:** a saved image, in Chrome and Safari.
+
+## F35 — The reader's timezone everywhere
+
+✅ Built (2027-01-01), not yet checked in a browser. Asked by the user on 2027-01-01: wherever there's a timestamp, use the person's timezone. The browser's timezone is theirs (question 59).
+
+**Now:** `User.timeZone` is saved, but only the TBR's recording uses it (`tbr.rules.dayIn`). The rest goes by UTC on the server (the current year and month, open years and goals, day limits, the "then vs now" cut) or by the browser's own timezone (`useToday`, `localToday`). Near midnight, and at New Year, these can disagree.
+
+1. **One place for today:** `dayIn` moves out of the TBR to a shared rules file, with a helper that gives the signed-in reader's calendar day. UTC stays the fallback for a reader with no timezone.
+2. **The server:** each `now = new Date()` that stands for a calendar day, month or year gets the reader's day instead: goals, notebook, statistics, dashboard, graveyard, matrix, challenges, progress and read dates, birthday and import limits.
+3. **The browser:** `useToday`, `localToday`, `todayValues` and the date pickers' limits keep using the browser's timezone, and the saved one follows it. The server then renders the right day from the start.
+4. **Moments shown as a date,** such as when an extension token was made or last used, are shown in the reader's timezone. So are a book's added dates when they're counted by month or year (`addedAt` in `books-added.rules.ts`, and in the TBR's history).
+5. **Not changed:** how moments are stored (UTC), and calendar dates (reads, progress, goals, birthdays), which have no timezone and must never be shifted. Nor rate limits, tokens' checks and the daily jobs, which aren't about the reader's day.
+6. **Tests:** readers ahead of and behind UTC, on both sides of midnight and of New Year, the clocks changing, and no timezone saved.
+7. **Done when** nothing that stands for the reader's day is worked out in UTC.
+
+**Outcome (F35)**
+
+- **`User.timeZone` always follows the browser** (`hooks/use-save-time-zone.ts` → `auth.controller.saveTimeZone`, in `BooksContext`), and the page is drawn again when it changes. No migration. Until the first page after a trip has loaded, the server still uses the timezone before it.
+- **In Settings → Profile** the timezone is shown and can't be edited (`TimeZoneField.tsx` is gone; asked on 2027-01-01). One chosen by hand before is replaced by the browser's.
+- **The reader's day** is in `auth/reader-day.rules.ts` (`dayIn`, `daysIn`, `readerDay(user)`), and `auth/reader-day.service.ts` (`getReaderDay(userId)`) for services with only an id. It's held as UTC midnight, so the rules that count days, months and years didn't change. Those that need today no longer default to the server's clock, so the compiler finds a place that forgets it.
+- **The client** gets the saved timezone from `contexts/TimeZoneContext.tsx` for its first render (`useToday`).
+- **Left with the server's clock:** the limits on read dates and acquired dates, typed in the form or imported, which already allow a day's margin.
+- Days already recorded in the TBR stay as they are (question 60).
+- `/privacy` says the timezone is taken from the browser each time it changes.
+
+## F36 — Challenges on the dashboard
+
+✅ Built (2027-01-01), not yet checked in the running app. Asked by the user on 2027-01-01.
+
+1. **A new section, "Reading challenges",** with a tab for each challenge of the year shown that has empty squares: a progress circle, the covers of its books so far, what's left to fill, and a link to its page in the journal (version B of two, picked by the user). With none, the section is left out.
+2. **The data** is `challenge.service.getChallenges`, so the numbers are always the journal's.
+3. **Like the others:** it follows the dashboard's year, can be hidden in Settings → Dashboard (`dashboard/sections.rules.ts`), streams in, and has a place in `lib/dashboard-layout.ts` that leaves no gap.
+4. **Tests:** no challenges, one, as many as a year can have, a full one, a past year, the section hidden, 320px and axe.
+
+**Outcome (F36)**
+
+- **The section** is `dashboard/Challenges/`, with what it shows in `challenges/open-challenges.rules.ts` (`challenge.service.getOpenChallenges`). The circle is the goals' (`dashboard/Ring.tsx`, taken out of `GoalProgress.tsx`). A cover's tooltip has its title and square; the empty squares that fit on one line, or two on a phone, are named (asked by the user; `hooks/use-fitting-items.ts`), then "and N more".
+- **Right under the books being read and the goals,** in a row of its own (asked by the user on 2027-01-01; it was last at first). A year with no challenge started has no place for it (`dashboard.service.getYearSections`), so nothing moves as it loads. Only when all of a year's are full does its skeleton go.
+- **Suggestions** (asked by the user on 2027-01-01): pointing at an empty square's bubble, or pressing it, opens the journal's popup with books of the TBR (`common/SquareInfo.tsx` and `common/Suggestions.tsx`, moved there from the journal; what's said when nothing fits is in `lib/challenge-squares.ts`). Not in a past year or for a custom challenge, which have none in the journal. Adding a finished book is still only on the bingo's page.
+- **On a phone** (asked by the user on 2027-01-01): the tabs are on one line that's swiped, and so are the covers, beside a smaller circle, with a fade where there's more (`fade-ends` in `globals.css`).
+- **The link to the journal** is in the section's corner, like "See all", and opens the challenge of the tab shown.
+- **Settings:** a switch for the section and, under it, one for each kind of challenge, so "Trope" covers every trope challenge. They're stored in `User.hiddenSections` as `challenge:<KIND>`, with no migration (`sections.rules.SETTINGS`). They only change the dashboard, not the journal.
+- Checked by drawing the section and the switches on their own in Chromium at 320, 600 and 1100px, light and dark, with invented books.
+
+## F37 — The Librarian favors books for active challenges
+
+✅ Built (2027-01-01). Asked by the user on 2027-01-01: its suggestions focus on books that fill active challenges.
+
+1. **Active** is a challenge of the reader's current year (F35) with an empty square. Custom challenges are left out: their prompts are free text, which Inkwell can't check.
+2. **Which books:** those of the TBR that fit an empty square, by the challenges' own rules (`challenge.rules.fits`), so both always agree.
+3. **The answers come first:** among the books that meet the reader's answers, one that fills a square is picked before the others. With none, it picks as it does now. The same goes for the random pick.
+4. **The dice stay fair:** the reader chose those books, so each keeps the same chance.
+5. **It says why:** the picked book names the challenge and the square it would fill, with a link to the challenge's page.
+6. **Books already picked** in the visit still aren't repeated until the others were.
+7. **Tests:** no challenges, all full, a book for two challenges, answers that leave no such book, a custom challenge alone, and a pick after all of them were shown.
+
+**Outcome (F37)**
+
+- **Which books:** `challenges/open-challenges.rules.fittingSquares`, through `challenge.service.getFittingSquares`. A book already on a challenge doesn't count for it again, nor one on any of the year's bingos for another bingo.
+- **Picking:** `librarian.rules.pickAny` takes the books to favor, and `pickByAnswers` passes them on after the answers. They always come first (question 63).
+- **The switch:** "For my challenges" (`librarian/Picks.tsx`), on each time the page opens (question 64), only there with an empty square in a challenge that isn't custom, whatever the dashboard shows.
+- **The reason:** the picked book names one square for each challenge it fits, with a link to the challenge. Not with the switch off, nor for the dice.
+- **The dice's books** (asked by the user on 2027-01-01): two tabs in the dialog. "Whole TBR" is the list as before. "For a challenge" lists the challenges with the number of TBR books that fit each (`librarian/Dice/ChallengeChoice.tsx`), and puts up to 20 of the chosen one's on the die, picked by chance, in place of those there; "Whole TBR" then opens with none ticked. One with a single book can't be chosen, and there are no tabs when none has two.
+
+## F38 — Physical books first in the challenges' suggestions
+
+✅ Built (2027-01-01), in `challenge.service.suggestBooks`, so in the journal and on the dashboard. Asked by the user on 2027-01-01.
+
+1. **The suggestions** of an empty square (`challenge.service.suggestBooks`, 5 at a time) take the fitting books owned as physical first, then fill up with the others. Within each group they're still random, so they change each time.
+2. **A book in several formats** counts as physical if that's one of them.
+3. **Squares that ask for another format,** such as an audiobook, still only suggest what fits.
+4. **Tests:** more than 5 physical ones, fewer, none, and a book with two formats.
+
+## F39 — Turn off the journal's spreads in the settings
+
+✅ Built (2027-01-01). Asked by the user on 2027-01-01. **It means** choosing which sections the journal has (TBR tracker, mosaic, Booktris, graveyard…), as the dashboard's sections are chosen in 10e, and not as showing one page instead of two side by side.
+
+1. **Where:** a list of the sections in the settings, each with a switch, like `settings/Dashboard/AvailableStats.tsx`. The cover and the contents are always there.
+2. **Stored** as the hidden ones, so that a section built later is shown to everyone. **Needs a migration,** to be run on Supabase before the deploy.
+3. **A hidden section** is left out of the contents, the pages, the sidebar and the images to save, added to those a year doesn't have (`notebook.rules.hiddenSections`). Its address goes to the contents, as it does for those.
+4. **Nothing is deleted:** its series, challenges, epitaphs and choices are there again when it's turned back on, and the TBR keeps being recorded.
+5. **Sections that use another's data** keep working: the matrix with "Book of the month" hidden, and the dashboard's and the Librarian's challenges with the journal's hidden. Their links into a hidden section are left out.
+6. **Tests:** each one hidden, all of them, a past year, a hidden section's address, the pages still paired right, turning one back on, and axe.
+
+**Outcome (F39)**
+
+- **The settings** have a "Journal" tab of their own (asked by the user), with a switch for each section that's built (`settings/Journal/`), the same for every year.
+- **Stored** in `User.hiddenJournalSections`, by slug. `notebook.service.describeJournals` adds them to those a year doesn't have, which the pages, contents, sidebar and images already go by. With all of them off, the contents link to the settings.
+- **Links from elsewhere:** the dashboard's challenges and the Librarian's picks have none while the journal doesn't have the challenges (`notebook.service.isSectionShown`).
+- **To do by the user:** run the migration `20270101120000_add_user_hidden_journal_sections` on Supabase before the next deploy.
+
+## F40 — Goals, and the dashboard's missing numbers, in the journal
+
+✅ Built (2027-01-01). Asked by the user on 2027-01-01: a page for the daily, monthly and yearly goals, with how many times each was reached, and whatever the dashboard shows that the journal doesn't, with the journal's look.
+
+**Already in the journal:** the pages, formats and finished books of each month ("The year in numbers"), the genres ("Then vs now", mosaic), the authors, the year's goal (on the mosaic) and the daily goal's days (reading tracker).
+
+**Only on the dashboard:** the monthly goal, the three goals together, the year's best streak, the covers of the books read on each day (calendar), and the covers of the books finished in each month.
+
+1. **The goals page,** a section of every year's notebook, drawn by hand like the rest:
+   - **Yearly:** the books finished against the goal, and how many times over it was reached.
+   - **Monthly:** the 12 months, each with its books against the goal, and how many months reached it.
+   - **Daily:** how many days reached the goal, by month, and in all. The days themselves stay in the reading tracker, with a link to it.
+2. **Worked out, never stored,** by the same rules as the dashboard's and the reading tracker's, so the numbers always agree. Months and days to come are left empty, by the reader's day (F35).
+3. **The best streak** goes on the goals page.
+4. **The covers by day and by month** get a page each among the statistics, if the user wants both (question 69).
+5. **Read-only:** goals are still set on the dashboard and in the settings. A goal that isn't set has a line that says so, with a link to the settings in this year's notebook.
+6. **Saved as images** like the other pages (F10), and in the contents and the sidebar.
+7. **Tests:** no goals, each one alone, goals passed several times, a past year, January, the biggest counts, 320px, axe, and the image.
+
+**Outcome (F40)**
+
+- **The goals page** (`journal/goals/`, section `goals`) is the first after the contents, with its own switch in the settings. Its numbers are in `goals/goals-reached.service.ts`, from the dashboard's counts and the reading tracker's days. A month's box has a star once it reached the monthly goal, or the daily one on every day.
+- **A past year** has it only if it had a goal or days read, as for the other sections a year never used.
+- **"Covers by month"** (`statistics/MonthCovers.tsx`), a small wooden shelf on the page for each month (chosen by the user over plain lines and one big bookcase), is the second of the statistics, so those after it moved one address on. The user didn't want the covers by day.
+- **Books dated only by year** aren't in a month, as on the dashboard: they count for the yearly goal, and the covers' page says how many there are.
+- **With one more page first,** the mosaic's key and squares face each other when the series take 2 or 4 pages, and no longer with 1 or 3. The book of the month no longer faces its matrix.
+- No migration.
+
 ## F32 — A public home page
 
-🚧 F32a built. Asked by the user on 2026-12-31, as the last of the fixes: a home page anyone can open, with the public books and an example of the journal.
+✅ Built. Asked by the user on 2026-12-31, as the last of the fixes: a home page anyone can open, with the public books and an example of the journal.
 
 A first version was built and removed the same day, at the user's request. What was wrong with it:
 
@@ -744,13 +883,13 @@ A first version was built and removed the same day, at the user's request. What 
 | F32c | **Filling them:** the books and objects on the shelves, and the journal on the seat or the windowsill, still closed | ✅ built (2026-12-31) |
 | F32d | **Opening a book:** how it leaves the shelf, and what's inside it | ✅ built (2026-12-31) |
 | F32e | **Opening the journal:** the real notebook, turning between its fun pages, with made-up data | ✅ built (2026-12-31) |
-| F32f | **Going public:** "Create an account" beside "Sign in", search engines and sharing, `/privacy`, `AGENTS.md` and the browser tests | Last |
+| F32f | **Going public:** "Create an account" beside "Sign in", search engines and sharing, `/privacy`, `AGENTS.md` and the browser tests | ✅ built (2027-01-01) |
 
 **F32a, outcome (2026-12-31):**
 
 - **The room,** picked by the user from four drawn examples: the moonlit window, with the shelves in the walnut of another example. A computer has the window between bookcases, with 16 shelves; a phone has 2 shelves under the moon, and all of it fits on the screen (the user, after trying 4).
 - It's shown at `/` to anyone not signed in, from now on (asked by the user), with only a "Sign in" button. `proxy.ts` rewrites `/` to `/welcome` when there's no session cookie; with an expired one, `/` still goes to `/login`.
-- **It moves** (asked by the user): clouds drift behind the window's bars, three stars twinkle, and the phone room's candles flicker (`welcome/Night.tsx`, placed by `lib/night-scenes.ts`). Still with reduced motion. For everyone else there's no way to pause it, which WCAG 2.2.2 may ask for: to settle in F32f.
+- **It moves** (asked by the user): clouds drift behind the window's bars, three stars twinkle, and the phone room's candles flicker (`welcome/Night.tsx`, placed by `lib/night-scenes.ts`). Still with reduced motion. For everyone else there's no way to pause it, which WCAG 2.2.2 may ask for (settled in F32f).
 - **Signing out goes to `/`,** so to the library (asked by the user).
 - The rooms are two pictures (`public/assets/library/objects.jpg` and `shelves-tall.jpg`; a changed picture needs a new name, or the old one stays cached), drawn for this page by a small ray tracer that isn't in the repository. Seen straight from the front, so every shelf is a rectangle that books can be placed on in F32c.
 - `components/pages/welcome/Library.tsx` fills the window with the picture at any size.
@@ -802,6 +941,15 @@ A first version was built and removed the same day, at the user's request. What 
 - **Covers are Open Library's,** by their number there. Books with no good one have the drawn cover.
 - **"Why I made it"** (`welcome/AboutPages.tsx`) was drafted from the user's answers and approved by them, unsigned. Don't reword it without asking.
 
+**F32f, outcome (2027-01-01):**
+
+- **"Create an account"** beside "Sign in", which opens the login page on creating one (`/login?new=1`). The buttons have the dark theme's colors whatever the reader's, as it's always night there.
+- **Search engines** (answered by the user: only the home page) can list `/` and `/privacy`, and nothing else: `app/layout.tsx` says no for every page, and those two say yes. `app/robots.ts` keeps them only from `/api/`, since a page they can't read can't tell them not to list it. Addresses come from `config/site.ts`, which reads Vercel's own `VERCEL_PROJECT_PRODUCTION_URL`.
+- **Shared links** (answered by the user: the library) show `app/opengraph-image.jpg`: the room with classics on its shelves and the app's name, drawn once from the real page. It doesn't change with the room, so draw it again if the room changes. Every page has it, with its own title and description, from `app/layout.tsx` (asked by the user, 2027-01-01).
+- **A pause button** (answered by the user) in the top left corner stops the clouds, the stars and the candles, and the browser remembers it (`welcome/Room.tsx`, `hooks/use-night-paused.ts`). There's none with reduced motion, when nothing moves.
+- **`/privacy`** has a section on visiting without an account, and says that some covers are loaded by the browser from the site they're on.
+- **Browser tests** in `e2e/welcome.spec.ts`, with shared books of their own. **Not run yet:** the user runs `npm run test:a11y`.
+- **For the user:** after deploying, check that `/sitemap.xml` has the real domain. If it says localhost, turn on "Automatically expose System Environment Variables" in the project's settings on Vercel, and deploy again.
 
 **Rules, whatever fills the shelves:**
 
@@ -872,6 +1020,19 @@ A first version was built and removed the same day, at the user's request. What 
 55. **F32e:** which pages? **Answered on 2026-12-31: the mosaic, Booktris, the matrix and a completed bingo, with the reading tracker, the book of the month, the genre stamps, the author drawers and the graveyard, and one or two pages about the app and why it was made.**
 56. **F32e:** whose books? **Answered on 2026-12-31: well-known classics.**
 57. **F32e:** open to which page? **Answered on 2026-12-31: to the contents, after its cover.**
+58. **F34:** what looks weird: empty space, the notes' size or tilt, the covers, the shadows? In which browser, and as a post or a story? The saved image would help most. **Answered on 2027-01-01, with the image: it doesn't look like the journal's page.**
+59. **F35:** when the browser is in another timezone than the saved one, such as on a trip, which wins: the one saved in the settings (recommended, so the phone, the laptop and the server always agree), or the browser's? **Answered (2027-01-01):** the browser's. The settings show it, not editable.
+60. **F35:** what's already recorded stays on the day it was given (recommended), or are the TBR's days worked out again when the timezone changes? **Answered (2027-01-01):** it stays.
+61. **F36:** only each challenge's progress (recommended), or also its squares in miniature, or the covers of the books in them? **Answered (2027-01-01):** something visual, in one section with a tab for each challenge. The whole section or only some challenges can be turned off in the settings.
+62. **F36:** with no challenge that year, is there an invitation to start one, with a link to the journal (recommended, this year only), or is the section left out? Do full challenges stay, marked as complete (recommended)? **Answered (2027-01-01):** the section is left out, and full challenges aren't shown.
+63. **F37:** always first (answered 2027-01-01).
+64. **F37:** a switch on the page, "For my challenges", that starts on (answered 2027-01-01).
+65. **F38:** only in the suggestions; the Librarian doesn't change (answered 2027-01-01).
+66. **F39:** a section of the journal (answered 2027-01-01).
+67. **F39:** the same for every year (answered 2027-01-01).
+68. **F40:** once, when its number is met, with how far past it the year went (answered 2027-01-01).
+69. **F40:** only those of each month (answered 2027-01-01).
+70. **F40:** as its own section, right after the contents (answered 2027-01-01).
 
 ### Answered (2026-12-28)
 

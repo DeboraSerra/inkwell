@@ -8,7 +8,7 @@ import { getPageTotal } from "@/server/stats/stats.service";
 import type { ListedBook, PageTotal } from "@/types/stats.type";
 import { expectAccessible } from "../../a11y";
 
-const YEAR = currentYear();
+const YEAR = currentYear(new Date());
 
 vi.mock("@/server/auth/auth.guard", () => ({ requireUser: vi.fn() }));
 vi.mock("@/server/stats/stats.service", () => ({ getPageTotal: vi.fn() }));

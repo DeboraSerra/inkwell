@@ -725,7 +725,8 @@ async function findLatestRead(userId: string, userBookId: string, tx: Tx) {
 // Saves the dates the form showed for the latest read. After a status change
 // they go to the read that change acted on: the one it closed, or the one it
 // added. Without a change, to the latest read by date, which is the
-// one the form showed.
+// one the form showed. Returns the read a change to Finished just finished, to offer its
+// rating (11.2b).
 async function saveLatestReadDates(
   userId: string,
   userBookId: string,
@@ -734,12 +735,13 @@ async function saveLatestReadDates(
   tx: Tx,
   actedOn?: string,
 ) {
-  if (status !== ReadingStatus.READING && status !== ReadingStatus.FINISHED) return;
+  if (status !== ReadingStatus.READING && status !== ReadingStatus.FINISHED) return undefined;
   let readId = actedOn;
   if (actedOn === CREATED) readId = (await readModel.findNewestRead(userId, userBookId, tx))?.id;
   if (!actedOn) readId = (await findLatestRead(userId, userBookId, tx))?.id;
   const fields = toEditedReadFields(dates, status === ReadingStatus.FINISHED);
   if (readId) await readModel.updateBookReadDates(userId, userBookId, readId, fields, tx);
+  return status === ReadingStatus.FINISHED && actedOn ? readId : undefined;
 }
 
 const READ_NOT_FOUND = "That read isn't in your library.";
@@ -776,8 +778,8 @@ export function moveUserBook(userId: string, userBookId: string, status: Reading
     const change = readChangeFor(current, status);
     const actedOn = await applyReadChanges(userId, [{ userBookId, change }], null, tx);
     const updated = await saveState(userId, current, { status, formats: current.formats }, tx);
-    await saveLatestReadDates(userId, userBookId, status, dates, tx, actedOn.get(userBookId));
-    return updated;
+    const finishedReadId = await saveLatestReadDates(userId, userBookId, status, dates, tx, actedOn.get(userBookId));
+    return { ...updated, finishedReadId };
   });
 }
 
@@ -813,11 +815,11 @@ export function editUserBook(userId: string, userBookId: string, edit: BookEdit)
     );
 
     await recordTbrChanges(userId, [{ userBookId, before: current, after: { status, formats: owned.formats } }], tx);
-    await saveLatestReadDates(userId, userBookId, status, edit.dates, tx, actedOn.get(userBookId));
+    const finishedReadId = await saveLatestReadDates(userId, userBookId, status, edit.dates, tx, actedOn.get(userBookId));
     if (status === ReadingStatus.FINISHED && edit.pastReads?.length) {
       await savePastReads(userId, userBookId, edit.pastReads, tx);
     }
-    return updated;
+    return { ...updated, finishedReadId };
   });
 }
 

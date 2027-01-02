@@ -1,6 +1,7 @@
 import { Frame } from "@/components/common/Frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
 import { currentYear } from "@/server/goals/goal.rules";
 import { monthDates, openingMonth } from "@/server/stats/stats.rules";
 import { getBestStreak, getReadingMonth } from "@/server/stats/stats.service";
@@ -22,13 +23,14 @@ const BestStreak = ({ days }: Readonly<{ days: number }>) =>
 // the best streak of the year.
 export async function ReadingCalendar({ year, className }: Readonly<{ year: number; className?: string }>) {
   const user = await requireUser();
+  const today = readerDay(user);
   const [current, streak] = await Promise.all([
-    getReadingMonth(user.id, monthDates(openingMonth(year))),
+    getReadingMonth(user.id, monthDates(openingMonth(year, today))),
     getBestStreak(user.id, year),
   ]);
   return (
     <Frame title={TITLE} className={className} action={<BestStreak days={streak} />}>
-      <MonthCalendar current={current} followsToday={year === currentYear()} />
+      <MonthCalendar current={current} followsToday={year === currentYear(today)} />
     </Frame>
   );
 }

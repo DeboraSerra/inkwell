@@ -1,12 +1,14 @@
 import { BookFormat } from "@/generated/prisma/enums";
 import { FORMAT_LABELS } from "@/lib/formats";
+import { reviewPath } from "@/lib/journal-pages";
+import { ratingWords } from "@/lib/rating-words";
 import { notYet } from "@/lib/year-text";
 import { cardBooks, READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
+import { Stars } from "@/components/common/Rating/Stars";
 import type { ListedRead } from "@/types/reading-list.type";
 import { cn } from "cn";
 import Link from "next/link";
 import { useId } from "react";
-import { Stars } from "./Stars";
 
 // How each stamp landed, and its ink.
 const STAMPS = [
@@ -39,9 +41,10 @@ const Formats = ({ formats }: Readonly<{ formats: ListedRead["formats"] }>) => {
   );
 };
 
-const Line = ({ read, place, ink }: Readonly<{ read: ListedRead; place: number; ink: string }>) => (
+// Opens the read's review, which comes back to this line (use-page-turn.ts).
+const Line = ({ read, path, place, ink }: Readonly<{ read: ListedRead; path: string; place: number; ink: string }>) => (
   <li className={ROW}>
-    <Link href={`/books/${read.bookId}`} prefetch={false} className='group/line flex min-w-0 grow focus-ring focus-visible:ring-inset'>
+    <Link href={path} prefetch={false} scroll={!path.startsWith("/journal/")} data-keeps-place className='group/line flex min-w-0 grow focus-ring focus-visible:ring-inset'>
       <span className={cn(DATE_CELL, "flex flex-col items-center justify-center text-sm leading-3.5 whitespace-nowrap text-muted-foreground")}>
         <span
           style={{ filter: `url(#${ink})` }}
@@ -59,7 +62,8 @@ const Line = ({ read, place, ink }: Readonly<{ read: ListedRead; place: number; 
         </span>{" "}
         <span className='flex items-center justify-between gap-1 text-base leading-4.5 @xs:gap-2 text-muted-foreground'>
           <span className='min-w-0 truncate pr-1'>{read.authors.join(", ")}</span>
-          <Stars rating={read.rating} />
+          <Stars rating={read.rating} size='size-3 @xs:size-3.5 @4xl:size-4' />{" "}
+          <span className='sr-only'>{ratingWords(read.rating)}</span>
         </span>
       </span>
     </Link>
@@ -82,13 +86,16 @@ const CardCount = ({ card, total }: Readonly<{ card: number; total: number }>) =
 };
 
 // A card of the year's finished reads (11k1), as a library's borrowing card: the day each
-// was finished stamped on it, its lines ruled down to the last.
+// was finished stamped on it, its lines ruled down to the last. Without the reviews in the
+// notebook (F39), a line opens the book's own page.
 export const ReadingList = ({
   year,
+  current,
   reads,
   card,
   total,
-}: Readonly<{ year: number; reads: ListedRead[]; card: number; total: number }>) => {
+  hasReviews = true,
+}: Readonly<{ year: number; current: number; reads: ListedRead[]; card: number; total: number; hasReviews?: boolean }>) => {
   const ink = useId();
   const blanks = Array.from({ length: READS_PER_CARD - Math.max(1, reads.length) }, (_, index) => index);
   return (
@@ -117,10 +124,10 @@ export const ReadingList = ({
       {/* Eight lines fill the page, up to a line's own size. */}
       <ol aria-label='Finished books' className='grid grid-cols-1 auto-rows-[min(4.5rem,calc((24.25rem+var(--page-extra))/8))]'>
         {reads.map((read, place) => (
-          <Line key={read.id} read={read} place={place} ink={ink} />
+          <Line key={read.id} read={read} path={hasReviews ? reviewPath(year, read.id) : `/books/${read.bookId}`} place={place} ink={ink} />
         ))}
         {reads.length === 0 && (
-          <li className={cn(ROW, "items-center justify-center text-lg text-muted-foreground")}>No books finished {notYet(year)}.</li>
+          <li className={cn(ROW, "items-center justify-center text-lg text-muted-foreground")}>No books finished {notYet(year, current)}.</li>
         )}
         {blanks.map((blank) => (
           <li key={blank} aria-hidden className={ROW}>

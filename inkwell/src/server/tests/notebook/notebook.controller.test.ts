@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
 import { NotFoundError } from "@/server/errors";
-import { rememberNotebookWidth, saveCover } from "@/server/notebook/notebook.controller";
+import { rememberNotebookWidth, saveCover, setJournalSectionShown } from "@/server/notebook/notebook.controller";
 import * as notebookService from "@/server/notebook/notebook.service";
 
 const setCookie = vi.hoisted(() => vi.fn());
@@ -35,6 +35,25 @@ describe("saveCover", () => {
     await expect(saveCover(1990, "Dragons")).resolves.toEqual({ error: "There's no journal for that year." });
     await expect(saveCover(2026, "Dragons")).rejects.toThrow("database");
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("setJournalSectionShown", () => {
+  it("saves the signed-in reader's choice and refreshes every page, for the sidebar", async () => {
+    await expect(setJournalSectionShown("mosaic", false)).resolves.toEqual({});
+    expect(notebookService.setJournalSectionShown).toHaveBeenCalledWith("user-1", "mosaic", false);
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it.each([["gone", false], ["contents", false], ["mosaic", "no"], [null, true], [["mosaic"], true]])("refuses %j, %j", async (slug, isShown) => {
+    expect((await setJournalSectionShown(slug, isShown)).error).toBeTruthy();
+    expect(notebookService.setJournalSectionShown).not.toHaveBeenCalled();
+  });
+
+  it("needs a signed-in reader", async () => {
+    vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
+    await expect(setJournalSectionShown("mosaic", false)).rejects.toThrow("redirect");
+    expect(notebookService.setJournalSectionShown).not.toHaveBeenCalled();
   });
 });
 

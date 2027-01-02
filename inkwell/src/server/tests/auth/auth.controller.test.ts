@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/server/auth/auth.guard");
 vi.mock("@/server/auth/auth.service");
 
-const { createApiToken, renewSession, revokeApiToken, saveDefaultTimeZone, signIn, signOut, updateProfile } = await import("@/server/auth/auth.controller");
+const { createApiToken, renewSession, revokeApiToken, saveTimeZone, signIn, signOut, updateProfile } = await import("@/server/auth/auth.controller");
 const service = vi.mocked(authService);
 
 const form = (fields: Record<string, string>) => {
@@ -196,20 +196,28 @@ describe("updateProfile", () => {
   });
 });
 
-describe("saveDefaultTimeZone", () => {
+describe("saveTimeZone", () => {
   it("stores the browser's timezone for the signed-in reader", async () => {
-    await saveDefaultTimeZone("Europe/Lisbon");
-    expect(service.setDefaultTimeZone).toHaveBeenCalledWith("user-1", "Europe/Lisbon");
+    await saveTimeZone("Europe/Lisbon");
+    expect(service.saveTimeZone).toHaveBeenCalledWith("user-1", "Europe/Lisbon");
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("does nothing when it's the one stored", async () => {
+    vi.mocked(requireUser).mockResolvedValue({ id: "user-1", timeZone: "Europe/Lisbon" } as never);
+    await saveTimeZone("Europe/Lisbon");
+    expect(service.saveTimeZone).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it.each([["an unknown one", "Mars/Olympus"], ["an empty one", ""], ["something else", { zone: 1 }]])("ignores %s", async (_label, value) => {
-    await saveDefaultTimeZone(value);
-    expect(service.setDefaultTimeZone).not.toHaveBeenCalled();
+    await saveTimeZone(value);
+    expect(service.saveTimeZone).not.toHaveBeenCalled();
   });
 
   it("refuses anyone signed out", async () => {
     vi.mocked(requireUser).mockRejectedValue(new Error("redirect /login"));
-    await expect(saveDefaultTimeZone("Europe/Lisbon")).rejects.toThrow("redirect /login");
-    expect(service.setDefaultTimeZone).not.toHaveBeenCalled();
+    await expect(saveTimeZone("Europe/Lisbon")).rejects.toThrow("redirect /login");
+    expect(service.saveTimeZone).not.toHaveBeenCalled();
   });
 });

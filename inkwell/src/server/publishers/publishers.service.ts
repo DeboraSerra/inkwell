@@ -10,5 +10,5 @@ import { groupByPublisher } from "./publishers.rules";
 export async function getPublishers(userId: string, year: number): Promise<DrawerRow[]> {
   const { startDate, endDate } = goalYear(year);
   const reads = await listPublishedReads(userId, startDate, endDate);
-  return groupByPublisher(reads.map(({ userBook }) => ({ id: userBook.id, title: userBook.book.title, coverUrl: userBook.coverUrl ?? userBook.book.coverUrl, publisher: shownPublisher(userBook.publisher, userBook.book) })));
+  return groupByPublisher(reads.map(({ id, review, userBook }) => ({ readId: id, rating: review?.rating ?? null, id: userBook.id, title: userBook.book.title, coverUrl: userBook.coverUrl ?? userBook.book.coverUrl, publisher: shownPublisher(userBook.publisher, userBook.book) })));
 }

@@ -1,10 +1,13 @@
 import type { ReadOutcome } from "@/generated/prisma/enums";
+import { daysIn } from "@/server/auth/reader-day.rules";
+import { findUserById } from "@/server/auth/user.model";
 import { currentYear, goalYear } from "@/server/goals/goal.rules";
 import { getYearGoals } from "@/server/goals/goal.service";
 import { readingDays } from "@/server/journal/progress.rules";
 import { shownGenre } from "@/server/library/book-topics.rules";
 import { daysToRead } from "@/server/library/read-label.rules";
 import { sortReads } from "@/server/library/read-order.rules";
+import { countedFormats } from "@/server/reviews/formats-read.rules";
 import { booksAdded } from "./books-added.rules";
 import { mosaicBands, mosaicGenres } from "./mosaic.rules";
 import * as statsModel from "./stats.model";
@@ -61,19 +64,19 @@ export async function getBestStreak(userId: string, year: number): Promise<numbe
 }
 
 // The years the dashboard can show, newest first.
-export async function getDashboardYears(userId: string, now = new Date()): Promise<number[]> {
+export async function getDashboardYears(userId: string, now: Date): Promise<number[]> {
   const first = await statsModel.findFirstFinished(userId);
   return yearOptions(first?.endedAt ?? null, now);
 }
 
 // The years that have a notebook.
-export async function getJournalYears(userId: string, now = new Date()): Promise<number[]> {
+export async function getJournalYears(userId: string, now: Date): Promise<number[]> {
   const reads = await statsModel.listFinishedDates(userId);
   return journalYears(reads.flatMap(({ endedAt }) => endedAt ?? []), now);
 }
 
 // The first year whose days can be changed in the streak log.
-export async function getFirstLogYear(userId: string, now = new Date()): Promise<number> {
+export async function getFirstLogYear(userId: string, now: Date): Promise<number> {
   const first = await statsModel.findFirstFinished(userId);
   return firstLogYear(first?.endedAt ?? null, now);
 }
@@ -92,7 +95,7 @@ const DAY_MS = 86_400_000;
 
 // This year's months and the latest days, for the monthly and daily goals. The
 // reader's day can be a day behind the server's.
-export async function getRecentProgress(userId: string, now = new Date()): Promise<RecentProgress> {
+export async function getRecentProgress(userId: string, now: Date): Promise<RecentProgress> {
   const since = new Date(dayText(new Date(now.getTime() - DAY_MS)));
   const [months, sessions] = await Promise.all([
     getFinishedByMonth(userId, currentYear(now)),
@@ -143,7 +146,7 @@ export async function getFinishedYears(userId: string): Promise<FinishedYear[]> 
 export async function getFormatBreakdown(userId: string, year: number): Promise<FormatBreakdown> {
   const { startDate, endDate } = goalYear(year);
   const rows = await statsModel.listFinishedFormats(userId, startDate, endDate);
-  return formatBreakdown(rows.map(({ userBook }) => userBook.formats));
+  return formatBreakdown(rows.map(({ review, userBook }) => countedFormats(review, userBook.formats)));
 }
 
 const cardGenre = ({ genre, genreEdited, book }: Awaited<ReturnType<typeof statsModel.listOwnedGenres>>[number]) =>
@@ -218,29 +221,32 @@ export async function getYearNumbers(userId: string, year: number): Promise<Year
   const { startDate, endDate } = goalYear(year);
   const rows = await statsModel.listNumberedReads(userId, startDate, endDate);
   return yearNumbers(
-    rows.map(({ userBook: { id: bookId, coverUrl, pageCount, formats, book, readThroughs }, ...read }) => ({
+    rows.map(({ userBook: { id: bookId, coverUrl, pageCount, formats, book, readThroughs }, review, ...read }) => ({
       ...read,
       book: { id: bookId, title: book.title, coverUrl: coverUrl ?? book.coverUrl },
       pageCount: pageCount ?? book.pageCount,
-      formats,
+      formats: countedFormats(review, formats),
       finished: readThroughs,
     })),
   );
 }
 
-// The books the reader got in a notebook's year and in the ones before it.
+// The books the reader got in a notebook's year and in the ones before it, by the years in
+// their timezone.
 export async function getBooksAdded(userId: string, year: number): Promise<AddedYear[]> {
-  return booksAdded(await statsModel.listOwnedBooks(userId), year);
+  const [books, user] = await Promise.all([statsModel.listOwnedBooks(userId), findUserById(userId)]);
+  const toDay = daysIn(user?.timeZone);
+  return booksAdded(books.map((book) => ({ ...book, addedAt: toDay(book.addedAt) })), year);
 }
 
 // A notebook's year against the year before it (11i4), the reader's own details over the
 // catalog's.
-export async function getThenVsNow(userId: string, year: number, now = new Date()): Promise<ThenVsNow> {
+export async function getThenVsNow(userId: string, year: number, now: Date): Promise<ThenVsNow> {
   const rows = await statsModel.listComparedReads(userId, goalYear(year - 1).startDate, goalYear(year).endDate);
-  const reads = rows.map(({ userBook, ...read }) => ({
+  const reads = rows.map(({ userBook, review, ...read }) => ({
     ...read,
     ...pagesOf(userBook),
-    formats: userBook.formats,
+    formats: countedFormats(review, userBook.formats),
     genre: cardGenre(userBook),
   }));
   return thenVsNow(comparedReads(reads, year, now));

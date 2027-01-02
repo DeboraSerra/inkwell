@@ -1,8 +1,8 @@
-import { imagePages, linesByPage, nearbyPages } from "@/lib/journal-pages";
+import { ReviewLinksProvider } from "@/components/contexts/ReviewLinksContext";
+import { imagePages, linesByPage, nearbyPages, reviewOn } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
 import { GRAVES_PER_PAGE } from "@/server/graveyard/graveyard.rules";
-import { READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
-import { isPastYear } from "@/server/notebook/notebook.rules";
+import { cardOf, READS_PER_CARD } from "@/server/reading-list/reading-list.rules";
 import { seriesPages } from "@/server/series/series.rules";
 import { MOSAIC_PER_PAGE } from "@/server/stats/mosaic.rules";
 import type { JournalData, JournalPage } from "@/types/journal.type";
@@ -21,8 +21,10 @@ import { Graveyard } from "./graveyard/Graveyard";
 import { AuthorTracker } from "./authors/AuthorTracker";
 import { PublisherTracker } from "./publishers/PublisherTracker";
 import { ReadingList } from "./reading-list/ReadingList";
+import { ReviewPage } from "./reviews/ReviewPage";
 import { ImagePage } from "./images/ImagePage";
 import { PageDrawer } from "./images/PageDrawer";
+import { GoalsPage } from "./goals/GoalsPage";
 import { MatrixPage } from "./matrix/MatrixPage";
 import { MosaicKey } from "./mosaic/MosaicKey";
 import { MosaicPage } from "./mosaic/MosaicPage";
@@ -31,6 +33,7 @@ import { ReadingTracker } from "./reading/ReadingTracker";
 import { SeriesTracker } from "./series/SeriesTracker";
 import { BooksAdded } from "./statistics/BooksAdded";
 import { BooksPerMonth } from "./statistics/BooksPerMonth";
+import { MonthCovers } from "./statistics/MonthCovers";
 import { NumbersTable } from "./statistics/NumbersTable";
 import { RecordNotes } from "./statistics/RecordNotes";
 import { ThenVsNow } from "./statistics/ThenVsNow";
@@ -45,6 +48,7 @@ const PageContent = ({
   page,
   isWide,
   isReadOnly = false,
+  current,
   tbr,
   series = [],
   unfinishedSeries = 0,
@@ -56,7 +60,9 @@ const PageContent = ({
   tropeGenres = [],
   favorites,
   matrix,
+  goals,
   finishedYears,
+  finishedMonths,
   yearNumbers,
   addedYears,
   yearRecords,
@@ -64,11 +70,15 @@ const PageContent = ({
   yearFavorites = [],
   graves = [],
   readingList = [],
+  reviews = [],
   authors = [],
   publishers = [],
 }: Readonly<{ year: number; pages: JournalPage[]; page: JournalPage; isWide: boolean; isReadOnly?: boolean } & JournalData>) => {
-  const isPast = isReadOnly || isPastYear(year);
+  const isPast = isReadOnly || year < current;
   if (!page.section) return <Contents pages={pages} />;
+  if (page.section.slug === "goals" && goals) {
+    return <GoalsPage year={year} reached={goals} canSet={!isPast} hasTracker={pages.some(({ section }) => section?.slug === "reading-tracker")} />;
+  }
   if (page.section.slug === "tbr" && tbr) {
     return <TbrTracker tbr={tbr[TBR_VIEWS[page.number - 1]]} />;
   }
@@ -114,17 +124,20 @@ const PageContent = ({
     return <Page year={year} challenge={challenge} isPast={isPast} />;
   }
   if (page.section.slug === "favorites" && favorites) {
-    return <MonthFavorites year={year} favorites={favorites} matrix={matrix} />;
+    // With the matrix out of the journal, there's nothing to say about it.
+    const hasMatrix = pages.some(({ section }) => section?.slug === "matrix");
+    return <MonthFavorites year={year} favorites={favorites} matrix={hasMatrix ? matrix : undefined} />;
   }
-  if (page.section.slug === "statistics" && finishedYears && yearNumbers && addedYears && yearRecords && thenVsNow) {
+  if (page.section.slug === "statistics" && finishedYears && finishedMonths && yearNumbers && addedYears && yearRecords && thenVsNow) {
     if (page.number === 1) return <Contents pages={pages} of={page.section.slug} />;
     return (
       <>
         {page.number === 2 && <BooksPerMonth year={year} finished={finishedYears} />}
-        {page.number === 3 && <NumbersTable year={year} numbers={yearNumbers} />}
-        {page.number === 4 && <BooksAdded year={year} years={addedYears} />}
-        {page.number === 5 && <RecordNotes year={year} records={yearRecords} />}
-        {page.number === 6 && <ThenVsNow year={year} compared={thenVsNow} favorites={yearFavorites} />}
+        {page.number === 3 && <MonthCovers months={finishedMonths} undated={finishedYears.find((one) => one.year === year)?.undated ?? 0} />}
+        {page.number === 4 && <NumbersTable year={year} numbers={yearNumbers} />}
+        {page.number === 5 && <BooksAdded year={year} years={addedYears} />}
+        {page.number === 6 && <RecordNotes year={year} current={current} records={yearRecords} />}
+        {page.number === 7 && <ThenVsNow year={year} current={current} compared={thenVsNow} favorites={yearFavorites} />}
         <BackToList year={year} slug={page.section.slug}>
           All statistics
         </BackToList>
@@ -132,19 +145,32 @@ const PageContent = ({
     );
   }
   if (page.section.slug === "reading-list") {
-    return <ReadingList year={year} reads={linesByPage(readingList, READS_PER_CARD)[page.number - 1] ?? []} card={page.number} total={readingList.length} />;
+    const hasReviews = pages.some(({ section }) => section?.slug === "reviews");
+    return <ReadingList year={year} current={current} reads={linesByPage(readingList, READS_PER_CARD)[page.number - 1] ?? []} card={page.number} total={readingList.length} hasReviews={hasReviews} />;
   }
   if (page.section.slug === "authors") {
-    return <AuthorTracker year={year} rows={authors} />;
+    return <AuthorTracker year={year} current={current} rows={authors} />;
   }
   if (page.section.slug === "publishers") {
-    return <PublisherTracker year={year} rows={publishers} />;
+    return <PublisherTracker year={year} current={current} rows={publishers} />;
   }
   if (page.section.slug === "graveyard") {
     return <Graveyard year={year} graves={linesByPage(graves, GRAVES_PER_PAGE)[page.number - 1] ?? []} />;
   }
   if (page.section.slug === "matrix" && matrix) {
     return <MatrixPage year={year} matrix={matrix} isPast={isPast} />;
+  }
+  if (page.section.slug === "reviews") {
+    return (
+      <>
+        <ReviewPage year={year} current={current} review={reviews.find(({ id }) => id === reviewOn(page)?.id)} />
+        {pages.some(({ section }) => section?.slug === "reading-list") && (
+          <BackToList year={year} slug='reading-list' number={cardOf(page.number)}>
+            Reading list
+          </BackToList>
+        )}
+      </>
+    );
   }
   return <p className='text-center'>This page is still to be written.</p>;
 };
@@ -162,10 +188,13 @@ export const Journal = ({
   const inside = pages.filter(
     (page) => !page.isCover && (!page.section || nearby.includes(page)),
   );
+  const hasReviews = pages.some(({ section }) => section?.slug === "reviews");
   const contents = Object.fromEntries(
     inside.map((page) => [
       page.path,
-      <PageContent key={page.path} year={year} pages={pages} page={page} isWide={isWide} {...data} />,
+      <ReviewLinksProvider key={page.path} year={hasReviews ? year : null}>
+        <PageContent year={year} pages={pages} page={page} isWide={isWide} {...data} />
+      </ReviewLinksProvider>,
     ]),
   );
   return (

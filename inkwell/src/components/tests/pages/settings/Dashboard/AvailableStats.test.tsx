@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AvailableStats } from "@/components/pages/settings/Dashboard/AvailableStats";
@@ -21,7 +21,7 @@ beforeEach(() => {
 describe("AvailableStats", () => {
   it("has a switch for each section, on unless it's hidden", async () => {
     render(<AvailableStats choices={sectionChoices(["pages"], [])} />);
-    expect(screen.getAllByRole("switch")).toHaveLength(7);
+    expect(screen.getAllByRole("switch")).toHaveLength(14);
     expect(isOn("Total pages")).toBe(false);
     expect(isOn("Calendar")).toBe(true);
     expect(screen.queryByText("Upgrade plan")).toBeNull();
@@ -36,6 +36,19 @@ describe("AvailableStats", () => {
     expect(isOn("Calendar")).toBe(false);
     expect(isOn("Total pages")).toBe(true);
     expect(toast.add).not.toHaveBeenCalled();
+  });
+
+  it("has each kind of challenge under their section, while it's on", async () => {
+    render(<AvailableStats choices={sectionChoices(["challenge:BINGO"], [])} />);
+    const kinds = screen.getByRole("list", { name: "Challenges shown" });
+    expect(within(kinds).getAllByRole("switch").map((one) => one.getAttribute("aria-checked"))).toEqual(["true", "true", "false", "true", "true", "true"]);
+    await userEvent.click(toggle("Genre"));
+    await userEvent.click(toggle("Reading challenges"));
+    expect(vi.mocked(setSectionShown).mock.calls).toEqual([["challenge:GENRES", false], ["challenges", false]]);
+    expect(screen.queryByRole("list", { name: "Challenges shown" })).toBeNull();
+    // Turned back on, the kinds are as they were.
+    await userEvent.click(toggle("Reading challenges"));
+    expect([isOn("Bingo"), isOn("Genre"), isOn("Alphabet")]).toEqual([false, false, true]);
   });
 
   it.each([

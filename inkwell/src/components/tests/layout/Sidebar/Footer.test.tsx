@@ -34,6 +34,20 @@ describe("Sidebar Footer", () => {
     expect(screen.getByRole("button", { name: /reader@example.com/ })).toBeTruthy();
   });
 
+  it("has a submenu with a link to each of the settings' tabs", async () => {
+    await show({ name: "Ada", email: "ada@example.com", photoUrl: null });
+    await userEvent.click(screen.getByRole("button", { name: /Ada/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Settings" }));
+    await screen.findByRole("menuitem", { name: "Journal Settings" });
+    const links = screen.getAllByRole("menuitem", { name: /. Settings$/ });
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Extension Settings", "/settings?tab=tokens"],
+      ["Dashboard Settings", "/settings?tab=dashboard"],
+      ["Journal Settings", "/settings?tab=journal"],
+    ]);
+    await expectAccessible();
+  });
+
   it("opens a menu with Profile and Sign out", async () => {
     await show({ name: "Ada", email: "ada@example.com", photoUrl: null });
     await userEvent.click(screen.getByRole("button", { name: /Ada/ }));

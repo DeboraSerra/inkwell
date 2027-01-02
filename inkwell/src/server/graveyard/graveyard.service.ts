@@ -10,7 +10,7 @@ import { graveDates } from "./graveyard.rules";
 
 // The books given up on in a year (11j). Those with no end date belong to no year, so
 // they're in this year's.
-export async function getGraves(userId: string, year: number, now = new Date()): Promise<Grave[]> {
+export async function getGraves(userId: string, year: number, now: Date): Promise<Grave[]> {
   const { startDate, endDate } = goalYear(year);
   const reads = await graveModel.listGivenUpReads(userId, startDate, endDate, year === currentYear(now));
   return sortByEnd(reads).map(({ id, userBook, sessions, epitaph, ...dates }) => {

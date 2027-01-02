@@ -110,6 +110,7 @@ export function listFinishedReads(userId: string, from: Date, to: Date, db: Db =
       startedAtPrecision: true,
       endedAt: true,
       endedAtPrecision: true,
+      review: { select: { formatsRead: true } },
       userBook: { select: { id: true, coverUrl: true, ...DETAILS, book: { select: CATALOG_DETAILS } } },
     },
   });

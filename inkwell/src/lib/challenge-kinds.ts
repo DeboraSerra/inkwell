@@ -34,6 +34,17 @@ export const challengeNumbers = (cards: readonly ChallengeCard[]) => {
   return groups.map((group, index) => group && groups.slice(0, index + 1).filter((one) => one === group).length);
 };
 
+// Short enough for a tab: "Alphabet", "Fantasy trope", "Bingo 2". The bingos are only
+// numbered once a year has two.
+export const challengeTabs = (cards: readonly ChallengeCard[]) => {
+  const numbers = challengeNumbers(cards);
+  return cards.map((card, index) => {
+    if (card.kind === "CUSTOM") return challengeName(card);
+    const name = challengeName(card).replace(/ challenge$/, "");
+    return card.kind === "BINGO" && numbers[index] ? `${name} ${numbers[index]}` : name;
+  });
+};
+
 // More than a year can have: beyond it, an address was never a challenge's page.
 export const MOST_CHALLENGES = 40;
 

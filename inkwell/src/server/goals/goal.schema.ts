@@ -20,7 +20,7 @@ export function parseGoal(
   kind: unknown,
   year: unknown,
   value: unknown,
-  now = new Date(),
+  now: Date,
 ): { goal?: { kind: GoalKind; year: number; target: number }; error?: string } {
   const parsedKind = z.enum(GOAL_KINDS).safeParse(kind);
   const parsedYear = allowedYear(now).safeParse(year);
@@ -37,7 +37,7 @@ const goalsInput = z.object({ year: text, month: text, day: text });
 export function parseGoals(
   year: unknown,
   value: unknown,
-  now = new Date(),
+  now: Date,
 ): SaveGoalsResult & { parsed?: GoalsOfYear } {
   const parsedYear = allowedYear(now).safeParse(year);
   const input = goalsInput.safeParse(value);

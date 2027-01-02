@@ -10,7 +10,7 @@ const router = vi.hoisted(() => ({ refresh: vi.fn(), back: vi.fn(), push: vi.fn(
 const history = vi.hoisted(() => ({ canGoBack: true }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/hooks/use-books-context", () => ({
-  useBooksContext: () => ({ filters: { shelf: "finished" }, refresh: vi.fn(), canGoBack: history.canGoBack }),
+  useBooksContext: () => ({ user: { timeZone: "Asia/Tokyo" }, filters: { shelf: "finished" }, refresh: vi.fn(), canGoBack: history.canGoBack }),
 }));
 vi.mock("@/server/library/library.controller", () => ({ heartBook: vi.fn(async () => ({})) }));
 vi.mock("@/components/common/BookCover", () => ({ BookCover: () => null }));
@@ -45,7 +45,7 @@ const full: BookDetails = {
   publisher: "Chilton",
   lengthCategory: "LONG",
   source: "AMAZON_IMPORT",
-  addedAt: new Date("2025-01-02T10:00:00Z"),
+  addedAt: new Date("2025-01-01T20:00:00Z"),
   acquired: { date: new Date("2019-03-01T00:00:00Z"), precision: "MONTH" },
   editions: [],
   hasOwnDetails: false,

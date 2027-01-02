@@ -3,13 +3,14 @@ import type { DrawerRow } from "@/types/drawers.type";
 import { booksLabel, Cabinet } from "../cabinet/Cabinet";
 import { AuthorLink } from "./AuthorLink";
 
-// The authors of the year's finished books (F33), most read first.
+// The authors of the year's finished books (F33), most read first, then best rated.
 export const AuthorTracker = ({
   year,
+  current,
   rows,
-}: Readonly<{ year: number; rows: DrawerRow[] }>) =>
+}: Readonly<{ year: number; current: number; rows: DrawerRow[] }>) =>
   rows.length === 0 ? (
-    <p className='text-center'>No books finished {notYet(year)}.</p>
+    <p className='text-center'>No books finished {notYet(year, current)}.</p>
   ) : (
     <Cabinet
       label={`Authors in ${year}`}

@@ -1,13 +1,14 @@
 import { ExtensionGuide } from "@/components/common/ExtensionGuide";
 import { dashboardLayout } from "@/lib/dashboard-layout";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
 import {
   EXTENSION_GUIDE_COOKIE,
   extensionStoreUrl,
   showsExtensionGuide,
 } from "@/server/dashboard/extension-guide.rules";
 import { currentYear } from "@/server/goals/goal.rules";
-import { getShownSections } from "@/server/dashboard/dashboard.service";
+import { getYearSections } from "@/server/dashboard/dashboard.service";
 import { getDashboardYears } from "@/server/stats/stats.service";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
@@ -19,14 +20,15 @@ import { YearView } from "./YearView";
 // inside Suspense, so a slow query doesn't hold up the rest.
 export const Dashboard = async () => {
   const [user, store] = await Promise.all([requireUser(), cookies()]);
-  const [years, sections] = await Promise.all([
-    getDashboardYears(user.id),
-    getShownSections(user.id),
+  const today = readerDay(user);
+  const current = currentYear(today);
+  const [years, { shown, sections }] = await Promise.all([
+    getDashboardYears(user.id, today),
+    getYearSections(user.id, current),
   ]);
   const reading = dashboardLayout(sections).beside
     ? "col-span-12 @3xl:col-span-7"
     : "col-span-12";
-  const current = currentYear();
   const showExtensionGuide = showsExtensionGuide(
     store.get(EXTENSION_GUIDE_COOKIE)?.value,
   );
@@ -36,7 +38,7 @@ export const Dashboard = async () => {
       <YearView
         current={current}
         // With no section that follows the year, there is none to pick.
-        years={sections.length > 0 ? years : []}
+        years={shown.length > 0 ? years : []}
         always={
           <>
             {showExtensionGuide && (
@@ -54,7 +56,7 @@ export const Dashboard = async () => {
           </>
         }
       >
-        <YearSections year={current} sections={sections} />
+        <YearSections year={current} current={current} sections={sections} />
       </YearView>
     </div>
   );

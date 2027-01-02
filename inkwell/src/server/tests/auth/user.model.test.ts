@@ -38,13 +38,10 @@ describe("refreshPhoto", () => {
   });
 });
 
-describe("setDefaultTimeZone", () => {
-  it("only sets it for the user themselves, and only when they have none", async () => {
-    await model.setDefaultTimeZone("user-1", "Europe/Lisbon");
-    expect(user.updateMany).toHaveBeenCalledWith({
-      where: { id: "user-1", timeZone: null },
-      data: { timeZone: "Europe/Lisbon" },
-    });
+describe("setTimeZone", () => {
+  it("changes only the user with that id", async () => {
+    await model.setTimeZone("user-1", "Europe/Lisbon");
+    expect(user.update).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { timeZone: "Europe/Lisbon" } });
   });
 });
 
@@ -59,6 +56,13 @@ describe("setHiddenSections", () => {
   it("changes only the user with that id", async () => {
     await model.setHiddenSections("user-1", ["goals"]);
     expect(user.update).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { hiddenSections: ["goals"] } });
+  });
+});
+
+describe("setHiddenJournalSections", () => {
+  it("changes only the user with that id", async () => {
+    await model.setHiddenJournalSections("user-1", ["mosaic"]);
+    expect(user.update).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { hiddenJournalSections: ["mosaic"] } });
   });
 });
 

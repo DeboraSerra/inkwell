@@ -1,11 +1,13 @@
 import "server-only";
 import type { DatePrecision } from "@/generated/prisma/enums";
+import { daysIn, readerDay } from "@/server/auth/reader-day.rules";
+import { getReaderDay } from "@/server/auth/reader-day.service";
 import { findUserById } from "@/server/auth/user.model";
 import { listReadBooks } from "@/server/library/library.model";
 import type { Tx } from "@/types/server.type";
 import type { BookChange, TbrYears } from "@/types/tbr.type";
 import * as tbrEventModel from "./tbr-event.model";
-import { dayIn, hasTbr, tbrChange, tbrHistory, tbrYear } from "./tbr.rules";
+import { hasTbr, tbrChange, tbrHistory, tbrYear } from "./tbr.rules";
 
 // Records what changes to the reader's books did to their TBR, on the reader's
 // day. In the same transaction as the changes, so there's never one without the
@@ -17,15 +19,14 @@ export async function recordTbrChanges(userId: string, changes: BookChange[], tx
     return change ? [{ ...change, userBookId: after ? userBookId : null }] : [];
   });
   if (rows.length === 0) return;
-  const user = await findUserById(userId, tx);
-  const date = dayIn(user?.timeZone ?? null);
+  const date = await getReaderDay(userId, tx);
   await tbrEventModel.createTbrEvents(userId, rows.map((row) => ({ ...row, date })), tx);
 }
 
-// When the reader got a book, and when it was added.
-const arrival = (book: { acquiredAt: Date | null; acquiredAtPrecision: DatePrecision; addedAt: Date } | null) => ({
+// When the reader got a book, and the day it was added, by their timezone.
+const arrival = (book: { acquiredAt: Date | null; acquiredAtPrecision: DatePrecision; addedAt: Date } | null, toDay: (moment: Date) => Date) => ({
   acquired: partialDate(book?.acquiredAt, book?.acquiredAtPrecision) ?? null,
-  addedAt: book?.addedAt ?? null,
+  addedAt: book ? toDay(book.addedAt) : null,
 });
 
 const partialDate = (date?: Date | null, precision?: DatePrecision) => (date && precision ? { date, precision } : undefined);
@@ -36,18 +37,19 @@ async function readHistory(userId: string) {
     tbrEventModel.listTbrEvents(userId),
     listReadBooks(userId),
   ]);
+  const toDay = daysIn(user?.timeZone);
   return tbrHistory(
-    events.map(({ userBook, ...event }) => ({ ...event, ...arrival(userBook) })),
+    events.map(({ userBook, ...event }) => ({ ...event, ...arrival(userBook, toDay) })),
     readBooks.map(({ id, formats, readThroughs, ...book }) => ({
       userBookId: id,
       formats,
-      ...arrival(book),
+      ...arrival(book, toDay),
       reads: readThroughs.map((read) => ({
         started: partialDate(read.startedAt, read.startedAtPrecision),
         ended: partialDate(read.endedAt, read.endedAtPrecision),
       })),
     })),
-    dayIn(user?.timeZone ?? null),
+    readerDay(user),
   );
 }
 

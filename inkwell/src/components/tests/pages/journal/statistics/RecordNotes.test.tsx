@@ -7,7 +7,7 @@ import { expectAccessible } from "../../../a11y";
 
 const NONE = yearRecords([], [], 2026);
 const book = (title: string) => ({ id: title.toLowerCase(), title, coverUrl: null });
-const show = (records: Partial<YearRecords>, year = 2026) => render(<RecordNotes year={year} records={{ ...NONE, ...records }} />);
+const show = (records: Partial<YearRecords>, year = 2026) => render(<RecordNotes year={year} current={2026} records={{ ...NONE, ...records }} />);
 const notes = () => within(screen.getByRole("list", { name: "Records" })).getAllByRole("listitem");
 
 it("has a note for each record, with a link to its book", async () => {

@@ -3,6 +3,8 @@ import { FORMAT_LABELS } from "@/lib/formats";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BookFormat } from "@/generated/prisma/enums";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
+import { currentYear } from "@/server/goals/goal.rules";
 import { getFormatBreakdown } from "@/server/stats/stats.service";
 import { Donut } from "../Donut";
 import { notYet } from "@/lib/year-text";
@@ -24,6 +26,7 @@ export async function BooksByFormat({
   className,
 }: Readonly<{ year: number; className?: string }>) {
   const user = await requireUser();
+  const current = currentYear(readerDay(user));
   const { finished, parts } = await getFormatBreakdown(user.id, year);
   const counted = parts.reduce((sum, { count }) => sum + count, 0);
   const shown = parts.map(({ format, count }) => ({
@@ -81,7 +84,7 @@ export async function BooksByFormat({
           </ul>
         ) : (
           <p className='text-sm text-muted-foreground'>
-            No books finished {notYet(year)}.
+            No books finished {notYet(year, current)}.
           </p>
         )}
       </div>

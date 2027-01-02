@@ -4,6 +4,7 @@
 // endpoint, so each one authenticates and validates its own input.
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/server/auth/auth.guard";
+import { readerDay } from "@/server/auth/reader-day.rules";
 import { DomainError } from "@/server/errors";
 import type { LoadLogBooksResult, LogDayResult, TrackProgressResult } from "@/types/journal.type";
 import * as journalService from "./journal.service";
@@ -11,14 +12,14 @@ import { parseLogChanges, parseLogDay, parseProgress, parseReadToday } from "./p
 
 export async function trackProgress(userBookId: unknown, formData: FormData): Promise<TrackProgressResult> {
   const user = await requireUser();
-  const { userBookId: id, entry, error } = parseProgress(userBookId, formData);
+  const { userBookId: id, entry, error } = parseProgress(userBookId, formData, readerDay(user));
   if (!id || !entry) return { error };
   try {
-    const percent = await journalService.trackProgress(user.id, id, entry);
+    const saved = await journalService.trackProgress(user.id, id, entry);
     revalidatePath("/");
     revalidatePath(`/books/${id}`);
     if (entry.finished) revalidatePath("/books/shelves");
-    return { percent };
+    return saved;
   } catch (caught) {
     if (caught instanceof DomainError) return { error: caught.message };
     throw caught;
@@ -27,7 +28,7 @@ export async function trackProgress(userBookId: unknown, formData: FormData): Pr
 
 export async function markReadToday(userBookId: unknown, today: unknown): Promise<{ error?: string }> {
   const user = await requireUser();
-  const { userBookId: id, date, error } = parseReadToday(userBookId, today);
+  const { userBookId: id, date, error } = parseReadToday(userBookId, today, readerDay(user));
   if (!id || !date) return { error };
   try {
     await journalService.markReadToday(user.id, id, date);
@@ -43,7 +44,7 @@ export async function markReadToday(userBookId: unknown, today: unknown): Promis
 // The books for a day of the streak log.
 export async function loadLogBooks(day: unknown): Promise<LoadLogBooksResult> {
   const user = await requireUser();
-  const { date, error } = parseLogDay(day);
+  const { date, error } = parseLogDay(day, readerDay(user));
   if (!date) return { error };
   try {
     return { books: await journalService.listLogBooks(user.id, date) };
@@ -55,7 +56,7 @@ export async function loadLogBooks(day: unknown): Promise<LoadLogBooksResult> {
 
 export async function saveLogDay(day: unknown, changes: unknown): Promise<LogDayResult> {
   const user = await requireUser();
-  const { date, changes: parsed, error } = parseLogChanges(day, changes);
+  const { date, changes: parsed, error } = parseLogChanges(day, changes, readerDay(user));
   if (!date || !parsed) return { error };
   try {
     const { moved } = await journalService.saveLogDay(user.id, date, parsed);

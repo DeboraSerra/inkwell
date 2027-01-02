@@ -88,11 +88,11 @@ export function listFinishedReads(userId: string, from: Date, to: Date, db: Db =
   });
 }
 
-// The formats of each finished read's book. The same reads as countFinishedReads.
+// The formats each finished read counts in (formats-read.rules.ts). The same reads as countFinishedReads.
 export function listFinishedFormats(userId: string, from: Date, to: Date, db: Db = prisma) {
   return db.readThrough.findMany({
     where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
-    select: { userBook: { select: { formats: true } } },
+    select: { review: { select: { formatsRead: true } }, userBook: { select: { formats: true } } },
   });
 }
 
@@ -169,6 +169,7 @@ export function listComparedReads(userId: string, from: Date, to: Date, db: Db =
     select: {
       endedAt: true,
       endedAtPrecision: true,
+      review: { select: { formatsRead: true } },
       userBook: {
         select: {
           id: true,
@@ -200,6 +201,7 @@ export function listNumberedReads(userId: string, from: Date, to: Date, db: Db =
       id: true,
       endedAt: true,
       endedAtPrecision: true,
+      review: { select: { formatsRead: true } },
       userBook: {
         select: {
           id: true,

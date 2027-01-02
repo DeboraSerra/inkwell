@@ -1,7 +1,6 @@
 // What a change to a reader's book does to their TBR (Phase 11b). A book leaves
 // it when it's started, as on the shelf. Pure functions.
 import { BookFormat, DatePrecision, ReadingStatus, TbrReason } from "@/generated/prisma/enums";
-import { isTimeZone } from "@/server/auth/profile.rules";
 import type { PartialDate } from "@/types/dates.type";
 import type { ReadingState } from "@/types/library.type";
 import type { CountedBook, ReadBook, RecordedChange, TbrChange, TbrEffect, TbrHistory, TbrMonth, TbrView, TbrYear, TrackedTbrRow } from "@/types/tbr.type";
@@ -46,6 +45,8 @@ const effect = (was: boolean, is: boolean) => {
   if (was === is) return 0;
   return is ? 1 : -1;
 };
+
+const NO_EFFECT: TbrEffect = { ALL: 0, EBOOK: 0, PHYSICAL: 0, AUDIO: 0 };
 
 // A book in two formats counts in each, and once in all.
 export function tbrEffect({ formatsBefore, formatsAfter }: Pick<TbrChange, "formatsBefore" | "formatsAfter">): TbrEffect {
@@ -129,6 +130,30 @@ function countedMonths(rows: readonly TrackedTbrRow[], today: string): (string |
   });
 }
 
+// What each row did, and the month it counts in. A format added to a book already on the
+// TBR counts from when the book came, as it's mostly noted later than it was got: so a
+// month starts with every book of a format the reader had by then. One the book had
+// before, since it came, counts when it's back, or it would be there twice.
+function countedChanges(rows: readonly TrackedTbrRow[], today: string): TbrHistory["changes"] {
+  const months = countedMonths(rows, today);
+  const stays = new Map<string | null, { month: string | null; had: Set<BookFormat> }>();
+  return rows.flatMap((row, index) => {
+    const { userBookId, formatsBefore, formatsAfter } = row;
+    const own = { month: months[index], effect: tbrEffect(row) };
+    const stay = stays.get(userBookId);
+    if (formatsBefore.length === 0) stays.set(userBookId, { month: months[index], had: new Set(formatsAfter) });
+    if (!stay || row.reason !== TbrReason.FORMATS) return [own];
+    const isNew = (format: BookFormat) => !formatsBefore.includes(format) && !stay.had.has(format);
+    const late = formatsAfter.filter(isNew);
+    for (const format of late) stay.had.add(format);
+    return [
+      // As if it had them all along.
+      ...late.map((format) => ({ month: stay.month, effect: { ...NO_EFFECT, [format]: 1 } as TbrEffect })),
+      { ...own, effect: tbrEffect({ formatsBefore: [...formatsBefore, ...late], formatsAfter }) },
+    ];
+  });
+}
+
 // The day a book was first read, as far as is known: the end stands in for a
 // missing start.
 const firstRead = ({ reads }: ReadBook) =>
@@ -163,23 +188,19 @@ function unrecordedStays(rows: readonly TrackedTbrRow[], books: readonly ReadBoo
 // counted in it: what happened earlier that month wasn't recorded.
 export function tbrHistory(rows: readonly TrackedTbrRow[], books: readonly ReadBook[], now: Date): TbrHistory {
   const today = monthOf(now);
-  const months = countedMonths(rows, today);
   const began = rows.at(0)?.date ?? null;
   const wasCounted = rows.some(({ reason }) => reason === TbrReason.COUNTED);
   const lastEstimate = began && !wasCounted ? new Date(Date.UTC(began.getUTCFullYear(), began.getUTCMonth() - 1)) : began;
   return {
     today,
     estimatedUntil: monthOf(lastEstimate ?? now),
-    changes: [
-      ...rows.map((row, index) => ({ month: months[index], effect: tbrEffect(row) })),
-      ...unrecordedStays(rows, books, now),
-    ],
+    changes: [...countedChanges(rows, today), ...unrecordedStays(rows, books, now)],
   };
 }
 
 // A year of the TBR tracker. Books that came in an unknown month are there from
 // the start. In a format's view, a book that gained or lost that format came or
-// went too.
+// went too (countedChanges says when).
 export function tbrYear({ today, estimatedUntil, changes }: TbrHistory, year: number, view: TbrView = "ALL"): TbrYear {
   const first = changes.reduce((earliest, { month }) => (month ? earlierMonth(earliest, month) : earliest), today);
   let total = 0;
@@ -207,18 +228,3 @@ export function tbrYear({ today, estimatedUntil, changes }: TbrHistory, year: nu
 
 // Whether any book was on the TBR in a year.
 export const hasTbr = (months: TbrYear) => months.some((month) => month && month.initial + month.added + month.removed + month.total > 0);
-
-// The calendar day somewhere, held as UTC like every other day. In UTC when the
-// reader's timezone isn't known, or this server doesn't know it.
-export function dayIn(timeZone: string | null, now = new Date()): Date {
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone: timeZone && isTimeZone(timeZone) ? timeZone : "UTC",
-    calendar: "gregory",
-    numberingSystem: "latn",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(now);
-  const part = (type: "year" | "month" | "day") => Number(parts.find((found) => found.type === type)?.value);
-  return new Date(Date.UTC(part("year"), part("month") - 1, part("day")));
-}

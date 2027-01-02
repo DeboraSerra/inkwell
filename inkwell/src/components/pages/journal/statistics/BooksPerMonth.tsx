@@ -24,7 +24,7 @@ export const BooksPerMonth = ({
     <div className='relative flex h-[calc(27.5rem+var(--page-extra))] flex-col gap-1 @4xl:h-[calc(28rem+var(--page-extra))]'>
       {!years.includes(year) && (
         <p className='text-center text-lg leading-5 text-muted-foreground'>
-          No books finished {notYet(year)}.
+          No books finished {notYet(year, Number(today.slice(0, 4)))}.
         </p>
       )}
       {years.length > 0 && (
