@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, expect, it, vi } from "vitest";
 import { requireUser } from "@/server/auth/auth.guard";
 import { NotFoundError } from "@/server/errors";
-import { saveRatings } from "@/server/reviews/reviews.controller";
+import { saveRatings, saveReviewText } from "@/server/reviews/reviews.controller";
 import * as service from "@/server/reviews/reviews.service";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -50,4 +50,25 @@ it("says why it can't save, and asks who is signed in first", async () => {
   vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
   await expect(saveRatings(READ, 5, null, [])).rejects.toThrow("redirect");
   expect(service.saveRatings).toHaveBeenCalledTimes(2);
+});
+
+const written = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
+
+it("saves the text, and nothing for a blank one", async () => {
+  expect(await saveReviewText(READ, written("Lovely."))).toEqual({});
+  expect(service.saveText).toHaveBeenCalledWith("user-1", READ, written("Lovely."));
+  expect(revalidatePath).toHaveBeenCalledWith("/journal/[year]/[[...page]]", "page");
+  expect(await saveReviewText(READ, written("  "))).toEqual({});
+  expect(service.saveText).toHaveBeenLastCalledWith("user-1", READ, null);
+});
+
+it("refuses a text that can't be read, and says why it can't save", async () => {
+  expect((await saveReviewText("r1", written("Lovely."))).error).toBeTruthy();
+  expect((await saveReviewText(READ, "<p>Lovely.</p>")).error).toBeTruthy();
+  expect(service.saveText).not.toHaveBeenCalled();
+  vi.mocked(service.saveText).mockRejectedValueOnce(new NotFoundError("Gone.")).mockRejectedValueOnce(new Error("bug"));
+  expect(await saveReviewText(READ, written("Lovely."))).toEqual({ error: "Gone." });
+  await expect(saveReviewText(READ, written("Lovely."))).rejects.toThrow("bug");
+  vi.mocked(requireUser).mockRejectedValue(new Error("redirect"));
+  await expect(saveReviewText(READ, written("Lovely."))).rejects.toThrow("redirect");
 });

@@ -256,6 +256,12 @@
   /* The two near the ends of a book's spine (11i1). For one gradient: with a background for
      each, the page's image (lib/page-image.ts) loses their size and one covers the spine. */
   --spine-bands: transparent 2px, var(--band) 2px 3.5px, transparent 3.5px calc(100% - 3.5px), var(--band) calc(100% - 3.5px) calc(100% - 2px), transparent calc(100% - 2px);
+  /* The highlighter's colors in a review (11.2c). */
+  --highlight-yellow: color-mix(in oklab, var(--color-anzac-300) 70%, transparent);
+  --highlight-orange: #fbc99a;
+  --highlight-pink: #f7bccb;
+  --highlight-green: #c5dfa5;
+  --highlight-blue: #b5d8ec;
   /* The reading list's library card and its stamps (11k). */
   --card-paper: #fffaf0;
   --card-paper-aged: #f8eed6;
@@ -386,6 +392,19 @@
     --notebook: min(100cqw, 72rem, max(56rem, (100svh - 12rem) * 1.5));
     --page-extra: calc((var(--notebook) - 56rem) * 2 / 3);
   }
+}
+
+/* What the reader writes (11.2c), as it's typed and as it's read: on the paper's lines. */
+@utility written {
+  & h3 { font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+  & ul, & ol { padding-left: 1.25em; }
+  & ul { list-style: disc; }
+  & ol { list-style: decimal; }
+  & mark { background: var(--highlight-yellow); color: inherit; }
+  & mark[data-color="orange"] { background: var(--highlight-orange); }
+  & mark[data-color="pink"] { background: var(--highlight-pink); }
+  & mark[data-color="green"] { background: var(--highlight-green); }
+  & mark[data-color="blue"] { background: var(--highlight-blue); }
 }
 
 /* A library card's paper (11k), a little stained. */
@@ -580,6 +599,13 @@
   --animate-flicker: flicker 2s ease-in-out infinite;
   --animate-candle-glow: candle-glow 2.3s ease-in-out infinite;
 
+  /* A folded sheet of paper, opened towards the reader (11.2c). */
+  @keyframes sheet-unfold {
+    from {
+      transform: perspective(70rem) rotateX(-75deg);
+      opacity: 0.4;
+    }
+  }
   @keyframes drift {
     to {
       transform: translateX(-50%);

@@ -218,6 +218,30 @@ test.describe("journal", () => {
     await expect(title(page)).toHaveText(/^Book review of /);
   });
 
+  test("writes a review on its sheet, asks before losing it, and removes it", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/reviews`);
+    await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
+    await page.getByRole("button", { name: "Write your thoughts" }).filter({ visible: true }).first().click();
+    const field = page.getByRole("textbox", { name: "Your thoughts" });
+    await expect(field).toBeFocused();
+    await page.keyboard.type("Slow, then lovely");
+    await page.getByRole("button", { name: "Bulleted list" }).click();
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Keep writing" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Change your thoughts" }).filter({ visible: true }).click();
+    await expect(page.getByRole("region", { name: "Your thoughts" }).getByRole("listitem")).toHaveText("Slow, then lovely");
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(field).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Backspace");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("button", { name: "Change your thoughts" })).toHaveCount(0);
+  });
+
   test("lists the finished books, each opening its review and back", async ({ page }) => {
     await open(page, `/journal/${THIS_YEAR}/reading-list`);
     const lines = page.getByRole("list", { name: "Finished books" }).getByRole("link");

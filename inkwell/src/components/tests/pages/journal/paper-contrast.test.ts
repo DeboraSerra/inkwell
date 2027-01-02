@@ -66,6 +66,11 @@ describe("the notebook's colors", () => {
     expect(contrast(text, behind)).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Yellow is the titles' highlighter, which is see-through.
+  it.each(["orange", "pink", "green", "blue"])("text can be read on the %s highlighter", (color) => {
+    expect(contrast("--foreground", `--highlight-${color}`)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(Array.from({ length: 12 }, (_, index) => index + 1))("month %i can be read on the matrix", (month) => {
     expect(contrast(`--matrix-text-${month}`, `--matrix-month-${month}`)).toBeGreaterThanOrEqual(4.5);
   });

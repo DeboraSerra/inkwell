@@ -5,6 +5,7 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 import { ReadFormats } from "./ReadFormats";
 import { ReadRatings } from "./ReadRatings";
+import { Thoughts } from "./Thoughts";
 
 // All of a line, which otherwise has two details.
 const WHOLE = "col-span-2";
@@ -28,16 +29,18 @@ const Detail = ({
   </div>
 );
 
-// Hidden from screen readers until there's something in it (11.2c, 11.2d).
+// Hidden from screen readers while there's nothing in it, as the quotes are until 11.2d.
 const Box = ({
   name,
   className,
-}: Readonly<{ name: string; className?: string }>) => (
+  children,
+}: Readonly<{ name: string; className?: string; children?: ReactNode }>) => (
   <div
-    aria-hidden
+    aria-hidden={!children}
     className={cn("relative rounded-2xl border border-foreground", className)}
   >
-    <span className='absolute -top-3 right-3 rounded-lg border border-foreground bg-background px-3 text-base leading-5.5 @4xl:text-lg @4xl:leading-5.5'>
+    {children}
+    <span className='pointer-events-none absolute -top-3 right-3 rounded-lg border border-foreground bg-background px-3 text-base leading-5.5 @4xl:text-lg @4xl:leading-5.5'>
       {name}
     </span>
   </div>
@@ -91,7 +94,9 @@ export const ReviewPage = ({
         </dl>
       </div>
       <Box name='Quotes' className={cn("h-24 shrink-0 @4xl:h-28", "-mt-4")} />
-      <Box name='Thoughts' className='grow' />
+      <Box name='Thoughts' className='min-h-0 grow'>
+        <Thoughts review={review} />
+      </Box>
     </div>
   );
 };

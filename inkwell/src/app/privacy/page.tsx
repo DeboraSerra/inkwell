@@ -67,7 +67,7 @@ export default function PrivacyPage() {
           Inkwell stores the books you add, and for each one the list it’s on, the formats you own,
           your read dates, the days you read it, how far you got and how you track it, when you got it, when it entered or left your TBR, an audiobook’s
           length, and any cover, authors, publisher, page
-          count, genre, trope or tags you edit. It also stores the reading goals you set for each year, the message on each year’s journal cover, the series you track in it, the challenges you start and those you write yourself, the books you pick for each month and which of them you liked more, the epitaphs you write for books you gave up on, the ratings you give to finished books (the spice rating too), the formats you read them in and which dashboard sections you hide. Only you can see your library, goals and journal.
+          count, genre, trope or tags you edit. It also stores the reading goals you set for each year, the message on each year’s journal cover, the series you track in it, the challenges you start and those you write yourself, the books you pick for each month and which of them you liked more, the epitaphs you write for books you gave up on, the ratings you give to finished books (the spice rating too), the formats you read them in, the reviews you write of them and which dashboard sections you hide. Only you can see your library, goals and journal.
         </p>
         <p>
           When you look up a book by ISBN or search for one, the ISBN or the words you typed are sent

@@ -5,9 +5,10 @@ import { shownGenre } from "@/server/library/book-topics.rules";
 import { shortDate } from "@/server/library/read-label.rules";
 import { sortByEnd } from "@/server/library/read-order.rules";
 import { listReadsFinished } from "@/server/reading-list/reading-list.model";
-import type { Review, ReviewAnswers, ReviewPage } from "@/types/reviews.type";
+import type { Review, ReviewAnswers, ReviewPage, ReviewText } from "@/types/reviews.type";
 import { knownFormats } from "./formats-read.rules";
 import * as reviewModel from "./review.model";
+import { readReviewText } from "./review-text.schema";
 import { reviewLength } from "./review.rules";
 
 // The year's reviews, one for each finished read, a reread too, by the day they were
@@ -39,6 +40,7 @@ export async function getReviews(userId: string, readIds: string[], year: number
       finished: endedAt && shortDate(endedAt, endedAtPrecision, year),
       rating: review?.rating ?? null,
       spice: review?.spice ?? null,
+      text: readReviewText(review?.body),
     };
   });
 }
@@ -49,9 +51,19 @@ export async function findReviewYear(userId: string, readId: string): Promise<nu
   return (await reviewModel.findFinishedRead(userId, readId))?.endedAt?.getUTCFullYear() ?? null;
 }
 
+async function requireFinished(userId: string, readId: string) {
+  if (!(await reviewModel.findFinishedRead(userId, readId))) throw new NotFoundError("That book isn't among your finished ones anymore.");
+}
+
 // Saves both ratings of a finished read, null for one not given (11.2b), and the formats it
 // was read in (11.2b2).
 export async function saveRatings(userId: string, readId: string, answers: ReviewAnswers) {
-  if (!(await reviewModel.findFinishedRead(userId, readId))) throw new NotFoundError("That book isn't among your finished ones anymore.");
+  await requireFinished(userId, readId);
   await reviewModel.saveRatings(readId, answers);
+}
+
+// Saves what the reader wrote of a finished read, or null for nothing (11.2c).
+export async function saveText(userId: string, readId: string, text: ReviewText | null) {
+  await requireFinished(userId, readId);
+  await reviewModel.saveText(readId, text);
 }

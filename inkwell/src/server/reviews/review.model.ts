@@ -1,7 +1,8 @@
 import "server-only";
+import { Prisma } from "@/generated/prisma/client";
 import { ReadOutcome } from "@/generated/prisma/enums";
 import { prisma } from "@/server/db";
-import type { ReviewAnswers } from "@/types/reviews.type";
+import type { ReviewAnswers, ReviewText } from "@/types/reviews.type";
 import type { Db } from "@/types/server.type";
 
 // These reads of the reader's, only those finished, with their books.
@@ -14,7 +15,7 @@ export function listReviewedReads(userId: string, readIds: string[], db: Db = pr
       startedAtPrecision: true,
       endedAt: true,
       endedAtPrecision: true,
-      review: { select: { rating: true, spice: true, formatsRead: true } },
+      review: { select: { rating: true, spice: true, formatsRead: true, body: true } },
       userBook: {
         select: {
           authors: true,
@@ -51,4 +52,10 @@ export function findFinishedRead(userId: string, readId: string, db: Db = prisma
 // The caller must have checked that the read is this reader's.
 export function saveRatings(readThroughId: string, { rating, spice, formatsRead }: ReviewAnswers, db: Db = prisma) {
   return db.review.upsert({ where: { readThroughId }, create: { readThroughId, rating, spice, formatsRead }, update: { rating, spice, formatsRead } });
+}
+
+// Null takes it back. The caller must have checked that the read is this reader's.
+export function saveText(readThroughId: string, text: ReviewText | null, db: Db = prisma) {
+  const body = text ?? Prisma.DbNull;
+  return db.review.upsert({ where: { readThroughId }, create: { readThroughId, body }, update: { body } });
 }

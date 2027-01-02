@@ -133,11 +133,12 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ F39 built (2027-01-01): a "Journal" tab in the settings turns off sections of every year's notebook (`User.hiddenJournalSections`, `notebook.rules.journalChoices`). Before linking to a section from outside the journal, check `notebook.service.isSectionShown`. Supabase needs its migration before the next deploy.
 - ✅ F40 built (2027-01-01): the goals page, first in the journal (`journal/goals/`, `goals/goals-reached.service.ts`), and "Covers by month" in its statistics (`statistics/MonthCovers.tsx`).
 - ✅ F32 built (2027-01-01): the public home page, a library at night with catalog books that open and an example journal (`components/pages/welcome/`, `books/public-books.service.ts`). **No page is in search engines unless its own metadata has `robots: { index: true }`** (only `/` and `/privacy`); **every page sets its own `title` and `description`**, which shared links show too, with the picture from `app/layout.tsx`; full addresses come from `config/site.ts`. Its browser tests are in `e2e/welcome.spec.ts`.
-- ✅ 11.2a built (2027-01-01): the review page (`journal/reviews/ReviewPage.tsx`), with empty "Thoughts" and "Quotes" boxes until 11.2c and 11.2d.
+- ✅ 11.2a built (2027-01-01): the review page (`journal/reviews/ReviewPage.tsx`), with empty "Thoughts" and "Quotes" boxes (the quotes' until 11.2d).
 - ✅ 11.2b built (2027-01-01): the ratings of a finished read (`Review`, `components/common/Rating/`), stars with halves and the reader's own questions to choose them (`lib/rating-guide.ts`), and a spice rating only where it's added, given on the review and offered after finishing a book (`RatingOfferContext`, `hooks/use-offer-rating.ts`). Supabase needs its migration before the next deploy.
 - ✅ 11.2h built (2027-01-01): the reading list's lines open their reviews, with the real ratings, and each review goes back to its card.
 - ✅ 11.2b2 built (2027-01-01): the formats a read was read in (`Review.formatsRead`), chosen on the review and after finishing. **Anything that counts what was read by format uses `countedFormats` (`reviews/formats-read.rules.ts`), never `UserBook.formats` alone.** Supabase needs its migration before the next deploy.
-- ⏭️ Next: F24 (Bookopoly), skipped for now (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then 11.2c, the review text (`docs/plan/phase-11-2-reviews.md`), with its question asked first. Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
+- ✅ 11.2c built (2027-01-01): the review text (`Review.body`, `journal/reviews/ThoughtsSheet.tsx`, `common/RichTextEditor.tsx`), rich text written on a sheet over the page. **It's stored as the editor's nodes, never HTML:** `reviews/review-text.schema.ts` lists what's allowed, and `WrittenText.tsx` shows it. Supabase needs its migration before the next deploy.
+- ⏭️ Next: F24 (Bookopoly), skipped for now (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then 11.2d, the quotes (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules
 
@@ -299,6 +300,7 @@ inkwell/src/
 - `embla-carousel-react` 8.6.0 (exact) is approved for the dashboard's books (Phase 9a1), through shadcn's `ui/carousel.tsx`.
 - `recharts` 3.11.3 (exact) is approved for charts (Phase 9b5), through shadcn's `ui/chart.tsx`. `npx shadcn add chart` would put 3.8.0 back and add an unused `card.tsx`.
 - `react-day-picker` 10.0.2 (exact) is approved for the date picker (Phase 8.2g), through shadcn's `ui/calendar.tsx`.
+- `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` and `@tiptap/extension-highlight` 3.35.2 (all exact, the same version) are approved for the review text (11.2c), only through `components/common/RichTextEditor.tsx`.
 - `modern-screenshot` 4.7.0 (exact) is approved for drawing the journal's pages as images (F10). It can't read an SVG with filters written inside the CSS: use a file. It also loses `background-size` when an element has several backgrounds: use one gradient. Check changes to it in Safari as well as Chrome: they draw pages differently.
 - `barcode-detector` (on `zxing-wasm`) is approved for barcode scanning (Phase 4d); load it only where the browser lacks `BarcodeDetector`.
 - **TypeScript 7** (2026-11-22) has no JS compiler API, so `oxc-parser` 0.156.0 (exact, dev-only, also pulled in by knip) is approved for tests that read source: `endpoints-auth.test.ts` parses with it.

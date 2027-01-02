@@ -71,15 +71,20 @@ Asked by the user on 2026-12-28, for the year in numbers (11i2).
   - `EditionFormats` became `common/FormFields/FormatChoice.tsx`, shared by both. `/privacy` has the formats read.
   - Supabase needs the migration `20270101140000_add_review_formats_read` before the next deploy. ⏳ `npm run test:a11y` still to be run.
 
-## 11.2c — The review text
+## 11.2c — The review text ✅ built (2027-01-01)
 
-- **To settle first:** how a text longer than its box is read, without a taller notebook. Shown to the user on 2027-01-01, not chosen yet: a sheet that unfolds over the page with all of it (recommended; an image then only has what fits), or going on to more pages.
+Settled with the user on 2027-01-01:
 
-- **Build:** a pencil turns the review into a text field on the paper, with Save and Cancel, as in the profile.
-- **Data:** `Review.body`, plain text up to 10,000 characters. Line breaks are kept, and nothing in it is run as HTML.
-- **Not losing text:** leaving the page with unsaved text asks first, by turn, link, reload or closing the tab.
-- **Tests:** the limit, text that looks like HTML, saving an empty one, each way of leaving, and a failed save keeping what was typed.
-- **Done when:** a long review can be written on a phone and read back with its paragraphs.
+- **Reading a long one:** the "Thoughts" box shows the start, and a sheet of paper unfolds over the page with all of it. A page saved as an image only has what fits in the box.
+- **Writing:** on that same large sheet, which fills a phone's screen above its keyboard.
+- **Rich text, not plain** (asked by the user): bold, italic, underline, strikethrough, a highlighter in five colors (yellow, orange, pink, green and blue), one heading size, bulleted and numbered lists. shadcn has no editor of its own, so its toggle buttons are on Tiptap 3.35.2, chosen by the user.
+- **Outcome:** `Review.body` (JSON), `reviews.controller.saveReviewText`, `reviews/Thoughts.tsx`, `ThoughtsSheet.tsx` and `WrittenText.tsx`, and `common/RichTextEditor.tsx`, which is loaded only when something is written.
+  - What's saved is the editor's tree of nodes, never HTML. `review-text.schema.ts` takes only what the editor can write, up to 10,000 characters (formatting doesn't count). A new format needs adding to both, and to `WrittenText.tsx`.
+  - Cancel, Escape, going back, a reload and closing the tab ask before losing unsaved text (`hooks/use-leave-warning.ts`). The notebook can't be turned under the sheet. Older browsers don't ask about going back.
+  - A failed save keeps what was typed. **Not covered:** if the session has ended, saving goes to the sign-in page and the text is lost.
+  - `/privacy` has the written reviews.
+  - The browser test in `e2e/journal.spec.ts` is written but not run.
+  - Supabase needs the migration `20270101150000_add_review_body` before the next deploy.
 
 ## 11.2d — Quotes
 

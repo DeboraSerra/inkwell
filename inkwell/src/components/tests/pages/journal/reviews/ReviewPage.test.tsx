@@ -5,9 +5,9 @@ import { ReviewPage } from "@/components/pages/journal/reviews/ReviewPage";
 import type { Review } from "@/types/reviews.type";
 import { expectAccessible } from "../../../a11y";
 
-vi.mock("@/server/reviews/reviews.controller", () => ({ saveRatings: vi.fn() }));
+vi.mock("@/server/reviews/reviews.controller", () => ({ saveRatings: vi.fn(), saveReviewText: vi.fn() }));
 
-const REVIEW: Review = { id: "r1", title: "Good Omens", authors: ["Terry Pratchett", "Neil Gaiman"], coverUrl: null, genre: "Fantasy", publishedYear: 1990, length: "412 pages", formats: ["EBOOK"], started: "3 Mar", finished: "14 Mar", rating: null, spice: null };
+const REVIEW: Review = { id: "r1", title: "Good Omens", authors: ["Terry Pratchett", "Neil Gaiman"], coverUrl: null, genre: "Fantasy", publishedYear: 1990, length: "412 pages", formats: ["EBOOK"], started: "3 Mar", finished: "14 Mar", rating: null, spice: null, text: null };
 const details = () => Object.fromEntries(screen.getAllByRole("term").map((term) => [term.textContent, term.nextElementSibling?.textContent]));
 
 it("has what's known of the book and of this read", async () => {

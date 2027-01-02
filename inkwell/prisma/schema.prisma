@@ -685,6 +685,9 @@ model Review {
   spice         Int?
   // The formats it was read in, owned or not, or none until the reader says (Phase 11.2b2).
   formatsRead   BookFormat[]
+  // What the reader wrote, as the editor's nodes, never HTML, or null for nothing (Phase
+  // 11.2c). Its shape is in review-text.schema.ts.
+  body          Json?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 }

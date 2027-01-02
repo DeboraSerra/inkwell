@@ -1,8 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { NotFoundError } from "@/server/errors";
 import { listReadsFinished } from "@/server/reading-list/reading-list.model";
-import { findFinishedRead, listReviewedReads, saveRatings as storeRatings } from "@/server/reviews/review.model";
-import { findReviewYear, getReviews, listReviewPages, saveRatings } from "@/server/reviews/reviews.service";
+import { findFinishedRead, listReviewedReads, saveRatings as storeRatings, saveText as storeText } from "@/server/reviews/review.model";
+import { findReviewYear, getReviews, listReviewPages, saveRatings, saveText } from "@/server/reviews/reviews.service";
 
 vi.mock("@/server/reading-list/reading-list.model");
 vi.mock("@/server/reviews/review.model");
@@ -41,7 +41,7 @@ it("has the catalog's details, and the reader's own over them", async () => {
   ]);
   const [catalog, own] = await getReviews("user-1", ["catalog", "own"], 2026);
   expect(listReviewedReads).toHaveBeenCalledWith("user-1", ["catalog", "own"]);
-  expect(catalog).toEqual({ id: "catalog", title: "Emma", authors: ["Jane Austen"], coverUrl: "https://a/catalog.jpg", genre: "Romance", publishedYear: 1815, length: "400 pages", formats: ["EBOOK"], started: "3 Mar", finished: "14 Mar", rating: null, spice: null });
+  expect(catalog).toEqual({ id: "catalog", title: "Emma", authors: ["Jane Austen"], coverUrl: "https://a/catalog.jpg", genre: "Romance", publishedYear: 1815, length: "400 pages", formats: ["EBOOK"], started: "3 Mar", finished: "14 Mar", rating: null, spice: null, text: null });
   expect(own).toMatchObject({ authors: ["J. Austen"], coverUrl: "https://a/own.jpg", genre: "Classics", length: "380 pages" });
 });
 
@@ -66,7 +66,7 @@ it("knows which year has a read's review", async () => {
 });
 
 it("has the ratings given, with no spice told from one not given", async () => {
-  vi.mocked(listReviewedReads).mockResolvedValue([read("both", { review: { rating: 7, spice: 0, formatsRead: [] } }), read("one", { review: { rating: 2, spice: null, formatsRead: [] } })]);
+  vi.mocked(listReviewedReads).mockResolvedValue([read("both", { review: { rating: 7, spice: 0, formatsRead: [], body: null } }), read("one", { review: { rating: 2, spice: null, formatsRead: [], body: null } })]);
   expect((await getReviews("user-1", ["both", "one"], 2026)).map(({ rating, spice }) => [rating, spice])).toEqual([[7, 0], [2, null]]);
 });
 
@@ -81,7 +81,24 @@ it("saves the ratings of this reader's finished reads only", async () => {
 
 it("has the format read, and the length of an audiobook that was heard", async () => {
   const both = { formats: ["EBOOK" as const, "AUDIO" as const], audioMinutes: 750 };
-  vi.mocked(listReviewedReads).mockResolvedValue([read("heard", { review: { rating: null, spice: null, formatsRead: ["AUDIO"] } }, both), read("unknown", {}, both)]);
+  vi.mocked(listReviewedReads).mockResolvedValue([read("heard", { review: { rating: null, spice: null, formatsRead: ["AUDIO"], body: null } }, both), read("unknown", {}, both)]);
   const reviews = await getReviews("user-1", ["heard", "unknown"], 2026);
   expect(reviews.map(({ formats, length }) => [formats, length])).toEqual([[["AUDIO"], "12 h 30 min"], [[], "400 pages"]]);
+});
+
+const TEXT = { type: "doc" as const, content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text: "Lovely." }] }] };
+
+it("has what was written, and nothing for what can't be read", async () => {
+  const ratings = { rating: null, spice: null, formatsRead: [] };
+  vi.mocked(listReviewedReads).mockResolvedValue([read("written", { review: { ...ratings, body: TEXT } }), read("odd", { review: { ...ratings, body: { type: "html" } } })]);
+  expect((await getReviews("user-1", ["written", "odd"], 2026)).map(({ text }) => text)).toEqual([TEXT, null]);
+});
+
+it("saves what's written of this reader's finished reads only", async () => {
+  vi.mocked(findFinishedRead).mockResolvedValueOnce({ endedAt: null }).mockResolvedValueOnce(null);
+  await saveText("user-1", "r1", TEXT);
+  expect(findFinishedRead).toHaveBeenCalledWith("user-1", "r1");
+  expect(storeText).toHaveBeenCalledWith("r1", TEXT);
+  await expect(saveText("user-1", "another reader's", TEXT)).rejects.toThrow(NotFoundError);
+  expect(storeText).toHaveBeenCalledTimes(1);
 });
