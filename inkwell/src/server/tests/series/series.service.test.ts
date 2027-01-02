@@ -16,7 +16,7 @@ vi.mock("@/server/stats/stats.service");
 
 const inSquare = (square: number, title: string) => ({
   square,
-  userBook: { id: `book-${square}`, status: "FINISHED" as const, book: { title }, readThroughs: [{ endedAt: new Date("2026-02-01") }] },
+  userBook: { id: `book-${square}`, status: "FINISHED" as const, book: { title }, readThroughs: [{ id: `read-${square}`, endedAt: new Date("2026-02-01") }] },
 });
 const row = (id: string, name: string, position: number, bookCount = 7, books: ReturnType<typeof inSquare>[] = []) => ({ id, name, bookCount, position, books });
 const potter = row("s1", "Harry Potter", 1, 7, [inSquare(1, "The Philosopher's Stone"), inSquare(3, "The Prisoner of Azkaban"), inSquare(5, "The Order of the Phoenix")]);
@@ -42,7 +42,7 @@ it("lists a year's series without their places", async () => {
       name: "Harry Potter",
       bookCount: 7,
       books: [
-        { id: "book-1", title: "The Philosopher's Stone", square: 1, paint: "now", isInk: true, note: "Finished in 2026" },
+        { id: "book-1", title: "The Philosopher's Stone", square: 1, paint: "now", isInk: true, note: "Finished in 2026", readId: expect.stringMatching(/^read-/) },
         expect.objectContaining({ square: 3 }),
         expect.objectContaining({ square: 5 }),
       ],

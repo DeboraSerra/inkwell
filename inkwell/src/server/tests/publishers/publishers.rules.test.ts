@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fillDrawers } from "@/lib/drawers";
 import { groupByPublisher } from "@/server/publishers/publishers.rules";
 
 const reads = (...publishers: (string | null)[]) => publishers.map((publisher, index) => ({ id: `b${index}`, title: `Book ${index}`, coverUrl: null, publisher }));
@@ -18,6 +19,13 @@ describe("groupByPublisher", () => {
     expect(groupByPublisher([read("b2", "Emma"), read("b1", "Dune"), read("b2", "Emma")])).toEqual([
       { name: "Tor", count: 3, finished: [{ id: "b1", title: "Dune", coverUrl: null }, { id: "b2", title: "Emma", coverUrl: null, times: 2 }] },
     ]);
+  });
+
+  it("gives the drawers to the best rated, and the books with no publisher keep theirs", () => {
+    const many = Array.from({ length: 20 }, (_, index) => ({ id: `b${index}`, title: "Emma", coverUrl: null, publisher: `House ${String.fromCharCode(65 + index)}`, rating: index === 19 ? 10 : null }));
+    const { shown, others } = fillDrawers(groupByPublisher([...many, { id: "none", title: "Dune", coverUrl: null, publisher: null, rating: 10 }]));
+    expect([shown[0].name, shown[1].name, shown.at(-1)?.name]).toEqual(["House T", "House A", null]);
+    expect(others.map(({ name }) => name)).toEqual(["House P", "House Q", "House R", "House S"]);
   });
 
   it("is empty without books", () => {

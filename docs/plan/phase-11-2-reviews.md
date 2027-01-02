@@ -138,18 +138,20 @@ Asked by the user on 2026-12-31. Question 5 first.
 - **Tests:** no stars yet, a line on a further page, Back, and the keyboard.
 - **Done when:** the list can be read review by review, going back each time without losing the place.
 - **Outcome (2027-01-01):** ✅ built, before 11.2b2 (asked by the user). Each line opens its review, with the read's real stars, or empty ones, said in words too. `dummyRating` is gone. Each review has a "Reading list" button (`BackToList`), to the card with its read (`reading-list.rules.cardOf`), and coming back any way gives the line the focus (`data-keeps-place`, `use-page-turn.ts`). With the reviews turned off (F39), a line opens the book's page as before, and with the reading list off there's no button. No migration. ⏳ `npm run test:a11y` still to be run.
+- **From the journal's dropdowns (2027-01-01, asked by the user):** ✅ a finished book in any of them opens its review: the author and publisher drawers, the mosaic, Booktris, the challenges, the book of the month, the matrix, the series and the covers by month. A reread opens the last one of the year. TBR books, and those with no page count (whose page is where to add it), still open their own pages, as all do with the reviews turned off (`ReviewLinksContext`, `BookLink`'s `readId`).
 
-## 11.2h1 — Authors and publishers by rating
+## 11.2h1 — Authors and publishers by rating ✅ built (2027-01-01)
 
 Asked by the user on 2026-12-31.
 
 - **Build:** in the journal's author and publisher trackers (F33 and F27), those with the same number of books are ordered by the ratings of the reads counted there, best first, instead of by name. The number of books still comes first.
-- **An author's or publisher's rating** is the average of their rated reads of that year (question 6). Those with none rated go after the rated ones with as many books, and equal ones stay in order of name.
+- **An author's or publisher's rating** is the average of their rated reads of that year (chosen by the user). Those with none rated go after the rated ones with as many books, and equal ones stay in order of name.
 - **It also decides who gets a drawer,** since many have a single book: the best rated ones do, and the rest are in "Other", in the same order.
 - **"No publisher"** keeps its place, just before "Other".
 - **Where:** `groupByAuthor` (`authors/authors.rules.ts`), `groupByPublisher` (`publishers/publishers.rules.ts`), with the ratings read by their models, by `userId`. The rating isn't shown in the drawers.
 - **Tests:** the number of books before the rating, a tie by rating, one with only some reads rated, none rated, a reread with two ratings, a book by two authors, and which are left for "Other".
 - **Done when:** of two authors with one book each, the one whose book was rated higher comes first, and the same for publishers.
+- **Outcome:** `books/drawer-books.rules.drawersInOrder`, used by both trackers. The finished books inside a drawer stay in order of title. No migration.
 
 ## 11.2i — The space and the cover
 
@@ -238,5 +240,5 @@ Asked before 11.2a.
 3. ✅ The rating system: see 11.2b (answered 2027-01-01).
 4. ✅ The bingo's squares about formats go by the format read, so a card already filled can change (answered 2027-01-01).
 5. **Quotes on the dashboard (11.2d1):** one at a time, the same all day, with a button for another (recommended), or a list of the latest? Do they follow the dashboard's year, or come from all of them (recommended)?
-6. **Authors and publishers by rating (11.2h1):** with several rated books, does their average count (recommended), or their best one?
+6. ✅ Authors and publishers by rating (11.2h1): the average of their rated reads (answered 2027-01-01).
 7. ✅ The spice rating: see 11.2b (answered 2027-01-01). Whether it's shown anywhere besides the review is still open.

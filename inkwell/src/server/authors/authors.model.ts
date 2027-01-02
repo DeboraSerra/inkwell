@@ -14,13 +14,14 @@ const toBook = ({ id, authors, coverUrl, book }: Omit<AuthoredBook, "title"> & {
   authors: authors.length ? authors : book.authors,
 });
 
-// The reads this reader finished in a period, with their books' authors.
+// The reads this reader finished in a period, first to last, with their books' authors and ratings.
 export async function listAuthoredReads(userId: string, from: Date, to: Date, db: Db = prisma): Promise<AuthoredBook[]> {
   const reads = await db.readThrough.findMany({
     where: { userBook: { userId }, outcome: ReadOutcome.FINISHED, endedAt: { gte: from, lte: to } },
-    select: { userBook: { select: BOOK } },
+    orderBy: { endedAt: "asc" },
+    select: { id: true, review: { select: { rating: true } }, userBook: { select: BOOK } },
   });
-  return reads.map(({ userBook }) => toBook(userBook));
+  return reads.map(({ id, review, userBook }) => ({ ...toBook(userBook), readId: id, rating: review?.rating ?? null }));
 }
 
 export async function listAuthoredTbr(userId: string, db: Db = prisma): Promise<AuthoredBook[]> {

@@ -80,3 +80,9 @@ it("isUnfinished until every square is painted", () => {
   // An empty square is a book not read.
   expect(isUnfinished({ bookCount: 3, books: [book(1, "before"), book(2, "now")] })).toBe(true);
 });
+
+it("knows the read a square's color is from", () => {
+  const finished = [{ id: "later", endedAt: new Date("2027-05-05") }, { id: "now", endedAt: new Date("2026-05-05") }, { id: "before", endedAt: new Date("2020-01-01") }];
+  const readIn = (year: number) => seriesBookLook({ status: ReadingStatus.FINISHED, finished }, year).readId;
+  expect([2026, 2025, 2019].map(readIn)).toEqual(["now", "before", undefined]);
+});

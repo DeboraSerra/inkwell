@@ -1,3 +1,4 @@
+import { BookLink } from "@/components/common/BookLink";
 import { BookCover } from "@/components/common/BookCover";
 import { PopoverTitle } from "@/components/ui/popover";
 import { toast } from "@/components/ui/toast";
@@ -5,12 +6,11 @@ import { MONTHS } from "@/lib/month-names";
 import { pickMonthBook } from "@/server/favorites/favorites.controller";
 import type { MonthFavorite, PickMonthResult } from "@/types/favorites.type";
 import { cn } from "cn";
-import Link from "next/link";
 import { useTransition } from "react";
 
 const BOOK = "flex w-full items-center gap-2 rounded-sm p-1 text-left wrap-anywhere focus-ring focus-visible:ring-inset";
 
-// What a month's popup says (11h2): its book, with a link to its page, and the others
+// What a month's popup says (11h2): its book, with a link to its review, and the others
 // finished in it, any of which can take its place. Clicking one picks it. `isCompared`
 // when its book has choices on the matrix, which don't count for another.
 export const MonthChoice = ({ year, favorite: { month, pick, books }, isCompared, onDone }: Readonly<{ year: number; favorite: MonthFavorite; isCompared: boolean; onDone: () => void }>) => {
@@ -29,10 +29,10 @@ export const MonthChoice = ({ year, favorite: { month, pick, books }, isCompared
     <>
       <PopoverTitle>{pick ? `Book of ${name}` : `Which was your book of ${name}?`}</PopoverTitle>
       {pick && (
-        <Link href={`/books/${pick.id}`} className={cn(BOOK, "font-medium underline-offset-4 hover:underline")}>
+        <BookLink id={pick.id} readId={pick.readId} className={cn(BOOK, "font-medium underline-offset-4 hover:underline")}>
           <BookCover src={pick.coverUrl} className='h-18 w-12' width={48} height={72} />
           <span className='min-w-0'>{pick.title}</span>
-        </Link>
+        </BookLink>
       )}
       {others.length > 0 && (
         <div className={cn("flex flex-col gap-1", pick && "border-t pt-2")}>

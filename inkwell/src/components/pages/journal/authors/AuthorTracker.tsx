@@ -3,7 +3,7 @@ import type { DrawerRow } from "@/types/drawers.type";
 import { booksLabel, Cabinet } from "../cabinet/Cabinet";
 import { AuthorLink } from "./AuthorLink";
 
-// The authors of the year's finished books (F33), most read first.
+// The authors of the year's finished books (F33), most read first, then best rated.
 export const AuthorTracker = ({
   year,
   current,

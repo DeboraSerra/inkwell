@@ -9,7 +9,8 @@ const FinishedMark = () => (
   </span>
 );
 
-// Books in a popup, each with its small cover and linking to its page.
+// Books in a popup, each with its small cover and linking to its page, or to its
+// review (BookLink).
 export const BookLinks = ({
   label,
   books,
@@ -19,6 +20,7 @@ export const BookLinks = ({
       <li key={book.readId ?? book.id}>
         <BookLink
           id={book.id}
+          readId={book.readId}
           className='flex items-center gap-2 rounded-md p-1 hover:bg-muted focus-ring focus-visible:ring-inset'
         >
           <BookCover

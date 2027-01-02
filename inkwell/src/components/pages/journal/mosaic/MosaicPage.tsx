@@ -78,6 +78,7 @@ const SquareInfo = ({
     <PopoverTitle className='wrap-anywhere'>
       <BookLink
         id={square.book.id}
+        readId={square.id}
         className='rounded-sm underline-offset-4 hover:underline focus-ring'
       >
         {square.book.title}

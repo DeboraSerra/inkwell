@@ -138,6 +138,8 @@ See `docs/plan/README.md` for live status. At the time of writing:
 - ✅ 11.2h built (2027-01-01): the reading list's lines open their reviews, with the real ratings, and each review goes back to its card.
 - ✅ 11.2b2 built (2027-01-01): the formats a read was read in (`Review.formatsRead`), chosen on the review and after finishing. **Anything that counts what was read by format uses `countedFormats` (`reviews/formats-read.rules.ts`), never `UserBook.formats` alone.** Supabase needs its migration before the next deploy.
 - ✅ 11.2c built (2027-01-01): the review text (`Review.body`, `journal/reviews/ThoughtsSheet.tsx`, `common/RichTextEditor.tsx`), rich text written on a sheet over the page. **It's stored as the editor's nodes, never HTML:** `reviews/review-text.schema.ts` lists what's allowed, and `WrittenText.tsx` shows it. Supabase needs its migration before the next deploy.
+- ✅ 11.2h1 built (2027-01-01): in the author and publisher trackers, those with as many reads are ordered by the average rating of that year's rated reads (`books/drawer-books.rules.drawersInOrder`).
+- ✅ Built (2027-01-01): the finished books in the journal's dropdowns open their reviews. **Link a finished book with `BookLink` and its `readId`:** it opens the review in the journal and the book's page elsewhere (`ReviewLinksContext`).
 - ⏭️ Next: F24 (Bookopoly), skipped for now (F20 is cancelled, F28 on hold, F23 waits for 11.2e and F25 for 11.2) (`docs/plan/phase-11-fixes.md`), then 11.2d, the quotes (`docs/plan/phase-11-2-reviews.md`). Publishing the extension is in `docs/plan/phase-12-quality-deploy.md`
 
 ## Workflow rules

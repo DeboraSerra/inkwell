@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import JournalHome from "@/app/(app)/journal/page";
@@ -559,6 +559,21 @@ describe("the journal", () => {
       vi.mocked(describeJournals).mockResolvedValue([{ year: 2026, hidden: ["reading-list"] }]);
       await show("2026", "reviews", "r9");
       expect(screen.queryByRole("button", { name: "Reading list" })).toBeNull();
+    });
+
+    it("are opened by the finished books in the other pages' dropdowns, unless turned off", async () => {
+      const book = (id: string, readId?: string) => ({ id, readId, title: id, coverUrl: null });
+      vi.mocked(getAuthors).mockResolvedValue([{ name: "Ann Lee", count: 1, finished: [book("Emma", "r1")], tbr: [book("Ubik")] }]);
+      const hrefs = async () => {
+        await show("2026", "authors");
+        fireEvent.click(screen.getByRole("button", { name: "Ann Lee 1" }));
+        const links = within(await screen.findByRole("dialog", { name: "Ann Lee" })).getAllByRole("link");
+        return links.map((one) => one.getAttribute("href"));
+      };
+      expect(await hrefs()).toEqual(["/journal/2026/reviews/r1", "/books/Ubik"]);
+      cleanup();
+      vi.mocked(describeJournals).mockResolvedValue([{ year: 2026, hidden: ["reviews"] }]);
+      expect(await hrefs()).toEqual(["/books/Emma", "/books/Ubik"]);
     });
 
     it("start at the year's first, which the contents lead to", async () => {

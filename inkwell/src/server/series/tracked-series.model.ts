@@ -22,7 +22,7 @@ export function listTrackedSeries(userId: string, year: number, db: Db = prisma)
               id: true,
               status: true,
               book: { select: { title: true } },
-              readThroughs: { where: { outcome: ReadOutcome.FINISHED }, select: { endedAt: true } },
+              readThroughs: { where: { outcome: ReadOutcome.FINISHED }, select: { id: true, endedAt: true }, orderBy: { endedAt: "desc" } },
             },
           },
         },

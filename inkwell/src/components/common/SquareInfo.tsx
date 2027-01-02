@@ -33,6 +33,7 @@ export const SquareInfo = ({
         {read ? (
           <BookLink
             id={read.bookId}
+            readId={read.id}
             className='rounded-sm underline-offset-4 hover:underline focus-ring flex items-center gap-2'
           >
             {!isCover && (

@@ -254,6 +254,15 @@ test.describe("journal", () => {
     await expect(lines.filter({ hasText: "The Tenth Bell" })).toBeFocused();
   });
 
+  test("opens a finished book's review from an author's drawer, which closes", async ({ page }) => {
+    await open(page, `/journal/${THIS_YEAR}/authors`);
+    await page.getByRole("list", { name: /^Authors/ }).getByRole("button").first().click();
+    await page.getByRole("dialog").getByRole("link").first().click();
+    await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
+    await expect(title(page)).toHaveText(/^Book review of /);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
   for (const year of [THIS_YEAR, LAST_YEAR]) {
     test(`opens ${year === THIS_YEAR ? "this" : "last"} year's notebook and closes it`, async ({ page }) => {
       const errors: string[] = [];

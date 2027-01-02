@@ -1,3 +1,4 @@
+import { ReviewLinksProvider } from "@/components/contexts/ReviewLinksContext";
 import { imagePages, linesByPage, nearbyPages, reviewOn } from "@/lib/journal-pages";
 import { TBR_VIEWS } from "@/lib/tbr-views";
 import { GRAVES_PER_PAGE } from "@/server/graveyard/graveyard.rules";
@@ -187,10 +188,13 @@ export const Journal = ({
   const inside = pages.filter(
     (page) => !page.isCover && (!page.section || nearby.includes(page)),
   );
+  const hasReviews = pages.some(({ section }) => section?.slug === "reviews");
   const contents = Object.fromEntries(
     inside.map((page) => [
       page.path,
-      <PageContent key={page.path} year={year} pages={pages} page={page} isWide={isWide} {...data} />,
+      <ReviewLinksProvider key={page.path} year={hasReviews ? year : null}>
+        <PageContent year={year} pages={pages} page={page} isWide={isWide} {...data} />
+      </ReviewLinksProvider>,
     ]),
   );
   return (

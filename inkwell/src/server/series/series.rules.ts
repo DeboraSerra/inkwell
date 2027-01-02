@@ -68,12 +68,14 @@ const LIST_NOTES: Record<ReadingStatus, string> = {
 // How a book's square looks in a year's notebook. It's painted if the book was
 // finished by the end of that year, or on a day nobody wrote down. It's in ink
 // unless the book is only wished for: one read without owning it was still had.
-export function seriesBookLook({ status, finished }: SeriesBookState, year: number): Pick<SeriesBook, "paint" | "isInk" | "note"> {
+export function seriesBookLook({ status, finished }: SeriesBookState, year: number): Pick<SeriesBook, "paint" | "isInk" | "note" | "readId"> {
   const isInk = status !== ReadingStatus.WISHLIST;
+  const readIn = (wanted: number) => finished.find(({ endedAt }) => endedAt?.getUTCFullYear() === wanted)?.id;
   const years = finished.flatMap(({ endedAt }) => endedAt?.getUTCFullYear() ?? []);
-  if (years.includes(year)) return { paint: "now", isInk, note: `Finished in ${year}` };
+  if (years.includes(year)) return { paint: "now", isInk, note: `Finished in ${year}`, readId: readIn(year) };
   const before = years.filter((other) => other < year);
-  if (before.length > 0) return { paint: "before", isInk, note: `Finished in ${Math.max(...before)}` };
+  const last = Math.max(...before);
+  if (before.length > 0) return { paint: "before", isInk, note: `Finished in ${last}`, readId: readIn(last) };
   const isUndated = finished.length > years.length || (finished.length === 0 && status === ReadingStatus.FINISHED);
   if (isUndated) return { paint: "before", isInk, note: "Finished" };
   if (years.length > 0) return { paint: null, isInk, note: `Finished after ${year}` };
